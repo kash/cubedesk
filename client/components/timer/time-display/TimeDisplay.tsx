@@ -5,15 +5,18 @@ import {
 	timesOnDevice,
 } from '@/components/timer/helpers/util';
 import {preflightChecks} from '@/components/timer/smart-cube/preflight';
+import FirstSolveHint from '@/components/timer/time-display/FirstSolveHint';
 import Manual from '@/components/timer/time-display/Manual';
 import StackMat from '@/components/timer/time-display/stackmat/StackMat';
 import {stackMatConnected, useStackMat} from '@/components/timer/time-display/stackmat/useStackMat';
 import StartInstructions from '@/components/timer/time-display/StartInstructions';
 import {useTimerContext} from '@/components/timer/Timer';
 import {MOBILE_FONT_SIZE_MULTIPLIER} from '@/db/settings/update';
+import {fetchSolveCount} from '@/db/solves/query';
 import {getEventTypeName} from '@/util/cubes/util';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
+import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
 import classNames from 'classnames';
 import React, {ReactNode, useEffect, useRef, useState} from 'react';
@@ -50,6 +53,13 @@ export default function TimeDisplay() {
 	const zeroOutTimeAfterSolve = useSettings('zero_out_time_after_solve');
 	const stackMatStatus = useStackMat(stackMatOn && !manualEntry && !hideTime);
 	const stackMatIdle = stackMatOn && !timeStartedAt;
+
+	const solveDbVersion = useSolveDb();
+	const [showFirstSolveHint, setShowFirstSolveHint] = useState(false);
+
+	useEffect(() => {
+		setShowFirstSolveHint(!!context.demoMode && fetchSolveCount({demo_mode: true}) === 0);
+	}, [context.demoMode, solveDbVersion]);
 
 	const mobileMode = useGeneral('mobile_mode');
 	const shortLandscape = useGeneral('short_landscape');
@@ -134,6 +144,10 @@ export default function TimeDisplay() {
 
 	if (hideTimeWhenSolving && timeStartedAt) {
 		timeStr = 'solve';
+	}
+
+	if (showFirstSolveHint && timerType === 'keyboard') {
+		bottomInfo = <FirstSolveHint />;
 	}
 
 	if (stackMatOn) {
