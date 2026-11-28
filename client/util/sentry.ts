@@ -1,4 +1,4 @@
-import type {BrowserOptions} from '@sentry/browser';
+import type {BrowserOptions, ErrorEvent} from '@sentry/browser';
 
 type SentryModule = typeof import('@sentry/browser');
 
@@ -14,6 +14,12 @@ export function initSentry(options: Omit<BrowserOptions, 'integrations'>) {
 			console.error('Could not load Sentry', error);
 			return null;
 		},
+	);
+}
+
+export function hasFrameFromBundle(event: ErrorEvent, bundleUrl: string): boolean {
+	return (event.exception?.values ?? []).some((exception) =>
+		(exception.stacktrace?.frames ?? []).some((frame) => frame.filename?.startsWith(bundleUrl)),
 	);
 }
 

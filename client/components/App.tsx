@@ -4,7 +4,7 @@ import 'seedrandom';
 import {setStore} from '@/components/store';
 import reducers from '@/reducers/reducers';
 import {TRPCProvider} from '@/util/api';
-import {initSentry} from '@/util/sentry';
+import {hasFrameFromBundle, initSentry} from '@/util/sentry';
 import {initThemeFromLocalStorage} from '@/util/themes/theme_init';
 import React from 'react';
 import {createRoot, hydrateRoot} from 'react-dom/client';
@@ -27,16 +27,13 @@ delete window.__STORE__;
 import {PageRoutes} from '@/components/map-route';
 
 if (process.env.ENV !== 'development') {
+	const bundleUrl = new URL(process.env.DIST_BASE_URI!, window.location.href).href;
 	initSentry({
 		dsn: 'https://feee16c821834f408ae2453577b10f9e@o637154.ingest.sentry.io/5756098',
 		release: process.env.RELEASE_NAME,
 		environment: process.env.ENV,
 		tracesSampleRate: 0.1,
-		denyUrls: [
-			/^chrome-extension:\/\//,
-			/^moz-extension:\/\//,
-			/^safari(-web)?-extension:\/\//,
-		],
+		beforeSend: (event) => (hasFrameFromBundle(event, bundleUrl) ? event : null),
 	});
 }
 
