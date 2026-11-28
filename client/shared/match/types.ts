@@ -1,4 +1,4 @@
-import {FullMatch, Match} from '@/types/match';
+import {Match, SpectatorMatch} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
 export enum PlayerStatus {
@@ -56,7 +56,7 @@ export interface MatchInputChatMessage {
 }
 
 export interface MatchUpdate {
-	match: FullMatch;
+	match: SpectatorMatch;
 	standings: MatchStanding[];
 	spectatorCount: number;
 	playersInRoomCount: number;

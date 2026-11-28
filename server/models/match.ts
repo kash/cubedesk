@@ -3,9 +3,9 @@ import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {MatchCacher} from '@/server/match/update/match_cacher';
 import {publicUserInclude} from '@/server/models/user_account';
-import {FullMatch, Match, MatchSession} from '@/types/match';
+import {FullMatch, Match, MatchSession, SpectatorMatch} from '@/types/match';
+import {randomBytes} from 'crypto';
 import dayjs from 'dayjs';
-import uniqid from 'uniqid';
 import {v4 as uuid} from 'uuid';
 
 function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
@@ -67,12 +67,17 @@ export async function getMatchBySpectateCode(code: string, includeChat?: boolean
 		include: matchInclude(includeChat),
 	});
 
-	// Spectators must not see the join code
-	if (match) {
-		delete (match as {link_code?: string}).link_code;
-	}
+	const cleaned = await cleanMatch(match);
+	return cleaned ? toSpectatorMatch(cleaned) : null;
+}
 
-	return cleanMatch(match);
+export function toSpectatorMatch(match: FullMatch): SpectatorMatch {
+	const {link_code: _linkCode, ...rest} = match;
+	return rest;
+}
+
+function generateMatchCode() {
+	return randomBytes(16).toString('hex');
 }
 
 export async function getMatchByLinkCode(code: string, includeChat?: boolean) {
@@ -122,8 +127,8 @@ async function cleanMatch(match): Promise<FullMatch | null> {
 }
 
 export async function createMatch(matchSession: MatchSession, started?: boolean): Promise<Match> {
-	const linkCode = uniqid.time();
-	const spectateCode = uniqid();
+	const linkCode = generateMatchCode();
+	const spectateCode = generateMatchCode();
 
 	return getPrisma().match.create({
 		data: {

@@ -1,5 +1,5 @@
 import {createGameOptions} from '@/server/models/game_options';
-import {createMatch, getMatchById, getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
+import {createMatch, getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
 import {createMatchSession} from '@/server/models/match_session';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
 import {GameType} from '@/shared/match/consts';
@@ -8,14 +8,6 @@ import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
 export const matchRouter = router({
-	get: protectedProcedure
-		.input(
-			z.object({
-				id: z.string(),
-			})
-		)
-		.query(({input}) => getMatchById(input.id, true)),
-
 	byLinkCode: protectedProcedure
 		.input(
 			z.object({

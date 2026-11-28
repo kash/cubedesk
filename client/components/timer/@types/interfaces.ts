@@ -1,7 +1,7 @@
 import {TimerModuleDropdownOptions, TimerModuleType} from '@/components/timer/@types/enums';
 import {ITimerContext} from '@/components/timer/Timer';
 import {TimerLayoutPosition} from '@/db/settings/query';
-import {Match} from '@/types/match';
+import {ClientMatch} from '@/types/match';
 import {Solve} from '@/types/solve';
 import {SmartPuzzle} from '@/util/smart-cube/puzzle';
 import {ReactComponentElement, ReactNode} from 'react';
@@ -51,7 +51,7 @@ export interface TimerProps {
 
 	scramble?: string;
 	scrambleLocked?: boolean;
-	onSolve?: ((solve: Solve, match?: Match) => void) | undefined;
+	onSolve?: ((solve: Solve, match?: ClientMatch) => void) | undefined;
 
 	solvesFilter: Partial<Solve>;
 	solvesSaveOverride?: Partial<Solve>;

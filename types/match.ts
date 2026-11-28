@@ -19,6 +19,10 @@ export interface Match {
 	elo_log?: EloLog[];
 }
 
+export type ClientMatch = Omit<Match, 'link_code'> & {link_code?: string};
+
+export type SpectatorMatch = Omit<FullMatch, 'link_code'> & {link_code?: string};
+
 export interface MatchSessionInput {
 	min_players: number;
 	max_players: number;

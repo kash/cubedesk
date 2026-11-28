@@ -3,7 +3,7 @@ import {MatchConst} from '@/client/shared/match/consts';
 import {MatchUpdateChat} from '@/client/shared/match/types';
 import ChatMessage from '@/components/modules/chat/ChatMessage';
 import {GameType} from '@/shared/match/consts';
-import {Match} from '@/types/match';
+import {ClientMatch} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 import {socketClient} from '@/util/socket/socketio';
@@ -20,7 +20,7 @@ interface AggregatedChat {
 
 interface Props {
 	disabled?: boolean;
-	match: Match;
+	match: ClientMatch;
 	matchType: GameType;
 	messages: MatchUpdateChat[];
 }
