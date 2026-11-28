@@ -97,6 +97,7 @@ export default defineConfig(({command, isSsrBuild}) => {
 			? {}
 			: {
 					'process.env.BASE_URI': JSON.stringify(baseUri),
+					'process.env.DIST_BASE_URI': JSON.stringify(withTrailingSlash(distBase)),
 					'process.env.ENV': JSON.stringify(env),
 					'process.env.RELEASE_NAME': JSON.stringify(process.env.RELEASE_NAME || '1.0'),
 					'process.env.RESOURCES_BASE_URI': JSON.stringify(resourceBase),
