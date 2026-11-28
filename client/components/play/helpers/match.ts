@@ -1,14 +1,14 @@
 import {MatchConst} from '@/client/shared/match/consts';
-import {Match} from '@/types/match';
+import {ClientMatch} from '@/types/match';
 import {trpc} from '@/util/trpc';
 
-const matchCache: Record<string, Match> = {};
+const matchCache: Record<string, ClientMatch> = {};
 
 export async function getExistingMatch(
 	userId: string | null, // When null, the first participant will be used
 	linkCode?: string,
 	forceFetch?: boolean
-): Promise<Match | null> {
+): Promise<ClientMatch | null> {
 	if (!linkCode) {
 		return null;
 	}
@@ -26,8 +26,8 @@ export async function getExistingMatch(
 	}
 
 	// The rest of the match subsystem (socket.io payloads included) types matches
-	// with the Match schema class, whose Date fields are already strings at runtime
-	const match = result as unknown as Match;
+	// with the ClientMatch schema class, whose Date fields are already strings at runtime
+	const match = result as unknown as ClientMatch;
 
 	// Cache match for lookup later
 	if (match && match.id) {
