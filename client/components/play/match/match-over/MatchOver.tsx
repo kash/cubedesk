@@ -4,7 +4,7 @@ import EloChange from '@/components/play/match/match-over/EloChange';
 import Lobby from '@/components/play/match/match-popup/Lobby';
 import {Button} from '@/components/ui/button';
 import {GameType} from '@/shared/match/consts';
-import {Match} from '@/types/match';
+import {ClientMatch} from '@/types/match';
 import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
 import classNames from 'classnames';
@@ -12,7 +12,7 @@ import {Sword} from 'phosphor-react';
 import React, {ReactNode, useMemo, useState} from 'react';
 
 interface Props {
-	match: Match;
+	match: ClientMatch;
 	matchType: GameType;
 	exitMatch: () => void;
 }

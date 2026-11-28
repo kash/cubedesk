@@ -1,5 +1,5 @@
 import {getMatchPlayersRoomName} from '@/server/match/match';
-import {emitMatchUpdate} from '@/server/match/update/send';
+import {emitMatchStateUpdate} from '@/server/match/update/send';
 import {sendMatchUpdateById} from '@/server/match/update/standings';
 import {
 	DetailedClientInfo,
@@ -91,7 +91,7 @@ export async function pairPlayersInRoom(
 	// Send out the match update
 	const updatePayload = await sendMatchUpdateById(match.id);
 	if (updatePayload) {
-		emitMatchUpdate('matchStarted', match, updatePayload);
+		emitMatchStateUpdate('matchStarted', match, updatePayload);
 	}
 
 	return true;

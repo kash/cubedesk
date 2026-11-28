@@ -5,7 +5,7 @@ import {getMatchTypeByMatch} from '@/server/match/init';
 import {getMatchPlayersRoomName, getMatchSpectatorsRoomName, getRematchRoomName} from '@/server/match/match';
 import MatchTypeLogic from '@/server/match/match_types/match_type_interface';
 import {updateMatchWithWinner} from '@/server/match/update/on_win';
-import {emitMatchUpdate} from '@/server/match/update/send';
+import {emitMatchStateUpdate} from '@/server/match/update/send';
 import {getRoomSize, getUsersInRoom, userExistsInRoom} from '@/server/match/util';
 import {getMatchById} from '@/server/models/match';
 import {updateMatchParticipant} from '@/server/models/match_participation';
@@ -71,7 +71,7 @@ export async function sendMatchUpdate(match: FullMatch) {
 	};
 
 	// Send message to client(s)
-	emitMatchUpdate('matchUpdated', match, payload);
+	emitMatchStateUpdate('matchUpdated', match, payload);
 
 	return payload;
 }

@@ -1,3 +1,4 @@
+import {MatchUpdate} from '@/client/shared/match/types';
 import {getSocketIO} from '@/server/match/init';
 import {getMatchPlayersRoomName, getMatchSpectatorsRoomName} from '@/server/match/match';
 import {ServerToClientEvents} from '@/shared/match/socketio.types';
@@ -20,4 +21,17 @@ export function emitMatchUpdate<T extends keyof ServerToClientEvents>(
 	getSocketIO()
 		.to(spectatorsRoom)
 		.emit(socketEvent, ...(parsedData as any));
+}
+
+export function emitMatchStateUpdate(
+	socketEvent: 'matchUpdated' | 'matchStarted',
+	match: Pick<Match, 'id'>,
+	payload: MatchUpdate,
+) {
+	const {link_code: _linkCode, ...spectatorMatch} = payload.match;
+	const playerPayload: MatchUpdate = JSON.parse(JSON.stringify(payload));
+	const spectatorPayload: MatchUpdate = JSON.parse(JSON.stringify({...payload, match: spectatorMatch}));
+
+	getSocketIO().to(getMatchPlayersRoomName(match)).emit(socketEvent, playerPayload);
+	getSocketIO().to(getMatchSpectatorsRoomName(match)).emit(socketEvent, spectatorPayload);
 }

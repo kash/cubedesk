@@ -15,7 +15,7 @@ import {TimerProps} from '@/components/timer/@types/interfaces';
 import Timer from '@/components/timer/Timer';
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {GameType} from '@/shared/match/consts';
-import {Match as MatchSchema} from '@/types/match';
+import {ClientMatch as MatchSchema} from '@/types/match';
 import {MatchSession} from '@/types/match';
 import {Solve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';

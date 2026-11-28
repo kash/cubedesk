@@ -9,7 +9,7 @@ import {getNewScramble} from '@/components/timer/helpers/scramble';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {GameType} from '@/shared/match/consts';
-import {Match} from '@/types/match';
+import {ClientMatch} from '@/types/match';
 import {Solve} from '@/types/solve';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useMe} from '@/util/hooks/useMe';
@@ -39,13 +39,13 @@ export type SolveRowInfo = (
 	myId: string,
 	timeIndex: number,
 	solves: Solve[],
-	match?: Match,
+	match?: ClientMatch,
 ) => GameSolveRow;
 export type PlayerStatusFn = (
 	myId: string,
 	timeIndex: number,
 	solves: Solve[],
-	match?: Match,
+	match?: ClientMatch,
 ) => PlayerStatusInfo;
 
 interface GameProps {
