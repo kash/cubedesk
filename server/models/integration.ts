@@ -1,8 +1,8 @@
 import {getPrisma} from '@/server/database';
+import {generateUUID} from '@/shared/code';
 import {IntegrationType} from '@/shared/integration';
 import {Integration} from '@/types/integration';
 import {UserAccount} from '@/types/user';
-import {v4 as uuid} from 'uuid';
 
 export function createIntegration(
 	user: Pick<UserAccount, 'id'>,
@@ -13,7 +13,7 @@ export function createIntegration(
 ) {
 	return getPrisma().integration.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			user_id: user.id,
 			service_name: serviceName,
 			auth_token: authToken,

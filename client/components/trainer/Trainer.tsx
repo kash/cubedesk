@@ -17,24 +17,24 @@ import {Dialog, DialogClose, DialogContent, DialogTitle} from '@/components/ui/d
 import {Skeleton} from '@/components/ui/skeleton';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {
-	fetchTrainerAlgorithmEventTypes,
 	fetchTrainerAlgorithmById,
+	fetchTrainerAlgorithmEventTypes,
 	fetchTrainerAlgorithms,
 	fetchTrainerAlgorithmTypes,
 	FilterTrainerOptions,
 } from '@/db/trainer/query';
+import {generateUUID} from '@/shared/code';
 import {Solve} from '@/types/solve';
 import {EventType} from '@/util/cubes/event_types';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useToggle} from '@/util/hooks/useToggle';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import {ArrowRight, Plus, Star, X} from 'phosphor-react';
 import React, {createContext, ReactNode, useContext, useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useRouteMatch} from 'react-router-dom';
 import seedrandom from 'seedrandom';
-import {v4 as uuid} from 'uuid';
 
 export interface ITrainerContext {
 	eventType?: EventType;
@@ -118,7 +118,7 @@ export default function Trainer() {
 			...filter,
 		};
 
-		const sessionId = uuid();
+		const sessionId = generateUUID();
 		let solvesFilter: Partial<Solve> = {
 			event_type: eventType,
 			training_session_id: sessionId,
@@ -382,7 +382,7 @@ export default function Trainer() {
 						</div>
 					</PageTitle>
 					<div
-						className={classNames(
+						className={clsx(
 							'grid [grid-template-columns:repeat(auto-fit,minmax(400px,1fr))] gap-5',
 							{'min-h-0 flex-1 !grid-cols-1 items-center': !algos?.length},
 						)}
@@ -404,7 +404,7 @@ export default function Trainer() {
 						fullSize={timerDialog.fullSize}
 						noPadding={timerDialog.fullSize}
 						hideCloseButton
-						className={classNames({'border-0': timerDialog.fullSize})}
+						className={clsx({'border-0': timerDialog.fullSize})}
 					>
 						<DialogTitle className="sr-only">Timer</DialogTitle>
 						<Timer {...timerDialog.props} />

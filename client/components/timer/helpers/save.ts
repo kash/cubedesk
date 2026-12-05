@@ -2,10 +2,10 @@ import {getMe} from '@/components/store';
 import {setTimerParam} from '@/components/timer/helpers/params';
 import {ITimerContext} from '@/components/timer/Timer';
 import {createSolveDb} from '@/db/solves/update';
+import {generateUUID} from '@/shared/code';
 import {Solve} from '@/types/solve';
 import {emitEvent} from '@/util/event_handler';
 import {toastError} from '@/util/toast';
-import {v4 as uuid} from 'uuid';
 
 export function saveSolve(
 	context: ITimerContext,
@@ -38,7 +38,7 @@ export function saveSolve(
 		time: finalTime,
 		raw_time: Math.max(time, 0),
 		event_type: eventType ?? '333',
-		id: uuid(),
+		id: generateUUID(),
 		dnf: dnf || false,
 		plus_two: !!plusTwo,
 		// The server (re)assigns user_id from the session on solve.create;

@@ -7,7 +7,7 @@ import {GameType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
 import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import {Sword} from 'phosphor-react';
 import React, {ReactNode, useMemo, useState} from 'react';
 
@@ -82,7 +82,7 @@ export default function MatchOver(props: Props) {
 	const players = participants.map((player, index) => (
 		<div
 			key={player.id}
-			className={classNames(
+			className={clsx(
 				'box-border flex h-full w-full items-center justify-center rounded-md border-[3px] p-2.5',
 				player.won
 					? 'border-success bg-success/20 shadow-[0_0_13px_rgba(var(--success-color),0.5)]'
@@ -132,11 +132,11 @@ export default function MatchOver(props: Props) {
 		rematchDisabled = true;
 	}
 
-	const headerClass = classNames(
+	const headerClass = clsx(
 		'absolute flex h-[100px] w-full flex-col items-center justify-center py-[50px]',
 		match.aborted ? 'bg-tm-background/10' : isWinner ? 'bg-success/10' : 'bg-tm-background/30',
 	);
-	const swordClass = classNames(
+	const swordClass = clsx(
 		'relative z-[1000] mt-[170px] box-border flex h-[60px] w-[60px] items-center justify-center rounded-full text-[1.8rem] text-white shadow-[0_2px_20px_rgba(0,0,0,0.3)]',
 		match.aborted ? 'bg-button' : isWinner ? 'bg-success' : 'bg-error',
 	);

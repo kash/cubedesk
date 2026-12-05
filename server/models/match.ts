@@ -3,10 +3,10 @@ import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {MatchCacher} from '@/server/match/update/match_cacher';
 import {publicUserInclude} from '@/server/models/user_account';
+import {generateUUID} from '@/shared/code';
 import {FullMatch, Match, MatchSession, SpectatorMatch} from '@/types/match';
 import {randomBytes} from 'crypto';
 import dayjs from 'dayjs';
-import {v4 as uuid} from 'uuid';
 
 function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
 	let matchSessionInclude = {};
@@ -132,7 +132,7 @@ export async function createMatch(matchSession: MatchSession, started?: boolean)
 
 	return getPrisma().match.create({
 		data: {
-			id: MatchConst.MATCH_ID_PREFIX + uuid(),
+			id: MatchConst.MATCH_ID_PREFIX + generateUUID(),
 			link_code: linkCode,
 			spectate_code: `${MatchConst.SPECTATE_LINK_CODE_PREFIX}${spectateCode}`,
 			started_at: started ? new Date() : null,

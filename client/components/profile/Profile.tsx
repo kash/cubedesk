@@ -22,7 +22,7 @@ import {useMe} from '@/util/hooks/useMe';
 import {useSsr} from '@/util/hooks/useSsr';
 import {getStorageURL} from '@/util/storage';
 import {fileToBase64} from '@/util/upload';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import {CalendarBlank, CircleWavyCheck, Plus, Trophy} from 'phosphor-react';
 import React, {useEffect, useState} from 'react';
 import {useDispatch} from 'react-redux';
@@ -158,7 +158,7 @@ export default function Profile() {
 	return (
 		<>
 			<div
-				className={classNames({
+				className={clsx({
 					'bg-background box-border min-h-screen pb-[150px]': !me,
 				})}
 			>

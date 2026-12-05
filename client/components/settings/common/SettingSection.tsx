@@ -1,5 +1,5 @@
 import SettingRow from '@/components/settings/common/SettingRow';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {ReactElement, ReactNode} from 'react';
 
 interface Props {
@@ -35,7 +35,7 @@ export default function SettingSection(props: Props) {
 		}
 
 		return React.cloneElement(element, {
-			className: classNames(element.props.className, nested && 'pl-5'),
+			className: clsx(element.props.className, nested && 'pl-5'),
 		});
 	}
 

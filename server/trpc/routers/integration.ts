@@ -82,6 +82,10 @@ export const integrationRouter = router({
 		}
 
 		const me = await getIntegrationGetMe('wca', ctx.user);
+		if (!me) {
+			return null;
+		}
+
 		return {
 			id: String(me.id),
 			url: me.url ?? null,

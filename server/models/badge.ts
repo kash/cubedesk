@@ -1,6 +1,6 @@
 import type {BadgeType, UserAccount} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {v4 as uuid} from 'uuid';
+import {generateUUID} from '@/shared/code';
 
 interface BadgeTypeInput {
 	name: string;
@@ -27,7 +27,7 @@ export function createBadgeType(
 ) {
 	return getPrisma().badgeType.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			name,
 			priority,
 			color,
@@ -76,7 +76,7 @@ export async function userHasBadge(user: UserAccount, badgeType: BadgeType) {
 export function addBadgeToUser(user: UserAccount, badgeType: BadgeType) {
 	return getPrisma().badge.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			user_id: user.id,
 			badge_type_id: badgeType.id,
 		},

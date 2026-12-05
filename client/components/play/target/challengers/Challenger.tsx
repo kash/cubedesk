@@ -9,7 +9,7 @@ import {PublicUserAccount} from '@/types/user';
 import {addEventListener} from '@/util/event_handler';
 import {useMe} from '@/util/hooks/useMe';
 import {getTimeString} from '@/util/time';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import {Check, Clock, Placeholder, Trophy, WifiSlash, X} from 'phosphor-react';
 import React, {useContext, useEffect, useRef, useState} from 'react';
 
@@ -209,7 +209,7 @@ export default function Challenger(props: ChallengerProps) {
 
 				onSelect(challenger.id);
 			}}
-			className={classNames(
+			className={clsx(
 				'bg-background relative box-border flex h-full w-full flex-col justify-between rounded-[5px] border-[3px] border-transparent p-2.5',
 				{
 					'cursor-pointer': selectable,
@@ -246,7 +246,7 @@ export default function Challenger(props: ChallengerProps) {
 				</div>
 				<div>
 					<span
-						className={classNames(
+						className={clsx(
 							"text-text font-['Roboto_Mono',monospace] text-[1.1rem] font-bold opacity-70",
 							{
 								'text-success opacity-100': solving || done,

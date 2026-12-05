@@ -1,6 +1,6 @@
 import type {Friendship, FriendshipRequest, UserAccount} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {v4 as uuid} from 'uuid';
+import {generateUUID} from '@/shared/code';
 
 export function getFriendships(user: UserAccount) {
 	return getPrisma().friendship.findMany({
@@ -40,7 +40,7 @@ export async function acceptFriendshipRequest(friendshipRequest: FriendshipReque
 		}),
 		getPrisma().friendship.create({
 			data: {
-				id: uuid(),
+				id: generateUUID(),
 				user_id: toUserId,
 				other_user_id: fromUserId,
 				friendship_request_id: friendshipRequest.id,
@@ -48,7 +48,7 @@ export async function acceptFriendshipRequest(friendshipRequest: FriendshipReque
 		}),
 		getPrisma().friendship.create({
 			data: {
-				id: uuid(),
+				id: generateUUID(),
 				user_id: fromUserId,
 				other_user_id: toUserId,
 				friendship_request_id: friendshipRequest.id,
@@ -74,7 +74,7 @@ export function getFriendshipRequestById(id: string) {
 export function createFriendshipRequest(fromUser: UserAccount, toUser: UserAccount) {
 	return getPrisma().friendshipRequest.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			from_id: fromUser.id,
 			to_id: toUser.id,
 		},

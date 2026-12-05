@@ -2,8 +2,8 @@ import {getSettingsDb, SettingValue} from '@/db/settings/init';
 import {setLocalSettingValue} from '@/db/settings/local';
 import {AllSettings, getSetting} from '@/db/settings/query';
 import {emitEvent} from '@/util/event_handler';
+import {snakeCase} from '@/util/strings/snakify';
 import {trpc} from '@/util/trpc';
-import {snakeCase} from 'change-case';
 
 export const MOBILE_FONT_SIZE_MULTIPLIER = 0.75;
 export const MOBILE_SCRAMBLE_FONT_SIZE_MULTIPLIER = 0.9;

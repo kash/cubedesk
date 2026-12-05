@@ -1,7 +1,7 @@
 import {Button} from '@/components/ui/button';
 import {cn} from '@/util/cn';
 import {getEventTypeInfoById} from '@/util/cubes/util';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import CSS from 'csstype';
 import React, {ReactNode} from 'react';
 
@@ -49,7 +49,7 @@ export default function CustomVisual(props: Props) {
 				let tag = (
 					<span
 						key={`cubeNumber-${index}`}
-						className={classNames('table h-full w-full rounded', empty && '!opacity-0')}
+						className={clsx('table h-full w-full rounded', empty && '!opacity-0')}
 						style={{backgroundColor: color || DEFAULT_COLOR}}
 					/>
 				);
@@ -65,7 +65,7 @@ export default function CustomVisual(props: Props) {
 							key={`cubeNumber-${index}`}
 							className={cn(
 								'h-auto p-0 font-normal whitespace-normal hover:bg-transparent',
-								classNames(
+								clsx(
 									'table h-full w-full rounded hover:opacity-80 disabled:!opacity-0',
 									empty && '!opacity-0',
 								),
@@ -132,7 +132,7 @@ export default function CustomVisual(props: Props) {
 			const cz = `${cubeletSize * (j === 1 ? 1 : THREE_D_SIDE_MULTIPLIER)}`;
 			output.push(
 				<div
-					className={classNames(
+					className={clsx(
 						'!m-0 grid',
 						j === 0 && 'absolute top-0 right-0',
 						j === 1 && 'absolute top-0 left-0',
@@ -182,10 +182,7 @@ export default function CustomVisual(props: Props) {
 		style.transform = `rotate(${props.rotate}deg)`;
 	}
 	return (
-		<div
-			style={style}
-			className={classNames(threeD && 'flex items-center justify-center pt-[50px]')}
-		>
+		<div style={style} className={clsx(threeD && 'flex items-center justify-center pt-[50px]')}>
 			{body}
 		</div>
 	);

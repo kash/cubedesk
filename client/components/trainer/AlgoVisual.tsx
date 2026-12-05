@@ -1,6 +1,6 @@
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useSettings} from '@/util/hooks/useSettings';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import CSS from 'csstype';
 import React, {ReactNode, useMemo} from 'react';
 
@@ -117,7 +117,7 @@ export default function AlgoVisual(props: Props) {
 
 			output.push(
 				<div
-					className={classNames('grid min-h-[100px] min-w-[100px] gap-2', facePositions[j].className)}
+					className={clsx('grid min-h-[100px] min-w-[100px] gap-2', facePositions[j].className)}
 					key={`cube-side-${j}`}
 					style={{
 						gridTemplateColumns: `30px repeat(${cubeSize}, 40px) 30px`,

@@ -1,6 +1,6 @@
 import {getPrisma} from '@/server/database';
+import {generateUUID} from '@/shared/code';
 import {EmailableUser} from '@/types/user';
-import {v4 as uuid} from 'uuid';
 
 export async function createEmailLog(
 	user: EmailableUser,
@@ -10,7 +10,7 @@ export async function createEmailLog(
 ) {
 	return getPrisma().emailLog.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			user_id: user.id,
 			email: user.email,
 			subject,

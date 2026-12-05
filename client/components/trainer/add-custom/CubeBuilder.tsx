@@ -2,7 +2,7 @@ import CustomVisual from '@/components/trainer/CustomVisual';
 import {Button} from '@/components/ui/button';
 import {cn} from '@/util/cn';
 import {getEventTypeInfoById} from '@/util/cubes/util';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {useEffect, useState} from 'react';
 
 const DEFAULT_COLOR = '#3F464F';
@@ -79,7 +79,7 @@ export default function CubeBuilder(props: Props) {
 			key={color}
 			className={cn(
 				'h-auto p-0 font-normal whitespace-normal hover:bg-transparent',
-				classNames(
+				clsx(
 					'mb-[5px] h-[35px] w-[35px] rounded opacity-40 transition-all duration-100 ease-in-out',
 					color === selectedColor && 'rounded-full opacity-100 shadow-[0_0_20px]',
 				),

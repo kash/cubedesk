@@ -2,11 +2,11 @@ import {SettingValue} from '@/db/settings/init';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
-import {EventEmitter} from 'events';
 import {useEffect, useRef} from 'react';
 
-const ee = new EventEmitter();
-ee.setMaxListeners(0);
+type Listener = (data: unknown) => void;
+
+const listeners = new Map<keyof ClientEvent, Listener[]>();
 
 export interface ClientEvent {
 	startTimerEvent: {
@@ -28,18 +28,25 @@ export function addEventListener<T extends keyof ClientEvent>(
 	func: (data: ClientEvent[T]) => void,
 	removeOtherListeners?: boolean
 ) {
-	if (removeOtherListeners && ee.listenerCount(name) > 0) {
-		ee.removeAllListeners(name);
-	}
-	ee.on(name, func);
+	const current = removeOtherListeners ? [] : (listeners.get(name) ?? []);
+	listeners.set(name, [...current, func as Listener]);
 }
 
-function removeEventListener(name: keyof ClientEvent, func: any) {
-	ee.removeListener(name, func);
+function removeEventListener(name: keyof ClientEvent, func: Listener) {
+	const current = listeners.get(name);
+	const index = current ? current.lastIndexOf(func) : -1;
+	if (current && index !== -1) {
+		listeners.set(
+			name,
+			current.filter((_, i) => i !== index),
+		);
+	}
 }
 
 export function emitEvent<T extends keyof ClientEvent>(name: T, payload?: ClientEvent[T]) {
-	ee.emit(name, payload);
+	for (const listener of listeners.get(name) ?? []) {
+		listener(payload);
+	}
 }
 
 export function useEventListener<T extends keyof ClientEvent>(

@@ -1,12 +1,11 @@
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {publicUserInclude} from '@/server/models/user_account';
-import {generateRandomCode} from '@/shared/code';
+import {generateRandomCode, generateUUID} from '@/shared/code';
 import {sanitizeSolve} from '@/shared/solve';
 import {Solve, SolveInput} from '@/types/solve';
 import {UserAccount} from '@/types/user';
 import uniqid from 'uniqid';
-import {v4 as uuid} from 'uuid';
 
 // Conditions identifying non-trainer solves; combine with OR
 export const trainerExceptions: Prisma.SolveWhereInput[] = [
@@ -101,7 +100,7 @@ export function prepareImportedSolves(userId: string, solves: SolveInput[]) {
 	const data: Prisma.SolveCreateManyInput[] = [];
 	for (let i = 0; i < solves.length; i += 1) {
 		let solve = solves[i];
-		const id = uuid();
+		const id = generateUUID();
 		solve = sanitizeSolve(solve);
 		const shareCode = generateRandomCode(8);
 

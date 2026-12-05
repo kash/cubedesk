@@ -5,7 +5,6 @@ import {mapPathToPage} from '@/server/router';
 import {initCronJobs} from '@/server/services/cron';
 import {reportError} from '@/server/services/errors';
 import {initLogger, logger} from '@/server/services/logger';
-import '@sentry/tracing';
 import {initRedisClient} from '@/server/services/redis';
 import {createTRPCContext} from '@/server/trpc/context';
 import {appRouter} from '@/server/trpc/router';
@@ -13,18 +12,15 @@ import {initLLStates} from '@/server/util/solve/ll_states';
 import * as Sentry from '@sentry/node';
 import {createExpressMiddleware} from '@trpc/server/adapters/express';
 import bodyParser from 'body-parser';
-import colors from 'colors';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import fs from 'fs';
 import http from 'http';
 import https from 'https';
+import {styleText} from 'util';
 
 // initPrisma();
-
-colors.enable();
-global.colors = colors;
 
 const port = process.env.PORT || 3000;
 const env = process.env.ENV || 'development';
@@ -179,7 +175,7 @@ function createServer() {
 	mapPathToPage();
 	setupNotFoundHandler();
 
-	server.listen(port, () => console.info(`Listening on port ${port}!`.magenta));
+	server.listen(port, () => console.info(styleText('magenta', `Listening on port ${port}!`)));
 
 	// Initiate services
 	try {

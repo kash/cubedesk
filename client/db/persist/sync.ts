@@ -10,11 +10,11 @@ import {
 import {getSessionDb, initSessionDb} from '@/db/sessions/init';
 import {getSolveDb, initSolveDb} from '@/db/solves/init';
 import {clearAllSolveStatCache} from '@/db/solves/stats/solves/caching';
+import {generateUUID} from '@/shared/code';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
 import {UserAccount} from '@/types/user';
 import {trpc} from '@/util/trpc';
-import {v4 as uuid} from 'uuid';
 
 type SyncUser = Pick<UserAccount, 'id' | 'offline_hash'>;
 
@@ -93,7 +93,7 @@ export async function refetchSolvesAndSessions(
 			// A change may have reached the server without its hash update (e.g. its tab closed in between), so other
 			// devices may not know about it. Set a new hash before fetching to make them resync too.
 			if (pending.any || options.forceNewHash) {
-				hash = uuid();
+				hash = generateUUID();
 				await trpc.user.updateOfflineHash.mutate({hash});
 			}
 		} catch (error) {

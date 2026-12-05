@@ -1,4 +1,4 @@
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {CSSProperties, ReactNode} from 'react';
 
 interface Props {
@@ -21,7 +21,7 @@ export default function StatModule(props: Props) {
 	}
 
 	return (
-		<div style={style} className={classNames('stats-card', className)}>
+		<div style={style} className={clsx('stats-card', className)}>
 			{children}
 		</div>
 	);

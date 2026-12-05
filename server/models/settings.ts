@@ -1,8 +1,8 @@
 import type {Prisma, Setting} from '@/generated/prisma/client';
 import type {StatsModule} from '@/types/stats-module';
 import {getPrisma} from '@/server/database';
+import {generateUUID} from '@/shared/code';
 import {UserAccount} from '@/types/user';
-import {v4 as uuid} from 'uuid';
 
 export function getSettingsByUserId(userId: string) {
 	return getPrisma().setting.findUnique({
@@ -26,7 +26,7 @@ export function getStatsModuleFromSettings(settings: Pick<Setting, 'stats_module
 export function createSetting(user: UserAccount) {
 	return getPrisma().setting.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			user_id: user.id,
 		},
 	});

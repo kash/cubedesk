@@ -6,6 +6,7 @@ import {fetchSessionById} from '@/db/sessions/query';
 import {createSessionDb, deleteSessionDb, mergeSessionsDb} from '@/db/sessions/update';
 import {setCurrentSession, setEventType} from '@/db/settings/update';
 import {fetchLastEventTypeForSession} from '@/db/solves/query';
+import {generateUUID} from '@/shared/code';
 import {Session as SessionSchema} from '@/types/session';
 import {cn} from '@/util/cn';
 import {getDateFromNow} from '@/util/dates';
@@ -13,7 +14,6 @@ import {useSettings} from '@/util/hooks/useSettings';
 import {toastSuccess} from '@/util/toast';
 import {DotsSixVertical, DotsThree} from 'phosphor-react';
 import React, {CSSProperties, ReactNode} from 'react';
-import {v4 as uuid} from 'uuid';
 
 interface Props {
 	setSelectedSessionId: reactState<string>;
@@ -88,7 +88,7 @@ export default function Session(props: Props) {
 			const name = session.name;
 			let updatedSessionId = currentSessionId;
 			if (currentSessionId === id) {
-				const newId = uuid();
+				const newId = generateUUID();
 
 				await createSessionDb({
 					name: 'New Session',

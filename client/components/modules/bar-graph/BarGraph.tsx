@@ -4,9 +4,8 @@ import {Group} from '@visx/group';
 import {ParentSize} from '@visx/responsive';
 import {scaleBand, scaleLinear} from '@visx/scale';
 import {Bar} from '@visx/shape';
-import {max} from 'd3-array';
-import hexToRgba from 'hex-to-rgba';
 import React, {ReactNode} from 'react';
+import tinycolor from 'tinycolor2';
 
 export interface BarGraphData {
 	x: string;
@@ -15,6 +14,10 @@ export interface BarGraphData {
 
 const getX = (d: BarGraphData) => d.x;
 const getY = (d: BarGraphData) => d.y;
+
+function withAlpha(color: string, alpha: number) {
+	return tinycolor(color).setAlpha(alpha).toRgbString();
+}
 
 interface Props {
 	children?: ReactNode;
@@ -37,7 +40,7 @@ export default function BarGraph(props: Props) {
 		chartOpacity = 0.1;
 	}
 
-	const maxY = max(data, getY);
+	const maxY = data.reduce((highest, d) => Math.max(highest, getY(d)), 0);
 
 	const xScale = scaleBand<string>({
 		domain: data.map(getX),
@@ -69,7 +72,7 @@ export default function BarGraph(props: Props) {
 								<feGaussianBlur in="SourceAlpha" stdDeviation="5" result="blur" />
 								<feOffset in="blur" dx="0" dy="0" result="offsetBlur" />
 								<feFlood
-									floodColor={hexToRgba(chartColor, Math.max(chartOpacity * 0.6, 0.6))}
+									floodColor={withAlpha(chartColor, Math.max(chartOpacity * 0.6, 0.6))}
 									floodOpacity="1"
 									result="offsetColor"
 								/>
@@ -113,7 +116,7 @@ export default function BarGraph(props: Props) {
 											rx={3}
 											width={barWidth}
 											height={barHeight}
-											fill={hexToRgba(chartColor, chartOpacity)}
+											fill={withAlpha(chartColor, chartOpacity)}
 											strokeLinecap="round"
 											strokeWidth={4}
 										/>

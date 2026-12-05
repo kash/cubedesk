@@ -1,7 +1,6 @@
 import {reverseTurns} from '@/server/util/solve/turns';
 import algorithms from '@/util/algorithms/algorithms';
 import Cube from 'cubejs';
-import {chunk} from 'lodash';
 
 const OLL_KEY = '3_oll';
 const PLL_KEY = '3_pll';
@@ -91,13 +90,14 @@ function llSimilar(ll1: string, ll2: string) {
 }
 
 function getTopRowLayerFromState(state: string) {
-	const parts = chunk(state.replace(/X/g, ''), 9);
+	const facelets = state.replace(/X/g, '');
 
-	const output = parts.map((part) => {
-		return part.slice(0, 3).join('');
-	});
+	let output = '';
+	for (let i = 0; i < facelets.length; i += 9) {
+		output += facelets.slice(i, i + 3);
+	}
 
-	return output.join('');
+	return output;
 }
 
 export function getMatchingOLLState(state: string) {

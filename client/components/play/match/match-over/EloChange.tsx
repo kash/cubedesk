@@ -1,5 +1,5 @@
 import {EloLog} from '@/types/elo';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {useEffect, useMemo, useState} from 'react';
 
 const ELO_CHANGE_ANIMATION_TIME_MS = 900;
@@ -57,7 +57,7 @@ export default function EloChange(props: Props) {
 	return (
 		<div className="mb-[5px] mt-[15px] flex flex-col items-center">
 			<span
-				className={classNames(
+				className={clsx(
 					'mb-[5px] table text-[2rem] font-bold text-text opacity-0 transition-all duration-1000 ease-in-out',
 					{
 						'opacity-100': animating,
@@ -67,7 +67,7 @@ export default function EloChange(props: Props) {
 				{eloVal}
 			</span>
 			<span
-				className={classNames('table text-[0.95rem] font-bold text-success opacity-90', {
+				className={clsx('table text-[0.95rem] font-bold text-success opacity-90', {
 					'text-warning': eloLoss,
 				})}
 			>

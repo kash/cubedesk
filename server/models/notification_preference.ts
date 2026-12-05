@@ -1,5 +1,5 @@
 import {getPrisma} from '@/server/database';
-import {v4 as uuid} from 'uuid';
+import {generateUUID} from '@/shared/code';
 
 // Minimal shape so both the schema classes and generated Prisma rows are accepted
 type UserAccount = {
@@ -60,7 +60,7 @@ async function getNotificationPreferences(user: UserAccount) {
 }
 
 export async function createNotificationPreference(user: UserAccount) {
-	const id = uuid();
+	const id = generateUUID();
 
 	let emailMarketing = true;
 	const ct = user.join_country;

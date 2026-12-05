@@ -1,9 +1,9 @@
 import {IImportDataContext, ImportableData} from '@/components/settings/data/import-data/ImportData';
 import {parseCubeDeskLegacyData} from '@/components/settings/data/import-data/parse-data/cubedesk-legacy';
 import {fetchSessions} from '@/db/sessions/query';
+import {generateUUID} from '@/shared/code';
 import {SessionInput} from '@/types/session';
 import {Solve} from '@/types/solve';
-import {v4 as uuid} from 'uuid';
 
 interface CubeDeskExportSchema {
 	solves: Solve[];
@@ -30,7 +30,7 @@ export function parseCubeDeskData(txt: string, context: IImportDataContext): Imp
 	const oldNewSessionMap: Record<string, string> = {};
 	for (const session of importedData.sessions) {
 		const newSession: SessionInput = {
-			id: uuid(),
+			id: generateUUID(),
 			name: session.name,
 		};
 

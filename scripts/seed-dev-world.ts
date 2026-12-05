@@ -1,16 +1,16 @@
 import {CATALOG_ID} from '@/server/models/trainer/catalog';
 import {generateScramble} from '@/util/scramble/generate';
 import bcrypt from 'bcryptjs';
-import {v5 as uuid} from 'uuid';
 import type {Prisma, PrismaClient} from '../generated/prisma/client';
 import {buildSeedData} from './seed-dev-data';
 import {SEED_TRAINER_ALGORITHMS} from './seed-dev-trainer';
+import {uuidV5} from './uuid_v5';
 
 // Every seeded account logs in with <username>@cubedesk.test and this password
 export const SEED_PASSWORD = 'cubedesk';
 
 const DAY = 24 * 60 * 60 * 1000;
-const id = (key: string) => uuid(`cubedesk:dev-world:v1:${key}`, uuid.URL);
+const id = (key: string) => uuidV5(`cubedesk:dev-world:v1:${key}`);
 
 interface SeedUser {
 	username: string;
