@@ -83,9 +83,10 @@ export default function AlgoVisual(props: Props) {
 				}}
 			>
 				{squares}
-				{props.arrows && cubeSize === 3 && (
+				{props.arrows && (
 					<PllArrows
 						arrows={props.arrows}
+						cubeSize={cubeSize}
 						edgeSize={edgeSize}
 						cellSize={(size - edgeSize * 2 - gap * (cubeSize + 1)) / cubeSize}
 						gap={gap}

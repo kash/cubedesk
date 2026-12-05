@@ -1,27 +1,28 @@
 import type {CatalogAlgorithm} from '@/shared/trainer/catalog';
+import {
+	applyAlg,
+	colorMap,
+	Cube,
+	Face,
+	invertAlg,
+	lastLayerOnly,
+	lastLayerOriented,
+	parseMove,
+	signature,
+	solvedCube,
+	stickerKey,
+	tokens,
+	Vec,
+} from '@/components/trainer/util/nxn';
 import seedrandom from 'seedrandom';
 
-type Vec = [number, number, number];
-type Sticker = {p: Vec; n: Vec; c: string};
-type Cube = {size: number; stickers: Sticker[]};
-type Face = 'U' | 'D' | 'R' | 'L' | 'F' | 'B';
-
-const FACES: Record<Face, {axis: number; sign: number}> = {
-	U: {axis: 1, sign: 1},
-	D: {axis: 1, sign: -1},
-	R: {axis: 0, sign: 1},
-	L: {axis: 0, sign: -1},
-	F: {axis: 2, sign: 1},
-	B: {axis: 2, sign: -1},
-};
-const FACE_COLORS: Record<Face, string> = {U: 'Y', D: 'W', R: 'R', L: 'O', F: 'B', B: 'G'};
-const HEX: Record<string, string> = {
-	Y: '#FFFF49',
+const HEX: Record<Face, string> = {
+	U: '#FFFF49',
 	R: '#FF4343',
-	O: '#FF8A06',
-	B: '#246BFD',
-	G: '#43FF43',
-	W: '#FFFFFF',
+	L: '#FF8A06',
+	F: '#246BFD',
+	B: '#43FF43',
+	D: '#FFFFFF',
 };
 const PRIMARY = '#000000';
 const GRAY = '#3F464F';
@@ -57,107 +58,6 @@ const PLL_ALGS: Record<string, string> = {
 const SETUPS = ["R U R' U'", "R' U' R U", "U R U' R'", "U' R' U R", "F R U R' U' F'"];
 const AUFS = ['', 'U', 'U2', "U'"];
 const SCRAMBLES_PER_CASE = 6;
-
-function rotate(v: Vec, axis: number, quarterTurns: number): Vec {
-	let [x, y, z] = v;
-	const turns = ((quarterTurns % 4) + 4) % 4;
-	for (let i = 0; i < turns; i++) {
-		if (axis === 0) [y, z] = [-z, y];
-		else if (axis === 1) [x, z] = [z, -x];
-		else [x, y] = [-y, x];
-	}
-	return [x, y, z];
-}
-
-function solvedCube(size: number): Cube {
-	const stickers: Sticker[] = [];
-	for (const face of Object.keys(FACES) as Face[]) {
-		const {axis, sign} = FACES[face];
-		const [first, second] = [0, 1, 2].filter((i) => i !== axis);
-		for (let a = 1 - size; a < size; a += 2) {
-			for (let b = 1 - size; b < size; b += 2) {
-				const p: Vec = [0, 0, 0];
-				p[axis] = sign * (size - 1);
-				p[first] = a;
-				p[second] = b;
-				const n: Vec = [0, 0, 0];
-				n[axis] = sign;
-				stickers.push({p, n, c: FACE_COLORS[face]});
-			}
-		}
-	}
-	return {size, stickers};
-}
-
-function tokens(alg: string) {
-	return alg.split(/\s+/).filter(Boolean);
-}
-
-type Move = {face: Face; layers: number[]; amount: number; rotation: boolean; inner: boolean};
-
-function parseMove(token: string, size: number): Move {
-	const match = token.match(/^(\d*)([URFDLBurfdlbxyz])(w?)(2?)('?)$/);
-	if (!match) throw new Error(`Unsupported move ${token}`);
-	const [, prefix, letter, wide, double, prime] = match;
-	const amount = (double ? 2 : 1) * (prime ? -1 : 1);
-	if ('xyz'.includes(letter)) {
-		const face = ({x: 'R', y: 'U', z: 'F'} as const)[letter as 'x' | 'y' | 'z'];
-		const layers = Array.from({length: size}, (_, i) => i + 1);
-		return {face, layers, amount, rotation: true, inner: false};
-	}
-	const face = letter.toUpperCase() as Face;
-	const depth = prefix ? Number(prefix) : 2;
-	if (wide) {
-		const layers = Array.from({length: depth}, (_, i) => i + 1);
-		return {face, layers, amount, rotation: false, inner: false};
-	}
-	if (letter !== face || prefix)
-		return {face, layers: [depth], amount, rotation: false, inner: true};
-	return {face, layers: [1], amount, rotation: false, inner: false};
-}
-
-function applyAlg(cube: Cube, alg: string): Cube {
-	let stickers = cube.stickers;
-	for (const token of tokens(alg)) {
-		const {face, layers, amount} = parseMove(token, cube.size);
-		const {axis, sign} = FACES[face];
-		const coords = new Set(layers.map((layer) => sign * (cube.size + 1 - 2 * layer)));
-		const turns = -sign * amount;
-		stickers = stickers.map((s) =>
-			coords.has(s.p[axis])
-				? {p: rotate(s.p, axis, turns), n: rotate(s.n, axis, turns), c: s.c}
-				: s,
-		);
-	}
-	return {size: cube.size, stickers};
-}
-
-function stickerKey(p: Vec, n: Vec) {
-	return `${p.join(',')}|${n.join(',')}`;
-}
-
-function colorMap(cube: Cube) {
-	return new Map(cube.stickers.map((s) => [stickerKey(s.p, s.n), s.c]));
-}
-
-function signature(cube: Cube) {
-	const colors = colorMap(cube);
-	return [...colors.keys()]
-		.sort()
-		.map((key) => colors.get(key))
-		.join('');
-}
-
-function invert(alg: string) {
-	return tokens(alg)
-		.reverse()
-		.map((token) => {
-			if (token.endsWith("'")) return token.slice(0, -1);
-			if (/[A-Za-z]2$/.test(token)) return token;
-			return `${token}'`;
-		})
-		.join(' ');
-}
 
 function formatMove(name: string, amount: number) {
 	const turns = ((amount % 4) + 4) % 4;
@@ -204,16 +104,6 @@ function toScrambleNotation(alg: string, size: number) {
 		}
 	}
 	return simplify(moves);
-}
-
-function lastLayerOnly(cube: Cube) {
-	const solved = colorMap(solvedCube(cube.size));
-	const top = cube.size - 1;
-	return cube.stickers.every((s) => s.p[1] === top || solved.get(stickerKey(s.p, s.n)) === s.c);
-}
-
-function lastLayerOriented(cube: Cube) {
-	return cube.stickers.every((s) => s.n[1] !== 1 || s.c === 'Y');
 }
 
 function caseKey(scramble: string, size: number) {
@@ -267,7 +157,7 @@ function diagram(cube: Cube, orientationOnly: boolean) {
 					[0, 1, 0],
 				];
 			const color = colors.get(stickerKey(p, n))!;
-			out.push(orientationOnly ? (color === 'Y' ? PRIMARY : GRAY) : HEX[color]);
+			out.push(orientationOnly ? (color === 'U' ? PRIMARY : GRAY) : HEX[color]);
 		}
 	}
 	return out.join(',');
@@ -336,7 +226,7 @@ function scramblesFor(solutions: string[], random: () => number) {
 	for (let i = 0; scrambles.size < SCRAMBLES_PER_CASE && i < SCRAMBLES_PER_CASE * 4; i++) {
 		const solution = solutions[i % solutions.length];
 		const pick = () => AUFS[Math.floor(random() * AUFS.length)];
-		const raw = `${pick()} ${invert(solution)} ${pick()}`;
+		const raw = `${pick()} ${invertAlg(solution)} ${pick()}`;
 		const scramble = toScrambleNotation(raw, 4);
 		if (
 			signature(applyAlg(solvedCube(4), scramble)) !== signature(applyAlg(solvedCube(4), raw))
@@ -358,8 +248,8 @@ function parityCandidates() {
 	}
 	for (const setup of SETUPS) {
 		for (const auf of AUFS) {
-			candidates.push({alg: `${setup} ${auf} ${PARITY} ${invert(setup)}`, form: 2});
-			candidates.push({alg: `${setup} ${PARITY} ${auf} ${invert(setup)}`, form: 2});
+			candidates.push({alg: `${setup} ${auf} ${PARITY} ${invertAlg(setup)}`, form: 2});
+			candidates.push({alg: `${setup} ${PARITY} ${auf} ${invertAlg(setup)}`, form: 2});
 		}
 	}
 	return candidates
@@ -388,7 +278,7 @@ function catalogRow(
 		algo_type: 'Parity',
 		group_name: groupName,
 		img_link: '',
-		colors: diagram(applyAlg(solvedCube(4), invert(solution)), orientationOnly),
+		colors: diagram(applyAlg(solvedCube(4), invertAlg(solution)), orientationOnly),
 		rotate: 0,
 	};
 }
@@ -401,7 +291,7 @@ export function build444ParityAlgorithms(): CatalogAlgorithm[] {
 
 	const cases = new Map<string, {alg: string; form: number}[]>();
 	for (const candidate of parityCandidates()) {
-		const key = caseKey(invert(candidate.alg), 4);
+		const key = caseKey(invertAlg(candidate.alg), 4);
 		cases.set(key, [...(cases.get(key) ?? []), candidate]);
 	}
 	if (cases.size !== 22) throw new Error(`Expected 22 PLL parity cases, found ${cases.size}`);
@@ -411,7 +301,7 @@ export function build444ParityAlgorithms(): CatalogAlgorithm[] {
 			const sorted = [...new Map(list.map((c) => [c.alg, c])).values()].sort(
 				(a, b) => moveCount(a.alg) - moveCount(b.alg) || a.form - b.form,
 			);
-			const group = cornerGroup(invert(sorted[0].alg));
+			const group = cornerGroup(invertAlg(sorted[0].alg));
 			return {sorted, group};
 		})
 		.sort(

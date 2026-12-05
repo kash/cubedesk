@@ -1,3 +1,4 @@
+import {get444PllDiagram} from '@/components/trainer/util/pll444';
 import Cube from 'cubejs';
 
 export interface PllArrow {
@@ -166,6 +167,9 @@ export function getTrainerPllDiagram(algo: {
 	event_type: string;
 	solution?: string | null;
 }) {
-	if (algo.algo_type !== 'PLL' || algo.event_type !== '333' || !algo.solution) return null;
-	return getPllDiagram(algo.solution);
+	if (!algo.solution) return null;
+	if (algo.algo_type === 'PLL' && algo.event_type === '333') return getPllDiagram(algo.solution);
+	if (algo.algo_type === 'Parity' && algo.event_type === '444')
+		return get444PllDiagram(algo.solution);
+	return null;
 }

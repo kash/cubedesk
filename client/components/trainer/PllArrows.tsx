@@ -3,6 +3,7 @@ import React from 'react';
 
 interface Props {
 	arrows: PllArrow[];
+	cubeSize: number;
 	edgeSize: number;
 	cellSize: number;
 	gap: number;
@@ -18,8 +19,8 @@ function getHead(tip: Point, unit: Point, length: number, width: number) {
 }
 
 export default function PllArrows(props: Props) {
-	const {arrows, edgeSize, cellSize, gap} = props;
-	const size = edgeSize * 2 + cellSize * 3 + gap * 4;
+	const {arrows, cubeSize, edgeSize, cellSize, gap} = props;
+	const size = edgeSize * 2 + cellSize * cubeSize + gap * (cubeSize + 1);
 	const inset = cellSize * 0.1;
 	const headLength = cellSize * 0.36;
 	const headWidth = cellSize * 0.36;

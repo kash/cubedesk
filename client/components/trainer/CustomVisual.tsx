@@ -178,9 +178,10 @@ export default function CustomVisual(props: Props) {
 				}}
 			>
 				{get2DCubelets()}
-				{props.arrows && cubeSize === 3 && (
+				{props.arrows && (
 					<PllArrows
 						arrows={props.arrows}
+						cubeSize={cubeSize}
 						edgeSize={edgeSize}
 						cellSize={cubeletSize}
 						gap={gap}
