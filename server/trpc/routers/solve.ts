@@ -19,6 +19,8 @@ import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
 // Mirrors the old MiniSolveFragment so the list payload stays lean
+const LAST_SOLVE_AT_REFRESH_MS = 60 * 60 * 1000;
+
 const miniSolveSelect = {
 	id: true,
 	time: true,
@@ -135,11 +137,15 @@ export const solveRouter = router({
 			: null;
 
 		input.bulk = false;
+		const lastSolveAtIsStale =
+			!user.last_solve_at ||
+			Date.now() - user.last_solve_at.getTime() > LAST_SOLVE_AT_REFRESH_MS;
 		const [createdSolve] = await Promise.all([
 			createSolve(user, prepareSmartSolve(input) as SolveInput),
-			updateUserAccountWithParams(user.id, {
-				last_solve_at: new Date(),
-			}),
+			lastSolveAtIsStale &&
+				updateUserAccountWithParams(user.id, {
+					last_solve_at: new Date(),
+				}),
 		]);
 
 		return serializeSolveTimestamps(createdSolve);

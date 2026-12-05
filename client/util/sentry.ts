@@ -1,11 +1,11 @@
 import type {BrowserOptions, ErrorEvent} from '@sentry/browser';
 
-type SentryModule = typeof import('@sentry/browser');
+type SentryModule = typeof import('./sentry_sdk');
 
 let sentry: Promise<SentryModule | null> | null = null;
 
 export function initSentry(options: Omit<BrowserOptions, 'integrations'>) {
-	sentry = import('@sentry/browser').then(
+	sentry = import('./sentry_sdk').then(
 		(module) => {
 			module.init({...options, integrations: [module.browserTracingIntegration()]});
 			return module;

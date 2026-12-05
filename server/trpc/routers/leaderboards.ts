@@ -7,6 +7,7 @@ import {
 	submitTopAverage,
 	submitTopSolve,
 } from '@/server/models/top_solve';
+import {createRedisKey, getOrSetCachedJson, RedisNamespace} from '@/server/services/redis';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
 import {serializeSolveTimestamps} from '@/server/util/serialize';
@@ -16,20 +17,37 @@ import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
 const PAGE_SIZE = 50;
+const CACHE_SECONDS = 60;
+
+const leaderboardSolveSelect = {
+	id: true,
+	user_id: true,
+	time: true,
+	raw_time: true,
+	event_type: true,
+	scramble: true,
+	dnf: true,
+	plus_two: true,
+	started_at: true,
+	ended_at: true,
+	created_at: true,
+	is_smart_cube: true,
+	share_code: true,
+} satisfies Prisma.SolveSelect;
 
 const topSolveInclude = {
-	solve: true,
+	solve: {select: leaderboardSolveSelect},
 	user: {
 		select: publicUserSelect,
 	},
 } satisfies Prisma.TopSolveInclude;
 
 const topAverageInclude = {
-	solve_1: true,
-	solve_2: true,
-	solve_3: true,
-	solve_4: true,
-	solve_5: true,
+	solve_1: {select: leaderboardSolveSelect},
+	solve_2: {select: leaderboardSolveSelect},
+	solve_3: {select: leaderboardSolveSelect},
+	solve_4: {select: leaderboardSolveSelect},
+	solve_5: {select: leaderboardSolveSelect},
 	user: {
 		select: publicUserSelect,
 	},
@@ -69,50 +87,61 @@ const leaderboardsInputSchema = z.object({
 	page: z.number().int().min(0),
 });
 
+function leaderboardCacheKey(
+	board: 'top_solves' | 'top_averages',
+	input: z.infer<typeof leaderboardsInputSchema>,
+) {
+	return createRedisKey(RedisNamespace.LEADERBOARDS, `${board}:${input.eventType}:${input.page}`);
+}
+
 export const leaderboardsRouter = router({
-	topSolves: protectedProcedure.input(leaderboardsInputSchema).query(async ({ctx, input}) => {
-		const topSolves = await ctx.prisma.topSolve.findMany({
-			where: {
-				event_type: input.eventType,
-				...notBannedWhere(),
-			},
-			orderBy: {
-				time: 'asc',
-			},
-			include: topSolveInclude,
-			skip: input.page * PAGE_SIZE,
-			take: PAGE_SIZE,
-		});
+	topSolves: protectedProcedure.input(leaderboardsInputSchema).query(({ctx, input}) =>
+		getOrSetCachedJson(leaderboardCacheKey('top_solves', input), CACHE_SECONDS, async () => {
+			const topSolves = await ctx.prisma.topSolve.findMany({
+				where: {
+					event_type: input.eventType,
+					...notBannedWhere(),
+				},
+				orderBy: {
+					time: 'asc',
+				},
+				include: topSolveInclude,
+				skip: input.page * PAGE_SIZE,
+				take: PAGE_SIZE,
+			});
 
-		return topSolves.map((topSolve) => ({
-			...topSolve,
-			solve: serializeSolveTimestamps(topSolve.solve),
-		}));
-	}),
+			return topSolves.map((topSolve) => ({
+				...topSolve,
+				solve: serializeSolveTimestamps(topSolve.solve),
+			}));
+		}),
+	),
 
-	topAverages: protectedProcedure.input(leaderboardsInputSchema).query(async ({ctx, input}) => {
-		const topAverages = await ctx.prisma.topAverage.findMany({
-			where: {
-				event_type: input.eventType,
-				...notBannedWhere(),
-			},
-			orderBy: {
-				time: 'asc',
-			},
-			include: topAverageInclude,
-			skip: input.page * PAGE_SIZE,
-			take: PAGE_SIZE,
-		});
+	topAverages: protectedProcedure.input(leaderboardsInputSchema).query(({ctx, input}) =>
+		getOrSetCachedJson(leaderboardCacheKey('top_averages', input), CACHE_SECONDS, async () => {
+			const topAverages = await ctx.prisma.topAverage.findMany({
+				where: {
+					event_type: input.eventType,
+					...notBannedWhere(),
+				},
+				orderBy: {
+					time: 'asc',
+				},
+				include: topAverageInclude,
+				skip: input.page * PAGE_SIZE,
+				take: PAGE_SIZE,
+			});
 
-		return topAverages.map((topAverage) => ({
-			...topAverage,
-			solve_1: serializeSolveTimestamps(topAverage.solve_1),
-			solve_2: serializeSolveTimestamps(topAverage.solve_2),
-			solve_3: serializeSolveTimestamps(topAverage.solve_3),
-			solve_4: serializeSolveTimestamps(topAverage.solve_4),
-			solve_5: serializeSolveTimestamps(topAverage.solve_5),
-		}));
-	}),
+			return topAverages.map((topAverage) => ({
+				...topAverage,
+				solve_1: serializeSolveTimestamps(topAverage.solve_1),
+				solve_2: serializeSolveTimestamps(topAverage.solve_2),
+				solve_3: serializeSolveTimestamps(topAverage.solve_3),
+				solve_4: serializeSolveTimestamps(topAverage.solve_4),
+				solve_5: serializeSolveTimestamps(topAverage.solve_5),
+			}));
+		}),
+	),
 
 	publishTopSolve: protectedProcedure
 		.input(
@@ -210,13 +239,18 @@ export const leaderboardsRouter = router({
 			}),
 		)
 		.query(({input}) =>
-			getPaginatedResponse<EloRatingWithUser>({
-				tableName: 'eloRating',
-				paginationArgs: input,
-				prismaPayload: {
-					orderBy: [{elo_333_rating: 'desc'}, {id: 'asc'}],
-					include: eloRatingWithUserInclude,
-				},
-			}),
+			getOrSetCachedJson(
+				createRedisKey(RedisNamespace.LEADERBOARDS, `elo:${input.page}:${input.pageSize}`),
+				CACHE_SECONDS,
+				() =>
+					getPaginatedResponse<EloRatingWithUser>({
+						tableName: 'eloRating',
+						paginationArgs: input,
+						prismaPayload: {
+							orderBy: [{elo_333_rating: 'desc'}, {id: 'asc'}],
+							include: eloRatingWithUserInclude,
+						},
+					}),
+			),
 		),
 });

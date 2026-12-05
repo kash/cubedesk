@@ -3,11 +3,11 @@ import dummyData from '@/components/modules/time-chart/dummy-data';
 import {FilterSolvesOptions} from '@/db/solves/query';
 import {getChartData} from '@/db/solves/stats/chart';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
+import {stableStringify} from '@/util/stable_stringify';
 import {getTimeString} from '@/util/time';
 import {ParentSize} from '@visx/responsive';
 import {scaleLinear} from '@visx/scale';
 import {LinePath} from '@visx/shape';
-import jsonStr from 'json-stable-stringify';
 import React, {useMemo} from 'react';
 
 interface Props {
@@ -16,7 +16,7 @@ interface Props {
 }
 
 export default function TimeChart({filterOptions, dummy}: Props) {
-	const filterStr = jsonStr(filterOptions);
+	const filterStr = stableStringify(filterOptions);
 	const solveUpdate = useSolveDb();
 	const data = useMemo(() => {
 		return dummy

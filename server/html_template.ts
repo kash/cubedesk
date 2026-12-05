@@ -77,14 +77,6 @@ export default (assets: HtmlTemplateAssets) => {
 				<link rel="manifest" href="${brandingBase}/site.webmanifest">
 				<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
 				<script async defer data-domain="cubedesk.io" src="https://plausible.io/js/plausible.js"></script>
-				<script async defer src="https://www.googletagmanager.com/gtag/js?id=AW-354788011"></script>
-				<script>
-				  window.dataLayer = window.dataLayer || [];
-				  function gtag(){dataLayer.push(arguments);}
-				  gtag('js', new Date());
-				
-				  gtag('config', 'AW-354788011');
-				</script>
 	
 				<meta property="og:site_name" content="CubeDesk">
 				<script type="application/ld+json">${siteNameJsonLd}</script>
