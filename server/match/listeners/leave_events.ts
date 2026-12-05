@@ -9,7 +9,7 @@ import {
 } from '@/server/match/socket_event';
 import {abortMatch, resignMatch} from '@/server/match/update/resign';
 import {emitMatchUpdate} from '@/server/match/update/send';
-import {sendMatchUpdate} from '@/server/match/update/standings';
+import {sendMatchUpdate, sendMatchUpdateById} from '@/server/match/update/standings';
 import {
 	getClientRooms,
 	getClientsInRoom,
@@ -103,7 +103,7 @@ export function listenForLeaveEvents(client: SocketClient) {
 					clearTimeout(endMatchGracePeriodTimeout);
 					endMatchGracePeriodTimeout = null;
 				}
-				await sendMatchUpdate(match);
+				await sendMatchUpdateById(match.id);
 
 				clearInterval(int);
 				return;

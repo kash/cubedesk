@@ -146,15 +146,13 @@ export default function Game(props: GameProps) {
 	}
 
 	function updateScramble() {
-		let scramble;
 		if (getScramble) {
-			scramble = getScramble(timeIndex);
-		} else {
-			const ct = getEventTypeInfoById(eventType);
-			scramble = getNewScramble(ct?.scramble ?? eventType);
+			setScramble(getScramble(timeIndex));
+			return;
 		}
 
-		setScramble(scramble);
+		const ct = getEventTypeInfoById(eventType);
+		void getNewScramble(ct?.scramble ?? eventType).then(setScramble);
 	}
 
 	function toggleTimer() {

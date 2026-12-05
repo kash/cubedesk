@@ -2,7 +2,6 @@ import type {Request} from 'express';
 import {setGeneral} from '@/actions/general';
 import {getPageSources, loadPage, PageContext, routes} from '@/components/layout/Routes';
 import {PageRoutes} from '@/components/map-route';
-import {getNewScramble} from '@/components/timer/helpers/scramble';
 import reducers from '@/reducers/reducers';
 import {
 	getClientEntryAssets,
@@ -20,6 +19,7 @@ import htmlTemplate, {
 import {initUserAccount} from '@/server/models/store';
 import {logger} from '@/server/services/logger';
 import {TRPCProvider} from '@/util/api';
+import {generateScramble} from '@/util/scramble/generate';
 import {minify} from 'html-minifier-terser';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
@@ -138,7 +138,7 @@ async function createComponents(req, store, route: PageContext) {
 	if (demoHome) {
 		store.dispatch({
 			type: 'SET_TIMER_PARAM',
-			payload: {params: {scramble: getNewScramble('333')}},
+			payload: {params: {scramble: generateScramble('333')}},
 		});
 	}
 

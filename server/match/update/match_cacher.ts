@@ -19,6 +19,11 @@ export class MatchCacher {
 		this.redisKey = createRedisKey(RedisNamespace.MATCH_CACHE, matchId);
 	}
 
+	async getCached(): Promise<MatchCache | null> {
+		const cachedResult = await getValueFromRedis(this.redisKey);
+		return cachedResult ? JSON.parse(cachedResult) : null;
+	}
+
 	async fetchFromCache(): Promise<MatchCache> {
 		const cachedResult = await getValueFromRedis(this.redisKey);
 

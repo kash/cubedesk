@@ -6,10 +6,11 @@ import {getMatchPlayersRoomName, getMatchSpectatorsRoomName, getRematchRoomName}
 import MatchTypeLogic from '@/server/match/match_types/match_type_interface';
 import {updateMatchWithWinner} from '@/server/match/update/on_win';
 import {emitMatchStateUpdate} from '@/server/match/update/send';
-import {getRoomSize, getUsersInRoom, userExistsInRoom} from '@/server/match/util';
+import {getRoomSize, getUsersInRoom} from '@/server/match/util';
 import {getMatchById} from '@/server/models/match';
 import {updateMatchParticipant} from '@/server/models/match_participation';
 import {FullMatch} from '@/types/match';
+import {PublicUserAccount} from '@/types/user';
 
 export async function sendMatchUpdateById(matchId: string) {
 	const match = await getMatchById(matchId);
@@ -22,7 +23,14 @@ export async function sendMatchUpdateById(matchId: string) {
 
 export async function sendMatchUpdate(match: FullMatch) {
 	const matchType = getMatchTypeByMatch(match);
-	const standings = await getMatchStandings(match, matchType);
+
+	const [spectatorCount, playersInRoom, playersInRematchRoom] = await Promise.all([
+		getRoomSize(getMatchSpectatorsRoomName(match)),
+		getUsersInRoom(getMatchPlayersRoomName(match)),
+		getUsersInRoom(getRematchRoomName(match)),
+	]);
+
+	const standings = getMatchStandings(match, matchType, playersInRoom);
 
 	let winnerId: string | null = null;
 	const playerUpdateTxs: Prisma.PrismaPromise<unknown>[] = [];
@@ -45,20 +53,28 @@ export async function sendMatchUpdate(match: FullMatch) {
 
 	await getPrisma().$transaction(playerUpdateTxs);
 
+	let updatedMatch: FullMatch = {
+		...match,
+		participants: match.participants.map((participant) => {
+			const standing = standMap[participant.user_id];
+			if (!standing) {
+				return participant;
+			}
+
+			return {
+				...participant,
+				won: standing.status === PlayerStatus.Won,
+				lost: standing.status === PlayerStatus.Lost,
+				position: standing.position ?? participant.position,
+			};
+		}),
+	};
+
 	// Update the match if the match is not over and the winner is set
 	if (!match.ended_at && winnerId) {
-		match = await updateMatchWithWinner(match, winnerId);
+		await updateMatchWithWinner(match, winnerId);
+		updatedMatch = (await getMatchById(match.id)) ?? match;
 	}
-
-	const updatedMatch = (await getMatchById(match.id)) ?? match;
-
-	const spectatorsRoomName = getMatchSpectatorsRoomName(match);
-	const playersRoomName = getMatchPlayersRoomName(match);
-	const rematchRoomName = getRematchRoomName(match);
-
-	const spectatorCount = await getRoomSize(spectatorsRoomName);
-	const playersInRoom = await getUsersInRoom(playersRoomName);
-	const playersInRematchRoom = await getUsersInRoom(rematchRoomName);
 
 	const payload: MatchUpdate = {
 		standings,
@@ -76,10 +92,15 @@ export async function sendMatchUpdate(match: FullMatch) {
 	return payload;
 }
 
-async function getMatchStandings(match: FullMatch, matchType: MatchTypeLogic): Promise<MatchStanding[]> {
+function getMatchStandings(
+	match: FullMatch,
+	matchType: MatchTypeLogic,
+	playersInRoom: PublicUserAccount[],
+): MatchStanding[] {
 	const output: MatchStanding[] = [];
 
 	const allPlayers = match.participants;
+	const playerIdsInRoom = new Set(playersInRoom.map((player) => player.id));
 
 	let lostCount = 0;
 	let hasWinner = false;
@@ -89,7 +110,7 @@ async function getMatchStandings(match: FullMatch, matchType: MatchTypeLogic): P
 		let status = playerStatus.status;
 
 		const user = player.user;
-		const inRoom = await userExistsInRoom(user, getMatchPlayersRoomName(match));
+		const inRoom = playerIdsInRoom.has(user.id);
 
 		if (player.forfeited || player.resigned) {
 			status = PlayerStatus.Lost;
