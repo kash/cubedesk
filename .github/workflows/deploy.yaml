@@ -94,7 +94,6 @@ jobs:
                   SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
                   NODE_OPTIONS: --max-old-space-size=6144
               run: |
-                  DATABASE_URL=postgresql://placeholder pnpm exec prisma generate
                   pnpm run build
                   find dist build -name "*.map" -type f -delete
 
