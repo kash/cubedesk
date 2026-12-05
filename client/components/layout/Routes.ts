@@ -1,11 +1,10 @@
-import type {Request} from 'express';
+import type {PrefetchData} from '@/util/ssr_prefetch';
 import {DOC_PAGES} from '@/components/docs/doc-pages';
 import App from '@/components/layout/App';
 import {isLazyPage, lazyPage} from '@/components/layout/lazy-page';
 import {prefetchProfileData} from '@/components/profile/profile-data';
 import {prefetchSolveData} from '@/components/solve-page/solve-data';
 import {matchPath} from 'react-router-dom';
-import {Store} from 'redux';
 
 // Every page is split into its own chunk so a visit only downloads the code for the page it shows
 const Account = lazyPage(
@@ -149,7 +148,7 @@ interface PageOptions {
 	noIndex: boolean;
 	// Render the page right away, on the server and before the app's local data (solves, settings) loads
 	renderBeforeAppLoad: boolean;
-	prefetchData?: ((store: Store<any>, req: Request) => Promise<any>)[];
+	prefetchData?: PrefetchData[];
 }
 
 export interface PageContext extends PageOptions {
@@ -174,7 +173,7 @@ function route(
 	admin = false,
 	hideTopNav = false,
 	noPadding = false,
-	prefetchData: ((store: Store<any>, req: Request) => Promise<any>)[] = [],
+	prefetchData: PrefetchData[] = [],
 ): PageContext {
 	return {
 		path,

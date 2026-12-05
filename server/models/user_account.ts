@@ -51,8 +51,17 @@ export function getUserByEmail(email: string) {
 	});
 }
 
-export function getUserByUsername(username: string) {
-	return getPrisma().userAccount.findMany({
+export async function getUserByUsername(username: string) {
+	const exact = await getPrisma().userAccount.findUnique({
+		where: {
+			username,
+		},
+	});
+	if (exact) {
+		return exact;
+	}
+
+	return getPrisma().userAccount.findFirst({
 		where: {
 			username: {
 				equals: username,

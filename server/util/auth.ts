@@ -26,6 +26,21 @@ export function getSessionUserId(req: Request): string | null {
 	return null;
 }
 
+export async function clearExpiredBan(user: {id: string; banned_until?: Date | null}) {
+	if (!user.banned_until || new Date() <= new Date(user.banned_until)) {
+		return;
+	}
+
+	user.banned_until = null;
+	await Promise.all([
+		updateUserAccountWithParams(user.id, {
+			banned_until: null,
+			banned_forever: false,
+		}),
+		deactivateAllBanLogs(user.id),
+	]);
+}
+
 // Returns the FULL user row (password hash) for server-side use only
 export async function getMe(req: Request) {
 	const userId = getSessionUserId(req);
@@ -42,16 +57,7 @@ export async function getMe(req: Request) {
 			return null;
 		}
 
-		if (me.banned_until && new Date() > new Date(me.banned_until)) {
-			me.banned_until = null;
-			await Promise.all([
-				updateUserAccountWithParams(me.id, {
-					banned_until: null,
-					banned_forever: false,
-				}),
-				deactivateAllBanLogs(me.id),
-			]);
-		}
+		await clearExpiredBan(me);
 
 		return me;
 	} catch (e) {

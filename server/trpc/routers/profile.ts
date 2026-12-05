@@ -4,6 +4,7 @@ import {getOrCreateUserProfile, updateUserProfile} from '@/server/models/profile
 import {createProfileView} from '@/server/models/profile_view';
 import {getUserTopAverages, getUserTopSolves} from '@/server/models/top_solve';
 import {getUserByUsername} from '@/server/models/user_account';
+import {logger} from '@/server/services/logger';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {serializeSolveTimestamps} from '@/server/util/serialize';
 import {TRPCError} from '@trpc/server';
@@ -40,13 +41,11 @@ export const profileRouter = router({
 			})
 		)
 		.query(async ({ctx, input}) => {
-			const users = await getUserByUsername(input.username);
+			const profileUser = await getUserByUsername(input.username);
 
-			if (!users || !users.length) {
+			if (!profileUser) {
 				throw new TRPCError({code: 'NOT_FOUND', message: 'Could not find user with username'});
 			}
-
-			const profileUser = users[0];
 
 			const [profile, topSolves, topAverages] = await Promise.all([
 				getOrCreateUserProfile(profileUser),
@@ -55,7 +54,9 @@ export const profileRouter = router({
 			]);
 
 			if (ctx.user?.id !== profileUser.id) {
-				await createProfileView(profile, profileUser, ctx.user);
+				createProfileView(profile, profileUser, ctx.user).catch((error) => {
+					logger.warn('Could not record profile view', {error});
+				});
 			}
 
 			// Solve rows carry BigInt timestamps that can't be JSON-serialized

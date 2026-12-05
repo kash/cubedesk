@@ -3,6 +3,7 @@ import {Image} from '@/types/image';
 import {Profile as ProfileSchema} from '@/types/profile';
 import {TopAverage, TopSolve} from '@/types/top-solve';
 import {PublicUserAccount} from '@/types/user';
+import {PrefetchData, ServerCaller, toWireFormat} from '@/util/ssr_prefetch';
 import {trpc} from '@/util/trpc';
 
 export interface IProfileData {
@@ -18,9 +19,13 @@ export interface IProfileData {
 	};
 }
 
-export async function getProfileData(username: string): Promise<IProfileData> {
-	// Raw client (not hooks): this also runs server-side for SSR prefetch
-	const profileData = (await trpc.profile.get.query({username})) as unknown as ProfileSchema;
+type FetchProfile = (input: {username: string}) => Promise<unknown>;
+
+export async function getProfileData(
+	username: string,
+	fetchProfile: FetchProfile = (input) => trpc.profile.get.query(input),
+): Promise<IProfileData> {
+	const profileData = (await fetchProfile({username})) as ProfileSchema;
 
 	const topSolves = profileData.top_solves || [];
 	const topAverages = profileData.top_averages || [];
@@ -59,7 +64,14 @@ export async function getProfileData(username: string): Promise<IProfileData> {
 	};
 }
 
-export async function prefetchProfileData(store, req) {
-	const profileData = await getProfileData(req.params.username);
-	return store.dispatch(setSsrValue(profileData.user.username as string, profileData));
+function fetchProfileOnServer(caller: ServerCaller): FetchProfile {
+	return async (input) => toWireFormat(await caller.profile.get(input));
 }
+
+export const prefetchProfileData: PrefetchData = async (store, req, caller) => {
+	const profileData = await getProfileData(
+		String(req.params.username),
+		fetchProfileOnServer(caller),
+	);
+	return store.dispatch(setSsrValue(profileData.user.username as string, profileData));
+};

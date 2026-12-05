@@ -5,7 +5,7 @@ import {getMe} from '@/server/util/auth';
 import {TRPCError} from '@trpc/server';
 import requestIp from 'request-ip';
 
-export async function createTRPCContext({req, res}: CreateExpressContextOptions) {
+export async function createTRPCContext({req, res}: Pick<CreateExpressContextOptions, 'req' | 'res'>) {
 	const user = await getMe(req);
 	const ipAddress = requestIp.getClientIp(req);
 

@@ -35,7 +35,7 @@ pnpm dev   # http://localhost:3000, one port for pages, /trpc, sockets and Vite 
 ```
 
 - Wait for `curl -sf localhost:3000/health`. The first page load is slow (tens of seconds) while Vite pre-bundles dependencies, and it may reload once.
-- `BASE_URI` must match the URL you browse. The server prefetches `/user/:username` and `/solve/:shareCode` over HTTP from `BASE_URI`, and the client sends tRPC there. With a mismatch those pages render blank. For another port, run `PORT=3100 BASE_URI=http://localhost:3100 pnpm dev`.
+- `BASE_URI` should match the URL you browse; the server uses it for absolute links (emails, sitemap, canonical URLs). For another port, run `PORT=3100 BASE_URI=http://localhost:3100 pnpm dev`.
 - Vite HMR uses a websocket on port 24678. If that port isn't reachable, ignore the `[vite] failed to connect to websocket` console error and reload manually.
 - Console errors for Google Fonts, plausible.io, googletagmanager and `cdn.cubedesk.io` (fonts, uploaded images) are expected offline.
 - In development, pages render client-side; only the logged-out `/` is server-rendered.

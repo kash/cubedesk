@@ -18,22 +18,17 @@ export const trainerExceptions: Prisma.SolveWhereInput[] = [
 	},
 ];
 
+const solvePageInclude = {
+	user: publicUserInclude,
+	smart_device: true,
+};
+
 export function getSolveByShareCode(shareCode) {
 	return getPrisma().solve.findUnique({
 		where: {
 			share_code: shareCode,
 		},
-		include: {
-			user: publicUserInclude,
-			top_solve: true,
-			top_average_1: true,
-			top_average_2: true,
-			top_average_3: true,
-			top_average_4: true,
-			top_average_5: true,
-			solve_views: true,
-			smart_device: true,
-		},
+		include: solvePageInclude,
 	});
 }
 
@@ -50,17 +45,7 @@ export function getSolve(id) {
 		where: {
 			id,
 		},
-		include: {
-			user: publicUserInclude,
-			top_solve: true,
-			top_average_1: true,
-			top_average_2: true,
-			top_average_3: true,
-			top_average_4: true,
-			top_average_5: true,
-			smart_device: true,
-			solve_views: true,
-		},
+		include: solvePageInclude,
 	});
 }
 

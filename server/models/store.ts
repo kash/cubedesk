@@ -2,7 +2,7 @@ import {setSsrValue} from '@/actions/ssr';
 import {getSettingsByUserId, getStatsModuleFromSettings} from '@/server/models/settings';
 import {getClientMeById} from '@/server/models/user_account';
 import {logger} from '@/server/services/logger';
-import {getMe, getSessionUserId} from '@/server/util/auth';
+import {clearExpiredBan, getSessionUserId} from '@/server/util/auth';
 
 async function loadSettings(userId: string) {
 	try {
@@ -36,16 +36,12 @@ export async function initUserAccount(store, req) {
 		return null;
 	}
 
-	const [authUser, me, bootstrap] = await Promise.all([
-		getMe(req),
-		getClientMeById(userId),
-		loadSettings(userId),
-	]);
-	if (!authUser || !me) {
+	const [me, bootstrap] = await Promise.all([getClientMeById(userId), loadSettings(userId)]);
+	if (!me) {
 		return null;
 	}
 
-	me.banned_until = authUser.banned_until;
+	await clearExpiredBan(me);
 
 	store.dispatch({
 		type: 'SET_ME',

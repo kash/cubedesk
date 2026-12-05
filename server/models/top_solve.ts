@@ -2,7 +2,6 @@ import type {Solve} from '@/generated/prisma/client';
 import {getAverage} from '@/db/solves/stats/solves/average/get-average';
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {publicUserSelect} from '@/types/user';
 import {v4 as uuid} from 'uuid';
 
 export async function deleteAllPublishedSolves(user) {
@@ -101,13 +100,8 @@ export function getUserTopSolves(user) {
 	});
 }
 
-// user must stay a safe select — tRPC has no schema masking, and the old full
-// include leaked password hashes and integration OAuth tokens
 const topSolveInclude = {
 	solve: true,
-	user: {
-		select: publicUserSelect,
-	},
 };
 
 const topAverageInclude = {
@@ -116,9 +110,6 @@ const topAverageInclude = {
 	solve_3: true,
 	solve_4: true,
 	solve_5: true,
-	user: {
-		select: publicUserSelect,
-	},
 };
 
 export function getUserTopAverages(user) {
