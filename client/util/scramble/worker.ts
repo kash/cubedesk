@@ -1,7 +1,8 @@
+import type {ScrambleSeed} from '@/util/scramble/generate';
 import type {ScrambleWorkerRequest, ScrambleWorkerResponse} from '@/util/scramble/scramble.worker';
 
-// Scrambow builds its lookup tables on the first scramble of each type, which blocks the main thread for over a second
-// on phones. The worker builds them instead, and keeps them for every later scramble.
+// The solvers build their lookup tables on the first scramble of each type, which would block the main thread for
+// seconds on phones. The worker builds them instead, and keeps them for every later scramble.
 let workerPromise: Promise<Worker | null> | null = null;
 let nextId = 1;
 const pending = new Map<number, (scramble: string | null) => void>();
@@ -65,7 +66,7 @@ async function startWorker(): Promise<Worker | null> {
  */
 export async function generateScrambleInWorker(
 	scrambleTypeId: string,
-	seed?: number,
+	seed?: ScrambleSeed,
 ): Promise<string | null> {
 	const worker = await getWorker();
 	if (!worker) {

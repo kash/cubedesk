@@ -1,58 +1,37 @@
-import {CUBE_SCRAMBLES} from '@/util/cubes/cube_scrambles';
-import {Scrambow} from 'scrambow';
+import {generateBigCube} from '@/util/scramble/puzzles/bigcube';
+import {generateClock} from '@/util/scramble/puzzles/clock';
+import {generateCube222} from '@/util/scramble/puzzles/cube222';
+import {generateCube333, generateCube333Blind} from '@/util/scramble/puzzles/cube333';
+import {generateCube444} from '@/util/scramble/puzzles/cube444';
+import {generateMegaminx} from '@/util/scramble/puzzles/megaminx';
+import {generatePyraminx} from '@/util/scramble/puzzles/pyraminx';
+import {generateSkewb} from '@/util/scramble/puzzles/skewb';
+import {generateSquare1} from '@/util/scramble/puzzles/square1';
+import {createRandom, Random} from '@/util/scramble/random';
+
+export type ScrambleSeed = string | number;
+
+const GENERATORS: Record<string, (random: Random) => {scramble: string}> = {
+	'222': generateCube222,
+	'333': generateCube333,
+	'333bl': generateCube333Blind,
+	'444': generateCube444,
+	'555': (random) => generateBigCube(5, random),
+	'666': (random) => generateBigCube(6, random),
+	'777': (random) => generateBigCube(7, random),
+	pyram: generatePyraminx,
+	skewb: generateSkewb,
+	sq1: generateSquare1,
+	clock: generateClock,
+	minx: generateMegaminx,
+};
 
 // Kept free of app state so it can also run inside the scramble worker
-export function generateScramble(scrambleTypeId: string, seed?: number): string {
-	const scrambleType = CUBE_SCRAMBLES[scrambleTypeId];
-
-	if (!scrambleType || scrambleType.id === 'none') {
+export function generateScramble(scrambleTypeId: string, seed?: ScrambleSeed): string {
+	const generator = Object.hasOwn(GENERATORS, scrambleTypeId) ? GENERATORS[scrambleTypeId] : null;
+	if (!generator) {
 		return '';
 	}
 
-	const scrambleLength = scrambleType.length;
-
-	let scrambowType = scrambleType.id;
-	let blindThree = false;
-	if (scrambowType === '333bl') {
-		scrambowType = '333';
-		blindThree = true;
-	}
-
-	let scrambo = new Scrambow(scrambowType);
-
-	if (!['pyram', 'clock', 'skewb'].includes(scrambowType)) {
-		scrambo = scrambo.setLength(scrambleLength);
-	}
-
-	if (seed) {
-		scrambo = scrambo.setSeed(seed);
-	}
-
-	const scrambleOb = scrambo.get();
-
-	let scramble = scrambleOb[0].scramble_string;
-	scramble = scramble.replace(/\s+/g, ' ').trim();
-	if (scrambowType === '222' && scramble.split(' ').length <= 5) {
-		return generateScramble(scrambowType);
-	}
-
-	if (blindThree) {
-		scramble += ' ' + getBlindWideMove();
-	}
-
-	return scramble;
-}
-
-function getBlindWideMove() {
-	const moves = ['Uw', 'Lw', 'Rw', 'Fw'];
-	const move = moves[Math.floor(Math.random() * moves.length)];
-	const randState = Math.random();
-
-	if (randState < 0.33) {
-		return `${move}'`;
-	} else if (randState < 0.66) {
-		return `${move}2`;
-	}
-
-	return move;
+	return generator(createRandom(seed)).scramble;
 }

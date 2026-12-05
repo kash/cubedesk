@@ -1,4 +1,4 @@
-import {Scrambow} from 'scrambow';
+import {generateScramble} from '@/util/scramble/generate';
 import {v5 as uuid} from 'uuid';
 import type {Prisma} from '../generated/prisma/client';
 
@@ -54,8 +54,9 @@ export function buildSeedData(userId: string, now = new Date()) {
 			created_at: firstDay,
 			order: 100 + eventIndex,
 		});
-		const scrambler = new Scrambow(event.type).setSeed(42 + eventIndex);
-		const scrambles = scrambler.get(12).map((s) => s.scramble_string.trim());
+		const scrambles = Array.from({length: 12}, (_, index) =>
+			generateScramble(event.type, `dev-seed:${event.type}:${index}`),
+		);
 		for (let day = 89; day >= 0; day--) {
 			// Occasional rest days, followed by a current week-long streak.
 			if (day > 6 && day % 9 === 0) continue;

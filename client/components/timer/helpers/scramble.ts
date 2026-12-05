@@ -1,28 +1,89 @@
+import type {ScrambleSeed} from '@/util/scramble/generate';
 import {setTimerParam} from '@/components/timer/helpers/params';
 import {ITimerContext} from '@/components/timer/Timer';
 import {getEventTypeInfoById} from '@/util/cubes/util';
-import {generateScramble} from '@/util/scramble/generate';
 import {generateScrambleInWorker} from '@/util/scramble/worker';
 
-// One scramble per scramble type, generated ahead of time in a worker. Scrambow's first scramble builds lookup tables
-// that take over a second on phones, so scrambles are taken from here instead of being generated during a tap.
+// One scramble per scramble type, generated ahead of time in a worker. The solvers build lookup tables on the first
+// scramble of each type, which takes seconds for 4x4 on phones, so scrambles are taken from here instead of being
+// generated during a tap.
 const NEXT_SCRAMBLES_KEY = 'cubedesk.nextScrambles';
+const MAX_MATCH_SCRAMBLES = 6;
 
-export async function getNewScramble(scrambleTypeId: string, seed?: number): Promise<string> {
-	// Seeded scrambles (matches) must be reproducible
-	if (seed) {
-		return generateScrambleOffMainThread(scrambleTypeId, seed);
-	}
+const matchScrambles = new Map<string, Promise<string>>();
 
+export async function getNewScramble(scrambleTypeId: string): Promise<string> {
 	const stored = takeStoredScramble(scrambleTypeId);
 	const scramble = stored ?? (await generateScrambleOffMainThread(scrambleTypeId));
 	scheduleNextScramble(scrambleTypeId);
 	return scramble;
 }
 
-async function generateScrambleOffMainThread(scrambleTypeId: string, seed?: number) {
-	const scramble = await generateScrambleInWorker(scrambleTypeId, seed);
-	return scramble ?? generateScramble(scrambleTypeId, seed);
+export function getMatchScramble(
+	scrambleTypeId: string,
+	matchId: string,
+	solveIndex: number,
+): Promise<string> {
+	const scramble = getSeededScramble(scrambleTypeId, getMatchSeed(matchId, solveIndex), false);
+	void getSeededScramble(scrambleTypeId, getMatchSeed(matchId, solveIndex + 1), true);
+	return scramble;
+}
+
+function getMatchSeed(matchId: string, solveIndex: number): string {
+	return `${matchId}:${solveIndex}`;
+}
+
+function getSeededScramble(
+	scrambleTypeId: string,
+	seed: ScrambleSeed,
+	ahead: boolean,
+): Promise<string> {
+	const key = `${scrambleTypeId}:${seed}`;
+	const cached = matchScrambles.get(key);
+	if (cached) {
+		return cached;
+	}
+
+	const scramble = generateScrambleInWorker(scrambleTypeId, seed).then((result) => {
+		if (result !== null) {
+			return result;
+		}
+
+		return ahead
+			? new Promise<string>((resolve) => {
+					whenIdle(() => resolve(generateOnMainThread(scrambleTypeId, seed)));
+				})
+			: generateOnMainThread(scrambleTypeId, seed);
+	});
+
+	matchScrambles.set(key, scramble);
+	scramble.catch(() => matchScrambles.delete(key));
+	for (const oldest of matchScrambles.keys()) {
+		if (matchScrambles.size <= MAX_MATCH_SCRAMBLES) {
+			break;
+		}
+		matchScrambles.delete(oldest);
+	}
+
+	return scramble;
+}
+
+async function generateOnMainThread(scrambleTypeId: string, seed?: ScrambleSeed): Promise<string> {
+	const {generateScramble} = await import('@/util/scramble/generate');
+	return generateScramble(scrambleTypeId, seed);
+}
+
+async function generateScrambleOffMainThread(scrambleTypeId: string) {
+	const scramble = await generateScrambleInWorker(scrambleTypeId);
+	return scramble ?? generateOnMainThread(scrambleTypeId);
+}
+
+function whenIdle(task: () => void) {
+	if (typeof window.requestIdleCallback === 'function') {
+		window.requestIdleCallback(task, {timeout: 5000});
+	} else {
+		setTimeout(task, 500);
+	}
 }
 
 function readStoredScrambles(): Record<string, string> {
@@ -89,12 +150,11 @@ function scheduleNextScramble(scrambleTypeId: string) {
 		}
 
 		// No worker, so build it on the main thread while the browser is idle
-		const generate = () => storeScramble(scrambleTypeId, generateScramble(scrambleTypeId));
-		if (typeof window.requestIdleCallback === 'function') {
-			window.requestIdleCallback(generate, {timeout: 5000});
-		} else {
-			setTimeout(generate, 500);
-		}
+		whenIdle(() => {
+			void generateOnMainThread(scrambleTypeId).then((generated) =>
+				storeScramble(scrambleTypeId, generated),
+			);
+		});
 	});
 }
 
