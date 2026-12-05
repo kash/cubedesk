@@ -141,10 +141,17 @@ jobs:
                   pnpm exec prisma migrate deploy
 
             - name: Deploy to ECS
+              id: deploy
               uses: aws-actions/amazon-ecs-deploy-task-definition@v2
               with:
                   task-definition: ${{ steps.task-def.outputs.task-definition }}
                   service: ${{ inputs.ECS_SERVICE }}
                   cluster: ${{ inputs.ECS_CLUSTER }}
-                  wait-for-service-stability: true
-                  wait-max-delay-seconds: 15
+
+            - name: Wait for new tasks to be healthy
+              env:
+                  CLUSTER: ${{ inputs.ECS_CLUSTER }}
+                  SERVICE: ${{ inputs.ECS_SERVICE }}
+                  CONTAINER_NAME: ${{ inputs.CONTAINER_NAME }}
+                  TASK_DEFINITION_ARN: ${{ steps.deploy.outputs.task-definition-arn }}
+              run: bash scripts/wait-for-ecs-deploy.sh
