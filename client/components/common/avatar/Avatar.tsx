@@ -60,9 +60,9 @@ export default function Avatar(props: Props) {
 	let nameSpan: ReactNode = null;
 	if (user?.username) {
 		nameSpan = (
-			<span className="flex flex-col">
-				<span className="relative flex flex-row items-center break-normal text-base font-medium text-text">
-					{user.username} {verifiedSymbol}
+			<span className="flex min-w-0 max-w-full flex-col">
+				<span className="relative flex min-w-0 flex-row items-center break-normal text-base font-medium text-text">
+					<span className="truncate">{user.username}</span> {verifiedSymbol}
 				</span>
 				{wcaLinked ? (
 					<span
@@ -105,19 +105,19 @@ export default function Avatar(props: Props) {
 	const link = user?.username ? `/user/${user.username}` : '';
 
 	return (
-		<div className="flex flex-col justify-center">
-			<div className="flex flex-row items-center">
+		<div className="flex min-w-0 flex-col justify-center">
+			<div className="flex min-w-0 flex-row items-center">
 				<Link
 					target={target || '_self'}
-					className={cn('relative flex flex-row items-center', vertical && 'flex-col')}
+					className={cn('relative flex min-w-0 flex-row items-center', {'flex-col': vertical})}
 					onClick={onClick}
 					to={link}
 				>
 					<AvatarImage large={large} tiny={tiny} small={small} user={user} profile={profile} />
 					<div
 						className={cn(
-							'flex flex-col items-start gap-1',
-							vertical ? 'mt-1' : 'ml-2 max-w-[calc(100%-58px)]'
+							'flex min-w-0 flex-col items-start gap-1',
+							vertical ? 'mt-1' : 'ml-2'
 						)}
 					>
 						{nameSpan}
