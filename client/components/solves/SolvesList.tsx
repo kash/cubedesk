@@ -16,8 +16,8 @@ import {Solve} from '@/types/solve';
 import {EventType} from '@/util/cubes/event_types';
 import {useMe} from '@/util/hooks/useMe';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
+import {stableStringify} from '@/util/stable_stringify';
 import {numberWithCommas} from '@/util/strings/util';
-import jsonStr from 'json-stable-stringify';
 import {Funnel, Share, SortAscending, SortDescending} from 'phosphor-react';
 import React, {ReactNode, useEffect, useState} from 'react';
 
@@ -54,7 +54,7 @@ export default function SolvesList() {
 		setTotalResults(() => results);
 		setMoreResults(() => moreResults);
 		setSolves(() => list);
-	}, [updateCount, eventType, jsonStr(filters), page, sortBy, sortInverse, eventType]);
+	}, [updateCount, eventType, stableStringify(filters), page, sortBy, sortInverse, eventType]);
 
 	function fetchSolvesWithFilter(removeLimit: boolean = false) {
 		const finalFilter = getFinalFilter();
