@@ -1,9 +1,9 @@
-import {generateScramble} from '@/util/scramble/generate';
+import {generateScramble, ScrambleSeed} from '@/util/scramble/generate';
 
 export interface ScrambleWorkerRequest {
 	id: number;
 	scrambleTypeId: string;
-	seed?: number;
+	seed?: ScrambleSeed;
 }
 
 export interface ScrambleWorkerResponse {

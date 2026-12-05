@@ -1,6 +1,6 @@
 import {CATALOG_ID} from '@/server/models/trainer/catalog';
+import {generateScramble} from '@/util/scramble/generate';
 import bcrypt from 'bcryptjs';
-import {Scrambow} from 'scrambow';
 import {v5 as uuid} from 'uuid';
 import type {Prisma, PrismaClient} from '../generated/prisma/client';
 import {buildSeedData} from './seed-dev-data';
@@ -104,10 +104,9 @@ const userId = (username: string) => id(`user:${username}`);
 const email = (username: string) => `${username}@cubedesk.test`;
 
 function scrambles(eventType: string, seed: number, count: number) {
-	return new Scrambow(eventType)
-		.setSeed(seed)
-		.get(count)
-		.map((s) => s.scramble_string.trim());
+	return Array.from({length: count}, (_, index) =>
+		generateScramble(eventType, `dev-world:${seed}:${index}`),
+	);
 }
 
 function invertAlgorithm(alg: string) {

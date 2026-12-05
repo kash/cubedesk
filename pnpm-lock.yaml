@@ -257,6 +257,9 @@ importers:
       memoizee:
         specifier: ^0.4.15
         version: 0.4.17
+      min2phase.js:
+        specifier: 0.0.4
+        version: 0.0.4
       nanoid:
         specifier: ^3.3.18
         version: 3.3.18
@@ -311,9 +314,6 @@ importers:
       request-ip:
         specifier: ^3.3.0
         version: 3.3.0
-      scrambow:
-        specifier: 1.8.1
-        version: 1.8.1
       seedrandom:
         specifier: ^3.0.5
         version: 3.0.5
@@ -3302,10 +3302,6 @@ packages:
   commander@2.20.3:
     resolution: {integrity: sha512-GpVkmM8vF2vQUkj2LvZmD35JxeJOLCwJ9cUkugyk2nuhbv3+mJvpLYYt+0+USMxE+oj+ey/lJEnhZw75x/OMcQ==}
 
-  commander@8.3.0:
-    resolution: {integrity: sha512-OkTL9umf+He2DZkUq8f8J9of7yL6RJKI24dVITBmNfZBmri9zYZQrKkuXiKhyfPSu8tUhnVBB1iKXevvnlR4Ww==}
-    engines: {node: '>= 12'}
-
   compressible@2.0.18:
     resolution: {integrity: sha512-AF3r7P5dWxL8MxyITRMlORQNaOA2IkAFaTr4k7BUumjPtRpGDTZpl0Pb1XCO6JeDCBdp126Cgs9sMxqSjgYyRg==}
     engines: {node: '>= 0.6'}
@@ -4893,6 +4889,9 @@ packages:
     resolution: {integrity: sha512-OqbOk5oEQeAZ8WXWydlu9HJjz9WVdEIvamMCcXmuqUYjTknH/sqsWvhQ3vgwKFRR1HpjvNBKQ37nbJgYzGqGcg==}
     engines: {node: '>=6'}
 
+  min2phase.js@0.0.4:
+    resolution: {integrity: sha512-hmN+hXlwLpSzxNr7RoDFjNtY0eIgFFrhCgjaBf3YyGlQ58n89AYPlRAkHYyv464x8TfvOVOqSd2rR1hdSnVzBQ==}
+
   minimatch@11.0.10:
     resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
     engines: {node: 20 || >=22}
@@ -5825,10 +5824,6 @@ packages:
 
   scheduler@0.27.0:
     resolution: {integrity: sha512-eNv+WrVbKu1f3vbYJT/xtiF5syA5HPIMtf9IgY/nKg0sWqzAUEvqY/xm7OcZc/qafLx/iO9FgOmeSAp4v5ti/Q==}
-
-  scrambow@1.8.1:
-    resolution: {integrity: sha512-K4AXNdRQmndx6qGGfZN1i/SKvz5IZtm3sAfvXznMDHfcN7A6t3KMj187bFtb1J8D12Tub8u4Qddu9a2kkYW2OA==}
-    hasBin: true
 
   seedrandom@3.0.5:
     resolution: {integrity: sha512-8OwmbklUNzwezjGInmZ+2clQmExQPvomqjL7LFqOYqtmuxRgQYqOD3mHaU+MvZn5FLUeVxVfQjwLZW/n/JFuqg==}
@@ -9843,8 +9838,6 @@ snapshots:
 
   commander@2.20.3: {}
 
-  commander@8.3.0: {}
-
   compressible@2.0.18:
     dependencies:
       mime-db: 1.54.0
@@ -11843,6 +11836,8 @@ snapshots:
 
   mimic-fn@2.1.0: {}
 
+  min2phase.js@0.0.4: {}
+
   minimatch@11.0.10:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
@@ -12620,10 +12615,6 @@ snapshots:
       xmlchars: 2.2.0
 
   scheduler@0.27.0: {}
-
-  scrambow@1.8.1:
-    dependencies:
-      commander: 8.3.0
 
   seedrandom@3.0.5: {}
 
