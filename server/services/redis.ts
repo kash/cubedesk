@@ -1,4 +1,5 @@
 import {logger} from '@/server/services/logger';
+import {Serialized} from '@/types/serialized';
 import Redis from 'ioredis';
 import Redlock, {Lock} from 'redlock';
 
@@ -16,6 +17,7 @@ export enum RedisNamespace {
 	SOCKET_IO_CLIENT_USER = 'cd:socketio:client:user',
 	TRAINER_DATA = 'cd:trainerdata',
 	TRAINER_DATA_DATE = 'cd:trainerdata:date',
+	LEADERBOARDS = 'cd:leaderboards',
 }
 
 export type generatedRedisKey = {
@@ -65,7 +67,10 @@ function connectRedisLock() {
 	});
 }
 
-export async function acquireRedisLock(redisKey: generatedRedisKey, durationMs: number): Promise<Lock | null> {
+export async function acquireRedisLock(
+	redisKey: generatedRedisKey,
+	durationMs: number,
+): Promise<Lock | null> {
 	try {
 		return await redlock.acquire([redisKey.key], durationMs);
 	} catch (e) {
@@ -91,13 +96,36 @@ export async function getValueFromRedis({key}: generatedRedisKey): Promise<strin
 	return client.get(key);
 }
 
-export async function setKeyInRedis({key}: generatedRedisKey, value: string, expireSeconds?: number): Promise<string> {
+export async function setKeyInRedis(
+	{key}: generatedRedisKey,
+	value: string,
+	expireSeconds?: number,
+): Promise<string> {
 	const client = getRedisPubClient();
-	const res = await client.set(key, value);
 	if (expireSeconds) {
-		await client.expire(key, expireSeconds);
+		return client.set(key, value, 'EX', expireSeconds);
 	}
-	return res;
+	return client.set(key, value);
+}
+
+export async function getOrSetCachedJson<T>(
+	redisKey: generatedRedisKey,
+	expireSeconds: number,
+	load: () => Promise<T>,
+): Promise<Serialized<T>> {
+	const cached = await getValueFromRedis(redisKey).catch((error) => {
+		logger.warn('Could not read cached value from Redis', {key: redisKey.key, error});
+		return null;
+	});
+	if (cached) {
+		return JSON.parse(cached);
+	}
+
+	const json = JSON.stringify(await load());
+	setKeyInRedis(redisKey, json, expireSeconds).catch((error) => {
+		logger.warn('Could not cache value in Redis', {key: redisKey.key, error});
+	});
+	return JSON.parse(json);
 }
 
 export async function deleteKeyInRedis({key}: generatedRedisKey): Promise<number> {
