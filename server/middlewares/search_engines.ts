@@ -10,9 +10,11 @@ async function proxy(url: string, res: Response) {
 		return;
 	}
 
-	const contentType = response.headers.get('content-type');
-	if (contentType) {
-		res.setHeader('content-type', contentType);
+	for (const header of ['content-type', 'cache-control', 'etag', 'last-modified']) {
+		const value = response.headers.get(header);
+		if (value) {
+			res.setHeader(header, value);
+		}
 	}
 
 	Readable.fromWeb(response.body as any).pipe(res);

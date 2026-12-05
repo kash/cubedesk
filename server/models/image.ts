@@ -1,7 +1,7 @@
 import {getPrisma} from '@/server/database';
 import {logger} from '@/server/services/logger';
-import {deleteObject, uploadObject} from '@/server/services/storage';
-import {getImageBufferFromFileStream, ImageFileToBuffer} from '@/server/util/image';
+import {deleteObject, IMMUTABLE_CACHE_CONTROL, uploadObject} from '@/server/services/storage';
+import {getImageBufferFromFileStream, getImageMimeType, ImageFileToBuffer} from '@/server/util/image';
 import {generateRandomCode} from '@/shared/code';
 
 export async function deleteImage(image) {
@@ -27,7 +27,10 @@ export async function uploadImageWithFile(user, fileName, fileStream, options: I
 	const path = `images/${name}`;
 
 	const uploadBuffer = await getImageBufferFromFileStream(fileName, fileStream, options);
-	await uploadObject(uploadBuffer, path);
+	await uploadObject(uploadBuffer, path, {
+		ContentType: getImageMimeType(fileName),
+		CacheControl: IMMUTABLE_CACHE_CONTROL,
+	});
 
 	return getPrisma().image.create({
 		data: {

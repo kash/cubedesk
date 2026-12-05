@@ -3,6 +3,8 @@ import {DeleteObjectCommand, PutObjectCommand, PutObjectCommandInput, S3Client} 
 
 const BUCKET_NAME = 'cubedesk';
 
+export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
 const isDev = process.env.ENV === 'development';
 const s3 = isDev ? undefined : new S3Client({region: 'us-west-2'});
 
