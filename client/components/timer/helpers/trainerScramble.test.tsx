@@ -31,6 +31,7 @@ jest.mock('@/util/hooks/useListener', () => ({
 	useElementListener: (_element, _event, handler) => {
 		mockManualKeypress = handler;
 	},
+	useWindowListener: () => undefined,
 }));
 jest.mock('@/util/time', () => ({
 	convertTimeStringToSeconds: () => ({timeMilli: 12000, dnf: false, plusTwo: false}),

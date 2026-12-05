@@ -34,6 +34,7 @@ export default (state = initialState, action) => {
 	switch (action.type) {
 		case 'INIT_STATS_MODULE': {
 			return {
+				...initialState,
 				...action.payload,
 			};
 		}
