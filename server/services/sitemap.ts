@@ -137,7 +137,7 @@ async function uploadSiteMapToS3(fileName: string) {
 	if (process.env.ENV === 'production') {
 		await uploadObject(fileData, cdnPath, {
 			ContentType: 'application/xml',
-			Expires: new Date(),
+			CacheControl: 'public, max-age=3600',
 		});
 	}
 
