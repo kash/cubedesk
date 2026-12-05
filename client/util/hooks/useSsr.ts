@@ -4,12 +4,9 @@ import {useDispatch, useSelector} from 'react-redux';
 
 export function useSsr<T>(key: string): [T | null, (value: T) => void] {
 	const dispatch = useDispatch();
-	const ssr = useSelector((state: RootState) => state?.ssr);
-
-	let value: T | null = null;
-	if (key && key in ssr) {
-		value = ssr[key];
-	}
+	const value = useSelector((state: RootState) =>
+		key && key in state.ssr ? (state.ssr[key] as T) : null,
+	);
 
 	function setSsr(value: T) {
 		dispatch(setSsrValue(key, value));

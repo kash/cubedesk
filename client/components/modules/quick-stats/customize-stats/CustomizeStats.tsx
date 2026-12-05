@@ -28,8 +28,9 @@ export default function CustomizeStats(props: Props) {
 	const dispatch = useDispatch();
 	const [selectedIndex, setSelectedIndex] = useState(0);
 
-	const stats = useSelector((state: RootState) => state?.stats);
-	const statsModuleBlocks = stats.blocks as StatsModuleBlock[];
+	const statsModuleBlocks = useSelector(
+		(state: RootState) => state.stats.blocks,
+	) as StatsModuleBlock[];
 	const blockCount = statsModuleBlocks.length;
 	const blockSizes = useMemo(() => getQuickStatsGridSizes(blockCount), [blockCount]);
 

@@ -1,15 +1,16 @@
 import {checkForAveragePBUpdate} from '@/db/solves/stats/solves/cache/average-cache';
 import {checkForSinglePB} from '@/db/solves/stats/solves/cache/single-cache';
+import {SolveChange} from '@/db/solves/stats/solves/caching';
 import {Solve} from '@/types/solve';
 import {emitEvent} from '@/util/event_handler';
 import {stableStringify} from '@/util/stable_stringify';
 
-export function checkForPB(solve: Solve, isNew: boolean) {
+export function checkForPB(solve: Solve, change: SolveChange) {
 	const updatedSinglePbs = checkForSinglePB(solve);
-	const updatedAvgPbs = checkForAveragePBUpdate(solve, isNew);
+	const updatedAvgPbs = checkForAveragePBUpdate(solve, change);
 
 	// Disqualify items that don't qualify for confetti
-	if (!solve.from_timer || !isNew) {
+	if (!solve.from_timer || change.type !== 'create') {
 		return;
 	}
 

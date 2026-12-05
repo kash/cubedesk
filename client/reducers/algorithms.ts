@@ -71,10 +71,7 @@ export default (state = initialState, action) => {
 		}
 
 		default: {
-			return {
-				...initialState,
-				...state,
-			};
+			return state;
 		}
 	}
 };
