@@ -1,10 +1,6 @@
 import {deactivateAllBanLogs} from '@/server/models/ban_log';
 import {getOrCreateUserProfile} from '@/server/models/profile';
-import {
-	getAuthUserById,
-	getUserById,
-	updateUserAccountWithParams,
-} from '@/server/models/user_account';
+import {getUserById, updateUserAccountWithParams} from '@/server/models/user_account';
 import {UserAccount} from '@/types/user';
 import {Request} from 'express';
 import jwt from 'jsonwebtoken';
@@ -40,24 +36,21 @@ export async function getMe(req: Request) {
 	}
 
 	try {
-		const found = await getAuthUserById(userId);
+		const me = await getUserById(userId);
 
-		if (!found) {
+		if (!me) {
 			return null;
 		}
 
-		const me = found.account;
-
-		if (!me.banned_forever && !me.banned_until && found.hasActiveBan) {
-			deactivateAllBanLogs(me.id);
-		} else if (me.banned_until && new Date() > new Date(me.banned_until)) {
+		if (me.banned_until && new Date() > new Date(me.banned_until)) {
 			me.banned_until = null;
-			updateUserAccountWithParams(me.id, {
-				banned_until: null,
-				banned_forever: false,
-			});
-
-			deactivateAllBanLogs(me.id);
+			await Promise.all([
+				updateUserAccountWithParams(me.id, {
+					banned_until: null,
+					banned_forever: false,
+				}),
+				deactivateAllBanLogs(me.id),
+			]);
 		}
 
 		return me;

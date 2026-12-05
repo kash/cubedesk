@@ -25,32 +25,6 @@ export function getUserById(id: string) {
 	});
 }
 
-export async function getAuthUserById(id: string) {
-	const user = await getPrisma().userAccount.findUnique({
-		where: {
-			id,
-		},
-		include: {
-			bans: {
-				where: {
-					active: true,
-				},
-				select: {
-					id: true,
-				},
-				take: 1,
-			},
-		},
-	});
-
-	if (!user) {
-		return null;
-	}
-
-	const {bans, ...account} = user;
-	return {account, hasActiveBan: bans.length > 0};
-}
-
 export function getClientMeById(id: string) {
 	return getPrisma().userAccount.findUnique({
 		where: {
