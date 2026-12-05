@@ -17,6 +17,9 @@ export type SolveStatInput = {
 	solves?: Solve[];
 };
 
+export type SolveChange =
+	{type: 'create'} | {type: 'delete'} | {type: 'update'; changedKeys: Array<keyof Solve>};
+
 export type SolveStat = SolveCacheKey & {
 	cacheKey: string;
 	solveIds: Set<string>;
@@ -99,11 +102,15 @@ export function clearAllSolveStatCache() {
 export function cacheSolveStat(cacheKey: SolveCacheKey, result: SolveStatInput): SolveStat {
 	const resultSolves = result.solve ? [result.solve] : result.solves || [];
 
+	let solveIds: Set<string> | null = null;
 	const cacheVal: SolveStat = {
 		...cacheKey,
 		cacheKey: getCacheKeyString(cacheKey),
 		time: getNumberToDecimalPoints(result.time, 3),
-		solveIds: new Set(resultSolves.map((s) => s.id)),
+		get solveIds() {
+			solveIds ??= new Set(resultSolves.map((s) => s.id));
+			return solveIds;
+		},
 		solve: result.solve,
 		solves: resultSolves,
 	};

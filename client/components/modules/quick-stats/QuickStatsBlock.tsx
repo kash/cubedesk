@@ -23,7 +23,9 @@ interface Props {
 	interactive?: boolean;
 }
 
-export default function QuickStatsBlock(props: Props) {
+export default React.memo(QuickStatsBlock);
+
+function QuickStatsBlock(props: Props) {
 	const [historyDialog, setHistoryDialog] = React.useState<React.ComponentProps<
 		typeof HistoryDialog
 	> | null>(null);

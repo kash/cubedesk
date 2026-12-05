@@ -59,7 +59,6 @@ export function useTimerContext(): ITimerContext {
 export interface ITimerFooterContext {
 	timerLayout?: TimerLayoutPosition;
 	timerCustomFooterModules?: TimerCustomModuleOptions[];
-	timerStarted: boolean;
 	scramble?: string;
 	eventType?: string;
 	solvesFilter: Partial<Solve>;
@@ -125,7 +124,6 @@ export default function Timer(props: TimerProps) {
 		() => ({
 			timerLayout: context.timerLayout,
 			timerCustomFooterModules: context.timerCustomFooterModules,
-			timerStarted,
 			scramble: context.scramble,
 			eventType: context.eventType,
 			solvesFilter: context.solvesFilter,
@@ -133,7 +131,6 @@ export default function Timer(props: TimerProps) {
 		[
 			context.timerLayout,
 			context.timerCustomFooterModules,
-			timerStarted,
 			context.scramble,
 			context.eventType,
 			context.solvesFilter,
@@ -231,8 +228,8 @@ export default function Timer(props: TimerProps) {
 
 	let body = (
 		<>
-			{timerLayout === 'left' ? <TimerFooter /> : timeBar}
-			{timerLayout === 'left' ? timeBar : <TimerFooter />}
+			{timerLayout === 'left' ? <TimerFooter timerStarted={timerStarted} /> : timeBar}
+			{timerLayout === 'left' ? timeBar : <TimerFooter timerStarted={timerStarted} />}
 		</>
 	);
 
