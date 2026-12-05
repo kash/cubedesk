@@ -169,7 +169,6 @@ export function getTrainerPllDiagram(algo: {
 }) {
 	if (!algo.solution) return null;
 	if (algo.algo_type === 'PLL' && algo.event_type === '333') return getPllDiagram(algo.solution);
-	if (algo.algo_type === 'Parity' && algo.event_type === '444')
-		return get444PllDiagram(algo.solution);
+	if (algo.event_type === '444') return get444PllDiagram(algo.solution);
 	return null;
 }

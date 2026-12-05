@@ -324,6 +324,15 @@ export default function Trainer() {
 		history.replaceState({}, '', window.location.origin + `/trainer/${eventType}/${at}`);
 	}
 
+	const catalogAlgoTypes = sortAlgoTypesByPopularity(
+		eventType,
+		algoTypes.map((algo) => algo.value).filter((value) => value !== CUSTOM_TRAINER_ALGO_TYPE),
+	);
+	const showAlgoTypeSelect =
+		catalogAlgoTypes.length !== 1 ||
+		catalogAlgoTypes[0] !== algoType ||
+		algoTypes.some((algo) => algo.value === CUSTOM_TRAINER_ALGO_TYPE);
+
 	let body: ReactNode;
 	if (algos && algos.length) {
 		body = algos.map((algo) => <TrainerAlgo key={algo.id} algoExt={algo} />);
@@ -353,22 +362,20 @@ export default function Trainer() {
 										text: getEventTypeInfoById(cube.value)?.name || cube.value,
 									}))}
 								/>
-								<SelectField
-									label="Algorithm set"
-									value={algoType}
-									onValueChange={selectAlgoType}
-									options={[
-										{value: CUSTOM_TRAINER_ALGO_TYPE, text: 'Custom'},
-										...sortAlgoTypesByPopularity(
-											eventType,
-											algoTypes
-												.map((algo) => algo.value)
-												.filter(
-													(value) => value !== CUSTOM_TRAINER_ALGO_TYPE,
-												),
-										).map((value) => ({value, text: value})),
-									]}
-								/>
+								{showAlgoTypeSelect && (
+									<SelectField
+										label="Algorithm set"
+										value={algoType}
+										onValueChange={selectAlgoType}
+										options={[
+											{value: CUSTOM_TRAINER_ALGO_TYPE, text: 'Custom'},
+											...catalogAlgoTypes.map((value) => ({
+												value,
+												text: value,
+											})),
+										]}
+									/>
+								)}
 								<Button
 									variant={favsOnly ? 'default' : 'secondary'}
 									onClick={() => toggleFavsOnly()}

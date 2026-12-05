@@ -1,4 +1,5 @@
 import type {CatalogAlgorithm} from '@/shared/trainer/catalog';
+import {centersSolved, DEDGES, unpairedDedges} from '@/components/trainer/util/l2e';
 import {
 	applyAlg,
 	colorMap,
@@ -54,6 +55,29 @@ const PLL_ALGS: Record<string, string> = {
 	Y: "F R U' R' U' R U R' F' R U R' U' R' F R F'",
 	Z: "R' U' R U' R U R U' R' U R U R2 U' R'",
 };
+
+const SLICES = ['Uw', "Uw'", 'Uw2', 'Dw', "Dw'", 'Dw2', 'u', "u'", 'u2', 'd', "d'", 'd2'];
+const EDGE_FLIPS = [
+	"R U R'",
+	"R U' R'",
+	"R' U R",
+	"R' U' R",
+	"R U2 R'",
+	"R U R' F R' F' R",
+	"R F' U R' F",
+	"R' F R F'",
+	"F R' F' R",
+	"L' U' L",
+	"L' U L",
+	"L U L'",
+	"L U' L'",
+	"L' U2 L",
+	"L' U' L F' L F L'",
+	"L' F U' L F'",
+	"L F' L' F",
+	"F' L F L'",
+];
+const ALGO_TYPE = 'Reduction';
 
 const SETUPS = ["R U R' U'", "R' U' R U", "U R U' R'", "U' R' U R", "F R U R' U' F'"];
 const AUFS = ['', 'U', 'U2', "U'"];
@@ -221,17 +245,24 @@ function cornerGroup(scramble: string) {
 		: {order: 1, name: 'PLL Parity: Diagonal corner swap'};
 }
 
-function scramblesFor(solutions: string[], random: () => number) {
+function scramblesFor(
+	solutions: string[],
+	random: () => number,
+	adjustments = AUFS,
+	expectedKey?: (scramble: string) => boolean,
+) {
 	const scrambles = new Set<string>();
 	for (let i = 0; scrambles.size < SCRAMBLES_PER_CASE && i < SCRAMBLES_PER_CASE * 4; i++) {
 		const solution = solutions[i % solutions.length];
-		const pick = () => AUFS[Math.floor(random() * AUFS.length)];
+		const pick = () => adjustments[Math.floor(random() * adjustments.length)];
 		const raw = `${pick()} ${invertAlg(solution)} ${pick()}`;
 		const scramble = toScrambleNotation(raw, 4);
 		if (
 			signature(applyAlg(solvedCube(4), scramble)) !== signature(applyAlg(solvedCube(4), raw))
 		)
 			throw new Error(`Scramble conversion changed the cube state: ${raw}`);
+		if (expectedKey && !expectedKey(scramble))
+			throw new Error(`Scramble does not set up the expected case: ${raw}`);
 		scrambles.add(scramble);
 	}
 	return [...scrambles].join('\n');
@@ -260,6 +291,86 @@ function parityCandidates() {
 		});
 }
 
+const FRONT_EDGES = [-3, 3].map((x) =>
+	DEDGES.find((dedge) => dedge[0].some(([p]) => p[0] === x && p[2] === 3))!,
+);
+
+function l2eKey(scramble: string) {
+	const cube = applyAlg(solvedCube(4), scramble);
+	if (!centersSolved(cube)) return null;
+	const unpaired = unpairedDedges(cube);
+	if (unpaired.length !== 2 || !FRONT_EDGES.every((dedge) => unpaired.includes(dedge)))
+		return null;
+	const colors = colorMap(cube);
+	const wings = FRONT_EDGES.flatMap((dedge) =>
+		[...dedge]
+			.sort((a, b) => b[0][0][1] - a[0][0][1])
+			.map((wing) => {
+				const front = wing.find(([, n]) => n[2] === 1)!;
+				const side = wing.find(([, n]) => n[2] !== 1)!;
+				return [colors.get(stickerKey(...front))!, colors.get(stickerKey(...side))!];
+			}),
+	);
+	const edge = (wing: string[]) => [...wing].sort().join('');
+	if (edge(wings[0]) === edge(wings[1])) return null;
+	const labels: string[] = [];
+	const firstFront = new Map<string, string>();
+	return wings
+		.map((wing) => {
+			const id = edge(wing);
+			if (!labels.includes(id)) labels.push(id);
+			if (!firstFront.has(id)) firstFront.set(id, wing[0]);
+			return `${labels.indexOf(id)}${firstFront.get(id) === wing[0] ? 'a' : 'b'}`;
+		})
+		.join('');
+}
+
+function l2eRows(random: () => number): CatalogAlgorithm[] {
+	const cases = new Map<string, string[]>();
+	const add = (alg: string) => {
+		const key = l2eKey(invertAlg(alg));
+		if (key) cases.set(key, [...(cases.get(key) ?? []), alg]);
+	};
+	for (const first of SLICES) {
+		for (const flip of EDGE_FLIPS) {
+			for (const last of ['', ...SLICES]) add(cleanAlg(`${first} ${flip} ${last}`));
+			for (const setup of EDGE_FLIPS) {
+				add(cleanAlg(`${setup} ${first} ${flip} ${invertAlg(first)}`));
+			}
+		}
+	}
+	if (cases.size !== 2) throw new Error(`Expected 2 last two edges cases, found ${cases.size}`);
+	const score = (alg: string) => {
+		const list = tokens(alg);
+		const balanced = invertAlg(list[0]) === list[list.length - 1] ? 0 : 1;
+		const inner = list.filter((t) => /^[ud]/.test(t)).length;
+		const lefty = list.filter((t) => t.startsWith('L')).length;
+		return moveCount(alg) * 1000 + balanced * 100 + inner * 10 + lefty;
+	};
+	const adjustments = AUFS.flatMap((u) => ['', 'D', 'D2', "D'"].map((d) => `${u} ${d}`.trim()));
+	return [...cases.entries()]
+		.map(([key, algs]) => ({key, algs: [...new Set(algs)].sort((a, b) => score(a) - score(b))}))
+		.sort((a, b) => score(a.algs[0]) - score(b.algs[0]) || a.key.localeCompare(b.key))
+		.map(({key, algs}, i) => ({
+			id: `444_l2e_${i + 1}`,
+			name: `L2E ${i + 1}`,
+			active: true,
+			solution: algs[0],
+			scrambles: scramblesFor(
+				algs.slice(0, SCRAMBLES_PER_CASE),
+				random,
+				adjustments,
+				(scramble) => l2eKey(scramble) === key,
+			),
+			event_type: '444',
+			algo_type: ALGO_TYPE,
+			group_name: 'Last two edges',
+			img_link: '',
+			colors: '',
+			rotate: 0,
+		}));
+}
+
 function catalogRow(
 	id: string,
 	name: string,
@@ -275,7 +386,7 @@ function catalogRow(
 		solution: displayAlg(solution),
 		scrambles,
 		event_type: '444',
-		algo_type: 'Parity',
+		algo_type: ALGO_TYPE,
 		group_name: groupName,
 		img_link: '',
 		colors: diagram(applyAlg(solvedCube(4), invertAlg(solution)), orientationOnly),
@@ -283,7 +394,7 @@ function catalogRow(
 	};
 }
 
-export function build444ParityAlgorithms(): CatalogAlgorithm[] {
+export function build444Algorithms(): CatalogAlgorithm[] {
 	const random = seedrandom('444-parity');
 	assertLastLayerAlg(PARITY, true);
 	for (const alg of Object.values(PLL_ALGS)) assertLastLayerAlg(alg, true);
@@ -312,6 +423,7 @@ export function build444ParityAlgorithms(): CatalogAlgorithm[] {
 		);
 
 	const rows = [
+		...l2eRows(random),
 		catalogRow(
 			'444_parity_oll',
 			'OLL Parity',
@@ -353,5 +465,5 @@ export function toTrainerCsv(rows: CatalogAlgorithm[]) {
 }
 
 if (require.main === module) {
-	process.stdout.write(`${toTrainerCsv(build444ParityAlgorithms())}\n`);
+	process.stdout.write(`${toTrainerCsv(build444Algorithms())}\n`);
 }
