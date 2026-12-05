@@ -18,15 +18,18 @@ import htmlTemplate, {
 } from '@/server/html_template';
 import {initUserAccount} from '@/server/models/store';
 import {logger} from '@/server/services/logger';
+import {createTRPCContext} from '@/server/trpc/context';
+import {appRouter} from '@/server/trpc/router';
 import {TRPCProvider} from '@/util/api';
 import {generateScramble} from '@/util/scramble/generate';
+import {TRPCError} from '@trpc/server';
 import {minify} from 'html-minifier-terser';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
 import {HelmetProvider} from 'react-helmet-async';
 import {Provider} from 'react-redux';
 import {StaticRouter} from 'react-router-dom';
-import {applyMiddleware, createStore, Store} from 'redux';
+import {applyMiddleware, createStore} from 'redux';
 import promise from 'redux-promise-middleware';
 import {thunk} from 'redux-thunk';
 
@@ -180,8 +183,7 @@ function appUseRouteForPage(routePath, route: PageContext) {
 			store.dispatch(setGeneral('mobile_mode', true));
 			store.dispatch(setGeneral('force_nav_collapsed', true));
 		}
-		const promises: ((store: Store<any>, req: Request) => Promise<any>)[] =
-			route.prefetchData || [];
+		const prefetches = route.prefetchData || [];
 		const me = await initUserAccount(store, req);
 
 		// Redirect to /login if page is restricted and user is not logged in
@@ -198,10 +200,12 @@ function appUseRouteForPage(routePath, route: PageContext) {
 
 		let code = 200;
 		try {
-			await Promise.all(promises.map((f) => f(store, req)));
-		} catch (e: any) {
-			// TRPCClientError from an SSR prefetch (e.g. unknown profile or solve)
-			if (e?.data?.code === ErrorCode.NOT_FOUND) {
+			if (prefetches.length) {
+				const caller = appRouter.createCaller(await createTRPCContext({req, res}));
+				await Promise.all(prefetches.map((f) => f(store, req, caller)));
+			}
+		} catch (e) {
+			if (e instanceof TRPCError && e.code === ErrorCode.NOT_FOUND) {
 				res.status(404).sendFile(`${__dirname}/resources/not_found.html`);
 				return;
 			}

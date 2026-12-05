@@ -35,7 +35,7 @@ async function validateUsername(username: string, currentUsername?: string) {
 
 	if (username !== currentUsername) {
 		const existing = await getUserByUsername(username);
-		if (existing && existing.length) {
+		if (existing) {
 			throw new TRPCError({code: 'BAD_REQUEST', message: 'That username is already in use'});
 		}
 	}

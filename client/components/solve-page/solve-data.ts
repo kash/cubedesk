@@ -1,19 +1,10 @@
 import {setSsrValue} from '@/actions/ssr';
 import {Solve} from '@/types/solve';
-import {trpc} from '@/util/trpc';
-import {Request} from 'express';
-import {Store} from 'redux';
+import {PrefetchData, toWireFormat} from '@/util/ssr_prefetch';
 
-async function fetchSolveData(shareCode: string) {
-	// Raw client (not hooks): this also runs server-side for SSR prefetch
-	const solve = await trpc.solve.getByShareCode.query({shareCode});
-
-	return solve as unknown as Solve;
-}
-
-export async function prefetchSolveData(store: Store<any>, req: Request) {
+export const prefetchSolveData: PrefetchData = async (store, req, caller) => {
 	const shareCode = String(req.params.shareCode);
-	const solve = await fetchSolveData(shareCode);
+	const solve = await caller.solve.getByShareCode({shareCode});
 
-	return store.dispatch(setSsrValue(shareCode, solve));
-}
+	return store.dispatch(setSsrValue(shareCode, toWireFormat(solve) as Solve));
+};
