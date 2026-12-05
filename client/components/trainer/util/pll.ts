@@ -18,8 +18,8 @@ interface CubeState {
 	ep: number[];
 }
 
-const GRAY = '#3F464F';
-const HIGHLIGHT = 'rgba(var(--primary-color), 0.5)';
+export const PLL_GRAY = '#3F464F';
+export const PLL_HIGHLIGHT = 'rgba(var(--primary-color), 0.5)';
 const AUFS = ['', 'U', 'U2', "U'"];
 const ROTATIONS = ['', 'x', 'x2', "x'", 'z', "z'"].flatMap((first) =>
 	['', 'y', 'y2', "y'"].map((second) => `${first} ${second}`.trim()),
@@ -153,7 +153,7 @@ export function getPllDiagram(solution: string): PllDiagram | null {
 	for (let i = 0; i < 21; i += 1) {
 		const piece = STICKER_PIECES[i];
 		const moved = piece && (piece[0] === 'corner' ? state.cp : state.ep)[piece[1]] !== piece[1];
-		colors.push(moved ? HIGHLIGHT : GRAY);
+		colors.push(moved ? PLL_HIGHLIGHT : PLL_GRAY);
 	}
 
 	return {

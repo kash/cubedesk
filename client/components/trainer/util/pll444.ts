@@ -1,4 +1,3 @@
-import type {PllArrow, PllDiagram} from '@/components/trainer/util/pll';
 import {
 	applyAlg,
 	colorMap,
@@ -11,11 +10,15 @@ import {
 	stickerKey,
 	Vec,
 } from '@/components/trainer/util/nxn';
+import {
+	PLL_GRAY,
+	PLL_HIGHLIGHT,
+	type PllArrow,
+	type PllDiagram,
+} from '@/components/trainer/util/pll';
 
 const SIZE = 4;
 const TOP = SIZE - 1;
-const GRAY = '#3F464F';
-const HIGHLIGHT = '#000000';
 const AUFS = ['', 'U', 'U2', "U'"];
 const ROTATIONS = ['', 'x', 'x2', "x'", 'z', "z'"].flatMap((first) =>
 	['', 'y', 'y2', "y'"].map((second) => `${first} ${second}`.trim()),
@@ -148,7 +151,7 @@ export function get444PllDiagram(solution: string): PllDiagram | null {
 			else if (row === SIZE + 1) key = stickerKey([coord(col - 1), TOP, TOP], [0, 0, 1]);
 			else if (col === 0) key = stickerKey([-TOP, TOP, coord(row - 1)], [-1, 0, 0]);
 			else if (col === SIZE + 1) key = stickerKey([TOP, TOP, coord(row - 1)], [1, 0, 0]);
-			colors.push(key && movedStickers.has(key) ? HIGHLIGHT : GRAY);
+			colors.push(key && movedStickers.has(key) ? PLL_HIGHLIGHT : PLL_GRAY);
 		}
 	}
 
