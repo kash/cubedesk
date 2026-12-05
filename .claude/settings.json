@@ -1,0 +1,13 @@
+{
+	"attribution": {
+		"commit": "",
+		"pr": "",
+		"sessionUrl": false
+	},
+	"env": {
+		"GIT_AUTHOR_NAME": "kash",
+		"GIT_AUTHOR_EMAIL": "kash@hey.com",
+		"GIT_COMMITTER_NAME": "kash",
+		"GIT_COMMITTER_EMAIL": "kash@hey.com"
+	}
+}
