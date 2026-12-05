@@ -293,19 +293,17 @@ export default function Trainer() {
 
 		const newAlgoTypes = fetchTrainerAlgorithmTypes({
 			event_type: ct,
-		});
+		})
+			.map((at) => at.value)
+			.filter((at) => at !== CUSTOM_TRAINER_ALGO_TYPE);
 
-		let oldAlgValid = false;
-
-		for (const at of newAlgoTypes) {
-			if (at.value === algoType) {
-				oldAlgValid = true;
-				break;
-			}
-		}
-
+		const fallbackAlgType = newAlgoTypes.includes(DEFAULT_ALGO_TYPE)
+			? DEFAULT_ALGO_TYPE
+			: (newAlgoTypes[0] ?? DEFAULT_ALGO_TYPE);
 		const newAlgType =
-			oldAlgValid || algoType === CUSTOM_TRAINER_ALGO_TYPE ? algoType : DEFAULT_ALGO_TYPE;
+			newAlgoTypes.includes(algoType) || algoType === CUSTOM_TRAINER_ALGO_TYPE
+				? algoType
+				: fallbackAlgType;
 		setAlgoType(newAlgType);
 		history.replaceState({}, '', window.location.origin + `/trainer/${ct}/${newAlgType}`);
 	}

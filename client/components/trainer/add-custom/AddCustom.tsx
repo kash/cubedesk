@@ -4,6 +4,7 @@ import HorizontalNav from '@/components/common/HorizontalNav';
 import ButtonError from '@/components/common/inputs/Error';
 import Loading from '@/components/common/Loading';
 import CubeBuilder from '@/components/trainer/add-custom/CubeBuilder';
+import {invertAlgorithm} from '@/components/trainer/util/invert';
 import {Button} from '@/components/ui/button';
 import {DialogHeader} from '@/components/ui/dialog';
 import {Field, FieldDescription, FieldLabel} from '@/components/ui/field';
@@ -15,7 +16,6 @@ import {CustomTrainerInput, CustomTrainerWithUser} from '@/types/trainer';
 import {useInput} from '@/util/hooks/useInput';
 import {useToggle} from '@/util/hooks/useToggle';
 import {trpc} from '@/util/trpc';
-import Cube from 'cubejs';
 import React, {useEffect, useState} from 'react';
 
 // Values can be null because a stored trainer's colors column is nullable
@@ -92,19 +92,10 @@ export default function AddCustom(props: Props) {
 	}, [data]);
 
 	function getScrambles() {
-		const scrambles: string[] = [];
-		const solutions = [solution, ...altSolutions.split('\n')];
-
-		for (const sol of solutions) {
-			try {
-				const inv = Cube.inverse(sol);
-				scrambles.push(inv);
-			} catch (e) {
-				console.error(e);
-			}
-		}
-
-		return scrambles.join('\n');
+		return [solution, ...altSolutions.split('\n')]
+			.map(invertAlgorithm)
+			.filter((scramble) => scramble !== null)
+			.join('\n');
 	}
 
 	async function createCustomTrainer() {
@@ -232,6 +223,7 @@ export default function AddCustom(props: Props) {
 						tabs={[
 							{id: '333', value: '3x3'},
 							{id: '222', value: '2x2'},
+							{id: '444', value: '4x4'},
 						]}
 					/>
 					<Checkbox checked={threeD} text="3D" onCheckedChange={onThreeDChange} />

@@ -1,7 +1,9 @@
 import type {CatalogAlgorithm} from '@/shared/trainer/catalog';
+import {build444ParityAlgorithms} from './trainer-444-parity';
 
-// A sample of the built-in trainer catalog (3x3 OLL/PLL, 2x2 CLL/OLL) with real solutions and cube
-// colors, enough to exercise the trainer. The full catalog is imported at /admin/trainer.
+// A sample of the built-in trainer catalog (3x3 OLL/PLL, 2x2 CLL/OLL, 4x4 parity) with real
+// solutions and cube colors, enough to exercise the trainer. The full catalog is imported at
+// /admin/trainer.
 export const SEED_TRAINER_ALGORITHMS: CatalogAlgorithm[] = [
 	{
 		id: '333_oll_1',
@@ -205,4 +207,5 @@ export const SEED_TRAINER_ALGORITHMS: CatalogAlgorithm[] = [
 		rotate: 0,
 		active: true,
 	},
+	...build444ParityAlgorithms(),
 ];
