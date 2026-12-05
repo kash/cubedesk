@@ -8,8 +8,8 @@ import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTrigger} from '@/components/ui/dialog';
 import {fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
+import {stableStringify} from '@/util/stable_stringify';
 import {getBasicPlural} from '@/util/strings/plural';
-import jsonStr from 'json-stable-stringify';
 import React, {useMemo} from 'react';
 
 interface Props {
@@ -21,7 +21,7 @@ export default function BulkActions(props: Props) {
 
 	const solveDbCount = useSolveDb();
 
-	const solves = useMemo(() => fetchSolves(filter), [jsonStr(filter), solveDbCount]);
+	const solves = useMemo(() => fetchSolves(filter), [stableStringify(filter), solveDbCount]);
 	const disabled = solves.length === 0;
 
 	return (

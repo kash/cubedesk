@@ -1,7 +1,7 @@
 import {FilterSolvesOptions} from '@/db/solves/query';
 import {Solve} from '@/types/solve';
+import {stableStringify} from '@/util/stable_stringify';
 import {getNumberToDecimalPoints} from '@/util/time';
-import jsonStr from 'json-stable-stringify';
 
 type CacheType = 'avg_current' | 'avg_pb' | 'avg_worst' | 'single_pb' | 'single_worst';
 
@@ -60,7 +60,7 @@ function matchesFilter(stat: SolveStat, filter: SolveStatCacheFilter): boolean {
 }
 
 function getCacheKeyString(cacheKey: SolveCacheKey): string {
-	return jsonStr(cacheKey) ?? '';
+	return stableStringify(cacheKey) ?? '';
 }
 
 export function fetchSolveCache(cacheKey: SolveCacheKey) {

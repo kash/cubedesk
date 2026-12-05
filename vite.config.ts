@@ -41,9 +41,8 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 const VENDOR_CHUNKS: [string, RegExp][] = [
 	['react', /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/],
-	['sentry', /[\\/]node_modules[\\/]@sentry(-internal)?[\\/]/],
+	['sentry', /[\\/](node_modules[\\/]@sentry(-internal)?[\\/]|client[\\/]util[\\/]sentry_sdk\.ts$)/],
 	['trpc', /[\\/]node_modules[\\/](@trpc|@tanstack)[\\/]/],
-	['radix', /[\\/]node_modules[\\/]@radix-ui[\\/]/],
 	['dexie', /[\\/]node_modules[\\/]dexie[\\/]/],
 	[
 		'socketio',

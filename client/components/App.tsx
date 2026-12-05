@@ -1,6 +1,5 @@
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import {findPage, loadPage} from '@/components/layout/Routes';
-import 'seedrandom';
 import {setStore} from '@/components/store';
 import reducers from '@/reducers/reducers';
 import {TRPCProvider} from '@/util/api';

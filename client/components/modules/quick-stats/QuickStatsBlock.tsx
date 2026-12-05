@@ -10,9 +10,9 @@ import {StatsModuleBlock} from '@/types/stats-module';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useColor} from '@/util/hooks/useTheme';
+import {stableStringify} from '@/util/stable_stringify';
 import {getTimeString} from '@/util/time';
 import CSS from 'csstype';
-import jsonStr from 'json-stable-stringify';
 import React, {ReactNode, useMemo} from 'react';
 
 interface Props {
@@ -42,7 +42,7 @@ export default function QuickStatsBlock(props: Props) {
 			getStatsBlockValueFromFilter(statOptions, filterOptions, sessionId),
 			getStatsBlockDescription(statOptions, filterOptions),
 		];
-	}, [jsonStr(filterOptions), statOptions, sessionId, solveDb]);
+	}, [stableStringify(filterOptions), statOptions, sessionId, solveDb]);
 
 	const solveCount = statsBlockSolvesFilter?.solves?.length;
 

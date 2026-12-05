@@ -8,7 +8,6 @@ import {initLogger, logger} from '@/server/services/logger';
 import '@sentry/tracing';
 import {initRedisClient} from '@/server/services/redis';
 import {createTRPCContext} from '@/server/trpc/context';
-import 'seedrandom';
 import {appRouter} from '@/server/trpc/router';
 import {initLLStates} from '@/server/util/solve/ll_states';
 import * as Sentry from '@sentry/node';
