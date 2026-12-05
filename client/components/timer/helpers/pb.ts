@@ -17,6 +17,7 @@ export function listenForPbEvents(context: ITimerContext) {
 	if (!ignorePbEvents) {
 		const pbFilter: FilterSolvesOptions = {
 			event_type: context.eventType,
+			from_timer: true,
 		};
 
 		getSinglePB(pbFilter);

@@ -2,7 +2,11 @@ import {getStore} from '@/components/store';
 import {beginOp, LocalOp} from '@/db/persist/writes';
 import {getSolveDb} from '@/db/solves/init';
 import {checkForCurrentAverageUpdate} from '@/db/solves/stats/solves/cache/average-cache';
-import {clearAllSolveStatCache, clearSolveStatCache} from '@/db/solves/stats/solves/caching';
+import {
+	clearAllSolveStatCache,
+	clearSolveStatCache,
+	SolveChange,
+} from '@/db/solves/stats/solves/caching';
 import {checkForPB} from '@/db/solves/stats/solves/pb';
 import {checkForWorst} from '@/db/solves/stats/solves/worst';
 import {sanitizeSolve} from '@/shared/solve';
@@ -17,7 +21,7 @@ export async function createSolveDb(solveInput: Solve) {
 		...solve,
 	});
 
-	postProcessDbUpdate(solve, true);
+	postProcessDbUpdate(solve, {type: 'create'});
 
 	if (solve.demo_mode) {
 		await createDemoSolve(solve);
@@ -58,7 +62,7 @@ async function createDemoSolve(solve: Solve) {
  */
 export function deleteSolveDb(solve: Solve) {
 	getSolveDb().remove(solve.id);
-	postProcessDbUpdate(solve, false);
+	postProcessDbUpdate(solve, {type: 'delete'});
 
 	if (!solve.demo_mode) {
 		void deleteSolveOnServer(solve);
@@ -93,7 +97,10 @@ export async function updateSolveDb(solve: Solve, input: Partial<Solve> = {}, up
 			...input,
 		});
 
-		postProcessDbUpdate(solve, false);
+		postProcessDbUpdate(updated ?? solve, {
+			type: 'update',
+			changedKeys: Object.keys(input) as Array<keyof Solve>,
+		});
 
 		if (!solve.demo_mode && updated) {
 			op = beginOp('solve.update', {putSolves: [updated]});
@@ -118,7 +125,7 @@ export async function updateSolveDb(solve: Solve, input: Partial<Solve> = {}, up
 	}
 }
 
-function postProcessDbUpdate(solve: Solve, isNew: boolean) {
+function postProcessDbUpdate(solve: Solve, change: SolveChange) {
 	clearSolveStatCache({
 		solve: {
 			id: solve.id,
@@ -126,9 +133,9 @@ function postProcessDbUpdate(solve: Solve, isNew: boolean) {
 	});
 
 	// ORDER MATTERS!
-	checkForPB(solve, isNew);
-	checkForWorst(solve, isNew);
-	checkForCurrentAverageUpdate(solve, isNew);
+	checkForPB(solve, change);
+	checkForWorst(solve, change);
+	checkForCurrentAverageUpdate(solve, change);
 
 	emitEvent('solveDbUpdatedEvent', solve);
 }

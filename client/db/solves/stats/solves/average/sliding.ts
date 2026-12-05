@@ -65,8 +65,7 @@ export function forEachWindowAverage(
 		if (start > 0) {
 			const dropped = times[start - 1];
 			const added = times[start + count - 1];
-			window.remove(dropped);
-			window.insert(added);
+			window.replace(dropped, added);
 			track(dropped, -1);
 			track(added, 1);
 		}

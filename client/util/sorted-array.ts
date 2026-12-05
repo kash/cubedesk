@@ -42,4 +42,24 @@ export default class SortedArray {
 			this.array.splice(index, 1);
 		}
 	}
+
+	replace(oldValue: number, newValue: number): void {
+		const index = this.search(oldValue);
+		if (index < 0) {
+			this.insert(newValue);
+			return;
+		}
+
+		const array = this.array;
+		let at = index;
+		while (at + 1 < array.length && array[at + 1] < newValue) {
+			array[at] = array[at + 1];
+			at++;
+		}
+		while (at > 0 && array[at - 1] > newValue) {
+			array[at] = array[at - 1];
+			at--;
+		}
+		array[at] = newValue;
+	}
 }

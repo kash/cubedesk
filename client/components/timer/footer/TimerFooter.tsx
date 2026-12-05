@@ -12,7 +12,11 @@ import {flushSync} from 'react-dom';
 
 export default React.memo(TimerFooter);
 
-function TimerFooter() {
+interface Props {
+	timerStarted: boolean;
+}
+
+function TimerFooter({timerStarted}: Props) {
 	const context = useTimerFooterContext();
 	const {timerLayout} = context;
 
@@ -118,7 +122,7 @@ function TimerFooter() {
 			className={cn('relative box-border h-full px-[15px] pt-0 pb-0', {
 				'short:h-full h-[calc(100vh_-_70px)] min-h-0 px-0 pb-2.5': sideLayout,
 				'flex min-h-0 flex-col': mobileMode,
-				'pointer-events-none opacity-10': context.timerStarted,
+				'pointer-events-none opacity-10': timerStarted,
 			})}
 		>
 			{timerLayout === 'bottom' && (
