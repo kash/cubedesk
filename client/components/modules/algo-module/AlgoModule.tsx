@@ -1,14 +1,15 @@
-import {Badge} from '@/components/ui/badge';
 import AlgoVisual from '@/components/trainer/AlgoVisual';
 import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
 import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
+import {getTrainerPllDiagram} from '@/components/trainer/util/pll';
+import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
-import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useToggle} from '@/util/hooks/useToggle';
-import React from 'react';
+import {useTrainerDb} from '@/util/hooks/useTrainerDb';
+import React, {useMemo} from 'react';
 
 interface Props {
 	algoExt: TrainerAlgorithmExtended;
@@ -22,6 +23,7 @@ export default function AlgoModule(props: Props) {
 
 	const algo = cleanTrainerAlgorithm(algoExt);
 	const eventType = getEventTypeInfoById(algoExt.event_type);
+	const pllDiagram = useMemo(() => getTrainerPllDiagram(algoExt), [algoExt]);
 
 	return (
 		<>
@@ -40,7 +42,8 @@ export default function AlgoModule(props: Props) {
 						</div>
 						<div>
 							<AlgoVisual
-								colors={algo.colors ?? undefined}
+								colors={pllDiagram?.colors.join(',') ?? algo.colors ?? undefined}
+								arrows={pllDiagram?.arrows}
 								rotate={algo.rotate ?? undefined}
 								eventType={algo.event_type}
 							/>

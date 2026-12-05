@@ -40,6 +40,7 @@ export interface TimerProps {
 	ignorePbEvents?: boolean;
 	subTimerActions?: ReactComponentElement<any> | null;
 	hideScramble?: boolean;
+	hideScrambleActions?: boolean;
 	hideTime?: boolean;
 	inDialog?: boolean;
 	eventType?: string;

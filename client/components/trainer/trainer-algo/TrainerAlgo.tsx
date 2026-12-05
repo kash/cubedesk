@@ -3,13 +3,14 @@ import CustomVisual from '@/components/trainer/CustomVisual';
 import {CUSTOM_TRAINER_ALGO_TYPE, useTrainerContext} from '@/components/trainer/Trainer';
 import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
 import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
+import {getTrainerPllDiagram} from '@/components/trainer/util/pll';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent} from '@/components/ui/card';
 import {deleteCustomTrainer} from '@/db/trainer/custom';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {cn} from '@/util/cn';
 import {Trash} from 'phosphor-react';
-import React from 'react';
+import React, {useMemo} from 'react';
 import {Link} from 'react-router-dom';
 
 interface Props {
@@ -23,6 +24,8 @@ export default function TrainerAlgo(props: Props) {
 	const context = useTrainerContext();
 
 	const isCustom = algoExt.algo_type === CUSTOM_TRAINER_ALGO_TYPE;
+	const isList = context.view === 'list';
+	const pllDiagram = useMemo(() => getTrainerPllDiagram(algoExt), [algoExt]);
 
 	function openTrainer() {
 		context.openTrainer('single', algoExt);
@@ -50,7 +53,11 @@ export default function TrainerAlgo(props: Props) {
 
 	return (
 		<>
-			<Card className="group hover:border-text/30 relative transition-colors">
+			<Card
+				className={cn('group hover:border-text/30 relative transition-colors', {
+					'py-3': isList,
+				})}
+			>
 				<button
 					type="button"
 					className="focus-visible:outline-primary absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
@@ -68,24 +75,70 @@ export default function TrainerAlgo(props: Props) {
 						},
 					)}
 				/>
-				<CardContent className="pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
-					<div className="flex w-full items-start gap-4 pr-3">
-						<div className="flex min-h-20 min-w-20 shrink-0 items-start justify-center">
+				<CardContent
+					className={cn(
+						'pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto',
+						{'px-4': isList},
+					)}
+				>
+					<div
+						className={cn('flex w-full gap-4 pr-3', {
+							'items-start': !isList,
+							'items-center pr-8': isList,
+						})}
+					>
+						<div
+							className={cn('flex shrink-0 justify-center', {
+								'min-h-20 min-w-20 items-start': !isList,
+								'min-h-14 min-w-14 items-center': isList,
+							})}
+						>
 							<CustomVisual
-								cubeletSize={16}
-								colors={algoExt.colors ?? ''}
+								cubeletSize={isList ? 11 : 16}
+								colors={pllDiagram?.colors ?? algoExt.colors ?? ''}
+								arrows={pllDiagram?.arrows}
 								threeD={algoExt.three_d}
 								rotate={algo.rotate ?? undefined}
 								eventType={algoExt.event_type}
 							/>
 						</div>
-						<div className="flex min-w-0 flex-1 flex-col items-start gap-2">
-							<div>
-								<h3 className="text-[1.2rem] leading-none">{algo.name}</h3>
-								{originalBy}
-								<p className="mt-2 font-mono break-words">{algo.solution}</p>
+						<div
+							className={cn('flex min-w-0 flex-1', {
+								'flex-col items-start gap-2': !isList,
+								'flex-row items-center gap-4': isList,
+							})}
+						>
+							<div
+								className={cn({
+									'flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-6':
+										isList,
+								})}
+							>
+								<div className={cn({'shrink-0 sm:w-44': isList})}>
+									<h3
+										className={cn('text-[1.2rem] leading-none', {
+											'mb-0': isList,
+										})}
+									>
+										{algo.name}
+									</h3>
+									{originalBy}
+								</div>
+								<p
+									className={cn('font-mono break-words', {
+										'mt-2': !isList,
+										'mb-0': isList,
+									})}
+								>
+									{algo.solution}
+								</p>
 							</div>
-							<div className="relative z-10 mt-3 flex flex-row gap-2">
+							<div
+								className={cn('relative z-10 flex flex-row gap-2', {
+									'mt-3': !isList,
+									hidden: isList && !isCustom,
+								})}
+							>
 								<ConfirmDialog
 									{...{
 										buttonText: 'Delete custom trainer',
