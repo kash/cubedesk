@@ -101,7 +101,7 @@ jobs:
             - name: Upload static assets to S3
               run: |
                   aws s3 sync dist s3://${{ inputs.S3_BUCKET }}/dist --exclude ".vite/*" --cache-control "public, max-age=31536000, immutable"
-                  aws s3 sync public s3://${{ inputs.S3_BUCKET }}/static --size-only --cache-control max-age=604800
+                  aws s3 sync public s3://${{ inputs.S3_BUCKET }}/static --cache-control "public, max-age=86400, stale-while-revalidate=604800"
 
             - name: Build image
               run: |

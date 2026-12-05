@@ -8,19 +8,24 @@ export interface ImageFileToBuffer {
 	quality?: number; // Default is 80
 }
 
+export function getImageMimeType(fileName: string) {
+	const fileType = fileName.split('.').pop()?.toLowerCase() ?? '';
+
+	if (fileType === 'gif') {
+		return JimpMime.gif;
+	}
+	if (fileType === 'jpeg' || fileType === 'jpg') {
+		return JimpMime.jpeg;
+	}
+	return JimpMime.png;
+}
+
 export async function getImageBufferFromFileStream(
 	fileName: string,
 	fileStream: () => ReadStream,
 	options: ImageFileToBuffer
 ): Promise<Buffer> {
-	const fileType = fileName.split('.').pop()?.toLowerCase() ?? '';
-
-	let mimeType: typeof JimpMime.png | typeof JimpMime.gif | typeof JimpMime.jpeg = JimpMime.png;
-	if (fileType === 'gif') {
-		mimeType = JimpMime.gif;
-	} else if (fileType === 'jpeg' || fileType === 'jpg') {
-		mimeType = JimpMime.jpeg;
-	}
+	const mimeType = getImageMimeType(fileName);
 
 	const readStream = fileStream();
 	const bufferStream = await getFileStreamAsBufferStream(readStream);

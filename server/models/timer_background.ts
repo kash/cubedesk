@@ -1,6 +1,6 @@
 import {getPrisma} from '@/server/database';
-import {deleteObject, uploadObject} from '@/server/services/storage';
-import {getImageBufferFromFileStream} from '@/server/util/image';
+import {deleteObject, IMMUTABLE_CACHE_CONTROL, uploadObject} from '@/server/services/storage';
+import {getImageBufferFromFileStream, getImageMimeType} from '@/server/util/image';
 import {generateRandomCode} from '@/shared/code';
 import {v4 as uuid} from 'uuid';
 
@@ -32,7 +32,10 @@ export async function uploadTimerBackgroundWithFile(user, fileName, fileStream) 
 		width: 2000,
 	});
 
-	await uploadObject(uploadBuffer, path);
+	await uploadObject(uploadBuffer, path, {
+		ContentType: getImageMimeType(fileName),
+		CacheControl: IMMUTABLE_CACHE_CONTROL,
+	});
 
 	return getPrisma().timerBackground.create({
 		data: {
