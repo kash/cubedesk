@@ -1,8 +1,8 @@
 import {IImportDataContext, ImportableData} from '@/components/settings/data/import-data/ImportData';
 import {fetchSessions} from '@/db/sessions/query';
+import {generateUUID} from '@/shared/code';
 import {SessionInput} from '@/types/session';
 import {Solve} from '@/types/solve';
-import {v4 as uuid} from 'uuid';
 
 type LegacySession = {
 	id: string;
@@ -43,7 +43,7 @@ export function parseCubeDeskLegacyData(txt: string, context: IImportDataContext
 		const session = sessionMap[id];
 
 		const newSession: SessionInput = {
-			id: uuid(),
+			id: generateUUID(),
 			name: session.name,
 		};
 

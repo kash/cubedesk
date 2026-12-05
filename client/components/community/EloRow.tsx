@@ -1,7 +1,7 @@
 import Avatar from '@/components/common/avatar/Avatar';
 import {EloRatingWithUser} from '@/types/elo';
 import {Serialized} from '@/types/serialized';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React from 'react';
 
 interface Props {
@@ -18,7 +18,7 @@ export default function EloRow(props: Props) {
 		<div className="border-text/15 bg-module mb-2 flex w-full flex-row items-center justify-between gap-3 rounded border p-3 sm:p-4">
 			<div className="flex min-w-0 flex-1 flex-row items-center">
 				<div
-					className={classNames(
+					className={clsx(
 						'flex size-8 shrink-0 items-center justify-center rounded sm:size-10',
 						{
 							'bg-button': rank > 3,
@@ -29,7 +29,7 @@ export default function EloRow(props: Props) {
 					)}
 				>
 					<span
-						className={classNames('text-base font-semibold sm:text-xl', {
+						className={clsx('text-base font-semibold sm:text-xl', {
 							'text-text': rank > 3,
 							'text-amber-800': rank === 1,
 							'text-stone-800': rank === 2,

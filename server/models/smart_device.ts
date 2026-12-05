@@ -1,6 +1,6 @@
 import type {Prisma, UserAccount} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {v4 as uuid} from 'uuid';
+import {generateUUID} from '@/shared/code';
 
 export function getSmartDeviceById(id: string) {
 	return getPrisma().smartDevice.findUnique({
@@ -33,7 +33,7 @@ export function createSmartDevice(
 	internalName: string,
 	deviceId: string,
 ) {
-	const id = uuid();
+	const id = generateUUID();
 
 	return getPrisma().smartDevice.create({
 		data: {

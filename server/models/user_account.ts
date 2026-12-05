@@ -6,9 +6,9 @@ import {createMetricLog} from '@/server/models/metric_log';
 import {getLocationFromIp} from '@/server/services/ipstack';
 import {logger} from '@/server/services/logger';
 import {hashPassword} from '@/server/util/password';
+import {generateUUID} from '@/shared/code';
 import {meUserSelect, publicUserSelect, UserAccount} from '@/types/user';
 import dayjs from 'dayjs';
-import {v4 as uuid} from 'uuid';
 
 // Reuses publicUserSelect so integrations stay limited to id/service_name —
 // full rows carry OAuth tokens, and objects fetched with this include are sent
@@ -183,7 +183,7 @@ export async function createUserAccount(
 
 	return getPrisma().userAccount.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			username,
 			email: email.toLowerCase(),
 			password: hashedPassword,
@@ -201,7 +201,7 @@ export async function createUserAccount(
 export function bumpOfflineHash(db: Pick<Prisma.TransactionClient, 'userAccount'>, userId: string) {
 	return db.userAccount.update({
 		where: {id: userId},
-		data: {offline_hash: uuid()},
+		data: {offline_hash: generateUUID()},
 		select: {id: true},
 	});
 }

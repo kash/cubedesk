@@ -6,7 +6,7 @@ import {getCurrentAverage} from '@/db/solves/stats/solves/average/average';
 import {getAveragePB} from '@/db/solves/stats/solves/average/average-pb';
 import {SolveStat} from '@/db/solves/stats/solves/caching';
 import {getTimeString} from '@/util/time';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React from 'react';
 
 interface Props {
@@ -48,7 +48,7 @@ export default function AvgRow(props: Props) {
 
 	return (
 		<>
-			<div className={classNames('stats-average-row', className)}>
+			<div className={clsx('stats-average-row', className)}>
 				<p>
 					{bestSpan} {pb ? 'a' : 'A'}verage of{' '}
 					<span className={highlightClass}>{count.toLocaleString()}</span>

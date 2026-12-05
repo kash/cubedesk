@@ -8,13 +8,13 @@ import {Input} from '@/components/ui/input';
 import {Separator} from '@/components/ui/separator';
 import {Spinner} from '@/components/ui/spinner';
 import {clearLocalData} from '@/db/persist/sync';
+import {generateUUID} from '@/shared/code';
 import {SolveInput} from '@/types/solve';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 import {TRPCClientError} from '@trpc/client';
 import {X} from 'phosphor-react';
 import React, {ReactNode, useContext, useRef, useState} from 'react';
-import {v4 as uuid} from 'uuid';
 
 export default function ReviewImport() {
 	const context = useContext(ImportDataContext);
@@ -41,7 +41,7 @@ export default function ReviewImport() {
 		context.setImportLocked(true);
 		try {
 			if (!attempt.current) {
-				attempt.current = uuid();
+				attempt.current = generateUUID();
 				// Freeze the payload for retries, even if the review controls later change.
 				submitted.current = JSON.parse(
 					JSON.stringify({

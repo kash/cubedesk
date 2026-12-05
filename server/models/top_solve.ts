@@ -2,7 +2,7 @@ import type {Solve} from '@/generated/prisma/client';
 import {getAverage} from '@/db/solves/stats/solves/average/get-average';
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {v4 as uuid} from 'uuid';
+import {generateUUID} from '@/shared/code';
 
 export async function deleteAllPublishedSolves(user) {
 	return Promise.all([deleteAllTopSolves(user), deleteAllTopAverages(user)]);
@@ -61,7 +61,7 @@ export function deleteTopAverageById(id) {
 export function submitTopSolve(user, solve) {
 	return getPrisma().topSolve.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			user_id: user.id,
 			time: solve.time,
 			solve_id: solve.id,

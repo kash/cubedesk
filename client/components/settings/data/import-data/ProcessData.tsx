@@ -2,7 +2,7 @@ import {ImportDataContext} from '@/components/settings/data/import-data/ImportDa
 import ImportSection from '@/components/settings/data/import-data/ImportSection';
 import {Separator} from '@/components/ui/separator';
 import {toastError} from '@/util/toast';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {useContext} from 'react';
 import {useDropzone} from 'react-dropzone';
 
@@ -53,7 +53,7 @@ export default function ProcessData() {
 			<ImportSection title="Select file to import" />
 
 			<div
-				className={classNames(
+				className={clsx(
 					'bg-module my-5 mb-2.5 box-border flex cursor-pointer items-center justify-center rounded-[7px] border-[3px] border-dashed py-[30px]',
 					isDragActive ? 'border-primary' : 'border-button',
 				)}

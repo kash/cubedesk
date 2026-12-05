@@ -1,11 +1,11 @@
 import {postChanges} from '@/db/persist/broadcast';
 import {CubedeskDb, disablePersistence, getActiveUserId, getDatabase} from '@/db/persist/database';
 import {TAB_ID, withLock} from '@/db/persist/locks';
+import {generateUUID} from '@/shared/code';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
 import {captureException} from '@/util/sentry';
 import {trpc} from '@/util/trpc';
-import {v4 as uuid} from 'uuid';
 
 // Set when a local write fails, in case the failure also prevents recording that in the DB itself
 const STALE_FLAG_KEY = 'cubedesk.localDataStale';
@@ -124,7 +124,7 @@ export interface LocalOp {
  * being told, and resyncs.
  */
 export function beginOp(kind: string, localFirst: LocalChanges = {}): LocalOp {
-	const id = uuid();
+	const id = generateUUID();
 
 	const recorded = enqueueWrite(kind, async (db) => {
 		await db.transaction('rw', [db.pendingOps, db.solves, db.sessions], async () => {
@@ -195,7 +195,7 @@ function scheduleHashBump(opId: string) {
  */
 async function bumpHashForFinishedOps() {
 	const opIds = Array.from(finishedOpIds);
-	const nextHash = uuid();
+	const nextHash = generateUUID();
 
 	try {
 		// Let the confirmed changes reach the local DB before claiming it matches the server

@@ -1,11 +1,11 @@
 import Emblem from '@/components/common/Emblem';
-import {Badge} from '@/components/ui/badge';
 import Scramble from '@/components/modules/scramble/ScrambleVisual';
+import {Badge} from '@/components/ui/badge';
 import {Solve} from '@/types/solve';
 import {getEventTypeName} from '@/util/cubes/util';
 import {getDateFromNow} from '@/util/dates';
 import {getTimeString} from '@/util/time';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React from 'react';
 
 interface Props {
@@ -63,7 +63,7 @@ export default function SolveListRow(props: Props) {
 		>
 			<div>
 				<h4
-					className={classNames(
+					className={clsx(
 						'text-text mb-0 text-xl leading-tight font-bold',
 						dnf && '!text-error',
 						plusTwo && '!text-warning',

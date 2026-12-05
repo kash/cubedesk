@@ -3,7 +3,7 @@ import {GameContext} from '@/components/play/game/Game';
 import {MatchContext} from '@/components/play/match/Match';
 import {Button} from '@/components/ui/button';
 import {useMe} from '@/util/hooks/useMe';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {ReactNode, useContext} from 'react';
 
 // Center module that shows game/match status
@@ -59,7 +59,7 @@ export default function TargetStatus() {
 					{playerStatus.statusPrompt}
 				</h3>
 				<h2
-					className={classNames('text-text mt-[5px] text-[4.5rem] font-bold', {
+					className={clsx('text-text mt-[5px] text-[4.5rem] font-bold', {
 						'text-success': status === PlayerStatus.Won,
 						'text-error': status === PlayerStatus.Lost,
 					})}

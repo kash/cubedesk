@@ -10,7 +10,7 @@ import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
 import {getTimeString} from '@/util/time';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {ReactNode, useContext} from 'react';
 
 const solveInfoClasses =
@@ -107,7 +107,7 @@ export default function TargetTimes(props: Props) {
 					onClick={() => openSolve(solve)}
 					className={cn(
 						'h-auto p-0 font-normal whitespace-normal hover:bg-transparent',
-						classNames(solveInfoClasses, 'text-secondary', {
+						clsx(solveInfoClasses, 'text-secondary', {
 							'text-warning': plusTwo,
 							'text-error': failed || dnf,
 							'text-secondary': tie,
@@ -152,7 +152,7 @@ export default function TargetTimes(props: Props) {
 			}
 		} else if (targetTime) {
 			solveInfo = (
-				<span className={classNames(solveInfoClasses, 'text-text/60')}>
+				<span className={clsx(solveInfoClasses, 'text-text/60')}>
 					/ {getTimeString(targetTime)}
 				</span>
 			);

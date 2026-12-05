@@ -1,6 +1,6 @@
-import {WCA_EVENT_ORDER} from '@/shared/wca';
 import type {WcaBest, WcaCompetition, WcaEventRecord, WcaProfile, WcaStats} from '@/types/wca';
-import axios from 'axios';
+import {HttpError, httpGet} from '@/server/util/http';
+import {WCA_EVENT_ORDER} from '@/shared/wca';
 import {z} from 'zod';
 
 // Public results API endorsed by WCA's software team. OAuth credentials never go here.
@@ -86,13 +86,13 @@ async function getLatestCompetition(
 			}
 			const id = ids[nextIndex++];
 			try {
-				const response = await axios.get(
+				const data = await httpGet(
 					`${RESULTS_API}/competitions/${encodeURIComponent(id)}.json`,
 					{
 						timeout: Math.min(5000, remaining),
 					},
 				);
-				const competition = competitionSchema.parse(response.data);
+				const competition = competitionSchema.parse(data);
 				if (competition.id !== id) throw new Error('Unexpected competition');
 				const current = {
 					id,
@@ -122,20 +122,18 @@ async function getLatestCompetition(
 
 export async function getWcaStats(wcaId: string): Promise<Pick<WcaProfile, 'status' | 'stats'>> {
 	if (!/^\d{4}[A-Z]{4}\d{2}$/.test(wcaId)) return {status: 'unavailable', stats: null};
-	let response;
+	let person: unknown;
 	try {
-		response = await axios.get(`${RESULTS_API}/persons/${wcaId}.json`, {timeout: 5000});
+		person = await httpGet(`${RESULTS_API}/persons/${wcaId}.json`, {timeout: 5000});
 	} catch (error) {
 		return {
 			status:
-				axios.isAxiosError(error) && error.response?.status === 404
-					? 'no_results'
-					: 'unavailable',
+				error instanceof HttpError && error.status === 404 ? 'no_results' : 'unavailable',
 			stats: null,
 		};
 	}
 	try {
-		const {competitionIds, ...stats} = normalizeWcaPerson(response.data, wcaId);
+		const {competitionIds, ...stats} = normalizeWcaPerson(person, wcaId);
 		return {
 			status: 'ready',
 			stats: {...stats, ...(await getLatestCompetition(competitionIds))},

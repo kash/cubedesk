@@ -1,6 +1,6 @@
-import {v4 as uuid} from 'uuid';
+import {generateUUID} from '@/shared/code';
 
-export const TAB_ID = uuid();
+export const TAB_ID = generateUUID();
 
 const TAB_LOCK_PREFIX = 'cubedesk-tab-';
 

@@ -7,7 +7,7 @@ import {setSetting} from '@/db/settings/update';
 import {useInput} from '@/util/hooks/useInput';
 import {useSettings} from '@/util/hooks/useSettings';
 import {toastError} from '@/util/toast';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {ReactNode} from 'react';
 
 interface Props {
@@ -94,13 +94,13 @@ export default function SettingRow(props: Props) {
 
 	let content: ReactNode = (
 		<div
-			className={classNames(
+			className={clsx(
 				'flex w-full justify-between gap-4',
 				vertical ? 'flex-col justify-start' : 'flex-row',
 			)}
 		>
 			<div
-				className={classNames(
+				className={clsx(
 					'box-border min-w-0 text-left',
 					vertical ? 'w-full' : 'w-[300px] max-w-[60%]',
 				)}
@@ -108,12 +108,12 @@ export default function SettingRow(props: Props) {
 				{!children && (isSwitch || isNumberInput) ? (
 					<Label
 						htmlFor={controlId}
-						className={classNames('text-base leading-snug', {'opacity-90': sub})}
+						className={clsx('text-base leading-snug', {'opacity-90': sub})}
 					>
 						{title}
 					</Label>
 				) : (
-					<Label asChild className={classNames('text-base leading-snug', {'opacity-90': sub})}>
+					<Label asChild className={clsx('text-base leading-snug', {'opacity-90': sub})}>
 						<span>{title}</span>
 					</Label>
 				)}
@@ -123,7 +123,7 @@ export default function SettingRow(props: Props) {
 					</p>
 				)}
 			</div>
-			<div className={classNames('flex flex-col items-end', vertical && 'w-full')}>
+			<div className={clsx('flex flex-col items-end', vertical && 'w-full')}>
 				{body}
 			</div>
 		</div>
@@ -135,7 +135,7 @@ export default function SettingRow(props: Props) {
 
 	return (
 		<div
-			className={classNames(
+			className={clsx(
 				'mt-[30px] box-border min-h-10 w-full items-start pb-[30px]',
 				!nested && 'border-tmo-background/10 mb-5 border-b last:border-b-0',
 				parent && 'pb-0',

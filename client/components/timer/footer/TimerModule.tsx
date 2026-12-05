@@ -17,7 +17,7 @@ import {setSetting} from '@/db/settings/update';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
-import {snakeCase} from 'change-case';
+import {snakeCase} from '@/util/strings/snakify';
 import {Gear} from 'phosphor-react';
 import React, {ReactNode} from 'react';
 

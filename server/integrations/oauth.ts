@@ -1,10 +1,10 @@
 import {createIntegration, getIntegration, updateIntegration} from '@/server/models/integration';
 import {getOrCreateUserProfile, updateUserProfile} from '@/server/models/profile';
+import {HttpError, httpGet, httpPostForm} from '@/server/util/http';
 import {IntegrationType, LINKED_SERVICES, LinkedServiceData} from '@/shared/integration';
 import {Integration} from '@/types/integration';
 import {UserAccount} from '@/types/user';
 import {TRPCError} from '@trpc/server';
-import axios from 'axios';
 
 type OAuthUser = Pick<UserAccount, 'id'>;
 
@@ -67,6 +67,21 @@ export async function linkOAuthAccount(
 	);
 }
 
+interface OAuthTokens {
+	access_token: string;
+	refresh_token?: string;
+	expires_in: number;
+}
+
+interface OAuthIdentity {
+	[key: string]: unknown;
+	id?: string | number;
+	url?: string | null;
+	wca_id?: string | null;
+	country_iso2?: string | null;
+	created_at?: string | null;
+}
+
 async function getOAuthPostRequest(
 	service: LinkedServiceData,
 	serviceEndpoint: string,
@@ -85,16 +100,10 @@ async function getOAuthPostRequest(
 		...additionalData,
 	});
 	try {
-		const res = await axios.post(serviceEndpoint, params.toString(), {
-			headers: {'Content-Type': 'application/x-www-form-urlencoded'},
-			timeout: 15000,
-		});
-		return res.data;
+		return await httpPostForm<OAuthTokens>(serviceEndpoint, params, {timeout: 15000});
 	} catch (error) {
-		// Axios errors include request credentials. Return only a safe, actionable message.
-		const reason = axios.isAxiosError<{error?: string}>(error)
-			? error.response?.data?.error
-			: undefined;
+		const data = error instanceof HttpError ? (error.data as {error?: string} | null) : null;
+		const reason = data?.error;
 		if (reason === 'invalid_grant' && additionalData.grant_type === 'refresh_token') {
 			throw new RevokedIntegrationError();
 		}
@@ -142,11 +151,14 @@ async function refreshAuthToken(integration: Integration, type: IntegrationType)
 
 async function getIdentity(type: IntegrationType, authToken: string) {
 	try {
-		const res = await axios.get(LINKED_SERVICES[type].meEndpoint, {
-			headers: {Authorization: `Bearer ${authToken}`},
-			timeout: 15000,
-		});
-		const identity = res.data?.me || res.data;
+		const data = await httpGet<(OAuthIdentity & {me?: OAuthIdentity}) | null>(
+			LINKED_SERVICES[type].meEndpoint,
+			{
+				headers: {Authorization: `Bearer ${authToken}`},
+				timeout: 15000,
+			},
+		);
+		const identity = data?.me || data;
 		if (!identity?.id) {
 			throw new TRPCError({
 				code: 'BAD_GATEWAY',
@@ -155,7 +167,7 @@ async function getIdentity(type: IntegrationType, authToken: string) {
 		}
 		return identity;
 	} catch (error) {
-		if (axios.isAxiosError(error) && error.response?.status === 401) {
+		if (error instanceof HttpError && error.status === 401) {
 			throw new RevokedIntegrationError();
 		}
 		if (error instanceof TRPCError) throw error;

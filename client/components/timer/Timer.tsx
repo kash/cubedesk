@@ -26,7 +26,7 @@ import {useWindowListener} from '@/util/hooks/useListener';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
 import {getStorageURL} from '@/util/storage';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {
 	createContext,
 	lazy,
@@ -193,7 +193,7 @@ export default function Timer(props: TimerProps) {
 	}
 
 	const sideLayout = timerLayout === 'left' || timerLayout === 'right';
-	const mainClass = classNames(
+	const mainClass = clsx(
 		'relative flex w-full select-none items-center justify-center',
 		mobileMode && 'select-none [-webkit-touch-callout:none] [-webkit-user-select:none]',
 		sideLayout && 'short:!h-full !h-[calc(100vh_-_70px)]',
@@ -203,12 +203,12 @@ export default function Timer(props: TimerProps) {
 				mobileMode && !mobileManualEntry && (context.focusMode || hideMobileTimerFooter),
 		},
 	);
-	const mainCenterClass = classNames('flex w-full flex-col items-center', {
+	const mainCenterClass = clsx('flex w-full flex-col items-center', {
 		'short:mt-0 -mt-[15vh]': sideLayout,
 		'-mt-[10vh]': context.focusMode && !mobileMode,
 		'[view-transition-name:timer-main]': mobileMode,
 	});
-	const mainTimeClass = classNames({
+	const mainTimeClass = clsx({
 		'@container flex w-[95%] max-w-[580px] flex-row items-center justify-between':
 			(isSmart || isSmartTimer) && !mobileMode,
 		'flex w-full flex-col items-center gap-2': (isSmart || isSmartTimer) && mobileMode,
@@ -260,7 +260,7 @@ export default function Timer(props: TimerProps) {
 
 	return (
 		<div
-			className={classNames(
+			className={clsx(
 				'text-text relative mx-auto box-border flex flex-col justify-end pb-[calc(10px_+_env(safe-area-inset-bottom))]',
 				showMobileNav
 					? 'h-[calc(100vh_-_55px)] supports-[height:100dvh]:h-[calc(100dvh_-_55px)]'
@@ -272,7 +272,7 @@ export default function Timer(props: TimerProps) {
 					<KeyWatcher>
 						<HeaderControl />
 						<div
-							className={classNames(
+							className={clsx(
 								'z-10 box-border grid h-[calc(100vh_-_55px)] w-full gap-[15px]',
 								context.focusMode && !mobileMode
 									? '!grid-cols-[1fr] !grid-rows-none'

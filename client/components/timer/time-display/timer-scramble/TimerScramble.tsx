@@ -11,7 +11,7 @@ import {setEventType, setSetting} from '@/db/settings/update';
 import {getEventTypeInfoById, getEventTypeName} from '@/util/cubes/util';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import {ArrowClockwise, Lock, PencilSimple} from 'phosphor-react';
 import React, {ReactNode, useEffect, useRef} from 'react';
 
@@ -119,7 +119,7 @@ export default function TimerScramble() {
 				aria-label="Scramble"
 				placeholder={hideScramble ? '' : 'scramble'}
 				ref={scrambleInput}
-				className={classNames(
+				className={clsx(
 					scrambleFieldClasses,
 					'absolute inset-0 h-full resize-none overflow-hidden ![color:inherit] opacity-100 transition-colors duration-100 ease-in-out [-webkit-text-fill-color:rgb(var(--text-color))] [text-shadow:0_1px_7px_rgba(0,0,0,0.2)]',
 					editScramble && '!border-text/20 !z-[100]',
@@ -159,7 +159,7 @@ export default function TimerScramble() {
 
 	return (
 		<div
-			className={classNames(
+			className={clsx(
 				'relative flex w-full flex-col items-center transition-opacity duration-100 ease-in-out',
 				timeStartedAt && (focusMode || mobileMode) && 'hidden',
 				timeStartedAt && 'pointer-events-none opacity-10',
@@ -167,7 +167,7 @@ export default function TimerScramble() {
 		>
 			{notification}
 			<div
-				className={classNames(
+				className={clsx(
 					"!text-text mb-[5px] flex w-full max-w-[1200px] flex-row items-center justify-center font-['Roboto_Mono',monospace]",
 				)}
 				style={{
@@ -177,7 +177,7 @@ export default function TimerScramble() {
 			>
 				{scrambleBody}
 			</div>
-			<div className={classNames('mt-[5px] flex flex-row gap-2.5', focusMode && '!hidden')}>
+			<div className={clsx('mt-[5px] flex flex-row gap-2.5', focusMode && '!hidden')}>
 				<Button
 					variant={!isSmart && editScramble ? 'default' : 'ghost'}
 					onClick={toggleEditScramble}

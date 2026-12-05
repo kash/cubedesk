@@ -7,7 +7,7 @@ import {SolveMethodStep} from '@/types/solve';
 import {Solve} from '@/types/solve';
 import {processSmartTurns} from '@/util/smart_scramble';
 import {getTimeString} from '@/util/time';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {ReactNode} from 'react';
 
 interface Props {
@@ -36,7 +36,7 @@ export default function SolutionInfo(props: Props) {
 		return (
 			<div
 				key={step.step_name}
-				className={classNames('border-button box-border w-full rounded border-2 p-2.5', {
+				className={clsx('border-button box-border w-full rounded border-2 p-2.5', {
 					'mt-[5px] mb-2.5 ml-2.5': isChild,
 				})}
 			>

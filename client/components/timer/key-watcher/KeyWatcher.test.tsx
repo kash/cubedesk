@@ -11,12 +11,16 @@ let mockContext: Record<string, unknown>;
 let mockWindowKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => void;
 let mockFocusedTarget: Target | null;
 
-jest.mock('react-hotkeys', () => ({
-	GlobalHotKeys: ({children}) => {
-		mockHandlers = children.props;
-		return null;
-	},
-}));
+jest.mock('react/jsx-runtime', () => {
+	const runtime = jest.requireActual('react/jsx-runtime');
+	return {
+		...runtime,
+		jsx: (type, props, key) => {
+			if (type === 'div' && props.className === 'contents') mockHandlers = props;
+			return runtime.jsx(type, props, key);
+		},
+	};
+});
 jest.mock('@/components/timer/Timer', () => ({useTimerContext: () => mockContext}));
 jest.mock('@/components/ui/dialog', () => ({useDialogBlocked: () => mockDialogBlocked}));
 jest.mock('@/components/ui/popup', () => ({isPopupOpen: () => mockPopupOpen}));
@@ -26,7 +30,6 @@ jest.mock('@/components/timer/helpers/events', () => ({
 	startInspection: jest.fn(),
 	startTimer: jest.fn(),
 }));
-jest.mock('@/components/timer/helpers/hotkeys', () => ({configureHotkeys: jest.fn()}));
 jest.mock('@/components/timer/helpers/params', () => ({
 	setTimerParam: jest.fn(),
 	setTimerParams: jest.fn(),
@@ -49,7 +52,7 @@ jest.mock('@/util/hooks/useListener', () => ({
 jest.mock('@/util/hooks/useSettings', () => ({
 	useSettings: (key) => (key === 'timer_type' ? 'keyboard' : false),
 }));
-jest.mock('@/util/timer/hotkeys', () => ({HOTKEY_MAP: {}}));
+jest.mock('@/util/timer/hotkeys', () => ({useTimerHotkeys: jest.fn()}));
 
 // These tests exercise event routing without mounting the timer's application dependencies.
 class Target {

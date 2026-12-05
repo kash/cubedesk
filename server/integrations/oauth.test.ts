@@ -1,6 +1,6 @@
 import {createIntegration, getIntegration, updateIntegration} from '@/server/models/integration';
 import {getOrCreateUserProfile, updateUserProfile} from '@/server/models/profile';
-import axios from 'axios';
+import {HttpError, httpGet, httpPostForm} from '@/server/util/http';
 import {
 	getIntegrationGetMe,
 	linkOAuthAccount,
@@ -8,9 +8,10 @@ import {
 	revokeIntegration,
 } from './oauth';
 
-jest.mock('axios', () => ({
-	__esModule: true,
-	default: {...jest.requireActual('axios'), get: jest.fn(), post: jest.fn()},
+jest.mock('@/server/util/http', () => ({
+	...jest.requireActual('@/server/util/http'),
+	httpGet: jest.fn(),
+	httpPostForm: jest.fn(),
 }));
 jest.mock('@/server/models/integration', () => ({
 	createIntegration: jest.fn(),
@@ -22,8 +23,8 @@ jest.mock('@/server/models/profile', () => ({
 	updateUserProfile: jest.fn(),
 }));
 
-const post = jest.mocked(axios.post);
-const get = jest.mocked(axios.get);
+const post = jest.mocked(httpPostForm);
+const get = jest.mocked(httpGet);
 const find = jest.mocked(getIntegration);
 const update = jest.mocked(updateIntegration);
 const create = jest.mocked(createIntegration);
@@ -50,9 +51,11 @@ beforeEach(() => {
 	find.mockResolvedValue(integration);
 	update.mockResolvedValue({...integration, auth_token: 'new-token'});
 	post.mockResolvedValue({
-		data: {access_token: 'new-token', refresh_token: 'new-refresh', expires_in: 7200},
+		access_token: 'new-token',
+		refresh_token: 'new-refresh',
+		expires_in: 7200,
 	});
-	get.mockResolvedValue({data: {me: {id: 123, url: '/persons/2000TEST01'}}});
+	get.mockResolvedValue({me: {id: 123, url: '/persons/2000TEST01'}});
 });
 
 afterEach(() => jest.restoreAllMocks());
@@ -66,7 +69,7 @@ afterAll(() => {
 it('exchanges the code with the exact callback URI and stores expiry in seconds', async () => {
 	find.mockResolvedValue(null);
 	await linkOAuthAccount('wca', user, 'authorization-code', redirectUri);
-	const params = new URLSearchParams(post.mock.calls[0][1] as string);
+	const params = post.mock.calls[0][1];
 	expect(params.get('redirect_uri')).toBe(redirectUri);
 	expect(params.get('code')).toBe('authorization-code');
 	expect(params.get('grant_type')).toBe('authorization_code');
@@ -111,8 +114,8 @@ it('keeps a valid token without refreshing', async () => {
 });
 
 it('retries once after a rejected token and preserves an omitted refresh token', async () => {
-	get.mockRejectedValueOnce({isAxiosError: true, response: {status: 401}});
-	post.mockResolvedValue({data: {access_token: 'new-token', expires_in: 7200}});
+	get.mockRejectedValueOnce(new HttpError(401, null));
+	post.mockResolvedValue({access_token: 'new-token', expires_in: 7200});
 	await getIntegrationGetMe('wca', user);
 	expect(get).toHaveBeenCalledTimes(2);
 	expect(update).toHaveBeenCalledWith(
@@ -129,27 +132,23 @@ it('does not make an authenticated provider request for an unlinked user', async
 
 it('revokes an expired token without trying to refresh it', async () => {
 	find.mockResolvedValue({...integration, auth_expires_at: BigInt(1)});
-	post.mockResolvedValue({data: ''});
+	post.mockResolvedValue('');
 	await revokeIntegration('wca', user);
 	expect(post).toHaveBeenCalledTimes(1);
 	expect(post.mock.calls[0][0]).toContain('/oauth/revoke');
-	expect(new URLSearchParams(post.mock.calls[0][1] as string).get('token')).toBe('old-token');
+	expect(post.mock.calls[0][1].get('token')).toBe('old-token');
 });
 
 it('links Discord using its unwrapped identity response', async () => {
 	find.mockResolvedValue(null);
-	get.mockResolvedValue({data: {id: 'discord-user'}});
+	get.mockResolvedValue({id: 'discord-user'});
 	jest.mocked(getOrCreateUserProfile).mockResolvedValue({id: 'profile'} as any);
 	await linkOAuthAccount('discord', user, 'code', 'http://localhost:3000/oauth/discord');
 	expect(updateUserProfile).toHaveBeenCalledWith({id: 'profile'}, {discord_id: 'discord-user'});
 });
 
 it('reports expired authorization codes without leaking provider credentials', async () => {
-	post.mockRejectedValue({
-		isAxiosError: true,
-		response: {data: {error: 'invalid_grant'}},
-		config: {secret: 'test-secret'},
-	});
+	post.mockRejectedValue(new HttpError(400, {error: 'invalid_grant'}));
 	await expect(linkOAuthAccount('wca', user, 'code', redirectUri)).rejects.toThrow(
 		'This authorization expired or was already used',
 	);
@@ -158,21 +157,21 @@ it('reports expired authorization codes without leaking provider credentials', a
 });
 
 it('identifies an externally revoked grant after WCA rejects both access and refresh tokens', async () => {
-	get.mockRejectedValue({isAxiosError: true, response: {status: 401}});
-	post.mockRejectedValue({isAxiosError: true, response: {data: {error: 'invalid_grant'}}});
+	get.mockRejectedValue(new HttpError(401, null));
+	post.mockRejectedValue(new HttpError(400, {error: 'invalid_grant'}));
 	await expect(getIntegrationGetMe('wca', user)).rejects.toBeInstanceOf(RevokedIntegrationError);
 });
 
 it('does not treat a temporary refresh failure as revoked access', async () => {
-	get.mockRejectedValue({isAxiosError: true, response: {status: 401}});
-	post.mockRejectedValue({isAxiosError: true, response: {status: 503}});
+	get.mockRejectedValue(new HttpError(401, null));
+	post.mockRejectedValue(new HttpError(503, null));
 	await expect(getIntegrationGetMe('wca', user)).rejects.not.toBeInstanceOf(
 		RevokedIntegrationError,
 	);
 });
 
 it('allows local unlinking when remote revocation fails', async () => {
-	post.mockRejectedValue({isAxiosError: true, response: {status: 400}});
+	post.mockRejectedValue(new HttpError(400, null));
 	await expect(revokeIntegration('wca', user)).resolves.toBeUndefined();
 });
 
@@ -182,14 +181,14 @@ it('allows local unlinking when the provider secret is missing', async () => {
 });
 
 it('still clears the Discord profile link when remote revocation fails', async () => {
-	post.mockRejectedValue({isAxiosError: true, response: {status: 503}});
+	post.mockRejectedValue(new HttpError(503, null));
 	jest.mocked(getOrCreateUserProfile).mockResolvedValue({id: 'profile'} as any);
 	await revokeIntegration('discord', user);
 	expect(updateUserProfile).toHaveBeenCalledWith({id: 'profile'}, {discord_id: null});
 });
 
 it('reports revoked access when the refreshed token is also rejected, without retrying again', async () => {
-	get.mockRejectedValue({isAxiosError: true, response: {status: 401}});
+	get.mockRejectedValue(new HttpError(401, null));
 	await expect(getIntegrationGetMe('wca', user)).rejects.toBeInstanceOf(RevokedIntegrationError);
 	expect(post).toHaveBeenCalledTimes(1);
 	expect(get).toHaveBeenCalledTimes(2);
@@ -197,7 +196,7 @@ it('reports revoked access when the refreshed token is also rejected, without re
 
 it('does not retry a token that was already refreshed because it expired', async () => {
 	find.mockResolvedValue({...integration, auth_expires_at: BigInt(1)});
-	get.mockRejectedValue({isAxiosError: true, response: {status: 401}});
+	get.mockRejectedValue(new HttpError(401, null));
 	await expect(getIntegrationGetMe('wca', user)).rejects.toBeInstanceOf(RevokedIntegrationError);
 	expect(post).toHaveBeenCalledTimes(1);
 	expect(get).toHaveBeenCalledTimes(1);

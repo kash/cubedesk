@@ -1,7 +1,6 @@
 import type {ForgotPassword, UserAccount} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {generateRandomCode} from '@/shared/code';
-import {v4 as uuid} from 'uuid';
+import {generateRandomCode, generateUUID} from '@/shared/code';
 
 export function getForgotPassword(user: UserAccount) {
 	return getPrisma().forgotPassword.findMany({
@@ -18,7 +17,7 @@ export function getForgotPassword(user: UserAccount) {
 export function createForgotPassword(user: UserAccount) {
 	return getPrisma().forgotPassword.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			user_id: user.id,
 			code: generateRandomCode(6),
 		},

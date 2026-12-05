@@ -3,7 +3,7 @@ import {getSolveStepsWithoutParents} from '@/components/solve-info/util/solution
 import {SolveMethodStep} from '@/types/solve';
 import {Solve} from '@/types/solve';
 import {getTimeString} from '@/util/time';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {ReactNode} from 'react';
 
 interface Props {
@@ -29,7 +29,7 @@ export default function RecognitionChart(props: Props) {
 				<div className="text-[0.9rem] font-semibold text-text">{STEP_NAME_MAP[step.step_name]}</div>
 				<div>
 					<span
-						className={classNames('table h-[5px] min-w-[5px] rounded-[3px]', {
+						className={clsx('table h-[5px] min-w-[5px] rounded-[3px]', {
 							'bg-primary': !gray,
 							'bg-text opacity-30': gray,
 						})}

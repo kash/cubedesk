@@ -1,8 +1,7 @@
 import {getPrisma} from '@/server/database';
 import {deleteObject, IMMUTABLE_CACHE_CONTROL, uploadObject} from '@/server/services/storage';
 import {getImageBufferFromFileStream, getImageMimeType} from '@/server/util/image';
-import {generateRandomCode} from '@/shared/code';
-import {v4 as uuid} from 'uuid';
+import {generateRandomCode, generateUUID} from '@/shared/code';
 
 export function getTimerBackground(user) {
 	return getPrisma().timerBackground.findUnique({
@@ -39,7 +38,7 @@ export async function uploadTimerBackgroundWithFile(user, fileName, fileStream) 
 
 	return getPrisma().timerBackground.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			storage_path: path,
 			user_id: user.id,
 		},

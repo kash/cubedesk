@@ -4,7 +4,6 @@ import {
 	startInspection,
 	startTimer,
 } from '@/components/timer/helpers/events';
-import {configureHotkeys} from '@/components/timer/helpers/hotkeys';
 import {setTimerParam, setTimerParams} from '@/components/timer/helpers/params';
 import {
 	clearInspectionTimers,
@@ -22,9 +21,8 @@ import {getSettings} from '@/db/settings/query';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useDocumentListener, useWindowListener} from '@/util/hooks/useListener';
 import {useSettings} from '@/util/hooks/useSettings';
-import {HOTKEY_MAP} from '@/util/timer/hotkeys';
+import {useTimerHotkeys} from '@/util/timer/hotkeys';
 import React, {ReactNode, useEffect, useRef} from 'react';
-import {GlobalHotKeys} from 'react-hotkeys';
 
 interface Props {
 	children: ReactNode;
@@ -45,14 +43,14 @@ export default function KeyWatcher(props: Props) {
 		startEnabled,
 	} = context;
 
-	const HOTKEY_HANDLERS = {
+	const dialogBlocked = useDialogBlocked();
+
+	useTimerHotkeys({
 		RESET_INSPECTION: () => {
 			if (dialogBlocked || isPopupOpen()) return;
 			clearInspectionTimers(true, true);
 		},
-	};
-
-	const dialogBlocked = useDialogBlocked();
+	});
 	const timerType = useSettings('timer_type');
 	const stackMatOn = timerType === 'stackmat';
 	const smartTimerOn = timerType === 'smarttimer';
@@ -66,7 +64,6 @@ export default function KeyWatcher(props: Props) {
 	useWindowListener('touchend', touchEnd);
 
 	useEffect(() => {
-		configureHotkeys();
 		setTimerParam('startEnabled', true);
 	}, []);
 
@@ -264,44 +261,42 @@ export default function KeyWatcher(props: Props) {
 	}
 
 	return (
-		<GlobalHotKeys handlers={HOTKEY_HANDLERS} keyMap={HOTKEY_MAP}>
-			<div
-				className="contents"
-				onPointerDownCapture={() => {
-					pointerInteraction.current = true;
-				}}
-				onKeyDownCapture={(event) => {
-					if (event.key === 'Tab') pointerInteraction.current = false;
-					if (
-						event.key !== ' ' ||
-						!pointerInteraction.current ||
-						!(event.target instanceof Element) ||
-						!event.target.closest('button')
-					)
-						return;
+		<div
+			className="contents"
+			onPointerDownCapture={() => {
+				pointerInteraction.current = true;
+			}}
+			onKeyDownCapture={(event) => {
+				if (event.key === 'Tab') pointerInteraction.current = false;
+				if (
+					event.key !== ' ' ||
+					!pointerInteraction.current ||
+					!(event.target instanceof Element) ||
+					!event.target.closest('button')
+				)
+					return;
 
-					// Reclaim space from clicked buttons before picker triggers handle it.
-					// Tabbing to a button still allows normal keyboard activation.
-					keydownSpace(event, false, true);
-					if (event.defaultPrevented) {
-						capturedSpace.current = true;
-						event.stopPropagation();
-					}
-				}}
-				onKeyUpCapture={(event) => {
-					if (event.key !== ' ' || !capturedSpace.current) return;
-					capturedSpace.current = false;
-					// Buttons activate on keyup; only the timer should consume this press.
-					event.preventDefault();
+				// Reclaim space from clicked buttons before picker triggers handle it.
+				// Tabbing to a button still allows normal keyboard activation.
+				keydownSpace(event, false, true);
+				if (event.defaultPrevented) {
+					capturedSpace.current = true;
 					event.stopPropagation();
-					keyupSpace(event);
-					// Release picker focus once the timer takes over so subsequent keys
-					// reach the timer instead of being ignored as button interactions.
-					if (event.target instanceof Element) event.target.closest('button')?.blur();
-				}}
-			>
-				{props.children}
-			</div>
-		</GlobalHotKeys>
+				}
+			}}
+			onKeyUpCapture={(event) => {
+				if (event.key !== ' ' || !capturedSpace.current) return;
+				capturedSpace.current = false;
+				// Buttons activate on keyup; only the timer should consume this press.
+				event.preventDefault();
+				event.stopPropagation();
+				keyupSpace(event);
+				// Release picker focus once the timer takes over so subsequent keys
+				// reach the timer instead of being ignored as button interactions.
+				if (event.target instanceof Element) event.target.closest('button')?.blur();
+			}}
+		>
+			{props.children}
+		</div>
 	);
 }

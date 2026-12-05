@@ -1,8 +1,8 @@
 import { Prisma } from "@/generated/prisma/client";
 import {getPrisma} from '@/server/database';
+import {generateUUID} from '@/shared/code';
 import {BanLog} from '@/types/ban-log';
 import {UserAccount} from '@/types/user';
-import {v4 as uuid} from 'uuid';
 
 export async function deactivateAllBanLogs(userId: string): Promise<Prisma.BatchPayload> {
 	return getPrisma().banLog.updateMany({
@@ -34,7 +34,7 @@ export async function createBanLog(
 ): Promise<BanLog> {
 	return getPrisma().banLog.create({
 		data: {
-			id: uuid(),
+			id: generateUUID(),
 			created_by_id: createdBy.id,
 			banned_user_id: bannedUser.id,
 			reason,

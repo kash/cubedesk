@@ -11,7 +11,7 @@ import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {getTimeString} from '@/util/time';
 import {trpc} from '@/util/trpc';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import {Eye, Trash, User} from 'phosphor-react';
 import React, {ReactNode, useState} from 'react';
 
@@ -117,7 +117,7 @@ export default function ProfileRow(props: ProfileRowProps) {
 	return (
 		<>
 			<div
-				className={classNames(
+				className={clsx(
 					'bg-module text-text mb-2 flex w-full flex-row items-center justify-between rounded p-4 text-left text-[1.1rem] font-semibold',
 					{
 						'border-text/15 border': !amSolver,

@@ -1,11 +1,11 @@
-import axios from 'axios';
+import {HttpError, httpGet} from '@/server/util/http';
 import {getWcaStats, normalizeWcaPerson} from './wca';
 
-jest.mock('axios', () => ({
-	__esModule: true,
-	default: {...jest.requireActual('axios'), get: jest.fn()},
+jest.mock('@/server/util/http', () => ({
+	...jest.requireActual('@/server/util/http'),
+	httpGet: jest.fn(),
 }));
-const get = jest.mocked(axios.get);
+const get = jest.mocked(httpGet);
 const wcaId = '2000TEST01';
 const person = {
 	id: wcaId,
@@ -44,15 +44,15 @@ it('rejects a mismatched identity or malformed response', () => {
 });
 
 it('selects the latest competition by date and never sends OAuth headers', async () => {
-	get.mockImplementation(async (url) => ({
-		data: String(url).includes('/persons/')
+	get.mockImplementation(async (url) =>
+		String(url).includes('/persons/')
 			? person
 			: {
 					id: String(url).includes('ZOlder') ? 'ZOlder2025' : 'ANewer2026',
 					name: 'Competition',
 					date: {from: String(url).includes('ZOlder') ? '2025-09-01' : '2026-08-01'},
 				},
-	}));
+	);
 	const result = await getWcaStats(wcaId);
 	expect(result.status).toBe('ready');
 	expect(result.stats?.latestCompetition).toEqual({
@@ -68,7 +68,7 @@ it('selects the latest competition by date and never sends OAuth headers', async
 });
 
 it('retains PBs if any competition details fail instead of showing a potentially wrong latest competition', async () => {
-	get.mockResolvedValueOnce({data: person});
+	get.mockResolvedValueOnce(person);
 	get.mockRejectedValue(new Error('timeout'));
 	const result = await getWcaStats(wcaId);
 	expect(result).toMatchObject({
@@ -84,7 +84,7 @@ it('retains PBs if any competition details fail instead of showing a potentially
 
 it('runs at most four competition requests concurrently and stops scheduling after failure', async () => {
 	const ids = Array.from({length: 12}, (_, i) => `Comp${i}`);
-	get.mockResolvedValueOnce({data: {...person, competitionIds: ids}});
+	get.mockResolvedValueOnce({...person, competitionIds: ids});
 	let active = 0;
 	let maximum = 0;
 	get.mockImplementation(async () => {
@@ -103,12 +103,13 @@ it('bounds the total competition lookup duration', async () => {
 	let now = 0;
 	jest.spyOn(Date, 'now').mockImplementation(() => now);
 	get.mockResolvedValueOnce({
-		data: {...person, competitionIds: Array.from({length: 12}, (_, i) => `Comp${i}`)},
+		...person,
+		competitionIds: Array.from({length: 12}, (_, i) => `Comp${i}`),
 	});
 	get.mockImplementation(async (url) => {
 		now += 3000;
 		const id = String(url).split('/').pop()!.replace('.json', '');
-		return {data: {id, name: id, date: {from: '2026-01-01'}}};
+		return {id, name: id, date: {from: '2026-01-01'}};
 	});
 	const result = await getWcaStats(wcaId);
 	expect(get.mock.calls.length).toBeLessThanOrEqual(5);
@@ -120,19 +121,17 @@ it.each([
 	[429, 'unavailable'],
 	[500, 'unavailable'],
 ])('handles HTTP %s as %s without retrying', async (status, expected) => {
-	get.mockRejectedValue({isAxiosError: true, response: {status}});
+	get.mockRejectedValue(new HttpError(status, null));
 	await expect(getWcaStats(wcaId)).resolves.toEqual({status: expected, stats: null});
 	expect(get).toHaveBeenCalledTimes(1);
 });
 
 it('handles an empty competition history', async () => {
 	get.mockResolvedValue({
-		data: {
-			...person,
-			numberOfCompetitions: 0,
-			competitionIds: [],
-			rank: {singles: [], averages: []},
-		},
+		...person,
+		numberOfCompetitions: 0,
+		competitionIds: [],
+		rank: {singles: [], averages: []},
 	});
 	await expect(getWcaStats(wcaId)).resolves.toEqual({
 		status: 'ready',
@@ -152,6 +151,6 @@ it('does not make requests for malformed WCA IDs', async () => {
 });
 
 it('returns an unavailable state for invalid upstream data', async () => {
-	get.mockResolvedValue({data: {id: wcaId}});
+	get.mockResolvedValue({id: wcaId});
 	await expect(getWcaStats(wcaId)).resolves.toEqual({status: 'unavailable', stats: null});
 });

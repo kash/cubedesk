@@ -23,7 +23,6 @@ import {appRouter} from '@/server/trpc/router';
 import {TRPCProvider} from '@/util/api';
 import {generateScramble} from '@/util/scramble/generate';
 import {TRPCError} from '@trpc/server';
-import {minify} from 'html-minifier-terser';
 import React from 'react';
 import ReactDOM from 'react-dom/server';
 import {HelmetProvider} from 'react-helmet-async';
@@ -66,31 +65,22 @@ const PLACEHOLDER_PATTERN = new RegExp(
 	'g',
 );
 
-let pageTemplate: Promise<string> | null = null;
+let pageTemplate: string | null = null;
 
 // The React markup, state and head tags are filled in after minifying. Minifying the markup itself collapses
 // whitespace-only text nodes, so it no longer matches the client render and hydration fails.
-function getPageTemplate(): Promise<string> {
-	if (!pageTemplate) {
+function getPageTemplate(): string {
+	if (pageTemplate === null) {
 		const entry = getClientEntryAssets();
-		const template = minify(
-			htmlTemplate({
-				distBase,
-				resourceBase: process.env.RESOURCES_BASE_URI || '',
-				jsFile: entry?.jsFile || '',
-				cssFiles: entry?.cssFiles || [],
-			}),
-			{
-				collapseWhitespace: true,
-				minifyJS: true,
-				minifyCSS: true,
-			},
-		).catch((error) => {
-			pageTemplate = null;
-			throw error;
-		});
-		pageTemplate = template;
-		return template;
+		pageTemplate = htmlTemplate({
+			distBase,
+			resourceBase: process.env.RESOURCES_BASE_URI || '',
+			jsFile: entry?.jsFile || '',
+			cssFiles: entry?.cssFiles || [],
+		})
+			.replace(/>\s+</g, '><')
+			.replace(/\n\s+/g, '\n')
+			.trim();
 	}
 
 	return pageTemplate;
@@ -124,7 +114,7 @@ async function renderFullPage(page: PageContext, html: string, headTags: string,
 		[APP_HTML_PLACEHOLDER]: html,
 	};
 
-	const template = await getPageTemplate();
+	const template = getPageTemplate();
 	return template.replace(PLACEHOLDER_PATTERN, (placeholder) => values[placeholder]);
 }
 

@@ -1,6 +1,6 @@
 import {generateScramble} from '@/util/scramble/generate';
-import {v5 as uuid} from 'uuid';
 import type {Prisma} from '../generated/prisma/client';
+import {uuidV5} from './uuid_v5';
 
 export function validateSeedEnvironment(env: NodeJS.ProcessEnv): string {
 	if (env.NODE_ENV !== 'development') {
@@ -34,7 +34,7 @@ export function validateSeedEnvironment(env: NodeJS.ProcessEnv): string {
 }
 
 export function buildSeedData(userId: string, now = new Date()) {
-	const id = (key: string) => uuid(`cubedesk:dev-seed:v1:${userId}:${key}`, uuid.URL);
+	const id = (key: string) => uuidV5(`cubedesk:dev-seed:v1:${userId}:${key}`);
 	const events = [
 		{type: '333', label: '3x3 practice', base: 18, count: 24},
 		{type: '222', label: '2x2 practice', base: 5, count: 8},

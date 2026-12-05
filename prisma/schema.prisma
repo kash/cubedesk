@@ -9,12 +9,6 @@ generator client {
   previewFeatures = ["fullTextSearchPostgres", "partialIndexes"]
 }
 
-generator zod {
-  provider = "prisma-zod-generator"
-  output   = "../generated/zod"
-  config   = "prisma/zod.config.json"
-}
-
 model UserAccount {
   id                            String                  @id @default(uuid())
   email                         String                  @unique

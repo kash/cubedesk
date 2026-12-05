@@ -16,8 +16,7 @@ import {fetchLastSolve, fetchSolves, FilterSolvesOptions} from '@/db/solves/quer
 import {Serialized} from '@/types/serialized';
 import {Solve} from '@/types/solve';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
-import {HOTKEY_MAP} from '@/util/timer/hotkeys';
-import {GlobalHotKeys} from 'react-hotkeys';
+import {useTimerHotkeys} from '@/util/timer/hotkeys';
 
 interface Props {
 	// Serialized rows come from tRPC payloads (Dates arrive as ISO strings)
@@ -114,44 +113,42 @@ export default function History(props: Props) {
 		if (isHotKeysEnabled() && lastSolve) deletion.requestDelete(lastSolve);
 	}
 
-	const HOTKEY_HANDLERS = {
+	useTimerHotkeys({
 		TOGGLE_OK: okLastSolve,
 		TOGGLE_DNF: dnfLastSolve,
 		DELETE_LAST_TIME: deleteLastSolve,
 		TOGGLE_PLUS_TWO: plusTwoLastSolve,
-	};
+	});
 
 	return (
 		<>
-			<GlobalHotKeys handlers={HOTKEY_HANDLERS} keyMap={HOTKEY_MAP}>
-				<div
-					ref={dialogFallbackRef}
-					tabIndex={-1}
-					className="box-border h-full w-full overflow-visible px-[5px]"
-				>
-					<div className="h-full w-full">
-						<div
-							className={[
-								'max-h-full overflow-auto',
-								listClassName,
-								!solves.length ? 'h-full' : '',
-							]
-								.filter(Boolean)
-								.join(' ')}
-						>
-							{!solves.length ? (
-								<Empty text="No solves yet" centered />
-							) : (
-								<ReactList
-									itemRenderer={renderSolveRow}
-									length={solves.length}
-									type="uniform"
-								/>
-							)}
-						</div>
+			<div
+				ref={dialogFallbackRef}
+				tabIndex={-1}
+				className="box-border h-full w-full overflow-visible px-[5px]"
+			>
+				<div className="h-full w-full">
+					<div
+						className={[
+							'max-h-full overflow-auto',
+							listClassName,
+							!solves.length ? 'h-full' : '',
+						]
+							.filter(Boolean)
+							.join(' ')}
+					>
+						{!solves.length ? (
+							<Empty text="No solves yet" centered />
+						) : (
+							<ReactList
+								itemRenderer={renderSolveRow}
+								length={solves.length}
+								type="uniform"
+							/>
+						)}
 					</div>
 				</div>
-			</GlobalHotKeys>
+			</div>
 			<DeleteSolveDialog {...deletion.dialogProps} />
 			<SolveInfoDialog
 				solve={selectedSolve}

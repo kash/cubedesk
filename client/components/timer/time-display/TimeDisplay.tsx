@@ -18,7 +18,7 @@ import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
-import classNames from 'classnames';
+import {clsx} from 'clsx';
 import React, {ReactNode, useEffect, useRef, useState} from 'react';
 
 export default function TimeDisplay() {
@@ -193,7 +193,7 @@ export default function TimeDisplay() {
 						: timerTimeSize + 'px',
 					fontFamily: timerFontFamily + ', monospace',
 				}}
-				className={classNames(
+				className={clsx(
 					"text-text m-0 font-['Roboto_Mono',monospace] font-medium [text-shadow:0_1px_7px_rgba(0,0,0,0.2)]",
 					{
 						'mb-2.5': !hangBottomInfo,
@@ -213,7 +213,7 @@ export default function TimeDisplay() {
 				{timeStr}
 			</h1>
 			<div
-				className={classNames({
+				className={clsx({
 					'pointer-events-none opacity-10': context.timeStartedAt,
 					'h-0 w-full *:mt-2.5': hangBottomInfo,
 				})}
@@ -230,7 +230,7 @@ export default function TimeDisplay() {
 
 	return (
 		<div
-			className={classNames(
+			className={clsx(
 				'relative z-[1] flex w-full flex-col items-center justify-center p-0',
 				(smartCubeSelected(context) || smartTimerSelected()) && !mobileMode && 'w-1/2',
 				mobileMode && 'select-none',

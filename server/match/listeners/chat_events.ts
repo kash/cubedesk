@@ -4,7 +4,7 @@ import {SocketClient} from '@/server/match/init';
 import {onProtectedSocketEvent, socketIdSchema} from '@/server/match/socket_event';
 import {emitMatchUpdate} from '@/server/match/update/send';
 import {createChatMessage} from '@/server/models/chat_message';
-import {v4 as uuid} from 'uuid';
+import {generateUUID} from '@/shared/code';
 import {z} from 'zod';
 
 const chatMessageSchema = z.object({
@@ -28,7 +28,7 @@ export function listenForChatEvents(client: SocketClient) {
 				return;
 			}
 
-			const msgId = uuid();
+			const msgId = generateUUID();
 
 			await createChatMessage({
 				id: msgId,

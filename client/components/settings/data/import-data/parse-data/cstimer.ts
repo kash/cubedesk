@@ -1,7 +1,7 @@
 import {IImportDataContext, ImportableData} from '@/components/settings/data/import-data/ImportData';
+import {generateUUID} from '@/shared/code';
 import {SessionInput} from '@/types/session';
 import {SolveInput} from '@/types/solve';
-import {v4 as uuid} from 'uuid';
 
 const CSTIMER_CUBEDESK_EVENT_TYPE_MAP = {
 	'333': '333',
@@ -161,7 +161,7 @@ function getSessionData(sesData: string | object) {
 		}
 
 		sessionInput.push({
-			id: uuid(),
+			id: generateUUID(),
 			key: String(sessionId),
 			name: String(ses.name),
 			rank: ses.rank,
