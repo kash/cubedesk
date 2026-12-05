@@ -2,8 +2,8 @@ import {Button} from '@/components/ui/button';
 import {getSetting} from '@/db/settings/query';
 import {setSetting} from '@/db/settings/update';
 import {cn} from '@/util/cn';
+import {stableStringify} from '@/util/stable_stringify';
 import {APP_THEME_PRESETS, PresetThemeValues} from '@/util/themes/theme_consts';
-import jsonStr from 'json-stable-stringify';
 import React from 'react';
 
 interface Props {
@@ -12,7 +12,7 @@ interface Props {
 
 export default function ThemeOption(props: Props) {
 	const theme = APP_THEME_PRESETS[props.theme];
-	const selected = jsonStr(theme.values) === getCurrentTheme();
+	const selected = stableStringify(theme.values) === getCurrentTheme();
 
 	function getCurrentTheme() {
 		const currentVals = {};
@@ -20,7 +20,7 @@ export default function ThemeOption(props: Props) {
 			currentVals[key] = getSetting(key as any);
 		}
 
-		return jsonStr(currentVals);
+		return stableStringify(currentVals);
 	}
 
 	function selectTheme() {

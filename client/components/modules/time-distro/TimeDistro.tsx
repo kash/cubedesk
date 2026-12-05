@@ -5,7 +5,7 @@ import dummyData from '@/components/modules/time-distro/dummy-data';
 import {FilterSolvesOptions} from '@/db/solves/query';
 import {getTimeDistro} from '@/db/solves/stats/time-distro';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
-import jsonStr from 'json-stable-stringify';
+import {stableStringify} from '@/util/stable_stringify';
 import React, {useMemo, useState} from 'react';
 
 const DEFAULT_BUCKET_SIZE = 10;
@@ -19,7 +19,7 @@ export default function TimeDistro(props: Props) {
 	const [bucketCount, setBucketCount] = useState(DEFAULT_BUCKET_SIZE);
 
 	const {filterOptions, dummy} = props;
-	const filterStr = jsonStr(filterOptions);
+	const filterStr = stableStringify(filterOptions);
 	const solveUpdate = useSolveDb();
 
 	const memoData = useMemo(() => {

@@ -1,6 +1,6 @@
 import {cn} from '@/util/cn';
-import Color from 'color';
 import {CSSProperties, ReactNode} from 'react';
+import tinycolor from 'tinycolor2';
 
 interface Props {
 	text?: ReactNode;
@@ -36,7 +36,7 @@ export default function Emblem(props: Props) {
 
 	if (color) {
 		spanStyle.color = color;
-		styles.backgroundColor = backgroundColor || Color(color).lighten(4).toString();
+		styles.backgroundColor = backgroundColor || lightenEmblemColor(color);
 	}
 
 	let span: ReactNode = null;
@@ -63,4 +63,9 @@ export default function Emblem(props: Props) {
 			</div>
 		</div>
 	);
+}
+
+function lightenEmblemColor(color: string) {
+	const hsl = tinycolor(color).toHsl();
+	return tinycolor({...hsl, l: Math.min(1, hsl.l * 5)}).toHslString();
 }
