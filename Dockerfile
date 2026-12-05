@@ -1,4 +1,3 @@
-# syntax=docker/dockerfile:1
 # The server is built on the CI runner and bundled with all of its dependencies, so the image only
 # needs Node and the build output. Runtime config comes from the ECS task definition's env vars.
 FROM node:24.22.1-slim

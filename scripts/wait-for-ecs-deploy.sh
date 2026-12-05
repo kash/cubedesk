@@ -29,14 +29,28 @@ fail() {
 	exit 1
 }
 
+TARGETS_FILE=$(mktemp)
+trap 'rm -f "$TARGETS_FILE"' EXIT
+
 deadline=$((SECONDS + TIMEOUT_SECONDS))
 last_status=""
+NEW_IPS=""
 while ((SECONDS < deadline)); do
+	targets_pid=""
+	if [[ -n $NEW_IPS ]]; then
+		aws elbv2 describe-target-health --target-group-arn "$TARGET_GROUP" \
+			--query 'TargetHealthDescriptions[].[Target.Id,TargetHealth.State]' --output text >"$TARGETS_FILE" &
+		targets_pid=$!
+	fi
+
 	read -r ROLLOUT FAILED_TASKS < <(aws ecs describe-services --cluster "$CLUSTER" --services "$SERVICE" \
 		--query "services[0].deployments[?taskDefinition=='$TASK_DEFINITION_ARN'] | [0].[rolloutState,failedTasks]" \
 		--output text) || true
+	if [[ -n $targets_pid ]]; then
+		wait "$targets_pid" || true
+	fi
 	if [[ -z ${ROLLOUT:-} ]]; then
-		sleep 2
+		sleep 1
 		continue
 	fi
 	if [[ $ROLLOUT == None ]]; then
@@ -46,19 +60,22 @@ while ((SECONDS < deadline)); do
 		fail "A new task failed to start or became unhealthy. ECS will keep retrying and roll back if it keeps failing."
 	fi
 
-	TASKS=$(aws ecs list-tasks --cluster "$CLUSTER" --service-name "$SERVICE" --query taskArns --output text | grep -v '^None$' || true)
-	NEW_IPS=""
-	if [[ -n $TASKS ]]; then
-		NEW_IPS=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks $TASKS \
-			--query "tasks[?taskDefinitionArn=='$TASK_DEFINITION_ARN'].attachments[].details[?name=='privateIPv4Address'][].value" \
-			--output text | tr '\t' '\n' | grep -v '^$' || true)
+	if (($(wc -w <<<"$NEW_IPS") < DESIRED)); then
+		TASKS=$(aws ecs list-tasks --cluster "$CLUSTER" --service-name "$SERVICE" --query taskArns --output text | grep -v '^None$' || true)
+		if [[ -n $TASKS ]]; then
+			NEW_IPS=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks $TASKS \
+				--query "tasks[?taskDefinitionArn=='$TASK_DEFINITION_ARN'].attachments[].details[?name=='privateIPv4Address'][].value" \
+				--output text | tr '\t' '\n' | grep -v '^$' || true)
+		fi
+		if [[ -z $targets_pid && -n $NEW_IPS ]]; then
+			continue
+		fi
 	fi
 
 	healthy=0
 	status="waiting for new tasks to start"
 	if [[ -n $NEW_IPS ]]; then
-		TARGETS=$(aws elbv2 describe-target-health --target-group-arn "$TARGET_GROUP" \
-			--query 'TargetHealthDescriptions[].[Target.Id,TargetHealth.State]' --output text)
+		TARGETS=$(<"$TARGETS_FILE")
 		status=""
 		for ip in $NEW_IPS; do
 			state=$(awk -v ip="$ip" '$1 == ip {print $2}' <<<"$TARGETS")
@@ -75,7 +92,7 @@ while ((SECONDS < deadline)); do
 		echo "$healthy/$DESIRED new tasks are healthy. Old tasks will drain in the background."
 		exit 0
 	fi
-	sleep 2
+	sleep 1
 done
 
 fail "Timed out after ${TIMEOUT_SECONDS}s waiting for new tasks to become healthy."

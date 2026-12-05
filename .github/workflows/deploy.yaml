@@ -56,18 +56,9 @@ jobs:
                   package-manager-cache: false
 
             - name: Setup pnpm
-              id: pnpm
               env:
                   COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
-              run: |
-                  corepack enable
-                  echo "store=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-
-            - name: Cache pnpm store
-              uses: actions/cache@v6
-              with:
-                  path: ${{ steps.pnpm.outputs.store }}
-                  key: pnpm-store-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+              run: corepack enable
 
             - name: Generate release identifiers
               id: release
@@ -97,29 +88,29 @@ jobs:
                   pnpm run build
                   find dist build -name "*.map" -type f -delete
 
-            - name: Upload static assets to S3
+            - name: Build image and upload static assets to S3
               run: |
-                  aws s3 sync dist s3://${{ inputs.S3_BUCKET }}/dist --exclude ".vite/*" --cache-control "public, max-age=31536000, immutable"
-                  aws s3 sync public s3://${{ inputs.S3_BUCKET }}/static --cache-control "public, max-age=86400, stale-while-revalidate=604800"
-
-            - name: Build image
-              run: |
+                  aws s3 sync dist s3://${{ inputs.S3_BUCKET }}/dist --only-show-errors --exclude ".vite/*" --cache-control "public, max-age=31536000, immutable" &
+                  dist=$!
+                  aws s3 sync public s3://${{ inputs.S3_BUCKET }}/static --only-show-errors --cache-control "public, max-age=86400, stale-while-revalidate=604800" &
+                  static=$!
+                  aws ecs describe-task-definition --task-definition ${{ inputs.TASK_DEFINITION }} --query taskDefinition > task-definition.json &
+                  taskdef=$!
                   docker build . --platform linux/arm64 --tag ${{ steps.image.outputs.uri }} \
                     --build-arg RELEASE_NAME=${{ steps.release.outputs.name }}
+                  wait $dist
+                  wait $static
+                  wait $taskdef
 
             - name: Smoke test image
               run: |
                   docker run --detach --name smoke --publish 3000:3000 --env ENV=${{ inputs.ENV }} ${{ steps.image.outputs.uri }}
-                  curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/health \
-                    || { docker logs smoke; exit 1; }
+                  for _ in $(seq 100); do
+                    curl --fail --silent --output /dev/null http://localhost:3000/health && break
+                    sleep 0.2
+                  done
+                  curl --fail --silent --show-error http://localhost:3000/health || { docker logs smoke; exit 1; }
                   docker rm --force smoke
-
-            - name: Push image to Amazon ECR
-              run: docker push ${{ steps.image.outputs.uri }}
-
-            - name: Download task definition
-              run: |
-                  aws ecs describe-task-definition --task-definition ${{ inputs.TASK_DEFINITION }} --query taskDefinition > task-definition.json
 
             - name: Fill in the new image in the task definition
               id: task-def
@@ -129,8 +120,12 @@ jobs:
                   container-name: ${{ inputs.CONTAINER_NAME }}
                   image: ${{ steps.image.outputs.uri }}
 
-            - name: Run database migrations
+            - name: Push image to Amazon ECR and run database migrations
+              env:
+                  CHECKPOINT_DISABLE: 1
               run: |
+                  docker push --quiet ${{ steps.image.outputs.uri }} &
+                  push=$!
                   DATABASE_URL=$(aws secretsmanager get-secret-value --secret-id ${{ inputs.DATABASE_SECRET_ID }} --query SecretString --output text)
                   if [ -z "$DATABASE_URL" ]; then
                     echo "::error::Could not read ${{ inputs.DATABASE_SECRET_ID }} from Secrets Manager"
@@ -139,6 +134,7 @@ jobs:
                   echo "::add-mask::$DATABASE_URL"
                   export DATABASE_URL
                   pnpm exec prisma migrate deploy
+                  wait $push
 
             - name: Deploy to ECS
               id: deploy
