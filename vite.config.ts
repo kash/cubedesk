@@ -39,20 +39,19 @@ const resourceBase = process.env.RESOURCES_BASE_URI || '/public';
 const baseUri = process.env.BASE_URI || '';
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
-const VENDOR_CHUNKS: [string, RegExp][] = [
-	['react', /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/],
-	['sentry', /[\\/](node_modules[\\/]@sentry(-internal)?[\\/]|client[\\/]util[\\/]sentry_sdk\.ts$)/],
-	['trpc', /[\\/]node_modules[\\/](@trpc|@tanstack)[\\/]/],
-	['dexie', /[\\/]node_modules[\\/]dexie[\\/]/],
-	[
-		'socketio',
-		/[\\/]node_modules[\\/](socket\.io-client|socket\.io-parser|engine\.io-client|engine\.io-parser)[\\/]/,
-	],
+const VENDOR_CHUNKS: {name: string; test: RegExp}[] = [
+	{name: 'react', test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/},
+	{
+		name: 'sentry',
+		test: /[\\/](node_modules[\\/]@sentry(-internal)?[\\/]|client[\\/]util[\\/]sentry_sdk\.ts$)/,
+	},
+	{name: 'trpc', test: /[\\/]node_modules[\\/](@trpc|@tanstack)[\\/]/},
+	{name: 'dexie', test: /[\\/]node_modules[\\/]dexie[\\/]/},
+	{
+		name: 'socketio',
+		test: /[\\/]node_modules[\\/](socket\.io-client|socket\.io-parser|engine\.io-client|engine\.io-parser)[\\/]/,
+	},
 ];
-
-function getVendorChunk(id: string): string | undefined {
-	return VENDOR_CHUNKS.find(([, pattern]) => pattern.test(id))?.[0];
-}
 
 export default defineConfig(({command, isSsrBuild}) => {
 	const env = process.env.ENV || (command === 'build' ? 'production' : 'development');
@@ -68,7 +67,7 @@ export default defineConfig(({command, isSsrBuild}) => {
 			manifest: !isSsrBuild,
 			outDir,
 			...(isSsrBuild ? {target: 'node24', minify: false} : {}),
-			rollupOptions: {
+			rolldownOptions: {
 				input: path.resolve(
 					rootDir,
 					isSsrBuild ? 'server/app.ts' : 'client/components/App.tsx',
@@ -79,7 +78,6 @@ export default defineConfig(({command, isSsrBuild}) => {
 				output: isSsrBuild
 					? {
 							format: 'cjs',
-							interop: 'auto',
 							entryFileNames: 'app.cjs',
 							chunkFileNames: '[name]-[hash].cjs',
 						}
@@ -87,7 +85,7 @@ export default defineConfig(({command, isSsrBuild}) => {
 							assetFileNames: 'assets/[name]-[hash][extname]',
 							chunkFileNames: 'assets/[name]-[hash].js',
 							entryFileNames: 'assets/[name]-[hash].js',
-							manualChunks: getVendorChunk,
+							codeSplitting: {groups: VENDOR_CHUNKS},
 						},
 			},
 			sourcemap: 'hidden',
