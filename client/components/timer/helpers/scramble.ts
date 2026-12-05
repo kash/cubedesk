@@ -8,15 +8,21 @@ import {generateScrambleInWorker} from '@/util/scramble/worker';
 // that take over a second on phones, so scrambles are taken from here instead of being generated during a tap.
 const NEXT_SCRAMBLES_KEY = 'cubedesk.nextScrambles';
 
-export function getNewScramble(scrambleTypeId: string, seed?: number) {
+export async function getNewScramble(scrambleTypeId: string, seed?: number): Promise<string> {
 	// Seeded scrambles (matches) must be reproducible
 	if (seed) {
-		return generateScramble(scrambleTypeId, seed);
+		return generateScrambleOffMainThread(scrambleTypeId, seed);
 	}
 
-	const scramble = takeStoredScramble(scrambleTypeId) ?? generateScramble(scrambleTypeId);
+	const stored = takeStoredScramble(scrambleTypeId);
+	const scramble = stored ?? (await generateScrambleOffMainThread(scrambleTypeId));
 	scheduleNextScramble(scrambleTypeId);
 	return scramble;
+}
+
+async function generateScrambleOffMainThread(scrambleTypeId: string, seed?: number) {
+	const scramble = await generateScrambleInWorker(scrambleTypeId, seed);
+	return scramble ?? generateScramble(scrambleTypeId, seed);
 }
 
 function readStoredScrambles(): Record<string, string> {
@@ -92,18 +98,33 @@ function scheduleNextScramble(scrambleTypeId: string) {
 	});
 }
 
+let scrambleRequestId = 0;
+
 export function resetScramble(context: ITimerContext) {
 	const {eventType, scrambleLocked, customScrambleFunc} = context;
 	const ct = getEventTypeInfoById(eventType ?? '');
+	const requestId = ++scrambleRequestId;
 
-	let newScramble;
 	if (customScrambleFunc) {
-		newScramble = customScrambleFunc(context);
-	} else if (scrambleLocked) {
+		setTimerParam('scramble', customScrambleFunc(context));
 		return;
-	} else {
-		newScramble = getNewScramble(ct?.scramble ?? eventType ?? '333');
 	}
 
-	setTimerParam('scramble', newScramble);
+	if (scrambleLocked) {
+		return;
+	}
+
+	const scrambleTypeId = ct?.scramble ?? eventType ?? '333';
+	const stored = takeStoredScramble(scrambleTypeId);
+	if (stored) {
+		setTimerParam('scramble', stored);
+		scheduleNextScramble(scrambleTypeId);
+		return;
+	}
+
+	void getNewScramble(scrambleTypeId).then((scramble) => {
+		if (requestId === scrambleRequestId) {
+			setTimerParam('scramble', scramble);
+		}
+	});
 }

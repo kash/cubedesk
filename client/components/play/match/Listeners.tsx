@@ -26,19 +26,20 @@ export default function Listeners(props: Props) {
 	const {solveIndex, matchLoaded, setScramble, match, eventType} = matchContext;
 
 	useEffect(() => {
-		setScramble(getScramble());
-	}, [solveIndex, match]);
-
-	function getScramble() {
-		let seed: number | undefined;
-
-		if (match) {
-			seed = getHashCode(match.id) + solveIndex;
-		}
-
+		let cancelled = false;
+		const seed = match ? getHashCode(match.id) + solveIndex : undefined;
 		const ct = getEventTypeInfoById(eventType);
-		return getNewScramble(ct?.scramble ?? eventType, seed);
-	}
+
+		void getNewScramble(ct?.scramble ?? eventType, seed).then((scramble) => {
+			if (!cancelled) {
+				setScramble(scramble);
+			}
+		});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [solveIndex, match, eventType, setScramble]);
 
 	handleOpenMatchLink();
 	relayOpponentEvents();

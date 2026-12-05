@@ -157,15 +157,17 @@ export async function startMatch(match: Match): Promise<boolean> {
 }
 
 export async function updateMatch(match, data: Prisma.MatchUncheckedUpdateInput) {
-	if (!match.ended_at && data.ended_at) {
-		const matchCacher = new MatchCacher(match.id);
-		await matchCacher.forceUpdateMatchCache();
-	}
-
-	return getPrisma().match.update({
+	const updated = await getPrisma().match.update({
 		where: {
 			id: match.id,
 		},
 		data,
 	});
+
+	if (!match.ended_at && data.ended_at) {
+		const matchCacher = new MatchCacher(match.id);
+		await matchCacher.forceUpdateMatchCache();
+	}
+
+	return updated;
 }
