@@ -8,6 +8,7 @@
 	"packageManager": "pnpm@10.9.0",
 	"scripts": {
 		"preinstall": "npx only-allow pnpm",
+		"postinstall": "DATABASE_URL=${DATABASE_URL:-postgresql://placeholder} prisma generate",
 		"build": "pnpm run \"/^build:(client|server)$/\" && cp dist/.vite/manifest.json build/server/client-manifest.json",
 		"build:client": "NODE_ENV=production vite build",
 		"build:server": "NODE_ENV=production vite build --ssr server/app.ts",

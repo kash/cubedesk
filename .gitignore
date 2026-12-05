@@ -11,3 +11,4 @@ build
 .envrc
 .tool-versions
 *.tsbuildinfo
+generated

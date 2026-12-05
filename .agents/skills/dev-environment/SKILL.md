@@ -26,7 +26,7 @@ What it needs and why:
 - **Redis 7+**. The Socket.io sharded adapter uses `SSUBSCRIBE`; Redis 6 crashes the server. Without Redis the server still serves pages, but 1v1, cron jobs and admin metrics don't work.
 - **`.env`**, copied from `.default.env`. No secrets are needed. Missing on purpose: AWS (S3 uploads are no-ops in dev; SES email fails), `WCA_SECRET` / `DISCORD_SECRET` (account linking reports "not configured"), Sentry.
 
-`generated/prisma` is committed, so no `prisma generate` is needed unless you change the schema (`pnpm prisma` regenerates it).
+`generated/` is not committed. `pnpm install` runs `prisma generate` to create it; after a schema change, `pnpm prisma` regenerates it.
 
 ## Running
 
