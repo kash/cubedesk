@@ -39,7 +39,12 @@ it.each([false, true])('toggles favorite=%s after reloading saved overrides', (f
 	});
 	const clean = cleanTrainerAlgorithm(algo);
 
-	expect(clean).toMatchObject({id: 'case-id', name: 'Edited case', solution: "R U R'", rotate: 90});
+	expect(clean).toMatchObject({
+		id: 'case-id',
+		name: 'Edited case',
+		solution: "R U R'",
+		rotate: 90,
+	});
 	toggleTrainerAlgoFavorite(clean);
 	expect(fetchTrainerAlgorithmById('case-id')?.favorite).toBe(!favorite);
 	const mutation = favorite ? trpc.trainer.deleteFavorite : trpc.trainer.createFavorite;

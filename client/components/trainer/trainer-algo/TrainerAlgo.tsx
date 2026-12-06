@@ -1,8 +1,10 @@
 import ConfirmDialog from '@/components/common/ConfirmDialog';
+import Cube3D from '@/components/trainer/Cube3D';
 import CustomVisual from '@/components/trainer/CustomVisual';
 import {CUSTOM_TRAINER_ALGO_TYPE, useTrainerContext} from '@/components/trainer/Trainer';
 import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
 import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
+import {getTrainerL2EDiagram} from '@/components/trainer/util/l2e';
 import {getTrainerPllDiagram} from '@/components/trainer/util/pll';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent} from '@/components/ui/card';
@@ -26,6 +28,7 @@ export default function TrainerAlgo(props: Props) {
 	const isCustom = algoExt.algo_type === CUSTOM_TRAINER_ALGO_TYPE;
 	const isList = context.view === 'list';
 	const pllDiagram = useMemo(() => getTrainerPllDiagram(algoExt), [algoExt]);
+	const l2eDiagram = useMemo(() => getTrainerL2EDiagram(algoExt), [algoExt]);
 
 	function openTrainer() {
 		context.openTrainer('single', algoExt);
@@ -93,14 +96,18 @@ export default function TrainerAlgo(props: Props) {
 								'min-h-14 min-w-14 items-center': isList,
 							})}
 						>
-							<CustomVisual
-								cubeletSize={isList ? 11 : 16}
-								colors={pllDiagram?.colors ?? algoExt.colors ?? ''}
-								arrows={pllDiagram?.arrows}
-								threeD={algoExt.three_d}
-								rotate={algo.rotate ?? undefined}
-								eventType={algoExt.event_type}
-							/>
+							{l2eDiagram ? (
+								<Cube3D faces={l2eDiagram} size={isList ? 52 : 84} />
+							) : (
+								<CustomVisual
+									cubeletSize={isList ? 11 : 16}
+									colors={pllDiagram?.colors ?? algoExt.colors ?? ''}
+									arrows={pllDiagram?.arrows}
+									threeD={algoExt.three_d}
+									rotate={algo.rotate ?? undefined}
+									eventType={algoExt.event_type}
+								/>
+							)}
 						</div>
 						<div
 							className={cn('flex min-w-0 flex-1', {

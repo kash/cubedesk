@@ -1,3 +1,4 @@
+import {get444PllDiagram} from '@/components/trainer/util/pll444';
 import Cube from 'cubejs';
 
 export interface PllArrow {
@@ -17,8 +18,8 @@ interface CubeState {
 	ep: number[];
 }
 
-const GRAY = '#3F464F';
-const HIGHLIGHT = 'rgba(var(--primary-color), 0.5)';
+export const PLL_GRAY = '#3F464F';
+export const PLL_HIGHLIGHT = 'rgba(var(--primary-color), 0.5)';
 const AUFS = ['', 'U', 'U2', "U'"];
 const ROTATIONS = ['', 'x', 'x2', "x'", 'z', "z'"].flatMap((first) =>
 	['', 'y', 'y2', "y'"].map((second) => `${first} ${second}`.trim()),
@@ -152,7 +153,7 @@ export function getPllDiagram(solution: string): PllDiagram | null {
 	for (let i = 0; i < 21; i += 1) {
 		const piece = STICKER_PIECES[i];
 		const moved = piece && (piece[0] === 'corner' ? state.cp : state.ep)[piece[1]] !== piece[1];
-		colors.push(moved ? HIGHLIGHT : GRAY);
+		colors.push(moved ? PLL_HIGHLIGHT : PLL_GRAY);
 	}
 
 	return {
@@ -166,6 +167,8 @@ export function getTrainerPllDiagram(algo: {
 	event_type: string;
 	solution?: string | null;
 }) {
-	if (algo.algo_type !== 'PLL' || algo.event_type !== '333' || !algo.solution) return null;
-	return getPllDiagram(algo.solution);
+	if (!algo.solution) return null;
+	if (algo.algo_type === 'PLL' && algo.event_type === '333') return getPllDiagram(algo.solution);
+	if (algo.event_type === '444') return get444PllDiagram(algo.solution);
+	return null;
 }

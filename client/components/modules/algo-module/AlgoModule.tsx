@@ -1,6 +1,8 @@
 import AlgoVisual from '@/components/trainer/AlgoVisual';
+import Cube3D from '@/components/trainer/Cube3D';
 import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
 import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
+import {getTrainerL2EDiagram} from '@/components/trainer/util/l2e';
 import {getTrainerPllDiagram} from '@/components/trainer/util/pll';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
@@ -24,6 +26,7 @@ export default function AlgoModule(props: Props) {
 	const algo = cleanTrainerAlgorithm(algoExt);
 	const eventType = getEventTypeInfoById(algoExt.event_type);
 	const pllDiagram = useMemo(() => getTrainerPllDiagram(algoExt), [algoExt]);
+	const l2eDiagram = useMemo(() => getTrainerL2EDiagram(algoExt), [algoExt]);
 
 	return (
 		<>
@@ -41,12 +44,18 @@ export default function AlgoModule(props: Props) {
 							{showSolution && <p>{algo.solution}</p>}
 						</div>
 						<div>
-							<AlgoVisual
-								colors={pllDiagram?.colors.join(',') ?? algo.colors ?? undefined}
-								arrows={pllDiagram?.arrows}
-								rotate={algo.rotate ?? undefined}
-								eventType={algo.event_type}
-							/>
+							{l2eDiagram ? (
+								<Cube3D faces={l2eDiagram} size={90} />
+							) : (
+								<AlgoVisual
+									colors={
+										pllDiagram?.colors.join(',') ?? algo.colors ?? undefined
+									}
+									arrows={pllDiagram?.arrows}
+									rotate={algo.rotate ?? undefined}
+									eventType={algo.event_type}
+								/>
+							)}
 						</div>
 					</div>
 
