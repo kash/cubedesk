@@ -1,6 +1,7 @@
 import {postChanges} from '@/db/persist/broadcast';
 import {CubedeskDb, disablePersistence, getActiveUserId, getDatabase} from '@/db/persist/database';
 import {TAB_ID, withLock} from '@/db/persist/locks';
+import {waitForSolveSync} from '@/db/persist/sync-status';
 import {generateUUID} from '@/shared/code';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
@@ -198,6 +199,7 @@ async function bumpHashForFinishedOps() {
 	const nextHash = generateUUID();
 
 	try {
+		await waitForSolveSync();
 		// Let the confirmed changes reach the local DB before claiming it matches the server
 		await writeQueue;
 

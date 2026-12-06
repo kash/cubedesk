@@ -1,3 +1,4 @@
+import type {SolveSyncState} from '@/db/persist/sync-status';
 import {SettingValue} from '@/db/settings/init';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {Session} from '@/types/session';
@@ -21,6 +22,7 @@ export interface ClientEvent {
 	singlePbEvent: string; // Event type
 	avgPbEvent: string; // Event type
 	singleAndAvgPbEvent: string; // Event type
+	solveSyncStateEvent: SolveSyncState;
 }
 
 export function addEventListener<T extends keyof ClientEvent>(

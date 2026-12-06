@@ -13,6 +13,8 @@ import {resolveModuleVisual} from '@/components/timer/footer/helpers/resolveModu
 import {useTimerContext, useTimerFooterContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
+import {Spinner} from '@/components/ui/spinner';
+import {useSolveSyncState} from '@/db/persist/sync-status';
 import {setSetting} from '@/db/settings/update';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
@@ -52,6 +54,7 @@ function TimerModule(props: Props) {
 	const mobileMode = useGeneral('mobile_mode');
 
 	const timerModules = useSettings('timer_modules');
+	const syncState = useSolveSyncState();
 
 	if (typeof moduleType !== 'string' && !customOptions) {
 		return <div className="">{moduleType}</div>;
@@ -141,6 +144,21 @@ function TimerModule(props: Props) {
 	} else {
 		const visualType = customOptions?.moduleType || snakeCase(moduleType ?? '');
 		visual = resolveModuleVisual(moduleMap, visualType, {module: null});
+	}
+
+	const needsSolves =
+		!customOptions &&
+		moduleType !== TimerModuleType.SCRAMBLE &&
+		moduleType !== TimerModuleType.NONE;
+	if (syncState === 'downloading' && needsSolves) {
+		visual = {
+			module: (
+				<div className="text-text/60 flex h-full w-full items-center justify-center gap-2 text-sm">
+					<Spinner className="size-4" aria-hidden />
+					Loading solves
+				</div>
+			),
+		};
 	}
 
 	let dropdown: ReactNode = (
