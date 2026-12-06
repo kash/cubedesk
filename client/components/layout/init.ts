@@ -97,13 +97,15 @@ export async function initAppData(
 
 async function initSolvesAndSessions(me: UserAccount) {
 	const local = await loadLocalSnapshot(me, LOCAL_DATA_TIMEOUT_MS);
-	if (!local) {
-		await refetchSolvesAndSessions(me);
-		return;
+	if (local) {
+		initSolveDb(local.solves);
+		initSessionDb(local.sessions);
+		if (local.current) {
+			return;
+		}
 	}
 
-	initSolveDb(local.solves);
-	initSessionDb(local.sessions);
+	void refetchSolvesAndSessions(me, {hasLocalData: !!local});
 }
 
 /**

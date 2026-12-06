@@ -1,3 +1,4 @@
+import {getSolveSyncState} from '@/db/persist/sync-status';
 import {checkForAveragePBUpdate} from '@/db/solves/stats/solves/cache/average-cache';
 import {checkForSinglePB} from '@/db/solves/stats/solves/cache/single-cache';
 import {SolveChange} from '@/db/solves/stats/solves/caching';
@@ -10,7 +11,7 @@ export function checkForPB(solve: Solve, change: SolveChange) {
 	const updatedAvgPbs = checkForAveragePBUpdate(solve, change);
 
 	// Disqualify items that don't qualify for confetti
-	if (!solve.from_timer || change.type !== 'create') {
+	if (!solve.from_timer || change.type !== 'create' || getSolveSyncState() !== 'idle') {
 		return;
 	}
 

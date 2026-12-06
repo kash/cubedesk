@@ -4,6 +4,7 @@ import {NAV_LINKS} from '@/components/layout/nav/nav-links';
 import {updateThemeColors} from '@/components/layout/themes';
 import TopNav from '@/components/layout/TopNav';
 import DemoRestricted from '@/components/layout/wrapper/DemoRestricted';
+import SolveSyncIndicator from '@/components/layout/wrapper/SolveSyncIndicator';
 import {Toaster} from '@/components/ui/sonner';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
@@ -133,6 +134,7 @@ export default function Wrapper(props: Props) {
 	return (
 		<div className="cd">
 			<Toaster />
+			{me ? <SolveSyncIndicator /> : null}
 			{showTopNav ? <TopNav /> : null}
 			<div className={bodyClasses.join(' ')}>
 				{nav}

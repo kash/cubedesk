@@ -32,6 +32,7 @@ export class MemoryTable<T extends {id: string}> {
 	private meta = new Map<string, RecordMeta<T>>();
 	private nextSeq = 0;
 	private changes = 0;
+	private watchers = new Set<(id: string) => void>();
 	private readonly fieldPositions = new Map<keyof T, number>();
 	private globalIndexes: SortedIndex<T>[];
 	private partitions: Array<Map<unknown, Partition<T>>>;
@@ -53,6 +54,13 @@ export class MemoryTable<T extends {id: string}> {
 
 	get revision() {
 		return this.changes;
+	}
+
+	watch(listener: (id: string) => void): () => void {
+		this.watchers.add(listener);
+		return () => {
+			this.watchers.delete(listener);
+		};
 	}
 
 	get(id: string): T | null {
@@ -188,6 +196,7 @@ export class MemoryTable<T extends {id: string}> {
 
 		this.changes++;
 		this.records.delete(id);
+		this.notify(id);
 		const meta = this.meta.get(id);
 		if (meta) {
 			this.unindex(meta);
@@ -279,16 +288,22 @@ export class MemoryTable<T extends {id: string}> {
 		return meta;
 	}
 
+	private notify(id: string) {
+		this.watchers.forEach((listener) => listener(id));
+	}
+
 	private add(record: T) {
 		this.changes++;
 		this.records.set(record.id, record);
 		this.index(this.createMeta(record, this.nextSeq++));
+		this.notify(record.id);
 	}
 
 	private replace(record: T) {
 		this.changes++;
 		// Map.set on an existing key keeps its insertion position
 		this.records.set(record.id, record);
+		this.notify(record.id);
 
 		const meta = this.meta.get(record.id);
 		if (!meta) {

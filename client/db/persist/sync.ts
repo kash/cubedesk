@@ -1,6 +1,8 @@
+import {MemoryTable} from '@/db/memory/table';
 import {postReplaced} from '@/db/persist/broadcast';
 import {CubedeskDb, DATA_VERSION, disablePersistence, getDatabase} from '@/db/persist/database';
 import {getLiveTabIds} from '@/db/persist/locks';
+import {beginSolveSync} from '@/db/persist/sync-status';
 import {
 	clearLocalDataStaleMark,
 	enqueueWrite,
@@ -14,6 +16,7 @@ import {generateUUID} from '@/shared/code';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
 import {UserAccount} from '@/types/user';
+import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 
 type SyncUser = Pick<UserAccount, 'id' | 'offline_hash'>;
@@ -21,25 +24,26 @@ type SyncUser = Pick<UserAccount, 'id' | 'offline_hash'>;
 interface LocalSnapshot {
 	solves: Solve[];
 	sessions: Session[];
+	current: boolean;
 }
 
 /**
- * Reads the local copy of the user's solves and sessions, if it is known to match the server. Returns null when it
- * can't be trusted (or read in time), in which case data must be fetched from the server.
+ * Reads the local copy of the user's solves and sessions. Returns null when there is none for this user (or it can't
+ * be read in time), in which case data must be fetched from the server.
  *
  * The local copy is current when it was synced at the server's current offline hash, nothing marked it stale since,
- * and no change is still waiting on its hash update.
+ * and no change is still waiting on its hash update. Otherwise it can still be shown while a fresh copy downloads.
  */
 export async function loadLocalSnapshot(
 	user: SyncUser,
 	timeoutMs: number,
 ): Promise<LocalSnapshot | null> {
 	const db = getDatabase();
-	if (!db || isLocalDataMarkedStale()) {
+	if (!db) {
 		return null;
 	}
 
-	const read = readValidSnapshot(db, user).catch((error) => {
+	const read = readSnapshot(db, user).catch((error) => {
 		console.error('Could not read local data', error);
 		if (error?.name === 'OpenFailedError' || error?.name === 'MissingAPIError') {
 			// e.g. private browsing modes that block IndexedDB
@@ -52,34 +56,56 @@ export async function loadLocalSnapshot(
 	return Promise.race([read, delay(timeoutMs).then(() => null)]);
 }
 
-async function readValidSnapshot(db: CubedeskDb, user: SyncUser): Promise<LocalSnapshot | null> {
+async function readSnapshot(db: CubedeskDb, user: SyncUser): Promise<LocalSnapshot | null> {
+	const markedStale = isLocalDataMarkedStale();
+
 	return db.transaction('r', [db.meta, db.pendingOps, db.solves, db.sessions], async () => {
 		const meta = await db.meta.get('sync');
-		const valid =
-			!!meta &&
-			meta.valid &&
-			meta.userId === user.id &&
-			meta.dataVersion === DATA_VERSION &&
-			meta.hash === (user.offline_hash ?? null);
-
-		if (!valid || (await db.pendingOps.count())) {
+		if (!meta || meta.userId !== user.id || meta.dataVersion !== DATA_VERSION) {
 			return null;
 		}
 
+		const current =
+			!markedStale &&
+			meta.valid &&
+			meta.hash === (user.offline_hash ?? null) &&
+			!(await db.pendingOps.count());
+
 		const [solves, sessions] = await Promise.all([db.solves.toArray(), db.sessions.toArray()]);
-		return {solves, sessions};
+		return {solves, sessions, current};
 	});
 }
 
 /**
- * Loads all solves and sessions from the server into memory, and replaces the local copy with them.
+ * Loads all solves and sessions from the server into memory, and replaces the local copy with them. Changes made in
+ * memory while the download runs are kept on top of the downloaded data.
  *
  * The new local copy is marked as synced at `user.offline_hash`, which must have been read before this fetch. Pass
  * `forceNewHash` when that hash may be outdated (e.g. after a server-side bulk change), so a new one is set first.
+ * Pass `hasLocalData: false` when memory holds no solves yet, so the UI can show they're still loading.
  */
 export async function refetchSolvesAndSessions(
 	user: SyncUser,
-	options: {forceNewHash?: boolean} = {},
+	options: {forceNewHash?: boolean; hasLocalData?: boolean} = {},
+) {
+	const finishSync = beginSolveSync(options.hasLocalData ?? true);
+	const solveChanges = trackChanges(getSolveDb());
+	const sessionChanges = trackChanges(getSessionDb());
+
+	try {
+		await downloadSolvesAndSessions(user, options, solveChanges, sessionChanges);
+	} finally {
+		solveChanges.stop();
+		sessionChanges.stop();
+		finishSync();
+	}
+}
+
+async function downloadSolvesAndSessions(
+	user: SyncUser,
+	options: {forceNewHash?: boolean; hasLocalData?: boolean},
+	solveChanges: ChangeTracker<Solve>,
+	sessionChanges: ChangeTracker<Session>,
 ) {
 	let hash = user.offline_hash ?? null;
 	let persist = !!getDatabase();
@@ -114,16 +140,19 @@ export async function refetchSolvesAndSessions(
 		sessions = listedSessions;
 	} catch (error) {
 		console.error('Could not fetch solves and sessions', error);
-		initSolveDb([]);
-		initSessionDb([]);
 		enqueueWrite('invalidate', (db) =>
 			db.meta.update('sync', {valid: false}).then(() => undefined),
+		);
+		toastError(
+			options.hasLocalData === false
+				? 'Could not load your solves. Please check your connection and refresh.'
+				: 'Could not sync your solves. Showing the copy saved on this device.',
 		);
 		return;
 	}
 
-	initSolveDb(solves);
-	initSessionDb(sessions);
+	initSolveDb(solveChanges.applyTo(solves));
+	initSessionDb(sessionChanges.applyTo(sessions));
 
 	if (persist) {
 		writeSnapshot(user.id, hash, orphanOpIds);
@@ -132,6 +161,34 @@ export async function refetchSolvesAndSessions(
 			db.meta.update('sync', {valid: false}).then(() => undefined),
 		);
 	}
+}
+
+interface ChangeTracker<T extends {id: string}> {
+	applyTo: (records: T[]) => T[];
+	stop: () => void;
+}
+
+function trackChanges<T extends {id: string}>(table: MemoryTable<T>): ChangeTracker<T> {
+	const changedIds = new Set<string>();
+	const stop = table.watch((id) => changedIds.add(id));
+
+	return {
+		stop,
+		applyTo: (records) => {
+			if (!changedIds.size) {
+				return records;
+			}
+
+			const merged = records.filter((record) => !changedIds.has(record.id));
+			changedIds.forEach((id) => {
+				const record = table.get(id);
+				if (record) {
+					merged.push(record);
+				}
+			});
+			return merged;
+		},
+	};
 }
 
 // Without Web Locks, an op this old is assumed to belong to a closed tab
