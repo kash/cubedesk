@@ -1,10 +1,8 @@
+import {getActiveTrainerSolution} from '@/components/trainer/util/solutions';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
-import {TrainerAlgorithmRecord} from '@/types/trainer';
 
 // Overrides flattened back into the record; no `overrides` key
-export interface TrainerAlgorithmClean extends TrainerAlgorithmRecord {
-	favorite?: boolean;
-}
+export type TrainerAlgorithmClean = Omit<TrainerAlgorithmExtended, 'overrides'>;
 
 export function cleanTrainerAlgorithm(algo: TrainerAlgorithmExtended): TrainerAlgorithmClean {
 	const ov = algo.overrides || {};
@@ -17,11 +15,13 @@ export function cleanTrainerAlgorithm(algo: TrainerAlgorithmExtended): TrainerAl
 
 	// Saved overrides include their own ID and metadata. Only merge editable fields
 	// so actions such as favoriting continue to target the original trainer case.
-	for (const key of ['name', 'solution', 'rotate', 'scrambles']) {
-		if (key in ov) {
+	for (const key of ['name', 'rotate', 'scrambles']) {
+		if (ov[key] !== null && ov[key] !== undefined) {
 			newAlgo[key] = ov[key];
 		}
 	}
+
+	newAlgo.solution = getActiveTrainerSolution(algo);
 
 	return newAlgo;
 }

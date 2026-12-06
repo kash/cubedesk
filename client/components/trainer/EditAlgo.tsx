@@ -1,5 +1,6 @@
 import Radio from '@/components/common/Radio';
 import AlgoVisual from '@/components/trainer/AlgoVisual';
+import TrainerSolutions from '@/components/trainer/TrainerSolutions';
 import {Button} from '@/components/ui/button';
 import {DialogHeader} from '@/components/ui/dialog';
 import {Field, FieldLabel} from '@/components/ui/field';
@@ -7,7 +8,7 @@ import {Input} from '@/components/ui/input';
 import {Spinner} from '@/components/ui/spinner';
 import {AutosizeTextarea} from '@/components/ui/textarea';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
-import {deleteTrainerAlgoOverrides, updateTrainerAlgoOverrides} from '@/db/trainer/operations';
+import {updateTrainerAlgoOverrides} from '@/db/trainer/operations';
 import {AlgorithmOverrideInput} from '@/types/trainer';
 import {useInput} from '@/util/hooks/useInput';
 import {toastError, toastSuccess} from '@/util/toast';
@@ -23,19 +24,20 @@ export default function EditAlgo(props: Props) {
 
 	const {onComplete, algoExt} = props;
 
-	const [overrides, setOverrides] = useState(algoExt?.overrides || null);
+	const [hasOverrides, setHasOverrides] = useState(
+		['name', 'rotate', 'scrambles'].some((key) => algoExt?.overrides?.[key] != null),
+	);
 	const [saving, setSaving] = useState(false);
 	const [resetting, setResetting] = useState(false);
 
+	const overrides = algoExt?.overrides;
 	const [name, setName] = useInput(overrides?.name || algoExt.name || '');
 	const [rotate, setRotate] = useInput(String(overrides?.rotate || algoExt.rotate || 0));
-	const [solution, setSolution] = useInput(overrides?.solution || algoExt.solution || '');
 	const [scrambles, setScrambles] = useInput(overrides?.scrambles || algoExt.scrambles || '');
 
 	function getOverrides(): AlgorithmOverrideInput {
 		return {
 			name,
-			solution,
 			rotate: parseInt(rotate) || 0,
 			scrambles,
 		};
@@ -56,12 +58,11 @@ export default function EditAlgo(props: Props) {
 	async function resetToDefaults() {
 		setResetting(true);
 		try {
-			await deleteTrainerAlgoOverrides(algoExt);
+			await updateTrainerAlgoOverrides(algoExt, {name: null, rotate: null, scrambles: null});
 			toastSuccess('Successfully reset trainer algorithm values to default');
-			setOverrides(null);
+			setHasOverrides(false);
 			setName(algoExt.name);
 			setRotate(String(algoExt.rotate || 0));
-			setSolution(algoExt.solution);
 			setScrambles(algoExt.scrambles);
 		} catch (e) {
 			toastError(e);
@@ -92,15 +93,10 @@ export default function EditAlgo(props: Props) {
 					id={`${fieldId}-1`}
 				/>
 			</Field>
-			<Field className="mb-6">
-				<FieldLabel htmlFor={`${fieldId}-2`}>{'Solution'}</FieldLabel>
-				<Input
-					value={solution}
-					placeholder={algoExt.solution ?? undefined}
-					onChange={setSolution}
-					id={`${fieldId}-2`}
-				/>
-			</Field>
+			<div className="mb-6">
+				<h4 className="mb-2.5 text-sm font-medium">{'Solutions'}</h4>
+				<TrainerSolutions algoExt={algoExt} />
+			</div>
 			<Field className="mb-6">
 				<FieldLabel htmlFor={`${fieldId}-3`}>
 					{'Scrambles'} <span className="text-text/60 font-normal italic">Optional</span>
@@ -129,7 +125,7 @@ export default function EditAlgo(props: Props) {
 					{'Save'}
 					{saving ? <Spinner aria-hidden="true" /> : null}
 				</Button>
-				{!overrides ? null : (
+				{!hasOverrides ? null : (
 					<Button
 						variant="destructive"
 						onClick={resetToDefaults}

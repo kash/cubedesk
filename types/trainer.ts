@@ -5,6 +5,9 @@ import type {
 	CustomTrainerLike,
 	Prisma,
 	TrainerFavorite,
+	TrainerLearningState,
+	TrainerProgress,
+	TrainerSolution,
 } from '@/generated/prisma/client';
 import {Serialized} from '@/types/serialized';
 import {publicUserSelect} from '@/types/user';
@@ -15,7 +18,14 @@ export type {
 	CustomTrainerDownload,
 	CustomTrainerLike,
 	TrainerFavorite,
+	TrainerLearningState,
+	TrainerProgress,
+	TrainerSolution,
 };
+
+export type TrainerProgressRecord = Pick<TrainerProgress, 'cube_key' | 'learning_state'>;
+
+export type TrainerUserSolution = Pick<TrainerSolution, 'id' | 'cube_key' | 'solution'>;
 
 export const customTrainerInclude = {
 	user: {
