@@ -126,10 +126,6 @@ const DefaultTimer = lazyPage(
 	() => import('@/components/timer/DefaultTimer'),
 	'client/components/timer/DefaultTimer',
 );
-const PublicCustomTrainers = lazyPage(
-	() => import('@/components/trainer/public-custom-trainers/PublicCustomTrainers'),
-	'client/components/trainer/public-custom-trainers/PublicCustomTrainers',
-);
 const Trainer = lazyPage(
 	() => import('@/components/trainer/Trainer'),
 	'client/components/trainer/Trainer',
@@ -240,7 +236,6 @@ export const routes: (PageContext | RedirectPath)[] = [
 	noIndex(route('/unsub-emails', null, App, UnsubEmails, false, true, false, true, false)),
 
 	// Trainers
-	route('/trainer/public-trainers', null, App, PublicCustomTrainers, false),
 	route('/trainer/:eventType/:algoType', null, App, Trainer, false),
 
 	// Account
@@ -274,6 +269,7 @@ export const routes: (PageContext | RedirectPath)[] = [
 
 	// Redirects
 	routeRedirect('/trainer', '/trainer/333/OLL'),
+	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL'),
 	routeRedirect('/trainer/:eventType/:algoType', '/trainer/333/OLL'),
 	routeRedirect('/trainer-3_oll', '/trainer/333/OLL'),
 	routeRedirect('/m/elimination/:linkCode', '/play/elimination/:linkCode'),

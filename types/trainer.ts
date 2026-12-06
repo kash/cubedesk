@@ -1,8 +1,6 @@
 import type {
 	AlgorithmOverride,
 	CustomTrainer,
-	CustomTrainerDownload,
-	CustomTrainerLike,
 	Prisma,
 	TrainerFavorite,
 	TrainerLearningState,
@@ -15,8 +13,6 @@ import {publicUserSelect} from '@/types/user';
 export type {
 	AlgorithmOverride,
 	CustomTrainer,
-	CustomTrainerDownload,
-	CustomTrainerLike,
 	TrainerFavorite,
 	TrainerLearningState,
 	TrainerProgress,
@@ -51,10 +47,9 @@ export type CustomTrainerInput = {
 	group_name?: string | null;
 	scrambles?: string | null;
 	alt_solutions?: string | null;
-	// three_d and private are non-nullable columns; null is not accepted
+	// three_d is a non-nullable column; null is not accepted
 	three_d?: boolean;
 	name: string;
-	private?: boolean;
 	description?: string | null;
 };
 
@@ -91,7 +86,6 @@ export type TrainerAlgorithmRecord = {
 	copy_of?: Serialized<CustomTrainerWithUser>['copy_of'];
 	copy_of_id?: string | null;
 	private?: boolean;
-	like_count?: number;
 	description?: string | null;
 	downloaded?: boolean;
 	three_d?: boolean;

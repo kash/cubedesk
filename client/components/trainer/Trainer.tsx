@@ -37,9 +37,8 @@ import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useToggle} from '@/util/hooks/useToggle';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {clsx} from 'clsx';
-import {ArrowRight, List, Plus, SquaresFour, Star, X} from 'phosphor-react';
+import {List, Plus, SquaresFour, Star, X} from 'phosphor-react';
 import React, {createContext, ReactNode, useContext, useEffect, useMemo, useState} from 'react';
-import {Link} from 'react-router-dom';
 import {useRouteMatch} from 'react-router-dom';
 import seedrandom from 'seedrandom';
 
@@ -470,12 +469,6 @@ export default function Trainer() {
 										<List />
 									</ToggleGroupItem>
 								</ToggleGroup>
-								<Button variant="secondary" asChild>
-									<Link to={'/trainer/public-trainers'}>
-										{'Marketplace'}
-										<ArrowRight />
-									</Link>
-								</Button>
 							</div>
 						</div>
 					</PageTitle>

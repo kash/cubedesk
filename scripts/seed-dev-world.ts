@@ -689,28 +689,18 @@ export async function buildWorldSeed(now: Date) {
 			.map((c) => (c === 'x' ? '#000000' : '#3F464F'))
 			.join(',');
 	const customTrainers: Prisma.CustomTrainerCreateManyInput[] = [];
-	for (const [key, owner, name, isPrivate, likes, solution, pattern] of [
-		['sune', 'agent', 'Sune variations', false, 0, "R U R' U R U2 R'", 'x.....xx...xx.x.x..x.'],
-		['eg', 'agent', 'EG-1 practice', true, 0, "R U' R' F R' F' R", ''],
+	for (const [key, owner, name, solution, pattern] of [
+		['sune', 'agent', 'Sune variations', "R U R' U R U2 R'", 'x.....xx...xx.x.x..x.'],
+		['eg', 'agent', 'EG-1 practice', "R U' R' F R' F' R", ''],
 		[
 			'coll',
 			'alice',
 			"Alice's COLL picks",
-			false,
-			3,
 			"R U R' U R U2 R' U' R U2 R' U' R U' R'",
 			'.x.x...x.x...x.x...x.',
 		],
-		['wv', 'bob', 'Winter variation', false, 1, "R U R'", '..x..x...x.x...x..x..'],
-		[
-			'oh',
-			'heidi',
-			'OH-friendly OLLs',
-			false,
-			2,
-			"R U2 R2 F R F' U2 R' F R F'",
-			'x...x.xx.x..x.xx.x...',
-		],
+		['wv', 'bob', 'Winter variation', "R U R'", '..x..x...x.x...x..x..'],
+		['oh', 'heidi', 'OH-friendly OLLs', "R U2 R2 F R F' U2 R' F R F'", 'x...x.xx.x..x.xx.x...'],
 	] as const) {
 		customTrainers.push({
 			id: id(`custom-trainer:${key}`),
@@ -719,28 +709,12 @@ export async function buildWorldSeed(now: Date) {
 			name,
 			description: `[Dev seed] ${name}`,
 			event_type: key === 'eg' ? '222' : '333',
-			private: isPrivate,
-			like_count: likes,
+			private: true,
 			solution,
 			scrambles: invertAlgorithm(solution).join(' '),
 			colors: pattern ? ollColors(pattern) : null,
 			created_at: daysAgo(15),
 		});
-	}
-	const customTrainerLikes: Prisma.CustomTrainerLikeCreateManyInput[] = [];
-	for (const [key, owner, likers] of [
-		['coll', 'alice', ['agent', 'bob', 'heidi']],
-		['wv', 'bob', ['agent']],
-		['oh', 'heidi', ['alice', 'bob']],
-	] as const) {
-		for (const liker of likers) {
-			customTrainerLikes.push({
-				id: id(`custom-trainer-like:${key}:${liker}`),
-				custom_trainer_id: id(`custom-trainer:${key}`),
-				user_id: userId(liker),
-				creator_id: userId(owner),
-			});
-		}
 	}
 	// Agent downloaded Alice's trainer
 	const source = customTrainers.find((trainer) => trainer.id === id('custom-trainer:coll'))!;
@@ -753,17 +727,7 @@ export async function buildWorldSeed(now: Date) {
 		private: true,
 		downloaded: true,
 		copy_of_id: source.id,
-		like_count: 0,
 	});
-	const customTrainerDownloads: Prisma.CustomTrainerDownloadCreateManyInput[] = [
-		{
-			id: id('custom-trainer-download:coll:agent'),
-			user_id: agent,
-			creator_id: userId('alice'),
-			source_trainer_id: source.id!,
-			new_trainer_id: copyId,
-		},
-	];
 
 	// Moderation: open reports against mallory, a resolved one against erin, trent banned forever
 	const reports: Prisma.ReportCreateManyInput[] = [
@@ -892,8 +856,6 @@ export async function buildWorldSeed(now: Date) {
 		reports,
 		banLogs,
 		customTrainers,
-		customTrainerLikes,
-		customTrainerDownloads,
 		trainerFavorites,
 		algorithmOverrides,
 		badgeTypes,
@@ -965,8 +927,6 @@ export async function seedWorld(prisma: PrismaClient, now = new Date()) {
 			await insert('custom trainers', () =>
 				tx.customTrainer.createMany({data: data.customTrainers, ...opts}),
 			);
-			await tx.customTrainerLike.createMany({data: data.customTrainerLikes, ...opts});
-			await tx.customTrainerDownload.createMany({data: data.customTrainerDownloads, ...opts});
 			// A sample catalog only while it's empty, so imports and edits at /admin/trainer survive reseeding
 			const catalog = await tx.trainerCatalogState.findUnique({where: {id: CATALOG_ID}});
 			if (!catalog?.initialized_at) {
