@@ -8,6 +8,7 @@ import {useTimerContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
 import {MOBILE_SCRAMBLE_FONT_SIZE_MULTIPLIER} from '@/db/settings/update';
 import {setEventType, setSetting} from '@/db/settings/update';
+import {cn} from '@/util/cn';
 import {getEventTypeInfoById, getEventTypeName} from '@/util/cubes/util';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
@@ -36,6 +37,7 @@ export default function TimerScramble() {
 		scrambleLocked,
 		notification,
 		hideScramble,
+		hideScrambleActions,
 		timeStartedAt,
 		smartCubeNeedsSolve,
 		smartCubePuzzle,
@@ -177,7 +179,11 @@ export default function TimerScramble() {
 			>
 				{scrambleBody}
 			</div>
-			<div className={clsx('mt-[5px] flex flex-row gap-2.5', focusMode && '!hidden')}>
+			<div
+				className={cn('mt-[5px] flex flex-row gap-2.5', {
+					'!hidden': focusMode || hideScrambleActions,
+				})}
+			>
 				<Button
 					variant={!isSmart && editScramble ? 'default' : 'ghost'}
 					onClick={toggleEditScramble}

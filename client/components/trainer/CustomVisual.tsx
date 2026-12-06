@@ -1,3 +1,5 @@
+import PllArrows from '@/components/trainer/PllArrows';
+import {PllArrow} from '@/components/trainer/util/pll';
 import {Button} from '@/components/ui/button';
 import {cn} from '@/util/cn';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -15,6 +17,7 @@ interface Props {
 	eventType: string;
 	rotate?: number;
 	threeD?: boolean;
+	arrows?: PllArrow[];
 	onSelect?: (index: number) => void;
 }
 
@@ -159,6 +162,8 @@ export default function CustomVisual(props: Props) {
 		return null;
 	}
 
+	const gap = Math.max(1, cubeletSize * GRID_GAP_MULTIPLIER);
+
 	let body;
 	if (threeD) {
 		body = <div className="relative z-[100] h-px w-px">{get3DCubelets()}</div>;
@@ -169,10 +174,18 @@ export default function CustomVisual(props: Props) {
 				style={{
 					gridTemplateColumns: `${edgeSize}px repeat(${cubeSize}, ${cubeletSize}px) ${edgeSize}px`,
 					gridTemplateRows: `${edgeSize}px repeat(${cubeSize}, ${cubeletSize}px) ${edgeSize}px`,
-					gridGap: `${Math.max(1, cubeletSize * GRID_GAP_MULTIPLIER)}px`,
+					gridGap: `${gap}px`,
 				}}
 			>
 				{get2DCubelets()}
+				{props.arrows && cubeSize === 3 && (
+					<PllArrows
+						arrows={props.arrows}
+						edgeSize={edgeSize}
+						cellSize={cubeletSize}
+						gap={gap}
+					/>
+				)}
 			</div>
 		);
 	}

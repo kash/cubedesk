@@ -1,3 +1,5 @@
+import PllArrows from '@/components/trainer/PllArrows';
+import {PllArrow} from '@/components/trainer/util/pll';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useSettings} from '@/util/hooks/useSettings';
 import {clsx} from 'clsx';
@@ -12,6 +14,7 @@ interface Props {
 	eventType?: string;
 	colors?: string;
 	imageLink?: string;
+	arrows?: PllArrow[];
 }
 
 export default function AlgoVisual(props: Props) {
@@ -53,28 +56,41 @@ export default function AlgoVisual(props: Props) {
 				squares.push(
 					<span
 						key={`cube-image-cubelet${index}${i}${k}${backgroundColor}`}
-						className="rounded-[5px] bg-primary"
+						className="bg-primary rounded-[5px]"
 						style={{
 							backgroundColor,
 						}}
-					/>
+					/>,
 				);
 
 				index++;
 			}
 		}
 
-		const edgeSize = '8px';
+		const size = 90;
+		const edgeSize = 8;
+		const gap = 3;
 
 		return (
 			<div
-				className="grid h-[90px] w-[90px] gap-[3px]"
+				className="relative grid"
 				style={{
-					gridTemplateColumns: `${edgeSize} repeat(${cubeSize}, 1fr) ${edgeSize}`,
-					gridTemplateRows: `${edgeSize} repeat(${cubeSize}, 1fr) ${edgeSize}`,
+					width: size,
+					height: size,
+					gap,
+					gridTemplateColumns: `${edgeSize}px repeat(${cubeSize}, 1fr) ${edgeSize}px`,
+					gridTemplateRows: `${edgeSize}px repeat(${cubeSize}, 1fr) ${edgeSize}px`,
 				}}
 			>
 				{squares}
+				{props.arrows && cubeSize === 3 && (
+					<PllArrows
+						arrows={props.arrows}
+						edgeSize={edgeSize}
+						cellSize={(size - edgeSize * 2 - gap * (cubeSize + 1)) / cubeSize}
+						gap={gap}
+					/>
+				)}
 			</div>
 		);
 	}
@@ -108,7 +124,7 @@ export default function AlgoVisual(props: Props) {
 							className="table h-full w-full rounded-[5px] transition-all duration-200 ease-in-out hover:opacity-100"
 							key={`cubeNumber-${off}${backgroundColor}`}
 							style={{backgroundColor}}
-						/>
+						/>,
 					);
 
 					sub += 1;
@@ -117,7 +133,10 @@ export default function AlgoVisual(props: Props) {
 
 			output.push(
 				<div
-					className={clsx('grid min-h-[100px] min-w-[100px] gap-2', facePositions[j].className)}
+					className={clsx(
+						'grid min-h-[100px] min-w-[100px] gap-2',
+						facePositions[j].className,
+					)}
 					key={`cube-side-${j}`}
 					style={{
 						gridTemplateColumns: `30px repeat(${cubeSize}, 40px) 30px`,
@@ -126,7 +145,7 @@ export default function AlgoVisual(props: Props) {
 					}}
 				>
 					{cubelets}
-				</div>
+				</div>,
 			);
 		}
 
@@ -149,7 +168,7 @@ export default function AlgoVisual(props: Props) {
 	if (icon) {
 		body = (
 			<div className="flex h-[130px] w-full items-center justify-center">
-				<i className={`${icon} text-[4rem] text-text`} />
+				<i className={`${icon} text-text text-[4rem]`} />
 			</div>
 		);
 	} else if (threeD) {
@@ -162,9 +181,5 @@ export default function AlgoVisual(props: Props) {
 		transform: `rotate(${rotate}deg)`,
 	};
 
-	return (
-		<div style={style}>
-			{body}
-		</div>
-	);
+	return <div style={style}>{body}</div>;
 }

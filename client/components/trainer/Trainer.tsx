@@ -9,12 +9,13 @@ import AddCustom from '@/components/trainer/add-custom/AddCustom';
 import TrainerAlgo from '@/components/trainer/trainer-algo/TrainerAlgo';
 import TrainerSessionEdit from '@/components/trainer/TrainerSessionEdit';
 import {initTrainerData} from '@/components/trainer/util/init';
-import {compareTrainerAlgorithms} from '@/components/trainer/util/sort';
+import {compareTrainerAlgorithms, sortAlgoTypesByPopularity} from '@/components/trainer/util/sort';
 import {Alert, AlertDescription} from '@/components/ui/alert';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent} from '@/components/ui/card';
 import {Dialog, DialogClose, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {Skeleton} from '@/components/ui/skeleton';
+import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {
 	fetchTrainerAlgorithmById,
@@ -30,14 +31,17 @@ import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useToggle} from '@/util/hooks/useToggle';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {clsx} from 'clsx';
-import {ArrowRight, Plus, Star, X} from 'phosphor-react';
+import {ArrowRight, List, Plus, SquaresFour, Star, X} from 'phosphor-react';
 import React, {createContext, ReactNode, useContext, useEffect, useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 import {useRouteMatch} from 'react-router-dom';
 import seedrandom from 'seedrandom';
 
+export type TrainerView = 'grid' | 'list';
+
 export interface ITrainerContext {
 	eventType?: EventType;
+	view: TrainerView;
 	algoType: string;
 	filter: FilterTrainerOptions;
 	openTrainer: (
@@ -60,6 +64,15 @@ export function useTrainerContext(): ITrainerContext {
 export const CUSTOM_TRAINER_ALGO_TYPE = 'Custom';
 const DEFAULT_ALGO_EVENT_TYPE = '333';
 const DEFAULT_ALGO_TYPE = 'OLL';
+const VIEW_STORAGE_KEY = 'trainer_view';
+
+function getSavedView(): TrainerView {
+	try {
+		return localStorage.getItem(VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
+	} catch {
+		return 'grid';
+	}
+}
 
 export default function Trainer() {
 	const [timerDialog, setTimerDialog] = React.useState<{
@@ -82,6 +95,7 @@ export default function Trainer() {
 	const [eventType, setEventType] = useState(urlEventType);
 	const [algoType, setAlgoType] = useState(urlAlgoType);
 	const [favsOnly, toggleFavsOnly] = useToggle(false);
+	const [view, setView] = useState<TrainerView>(getSavedView);
 
 	const updateCount = useTrainerDb();
 
@@ -203,6 +217,7 @@ export default function Trainer() {
 					},
 				],
 				scrambleLocked: true,
+				hideScrambleActions: true,
 				eventType: eventType,
 				solvesFilter: solvesFilter,
 				solvesSaveOverride: solvesOverride,
@@ -263,6 +278,7 @@ export default function Trainer() {
 
 	const context: ITrainerContext = {
 		openTrainer,
+		view,
 		eventType: getEventTypeInfoById(eventType),
 		algoType,
 		filter,
@@ -292,6 +308,16 @@ export default function Trainer() {
 			oldAlgValid || algoType === CUSTOM_TRAINER_ALGO_TYPE ? algoType : DEFAULT_ALGO_TYPE;
 		setAlgoType(newAlgType);
 		history.replaceState({}, '', window.location.origin + `/trainer/${ct}/${newAlgType}`);
+	}
+
+	function selectView(value: string) {
+		if (value !== 'grid' && value !== 'list') return;
+		setView(value);
+		try {
+			localStorage.setItem(VIEW_STORAGE_KEY, value);
+		} catch {
+			return;
+		}
 	}
 
 	function selectAlgoType(at: string) {
@@ -335,11 +361,14 @@ export default function Trainer() {
 									onValueChange={selectAlgoType}
 									options={[
 										{value: CUSTOM_TRAINER_ALGO_TYPE, text: 'Custom'},
-										...algoTypes
-											.filter(
-												(algo) => algo.value !== CUSTOM_TRAINER_ALGO_TYPE,
-											)
-											.map((algo) => ({value: algo.value, text: algo.value})),
+										...sortAlgoTypesByPopularity(
+											eventType,
+											algoTypes
+												.map((algo) => algo.value)
+												.filter(
+													(value) => value !== CUSTOM_TRAINER_ALGO_TYPE,
+												),
+										).map((value) => ({value, text: value})),
 									]}
 								/>
 								<Button
@@ -371,7 +400,21 @@ export default function Trainer() {
 									]}
 								/>
 							</div>
-							<div>
+							<div className="flex flex-row gap-2.5">
+								<ToggleGroup
+									type="single"
+									variant="outline"
+									value={view}
+									onValueChange={selectView}
+									aria-label="Trainer layout"
+								>
+									<ToggleGroupItem value="grid" aria-label="Grid view">
+										<SquaresFour />
+									</ToggleGroupItem>
+									<ToggleGroupItem value="list" aria-label="List view">
+										<List />
+									</ToggleGroupItem>
+								</ToggleGroup>
 								<Button variant="secondary" asChild>
 									<Link to={'/trainer/public-trainers'}>
 										{'Marketplace'}
@@ -382,10 +425,12 @@ export default function Trainer() {
 						</div>
 					</PageTitle>
 					<div
-						className={clsx(
-							'grid [grid-template-columns:repeat(auto-fit,minmax(400px,1fr))] gap-5',
-							{'min-h-0 flex-1 !grid-cols-1 items-center': !algos?.length},
-						)}
+						className={clsx('grid gap-5', {
+							'[grid-template-columns:repeat(auto-fit,minmax(400px,1fr))]':
+								view === 'grid',
+							'grid-cols-1 gap-2.5': view === 'list',
+							'min-h-0 flex-1 !grid-cols-1 items-center': !algos?.length,
+						})}
 					>
 						{body}
 					</div>
