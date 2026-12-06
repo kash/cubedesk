@@ -2,6 +2,7 @@ import {
 	getActiveTrainerSolution,
 	getTrainerSolutionOptions,
 	TrainerSolutionOption,
+	TrainerSolutionSource,
 } from '@/components/trainer/util/solutions';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
@@ -16,6 +17,7 @@ import {
 	selectTrainerSolution,
 } from '@/db/trainer/operations';
 import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
+import {normalizeAlgorithm} from '@/shared/trainer/last-layer';
 import {
 	MAX_TRAINER_SOLUTION_LENGTH,
 	MAX_TRAINER_SOLUTIONS_PER_CASE,
@@ -26,6 +28,12 @@ import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {toastError} from '@/util/toast';
 import {Plus, Trash} from 'phosphor-react';
 import React, {useState} from 'react';
+
+const SOURCE_BADGES = {
+	default: {label: 'Default', variant: 'outline'},
+	popular: {label: 'Popular', variant: 'secondary'},
+	user: {label: 'Yours', variant: 'info'},
+} as const satisfies Record<TrainerSolutionSource, {label: string; variant: string}>;
 
 interface Props {
 	algoExt: TrainerAlgorithmExtended;
@@ -55,10 +63,9 @@ export default function TrainerSolutions(props: Props) {
 	}
 
 	function select(solution: string) {
-		const option = options.find((o) => o.solution === solution);
-		if (!option || solution === active) return;
-		const isFirstDefault = option.isDefault && options[0]?.solution === solution;
-		run(() => selectTrainerSolution(algo, isFirstDefault ? null : solution));
+		if (!options.some((o) => o.solution === solution) || solution === active) return;
+		const isBaseSolution = options[0]?.solution === solution && options[0].source !== 'user';
+		run(() => selectTrainerSolution(algo, isBaseSolution ? null : solution));
 	}
 
 	function remove(option: TrainerSolutionOption) {
@@ -76,7 +83,11 @@ export default function TrainerSolutions(props: Props) {
 		event.preventDefault();
 		const solution = normalizeTrainerSolution(newSolution);
 		if (!solution) return;
-		if (options.some((option) => option.solution === solution)) {
+		if (
+			options.some(
+				(option) => normalizeAlgorithm(option.solution) === normalizeAlgorithm(solution),
+			)
+		) {
 			toastError('That solution is already in the list');
 			return;
 		}
@@ -114,10 +125,10 @@ export default function TrainerSolutions(props: Props) {
 							>
 								{option.solution}
 							</label>
-							<Badge variant={option.isDefault ? 'outline' : 'info'} size="sm">
-								{option.isDefault ? 'Default' : 'Yours'}
+							<Badge variant={SOURCE_BADGES[option.source].variant} size="sm">
+								{SOURCE_BADGES[option.source].label}
 							</Badge>
-							{!option.isDefault && (
+							{option.source === 'user' && (
 								<Button
 									variant="ghost"
 									size="icon-xs"

@@ -1,4 +1,5 @@
 import {get444PllDiagram} from '@/components/trainer/util/pll444';
+import {normalizeAlgorithm} from '@/shared/trainer/last-layer';
 import Cube from 'cubejs';
 
 export interface PllArrow {
@@ -52,15 +53,6 @@ const STICKER_PIECES: Record<number, ['corner' | 'edge', number]> = {
 	19: ['edge', 1],
 	20: ['corner', 0],
 };
-
-function normalizeAlgorithm(alg: string) {
-	return alg
-		.replace(/[()[\]]/g, ' ')
-		.replace(/[’`]/g, "'")
-		.replace(/([UDLRFB])w/g, (_, face: string) => face.toLowerCase())
-		.replace(/2'/g, '2')
-		.trim();
-}
 
 function getCaseState(alg: string, auf: string): CubeState | null {
 	let state: CubeState | null = null;

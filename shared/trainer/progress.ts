@@ -3,7 +3,7 @@ export const TRAINER_LEARNING_STATES = ['not_started', 'learning', 'learned'] as
 export type TrainerLearningStateValue = (typeof TRAINER_LEARNING_STATES)[number];
 
 export const TRAINER_LEARNING_STATE_LABELS: Record<TrainerLearningStateValue, string> = {
-	not_started: 'Not started',
+	not_started: 'Not tracked',
 	learning: 'Learning',
 	learned: 'Learned',
 };

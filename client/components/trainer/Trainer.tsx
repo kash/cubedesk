@@ -412,10 +412,12 @@ export default function Trainer() {
 									onValueChange={selectStateFilter}
 									options={[
 										{value: 'all', text: 'All cases'},
-										...TRAINER_LEARNING_STATES.map((value) => ({
-											value,
-											text: TRAINER_LEARNING_STATE_LABELS[value],
-										})),
+										...(['learning', 'learned', 'not_started'] as const).map(
+											(value) => ({
+												value,
+												text: TRAINER_LEARNING_STATE_LABELS[value],
+											}),
+										),
 									]}
 								/>
 								<Button
@@ -452,7 +454,8 @@ export default function Trainer() {
 									]}
 								/>
 							</div>
-							<div className="flex flex-row gap-2.5">
+							<div className="flex flex-row items-center gap-2.5">
+								<TrainerProgress algos={setAlgos} />
 								<ToggleGroup
 									type="single"
 									variant="outline"
@@ -476,7 +479,6 @@ export default function Trainer() {
 							</div>
 						</div>
 					</PageTitle>
-					<TrainerProgress algos={setAlgos} />
 					<div
 						className={clsx('grid gap-5', {
 							'[grid-template-columns:repeat(auto-fit,minmax(400px,1fr))]':
