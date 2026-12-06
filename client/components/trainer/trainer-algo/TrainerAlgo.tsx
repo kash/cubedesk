@@ -2,17 +2,21 @@ import ConfirmDialog from '@/components/common/ConfirmDialog';
 import Cube3D from '@/components/trainer/Cube3D';
 import CustomVisual from '@/components/trainer/CustomVisual';
 import {CUSTOM_TRAINER_ALGO_TYPE, useTrainerContext} from '@/components/trainer/Trainer';
+import LearningStateMenu from '@/components/trainer/trainer-algo/LearningStateMenu';
 import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
+import TrainerSolutions from '@/components/trainer/TrainerSolutions';
 import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
 import {getTrainerL2EDiagram} from '@/components/trainer/util/l2e';
 import {getTrainerPllDiagram} from '@/components/trainer/util/pll';
+import {getTrainerSolutionOptions} from '@/components/trainer/util/solutions';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent} from '@/components/ui/card';
+import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {deleteCustomTrainer} from '@/db/trainer/custom';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {cn} from '@/util/cn';
-import {Trash} from 'phosphor-react';
-import React, {useMemo} from 'react';
+import {Stack, Trash} from 'phosphor-react';
+import React, {useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 
 interface Props {
@@ -29,6 +33,8 @@ export default function TrainerAlgo(props: Props) {
 	const isList = context.view === 'list';
 	const pllDiagram = useMemo(() => getTrainerPllDiagram(algoExt), [algoExt]);
 	const l2eDiagram = useMemo(() => getTrainerL2EDiagram(algoExt), [algoExt]);
+	const solutionCount = getTrainerSolutionOptions(algoExt).length;
+	const [solutionsOpen, setSolutionsOpen] = useState(false);
 
 	function openTrainer() {
 		context.openTrainer('single', algoExt);
@@ -141,35 +147,60 @@ export default function TrainerAlgo(props: Props) {
 								</p>
 							</div>
 							<div
-								className={cn('relative z-10 flex flex-row gap-2', {
-									'mt-3': !isList,
-									hidden: isList && !isCustom,
-								})}
+								className={cn(
+									'relative z-10 flex shrink-0 flex-row items-center gap-2',
+									{
+										'mt-2': !isList,
+									},
+								)}
 							>
-								<ConfirmDialog
-									{...{
-										buttonText: 'Delete custom trainer',
-										title: 'Delete custom trainer',
-										description:
-											'Deleting this custom trainer will delete all of it solves as well. Be careful here.',
-										triggerAction: deleteCustom,
-									}}
+								<LearningStateMenu algoExt={algoExt} />
+								<Button
+									variant="ghost"
+									size="xs"
+									className="text-text/70 hover:text-text"
+									onClick={() => setSolutionsOpen(true)}
 								>
-									{!isCustom ? null : (
+									<Stack aria-hidden />
+									{solutionCount === 1
+										? '1 solution'
+										: `${solutionCount} solutions`}
+								</Button>
+								{isCustom && (
+									<ConfirmDialog
+										{...{
+											buttonText: 'Delete custom trainer',
+											title: 'Delete custom trainer',
+											description:
+												'Deleting this custom trainer will delete all of it solves as well. Be careful here.',
+											triggerAction: deleteCustom,
+										}}
+									>
 										<Button
-											variant="secondary"
-											size="icon"
+											variant="ghost"
+											size="icon-xs"
 											aria-label="Delete custom trainer"
 										>
 											<Trash />
 										</Button>
-									)}
-								</ConfirmDialog>
+									</ConfirmDialog>
+								)}
 							</div>
 						</div>
 					</div>
 				</CardContent>
 			</Card>
+			<Dialog open={solutionsOpen} onOpenChange={setSolutionsOpen}>
+				{solutionsOpen && (
+					<DialogContent>
+						<DialogHeader
+							title={`Solutions: ${algo.name}`}
+							description="Pick the solution you want to see for this case, or add your own."
+						/>
+						<TrainerSolutions algoExt={algoExt} />
+					</DialogContent>
+				)}
+			</Dialog>
 		</>
 	);
 }

@@ -5,6 +5,9 @@ import type {
 	CustomTrainerLike,
 	Prisma,
 	TrainerFavorite,
+	TrainerLearningState,
+	TrainerProgress,
+	TrainerSolution,
 } from '@/generated/prisma/client';
 import {Serialized} from '@/types/serialized';
 import {publicUserSelect} from '@/types/user';
@@ -15,7 +18,14 @@ export type {
 	CustomTrainerDownload,
 	CustomTrainerLike,
 	TrainerFavorite,
+	TrainerLearningState,
+	TrainerProgress,
+	TrainerSolution,
 };
+
+export type TrainerProgressRecord = Pick<TrainerProgress, 'cube_key' | 'learning_state'>;
+
+export type TrainerUserSolution = Pick<TrainerSolution, 'id' | 'cube_key' | 'solution'>;
 
 export const customTrainerInclude = {
 	user: {
@@ -70,6 +80,7 @@ export type TrainerAlgorithmRecord = {
 	solution?: string | null;
 	scrambles?: string | null;
 	rotate?: number | null;
+	popular_solutions?: string[];
 	// Built-in catalog fields
 	active?: boolean;
 	img_link?: string;
@@ -89,4 +100,6 @@ export type TrainerAlgorithmRecord = {
 };
 
 // The public trainer payload omits database timestamps.
-export type TrainerAlgorithm = import('@/shared/trainer/catalog').CatalogAlgorithm;
+export type TrainerAlgorithm = import('@/shared/trainer/catalog').CatalogAlgorithm & {
+	popular_solutions?: string[];
+};

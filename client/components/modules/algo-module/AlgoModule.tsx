@@ -1,5 +1,6 @@
 import AlgoVisual from '@/components/trainer/AlgoVisual';
 import Cube3D from '@/components/trainer/Cube3D';
+import LearningStateMenu from '@/components/trainer/trainer-algo/LearningStateMenu';
 import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
 import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
 import {getTrainerL2EDiagram} from '@/components/trainer/util/l2e';
@@ -48,9 +49,7 @@ export default function AlgoModule(props: Props) {
 								<Cube3D faces={l2eDiagram} size={90} />
 							) : (
 								<AlgoVisual
-									colors={
-										pllDiagram?.colors.join(',') ?? algo.colors ?? undefined
-									}
+									colors={pllDiagram?.colors ?? algo.colors ?? undefined}
 									arrows={pllDiagram?.arrows}
 									rotate={algo.rotate ?? undefined}
 									eventType={algo.event_type}
@@ -59,7 +58,7 @@ export default function AlgoModule(props: Props) {
 						</div>
 					</div>
 
-					<div className="absolute bottom-0 left-0 flex flex-row gap-2.5">
+					<div className="absolute bottom-0 left-0 flex flex-row items-center gap-2.5">
 						<TrainerFavButton algoExt={algoExt} />
 						<Button
 							variant={showSolution ? 'default' : 'secondary'}
@@ -68,6 +67,7 @@ export default function AlgoModule(props: Props) {
 						>
 							{showSolution ? 'Hide solution' : 'Show solution'}
 						</Button>
+						<LearningStateMenu algoExt={algoExt} />
 					</div>
 				</div>
 			</div>

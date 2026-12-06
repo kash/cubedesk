@@ -1,8 +1,17 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import {fetchTrainerAlgorithms} from '@/server/models/trainer/fetch';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
+import {getPopularSolutions} from '@/shared/trainer/popular-solutions';
+import {
+	MAX_TRAINER_SOLUTION_LENGTH,
+	MAX_TRAINER_SOLUTIONS_PER_CASE,
+	normalizeTrainerSolution,
+	TRAINER_LEARNING_STATES,
+} from '@/shared/trainer/progress';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
+
+const cubeKeySchema = z.string().min(1).max(100);
 
 const algorithmOverrideInputSchema = z.object({
 	rotate: z.number().int().nullish(),
@@ -37,7 +46,12 @@ async function getAlgorithmOverride(prisma: PrismaClient, userId: string, algoKe
 }
 
 export const trainerRouter = router({
-	algorithms: protectedProcedure.query(() => fetchTrainerAlgorithms()),
+	algorithms: protectedProcedure.query(async () =>
+		(await fetchTrainerAlgorithms()).map((algorithm) => ({
+			...algorithm,
+			popular_solutions: getPopularSolutions(algorithm),
+		}))
+	),
 
 	listFavorites: protectedProcedure.query(({ctx}) =>
 		ctx.prisma.trainerFavorite.findMany({
@@ -144,5 +158,136 @@ export const trainerRouter = router({
 					id: algorithmOverride.id,
 				},
 			});
+		}),
+
+	listProgress: protectedProcedure.query(({ctx}) =>
+		ctx.prisma.trainerProgress.findMany({
+			where: {
+				user_id: ctx.user.id,
+			},
+			select: {
+				cube_key: true,
+				learning_state: true,
+			},
+		})
+	),
+
+	setLearningState: protectedProcedure
+		.input(
+			z.object({
+				cubeKey: cubeKeySchema,
+				state: z.enum(TRAINER_LEARNING_STATES),
+			})
+		)
+		.mutation(async ({ctx, input}) => {
+			const where = {
+				user_id: ctx.user.id,
+				cube_key: input.cubeKey,
+			};
+
+			if (input.state === 'not_started') {
+				await ctx.prisma.trainerProgress.deleteMany({where});
+				return null;
+			}
+
+			return ctx.prisma.trainerProgress.upsert({
+				where: {
+					user_id_cube_key: where,
+				},
+				create: {
+					...where,
+					learning_state: input.state,
+				},
+				update: {
+					learning_state: input.state,
+				},
+				select: {
+					cube_key: true,
+					learning_state: true,
+				},
+			});
+		}),
+
+	listSolutions: protectedProcedure.query(({ctx}) =>
+		ctx.prisma.trainerSolution.findMany({
+			where: {
+				user_id: ctx.user.id,
+			},
+			select: {
+				id: true,
+				cube_key: true,
+				solution: true,
+			},
+			orderBy: {
+				created_at: 'asc',
+			},
+		})
+	),
+
+	addSolution: protectedProcedure
+		.input(
+			z.object({
+				cubeKey: cubeKeySchema,
+				solution: z
+					.string()
+					.transform(normalizeTrainerSolution)
+					.pipe(z.string().min(1).max(MAX_TRAINER_SOLUTION_LENGTH)),
+			})
+		)
+		.mutation(async ({ctx, input}) => {
+			const existing = await ctx.prisma.trainerSolution.findMany({
+				where: {
+					user_id: ctx.user.id,
+					cube_key: input.cubeKey,
+				},
+				select: {
+					solution: true,
+				},
+			});
+
+			if (existing.some((row) => row.solution === input.solution)) {
+				throw new TRPCError({code: 'BAD_REQUEST', message: 'You already added this solution'});
+			}
+
+			if (existing.length >= MAX_TRAINER_SOLUTIONS_PER_CASE) {
+				throw new TRPCError({
+					code: 'BAD_REQUEST',
+					message: `You can add up to ${MAX_TRAINER_SOLUTIONS_PER_CASE} solutions per case`,
+				});
+			}
+
+			return ctx.prisma.trainerSolution.create({
+				data: {
+					user_id: ctx.user.id,
+					cube_key: input.cubeKey,
+					solution: input.solution,
+				},
+				select: {
+					id: true,
+					cube_key: true,
+					solution: true,
+				},
+			});
+		}),
+
+	deleteSolution: protectedProcedure
+		.input(
+			z.object({
+				id: z.string(),
+			})
+		)
+		.mutation(async ({ctx, input}) => {
+			const result = await ctx.prisma.trainerSolution.deleteMany({
+				where: {
+					id: input.id,
+					user_id: ctx.user.id,
+				},
+			});
+
+			if (!result.count) {
+				throw new TRPCError({code: 'NOT_FOUND'});
+			}
+
+			return result;
 		}),
 });
