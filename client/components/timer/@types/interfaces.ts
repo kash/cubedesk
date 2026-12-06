@@ -55,7 +55,7 @@ export interface TimerProps {
 	onSolve?: ((solve: Solve, match?: ClientMatch) => void) | undefined;
 
 	solvesFilter: Partial<Solve>;
-	solvesSaveOverride?: Partial<Solve>;
+	solvesSaveOverride?: Partial<Solve> | ((context: ITimerContext) => Partial<Solve>);
 
 	children?: ReactComponentElement<any> | null;
 }

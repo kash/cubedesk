@@ -28,6 +28,8 @@ export async function createCustomTrainerDb(trainer: CustomTrainerInput) {
 
 	getTrainerDb()?.insert({
 		...newTrainer,
+		learning_state: 'not_started',
+		user_solutions: [],
 	} as unknown as TrainerAlgorithmExtended);
 
 	emitEvent('trainerDbUpdatedEvent', trainer);

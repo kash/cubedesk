@@ -26,6 +26,10 @@ export function saveSolve(
 	const finalTime = dnf ? -1 : time + (plusTwo ? 2 : 0);
 
 	const me = getMe();
+	const saveOverride =
+		typeof context.solvesSaveOverride === 'function'
+			? context.solvesSaveOverride(context)
+			: context.solvesSaveOverride;
 
 	// Base values for every required Solve column. The spreads below layer on
 	// whatever each timer flow provides (session, game, trainer and smart-cube
@@ -60,7 +64,7 @@ export function saveSolve(
 		inspection_time: null,
 		share_code: null,
 		...context.solvesFilter,
-		...context.solvesSaveOverride,
+		...saveOverride,
 		...overrides,
 	};
 

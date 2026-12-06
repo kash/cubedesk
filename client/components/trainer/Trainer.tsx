@@ -4,9 +4,10 @@ import SelectField from '@/components/common/inputs/SelectField';
 import PageTitle from '@/components/common/PageTitle';
 import AlgoModule from '@/components/modules/algo-module/AlgoModule';
 import {TimerModuleType} from '@/components/timer/@types/enums';
-import Timer from '@/components/timer/Timer';
+import Timer, {ITimerContext} from '@/components/timer/Timer';
 import AddCustom from '@/components/trainer/add-custom/AddCustom';
 import TrainerAlgo from '@/components/trainer/trainer-algo/TrainerAlgo';
+import TrainerProgress from '@/components/trainer/TrainerProgress';
 import TrainerSessionEdit from '@/components/trainer/TrainerSessionEdit';
 import {initTrainerData} from '@/components/trainer/util/init';
 import {compareTrainerAlgorithms, sortAlgoTypesByPopularity} from '@/components/trainer/util/sort';
@@ -25,6 +26,11 @@ import {
 	FilterTrainerOptions,
 } from '@/db/trainer/query';
 import {generateUUID} from '@/shared/code';
+import {
+	TRAINER_LEARNING_STATE_LABELS,
+	TRAINER_LEARNING_STATES,
+	TrainerLearningStateValue,
+} from '@/shared/trainer/progress';
 import {Solve} from '@/types/solve';
 import {EventType} from '@/util/cubes/event_types';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -50,7 +56,8 @@ export interface ITrainerContext {
 	) => void;
 }
 
-export type TrainingSessionType = 'all' | 'single' | 'favorites';
+export type TrainingSessionType = 'all' | 'single' | 'favorites' | 'learning';
+type LearningStateFilter = TrainerLearningStateValue | 'all';
 const TrainerContext = createContext<ITrainerContext | null>(null);
 
 export function useTrainerContext(): ITrainerContext {
@@ -95,6 +102,7 @@ export default function Trainer() {
 	const [eventType, setEventType] = useState(urlEventType);
 	const [algoType, setAlgoType] = useState(urlAlgoType);
 	const [favsOnly, toggleFavsOnly] = useToggle(false);
+	const [stateFilter, setStateFilter] = useState<LearningStateFilter>('all');
 	const [view, setView] = useState<TrainerView>(getSavedView);
 
 	const updateCount = useTrainerDb();
@@ -124,6 +132,10 @@ export default function Trainer() {
 		filter.favorite = true;
 	}
 
+	if (stateFilter !== 'all') {
+		filter.learning_state = stateFilter;
+	}
+
 	function openTrainer(
 		trainingSessionType: TrainingSessionType,
 		algo?: TrainerAlgorithmExtended,
@@ -149,6 +161,8 @@ export default function Trainer() {
 			};
 		} else if (trainingSessionType === 'favorites') {
 			sessionFilter.favorite = true;
+		} else if (trainingSessionType === 'learning') {
+			sessionFilter.learning_state = 'learning';
 		}
 
 		// Keep this session's selection stable as favorites and names are edited.
@@ -172,10 +186,10 @@ export default function Trainer() {
 			return scrambles[Math.floor(Math.random() * scrambles.length)];
 		}
 
-		const solvesOverride: Partial<Solve> = {
+		const solvesOverride = (context: ITimerContext): Partial<Solve> => ({
 			training_session_id: sessionId,
-			trainer_name: algo?.id,
-		};
+			trainer_name: getCurrentTrainerAlgo(context.sessionSolveCount).id,
+		});
 
 		setTimerDialog({
 			props: {
@@ -247,6 +261,8 @@ export default function Trainer() {
 		}
 		return acc;
 	}, 0);
+	const learningCount = algos.filter((alg) => alg.learning_state === 'learning').length;
+	const setAlgos = fetchTrainerAlgorithms({event_type: eventType, algo_type: algoType});
 
 	if (!loaded) {
 		return (
@@ -318,6 +334,12 @@ export default function Trainer() {
 		}
 	}
 
+	function selectStateFilter(value: string) {
+		if (value === 'all' || (TRAINER_LEARNING_STATES as readonly string[]).includes(value)) {
+			setStateFilter(value as LearningStateFilter);
+		}
+	}
+
 	function selectAlgoType(at: string) {
 		setAlgoType(at);
 
@@ -337,7 +359,15 @@ export default function Trainer() {
 	if (algos && algos.length) {
 		body = algos.map((algo) => <TrainerAlgo key={algo.id} algoExt={algo} />);
 	} else {
-		body = <Empty text="No algorithms available in this set" />;
+		body = (
+			<Empty
+				text={
+					favsOnly || stateFilter !== 'all'
+						? 'No cases match these filters'
+						: 'No algorithms available in this set'
+				}
+			/>
+		);
 	}
 
 	return (
@@ -376,6 +406,18 @@ export default function Trainer() {
 										]}
 									/>
 								)}
+								<SelectField
+									label="Learning state"
+									value={stateFilter}
+									onValueChange={selectStateFilter}
+									options={[
+										{value: 'all', text: 'All cases'},
+										...TRAINER_LEARNING_STATES.map((value) => ({
+											value,
+											text: TRAINER_LEARNING_STATE_LABELS[value],
+										})),
+									]}
+								/>
 								<Button
 									variant={favsOnly ? 'default' : 'secondary'}
 									onClick={() => toggleFavsOnly()}
@@ -401,6 +443,11 @@ export default function Trainer() {
 											text: 'Train Favorites',
 											disabled: !favCount,
 											onClick: () => openTrainer('favorites'),
+										},
+										{
+											text: 'Train Learning',
+											disabled: !learningCount,
+											onClick: () => openTrainer('learning'),
 										},
 									]}
 								/>
@@ -429,6 +476,7 @@ export default function Trainer() {
 							</div>
 						</div>
 					</PageTitle>
+					<TrainerProgress algos={setAlgos} />
 					<div
 						className={clsx('grid gap-5', {
 							'[grid-template-columns:repeat(auto-fit,minmax(400px,1fr))]':

@@ -73,6 +73,8 @@ model UserAccount {
   top_average                   TopAverage[]
   top_solves                    TopSolve[]
   trainer_favorite              TrainerFavorite[]
+  trainer_progress              TrainerProgress[]
+  trainer_solutions             TrainerSolution[]
   user_feature_state            UserFeatureState?
 
   @@map("user_account")
@@ -812,6 +814,31 @@ model TrainerFavorite {
   @@map("trainer_favorite")
 }
 
+model TrainerProgress {
+  id             String               @id @default(uuid())
+  user_id        String
+  cube_key       String
+  learning_state TrainerLearningState
+  created_at     DateTime             @default(now())
+  updated_at     DateTime             @updatedAt
+  user           UserAccount          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, cube_key])
+  @@map("trainer_progress")
+}
+
+model TrainerSolution {
+  id         String      @id @default(uuid())
+  user_id    String
+  cube_key   String
+  solution   String
+  created_at DateTime    @default(now())
+  user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, cube_key])
+  @@map("trainer_solution")
+}
+
 model AlgorithmOverride {
   id         String      @id @default(uuid())
   user_id    String
@@ -879,6 +906,11 @@ enum GameType {
 
 enum MetricLogType {
   DELETE_USER_ACCOUNT
+}
+
+enum TrainerLearningState {
+  learning
+  learned
 }
 
 enum ImportSource {

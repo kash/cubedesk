@@ -15,11 +15,13 @@ export function initTrainerData(): Promise<void> {
 }
 
 async function loadTrainerData() {
-	const [customAlgos, algos, overrides, favorites] = await Promise.all([
+	const [customAlgos, algos, overrides, favorites, progress, solutions] = await Promise.all([
 		trpc.customTrainer.list.query(),
 		trpc.trainer.algorithms.query(),
 		trpc.trainer.listAlgorithmOverrides.query(),
 		trpc.trainer.listFavorites.query(),
+		trpc.trainer.listProgress.query(),
+		trpc.trainer.listSolutions.query(),
 	]);
 
 	initTrainerDb(
@@ -27,6 +29,8 @@ async function loadTrainerData() {
 		algos,
 		overrides as AlgorithmOverrideInput[],
 		favorites as Array<Serialized<TrainerFavorite>>,
+		progress,
+		solutions,
 	);
 	emitEvent('trainerDbUpdatedEvent');
 }
