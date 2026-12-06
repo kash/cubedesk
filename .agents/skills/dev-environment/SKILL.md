@@ -47,7 +47,7 @@ pnpm dev   # http://localhost:3000, one port for pages, /trpc, sockets and Vite 
 | Username | What to use it for |
 | --- | --- |
 | `agent` | **Main test account, admin.** 90 days of solves in 4 sessions (3x3, 2x2, 4x4, Pyraminx) plus a custom event ("Relay 2-4"), smart-cube solves, friends, pending requests both ways, unread notifications, 1v1 history, a solo elimination game, custom trainers, trainer favorites and history, published PBs |
-| `alice` | Regular non-admin user, friends with agent, owns a liked public trainer. Use her to test non-admin behavior (admin APIs return FORBIDDEN) |
+| `alice` | Regular non-admin user, friends with agent, owns a custom trainer that agent has a copy of. Use her to test non-admin behavior (admin APIs return FORBIDDEN) |
 | `bob` | Friends with agent |
 | `carol`, `erin` | Sent agent friend requests (Community → Friends → Received) |
 | `dave` | Has a pending request from agent (Sent) |
@@ -77,7 +77,7 @@ curl -b /tmp/jar localhost:3000/trpc/user.me
 curl -b /tmp/jar "localhost:3000/trpc/profile.get?input=$(node -p 'encodeURIComponent(JSON.stringify({username:"alice"}))')"
 ```
 
-Procedure names are the router keys in `server/trpc/router.ts` plus the procedure names in `server/trpc/routers/*.ts` (e.g. `friendship.searchRequestsReceived`, `customTrainer.searchPublic`, `match.byLinkCode` with `{code}`).
+Procedure names are the router keys in `server/trpc/router.ts` plus the procedure names in `server/trpc/routers/*.ts` (e.g. `friendship.searchRequestsReceived`, `customTrainer.list`, `match.byLinkCode` with `{code}`).
 
 ## Exercising features
 

@@ -43,7 +43,6 @@ export default function AddCustom(props: Props) {
 	const [colors, setColors] = useState<ColorMap>({});
 	const [error, setError] = useState('');
 	const [description, setDescription] = useInput('');
-	const [privateChecked, togglePrivateChecked] = useToggle(false);
 	const [eventType, setEventType] = useState('333');
 	const [threeD, toggleThreeD] = useToggle(false);
 
@@ -86,7 +85,6 @@ export default function AddCustom(props: Props) {
 			[getColorKey(trainer.event_type, trainer.three_d)]: trainer.colors,
 		});
 		setEventType(trainer.event_type);
-		togglePrivateChecked(trainer.private);
 		toggleThreeD(trainer.three_d);
 		setLoading(false);
 	}, [data]);
@@ -120,7 +118,6 @@ export default function AddCustom(props: Props) {
 			colors: colors[getColorKey(eventType, threeD)],
 			alt_solutions: altSolutions,
 			event_type: eventType,
-			private: privateChecked,
 		};
 
 		try {
@@ -145,10 +142,6 @@ export default function AddCustom(props: Props) {
 
 	function selectEventType(ct: string) {
 		setEventType(ct);
-	}
-
-	function onPrivateChange(checked: boolean) {
-		togglePrivateChecked(checked);
 	}
 
 	function onThreeDChange(checked: boolean) {
@@ -208,13 +201,6 @@ export default function AddCustom(props: Props) {
 						{'These solutions will be reversed and used for scrambles. One per line'}
 					</FieldDescription>
 				</Field>
-				{data?.copy_of_id ? null : (
-					<Checkbox
-						checked={privateChecked}
-						text="Make trainer private"
-						onCheckedChange={onPrivateChange}
-					/>
-				)}
 				<HorizontalLine />
 				<div className="flex flex-col">
 					<HorizontalNav

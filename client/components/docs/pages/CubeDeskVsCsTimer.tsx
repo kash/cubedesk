@@ -100,8 +100,7 @@ export default function CubeDeskVsCsTimer() {
 			<DocParagraph>
 				The trainer comes with OLL, PLL, and CLL sets. Pick the cases you&apos;re working
 				on, then drill all of them, a single case, or just your favorites, with scrambles
-				made for each case. You can build your own trainer for any set of algorithms, or use{' '}
-				<DocLink to="/trainer/public-trainers">trainers other cubers have shared</DocLink>.
+				made for each case. You can also build your own trainer for any set of algorithms.
 			</DocParagraph>
 
 			<DocSubheading>Cubing with other people</DocSubheading>
