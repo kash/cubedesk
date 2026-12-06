@@ -9,7 +9,6 @@ import Wrapper from '@/components/layout/wrapper/Wrapper';
 import {DemoImportProvider} from '@/components/login/DemoImport';
 import {UserAccount} from '@/types/user';
 import {loadTimerFont} from '@/util/fonts/timer_font';
-import {useDemoSolveWarning} from '@/util/hooks/useDemoSolveWarning';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
@@ -65,7 +64,6 @@ function AppContent(props: Props) {
 	const appLoaded = useGeneral('app_loaded');
 	const me = useMe();
 	const timerFontFamily = useSettings('timer_font_family');
-	useDemoSolveWarning(!me && appLoaded);
 
 	useEffect(() => {
 		if (appLoaded) {
