@@ -4,6 +4,7 @@ import {initStatsModuleStore} from '@/actions/stats';
 import {getMe, getStore} from '@/components/store';
 import {listenForOtherTabChanges} from '@/db/persist/broadcast';
 import {disablePersistence, setActiveUserId} from '@/db/persist/database';
+import {loadDemoSolves} from '@/db/persist/demo';
 import {removeLegacyLocalData} from '@/db/persist/legacy';
 import {holdTabLock} from '@/db/persist/locks';
 import {loadLocalSnapshot, refetchSolvesAndSessions} from '@/db/persist/sync';
@@ -11,7 +12,7 @@ import {initSessionDb} from '@/db/sessions/init';
 import {initSettingsDb, SettingValue} from '@/db/settings/init';
 import {getAllLocalSettings} from '@/db/settings/local';
 import {getDefaultSettings} from '@/db/settings/query';
-import {initSolveDb} from '@/db/solves/init';
+import {getSolveDb, initSolveDb} from '@/db/solves/init';
 import {clearAllSolveStatCache} from '@/db/solves/stats/solves/caching';
 import {generateId} from '@/shared/code';
 import {AppBootstrap} from '@/types/bootstrap';
@@ -24,7 +25,6 @@ export function initAnonymousAppData(callback) {
 		return;
 	}
 
-	// Demo solves live only in memory
 	disablePersistence('demo');
 	removeLegacyLocalData();
 
@@ -39,6 +39,17 @@ export function initAnonymousAppData(callback) {
 	initSolveDb([]);
 
 	callback();
+	void restoreDemoSolves();
+}
+
+async function restoreDemoSolves() {
+	const stored = await loadDemoSolves();
+	if (!stored.length) {
+		return;
+	}
+
+	const solveDb = getSolveDb();
+	initSolveDb([...stored.filter((solve) => !solveDb.get(solve.id)), ...solveDb.all()]);
 }
 
 // Reading the local copy should be much faster than this. If IndexedDB hangs, fetch from the server instead.

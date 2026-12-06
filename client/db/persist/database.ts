@@ -35,6 +35,7 @@ export class CubedeskDb extends Dexie {
 	sessions!: EntityTable<Session, 'id'>;
 	meta!: EntityTable<SyncMeta, 'key'>;
 	pendingOps!: EntityTable<PendingOp, 'id'>;
+	demoSolves!: EntityTable<Solve, 'id'>;
 
 	constructor() {
 		super('cubedesk');
@@ -49,6 +50,9 @@ export class CubedeskDb extends Dexie {
 		// cube_type was renamed to event_type. Solves stored before then are discarded by the DATA_VERSION bump.
 		this.version(2).stores({
 			solves: 'id, session_id, [session_id+started_at], [event_type+started_at]',
+		});
+		this.version(3).stores({
+			demoSolves: 'id',
 		});
 
 		// A newer version of the app was opened in another tab. Let it upgrade, and stop persisting from this one.
@@ -67,7 +71,26 @@ let disabledReason: string | null = null;
  * after a storage failure in this tab). Callers must treat null as "memory only".
  */
 export function getDatabase(): CubedeskDb | null {
-	if (disabledReason || typeof window === 'undefined' || typeof indexedDB === 'undefined') {
+	if (disabledReason) {
+		return null;
+	}
+
+	return openDatabase();
+}
+
+/**
+ * Returns the local database even in demo mode, for the logged-out solves kept until the user signs in
+ */
+export function getDemoDatabase(): CubedeskDb | null {
+	if (disabledReason && disabledReason !== 'demo') {
+		return null;
+	}
+
+	return openDatabase();
+}
+
+function openDatabase(): CubedeskDb | null {
+	if (typeof window === 'undefined' || typeof indexedDB === 'undefined') {
 		return null;
 	}
 

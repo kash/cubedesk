@@ -45,6 +45,12 @@ jest.mock('@/util/trpc', () => ({
 	},
 }));
 jest.mock('@/db/solves/init', () => ({getSolveDb: () => ({find: () => []})}));
+jest.mock('@/db/persist/demo', () => ({
+	loadDemoSolves: async () => [],
+	clearDemoSolves: async () => {},
+}));
+jest.mock('@/util/hooks/useMe', () => ({useMe: () => null}));
+jest.mock('@/util/hooks/useGeneral', () => ({useGeneral: () => false}));
 
 const solve = {
 	id: '8f16a418-475a-4a30-a95a-5a283eea2242',
@@ -74,7 +80,11 @@ beforeEach(() => {
 it('shows a compact mixed-puzzle summary and no destination picker for signup', () => {
 	const html = renderToStaticMarkup(
 		<DemoSolveImportDialog
-			pending={{mode: 'signup', redirect: '/', solves: [solve, {...solve, event_type: '222'}]}}
+			pending={{
+				mode: 'signup',
+				redirect: '/',
+				solves: [solve, {...solve, event_type: '222'}],
+			}}
 			onComplete={() => {}}
 		/>,
 	);
@@ -148,21 +158,22 @@ it('keeps the same request for retry after a lost response and does not redirect
 	expect(complete).toHaveBeenCalledTimes(1);
 });
 
-it('skips the prompt and preserves the redirect when no demo solves exist', () => {
+it('skips the prompt and preserves the redirect when no demo solves exist', async () => {
 	let complete: ReturnType<typeof useDemoImport>['complete'];
 	function Probe() {
 		complete = useDemoImport().complete;
 		return null;
 	}
 	const originalWindow = globalThis.window;
-	globalThis.window = {location: {href: ''}} as Window & typeof globalThis;
+	globalThis.window = {location: {href: '', origin: 'http://localhost'}} as Window &
+		typeof globalThis;
 	try {
 		renderToStaticMarkup(
 			<DemoImportProvider>
 				<Probe />
 			</DemoImportProvider>,
 		);
-		complete!({mode: 'login', redirect: '/sessions'});
+		await complete!({mode: 'login', redirect: '/sessions'});
 		expect(window.location.href).toBe('/sessions');
 		expect(mutation).not.toHaveBeenCalled();
 	} finally {

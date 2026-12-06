@@ -1,4 +1,5 @@
 import {getStore} from '@/components/store';
+import {deleteDemoSolve, saveDemoSolve} from '@/db/persist/demo';
 import {beginOp, LocalOp} from '@/db/persist/writes';
 import {getSolveDb} from '@/db/solves/init';
 import {checkForCurrentAverageUpdate} from '@/db/solves/stats/solves/cache/average-cache';
@@ -24,6 +25,7 @@ export async function createSolveDb(solveInput: Solve) {
 	postProcessDbUpdate(solve, {type: 'create'});
 
 	if (solve.demo_mode) {
+		saveDemoSolve(stored);
 		await createDemoSolve(solve);
 		return;
 	}
@@ -64,7 +66,9 @@ export function deleteSolveDb(solve: Solve) {
 	getSolveDb().remove(solve.id);
 	postProcessDbUpdate(solve, {type: 'delete'});
 
-	if (!solve.demo_mode) {
+	if (solve.demo_mode) {
+		deleteDemoSolve(solve.id);
+	} else {
 		void deleteSolveOnServer(solve);
 	}
 }
@@ -102,7 +106,9 @@ export async function updateSolveDb(solve: Solve, input: Partial<Solve> = {}, up
 			changedKeys: Object.keys(input) as Array<keyof Solve>,
 		});
 
-		if (!solve.demo_mode && updated) {
+		if (solve.demo_mode && updated) {
+			saveDemoSolve(updated);
+		} else if (updated) {
 			op = beginOp('solve.update', {putSolves: [updated]});
 			await op.durable;
 		}

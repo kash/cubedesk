@@ -2,15 +2,18 @@ import {Button} from '@/components/ui/button';
 import {Combobox} from '@/components/ui/combobox';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
+import {clearDemoSolves, loadDemoSolves} from '@/db/persist/demo';
 import {getSolveDb} from '@/db/solves/init';
 import {Solve} from '@/types/solve';
 import {getSafeRedirect} from '@/util/auth/login';
 import {getEventTypeName} from '@/util/cubes/util';
+import {useGeneral} from '@/util/hooks/useGeneral';
+import {useMe} from '@/util/hooks/useMe';
 import {trpc} from '@/util/trpc';
 import React, {createContext, useContext, useEffect, useRef, useState} from 'react';
 
 type Completion = {mode: 'login' | 'signup'; redirect: string};
-type Pending = Completion & {solves: Solve[]};
+type Pending = {mode: Completion['mode']; redirect: string | null; solves: Solve[]};
 const Context = createContext<{
 	complete: (completion: Completion) => void;
 	pending: boolean;
@@ -24,19 +27,33 @@ export function useDemoImport() {
 
 export function DemoImportProvider({children}: {children: React.ReactNode}) {
 	const [pending, setPending] = useState<Pending | null>(null);
-	function complete(completion: Completion) {
-		const solves = getSolveDb().find({demo_mode: true});
+	const me = useMe();
+	const appLoaded = useGeneral('app_loaded');
+	const checkedLeftovers = useRef(false);
+
+	useEffect(() => {
+		if (!me || !appLoaded || checkedLeftovers.current) return;
+		checkedLeftovers.current = true;
+		void loadDemoSolves().then((solves) => {
+			if (solves.length)
+				setPending((current) => current ?? {mode: 'login', redirect: null, solves});
+		});
+	}, [me, appLoaded]);
+
+	async function complete(completion: Completion) {
+		const solves = await getDemoSolves();
 		if (!solves.length) {
 			window.location.href = getSafeRedirect(completion.redirect);
 			return;
 		}
 		setPending({...completion, solves});
 	}
-	function finish() {
+	async function finish(imported: boolean) {
 		if (!pending) return;
-		// The unload handler checks the collection synchronously, before React effects run.
-		getSolveDb().removeWhere({demo_mode: true});
-		window.location.href = getSafeRedirect(pending.redirect);
+		await clearDemoSolves();
+		if (pending.redirect !== null) window.location.href = getSafeRedirect(pending.redirect);
+		else if (imported) window.location.reload();
+		else setPending(null);
 	}
 	return (
 		<Context.Provider value={{complete, pending: !!pending}}>
@@ -46,12 +63,24 @@ export function DemoImportProvider({children}: {children: React.ReactNode}) {
 	);
 }
 
+async function getDemoSolves() {
+	const solves = new Map(
+		getSolveDb()
+			.find({demo_mode: true})
+			.map((solve) => [solve.id, solve]),
+	);
+	for (const solve of await loadDemoSolves()) {
+		if (!solves.has(solve.id)) solves.set(solve.id, solve);
+	}
+	return Array.from(solves.values());
+}
+
 export function DemoSolveImportDialog({
 	pending,
 	onComplete,
 }: {
 	pending: Pending;
-	onComplete: () => void;
+	onComplete: (imported: boolean) => void;
 }) {
 	const counts = new Map<string, number>();
 	for (const solve of pending.solves)
@@ -118,7 +147,7 @@ export function DemoSolveImportDialog({
 		};
 		try {
 			await trpc.demoSolve.import.mutate(request.current);
-			onComplete();
+			onComplete(true);
 		} catch (err) {
 			// Known validation failures did not commit; allow a different destination.
 			if (err && typeof err === 'object' && 'data' in err) {
@@ -196,7 +225,11 @@ export function DemoSolveImportDialog({
 						</p>
 					)}
 					<div className="flex justify-end gap-2">
-						<Button variant="outline" disabled={saving} onClick={onComplete}>
+						<Button
+							variant="outline"
+							disabled={saving}
+							onClick={() => onComplete(false)}
+						>
 							Discard solves
 						</Button>
 						<Button
