@@ -1,6 +1,7 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import {fetchTrainerAlgorithms} from '@/server/models/trainer/fetch';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
+import {getPopularSolutions} from '@/shared/trainer/popular-solutions';
 import {
 	MAX_TRAINER_SOLUTION_LENGTH,
 	MAX_TRAINER_SOLUTIONS_PER_CASE,
@@ -45,7 +46,12 @@ async function getAlgorithmOverride(prisma: PrismaClient, userId: string, algoKe
 }
 
 export const trainerRouter = router({
-	algorithms: protectedProcedure.query(() => fetchTrainerAlgorithms()),
+	algorithms: protectedProcedure.query(async () =>
+		(await fetchTrainerAlgorithms()).map((algorithm) => ({
+			...algorithm,
+			popular_solutions: getPopularSolutions(algorithm),
+		}))
+	),
 
 	listFavorites: protectedProcedure.query(({ctx}) =>
 		ctx.prisma.trainerFavorite.findMany({

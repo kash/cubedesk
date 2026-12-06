@@ -12,13 +12,13 @@ interface Props {
 	rotate?: number;
 	zoom?: number;
 	eventType?: string;
-	colors?: string;
+	colors?: string | string[];
 	imageLink?: string;
 	arrows?: PllArrow[];
 }
 
 export default function AlgoVisual(props: Props) {
-	const {colors, imageLink, rotate, icon, threeD} = props;
+	const {colors, rotate, icon, threeD} = props;
 
 	const primaryColor = useSettings('primary_color');
 
@@ -27,7 +27,7 @@ export default function AlgoVisual(props: Props) {
 
 	// TODO FUTURE imageLinks
 	const cubeColors: string[] = useMemo(() => {
-		const output = (colors ?? '').split(',');
+		const output = Array.isArray(colors) ? [...colors] : (colors ?? '').split(',');
 		for (let i = 0; i < output.length; i += 1) {
 			const color = output[i];
 			if (color === '#000000') {
@@ -36,7 +36,7 @@ export default function AlgoVisual(props: Props) {
 		}
 
 		return output;
-	}, [imageLink, colors]);
+	}, [colors, primaryColor]);
 
 	function get2DCube() {
 		const squares: ReactNode[] = [];

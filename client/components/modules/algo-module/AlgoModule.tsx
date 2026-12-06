@@ -49,9 +49,7 @@ export default function AlgoModule(props: Props) {
 								<Cube3D faces={l2eDiagram} size={90} />
 							) : (
 								<AlgoVisual
-									colors={
-										pllDiagram?.colors.join(',') ?? algo.colors ?? undefined
-									}
+									colors={pllDiagram?.colors ?? algo.colors ?? undefined}
 									arrows={pllDiagram?.arrows}
 									rotate={algo.rotate ?? undefined}
 									eventType={algo.event_type}

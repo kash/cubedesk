@@ -80,6 +80,7 @@ export type TrainerAlgorithmRecord = {
 	solution?: string | null;
 	scrambles?: string | null;
 	rotate?: number | null;
+	popular_solutions?: string[];
 	// Built-in catalog fields
 	active?: boolean;
 	img_link?: string;
@@ -99,4 +100,6 @@ export type TrainerAlgorithmRecord = {
 };
 
 // The public trainer payload omits database timestamps.
-export type TrainerAlgorithm = import('@/shared/trainer/catalog').CatalogAlgorithm;
+export type TrainerAlgorithm = import('@/shared/trainer/catalog').CatalogAlgorithm & {
+	popular_solutions?: string[];
+};
