@@ -1,4 +1,5 @@
 import DemoWarning from '@/components/layout/wrapper/DemoWarning';
+import {SolveSyncNotice} from '@/components/layout/wrapper/SolveSyncIndicator';
 import TimerModule from '@/components/timer/footer/TimerModule';
 import {useTimerFooterContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
@@ -128,6 +129,7 @@ function TimerFooter({timerStarted}: Props) {
 			{timerLayout === 'bottom' && (
 				<div className="absolute bottom-[calc(100%+16px)] left-0 w-full px-4">
 					<DemoWarning />
+					<SolveSyncNotice />
 				</div>
 			)}
 			{mobileHideButton}
