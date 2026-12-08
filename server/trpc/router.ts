@@ -22,6 +22,7 @@ import {settingRouter} from '@/server/trpc/routers/setting';
 import {smartDeviceRouter} from '@/server/trpc/routers/smart_device';
 import {solveRouter} from '@/server/trpc/routers/solve';
 import {statsRouter} from '@/server/trpc/routers/stats';
+import {syncRouter} from '@/server/trpc/routers/sync';
 import {timerBackgroundRouter} from '@/server/trpc/routers/timer_background';
 import {trainerRouter} from '@/server/trpc/routers/trainer';
 import {userRouter} from '@/server/trpc/routers/user';
@@ -35,6 +36,7 @@ export const appRouter = router({
 	setting: settingRouter,
 	solve: solveRouter,
 	stats: statsRouter,
+	sync: syncRouter,
 	demoSolve: demoSolveRouter,
 	user: userRouter,
 	notificationPref: notificationPrefRouter,

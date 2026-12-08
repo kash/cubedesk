@@ -1,5 +1,6 @@
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
+import {recordDeletions, withSyncRev} from '@/server/models/sync';
 import {publicUserInclude} from '@/server/models/user_account';
 import {generateRandomCode, generateUUID} from '@/shared/code';
 import {sanitizeSolve} from '@/shared/solve';
@@ -16,6 +17,26 @@ export const trainerExceptions: Prisma.SolveWhereInput[] = [
 		trainer_name: '',
 	},
 ];
+
+// The fields clients keep in their local copy of a user's solves
+export const miniSolveSelect = {
+	id: true,
+	time: true,
+	raw_time: true,
+	event_type: true,
+	session_id: true,
+	trainer_name: true,
+	bulk: true,
+	scramble: true,
+	from_timer: true,
+	training_session_id: true,
+	dnf: true,
+	plus_two: true,
+	is_smart_cube: true,
+	created_at: true,
+	started_at: true,
+	ended_at: true,
+} satisfies Prisma.SolveSelect;
 
 const solvePageInclude = {
 	user: publicUserInclude,
@@ -80,20 +101,23 @@ function requireSolveTime(solve: Partial<SolveInput>): number {
 	return solve.time;
 }
 
-export function updateSolve(id: string, solve: Partial<SolveInput>) {
+export function updateSolve(userId: string, id: string, solve: Partial<SolveInput>) {
 	solve = sanitizeSolve(solve);
 
-	return getPrisma().solve.update({
-		where: {
-			id,
-		},
-		data: {
-			...toSolveWriteData(solve),
-			plus_two: solve.plus_two ?? false,
-			dnf: solve.dnf ?? false,
-			id,
-		},
-	});
+	return withSyncRev(userId, (tx, rev) =>
+		tx.solve.update({
+			where: {
+				id,
+			},
+			data: {
+				...toSolveWriteData(solve),
+				plus_two: solve.plus_two ?? false,
+				dnf: solve.dnf ?? false,
+				id,
+				rev,
+			},
+		}),
+	);
 }
 
 export function prepareImportedSolves(userId: string, solves: SolveInput[]) {
@@ -125,77 +149,109 @@ export function createSolve(user: UserAccount, input: SolveInput) {
 	const solve = sanitizeSolve(input);
 	const shareCode = generateRandomCode(8);
 
-	return getPrisma().solve.create({
-		data: {
-			...toSolveWriteData(solve),
-			time: requireSolveTime(solve),
-			id,
-			share_code: shareCode,
-			user_id: user.id,
-		},
-	});
+	return withSyncRev(user.id, (tx, rev) =>
+		tx.solve.create({
+			data: {
+				...toSolveWriteData(solve),
+				time: requireSolveTime(solve),
+				id,
+				share_code: shareCode,
+				user_id: user.id,
+				rev,
+			},
+		}),
+	);
 }
 
-export function deleteSolve(solve: Pick<Solve, 'id'>) {
-	return getPrisma().solve.delete({
-		where: {
-			id: solve.id,
-		},
+export function deleteSolve(solve: Pick<Solve, 'id' | 'user_id'>) {
+	return withSyncRev(solve.user_id, async (tx, rev) => {
+		const deleted = await tx.solve.delete({
+			where: {
+				id: solve.id,
+			},
+		});
+		await recordDeletions(tx, solve.user_id, 'solve', [solve.id], rev);
+
+		return deleted;
 	});
 }
 
 export function bulkDeleteSolves(userId: string, solveIds: string[]) {
-	return getPrisma().solve.deleteMany({
-		where: {
+	return withSyncRev(userId, async (tx, rev) => {
+		const where = {
 			user_id: userId,
 			id: {
 				in: solveIds,
 			},
-		},
+		};
+		const owned = await tx.solve.findMany({where, select: {id: true}});
+		const deleted = await tx.solve.deleteMany({where});
+		await recordDeletions(
+			tx,
+			userId,
+			'solve',
+			owned.map((solve) => solve.id),
+			rev,
+		);
+
+		return deleted;
 	});
 }
 
 export function bulkUpdateSolves(userId: string, solveIds: string[], data: Prisma.SolveUncheckedUpdateManyInput) {
-	return getPrisma().solve.updateMany({
-		where: {
-			user_id: userId,
-			id: {
-				in: solveIds,
+	return withSyncRev(userId, (tx, rev) =>
+		tx.solve.updateMany({
+			where: {
+				user_id: userId,
+				id: {
+					in: solveIds,
+				},
 			},
-		},
-		data,
-	});
+			data: {...data, rev},
+		}),
+	);
 }
 
 export function bulkDnfSolves(userId: string, solveIds: string[]): Promise<number> {
-	return getPrisma().$executeRaw`
+	return withSyncRev(
+		userId,
+		(tx, rev) => tx.$executeRaw`
         UPDATE
             solve
-        SET dnf = TRUE, "time" = -1
+        SET dnf = TRUE, "time" = -1, rev = ${rev}
 		WHERE user_id = ${userId}
 		  	AND id IN (${Prisma.join(solveIds)})
-	`;
+	`,
+	);
 }
 
 export function bulkPlusTwoSolves(userId: string, solveIds: string[]): Promise<number> {
 	// A DNF stays a DNF, so its time remains -1
-	return getPrisma().$executeRaw`
+	return withSyncRev(
+		userId,
+		(tx, rev) => tx.$executeRaw`
         UPDATE
             solve
         SET plus_two = TRUE,
-            "time" = CASE WHEN dnf THEN -1 ELSE raw_time + 2 END
+            "time" = CASE WHEN dnf THEN -1 ELSE raw_time + 2 END,
+            rev = ${rev}
 		WHERE user_id = ${userId}
 		  	AND id IN (${Prisma.join(solveIds)})
-	`;
+	`,
+	);
 }
 
 export function bulkOkSolves(userId: string, solveIds: string[]): Promise<number> {
-	return getPrisma().$executeRaw`
+	return withSyncRev(
+		userId,
+		(tx, rev) => tx.$executeRaw`
         UPDATE
             solve
         SET "time" = raw_time,
             dnf = false,
-            plus_two = false
+            plus_two = false,
+            rev = ${rev}
 		WHERE user_id = ${userId} AND id IN (${Prisma.join(solveIds)})
-	`;
+	`,
+	);
 }

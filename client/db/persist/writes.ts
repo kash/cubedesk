@@ -89,7 +89,7 @@ async function handleWriteFailure(label: string, error: unknown) {
 	disablePersistence(`write failed: ${label}`);
 }
 
-async function applyChanges(db: CubedeskDb, changes: LocalChanges) {
+export async function applyChanges(db: CubedeskDb, changes: LocalChanges) {
 	const {putSolves = [], deleteSolveIds = [], putSessions = [], deleteSessionIds = []} = changes;
 
 	if (putSolves.length) await db.solves.bulkPut(putSolves);

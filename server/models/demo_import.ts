@@ -43,10 +43,11 @@ export async function importDemoSolves(
 ) {
 	return db.$transaction(async (tx) => {
 		// Serialize imports for this account, including simultaneous retries.
-		await tx.userAccount.update({
+		const {sync_rev: rev} = await tx.userAccount.update({
 			where: {id: userId},
 			// Force the signed-in reload (and other browsers) to fetch the imported data.
-			data: {last_solve_at: new Date(), offline_hash: randomUUID()},
+			data: {last_solve_at: new Date(), offline_hash: randomUUID(), sync_rev: {increment: 1}},
+			select: {sync_rev: true},
 		});
 		const existing = await tx.solve.findMany({
 			where: {id: {in: input.solves.map((solve) => solve.id)}},
@@ -79,9 +80,12 @@ export async function importDemoSolves(
 				});
 			sessionId = session.id;
 		} else {
-			await tx.session.updateMany({where: {user_id: userId}, data: {order: {increment: 1}}});
+			await tx.session.updateMany({
+				where: {user_id: userId},
+				data: {order: {increment: 1}, rev},
+			});
 			const session = await tx.session.create({
-				data: {user_id: userId, name: input.destination.name, order: 0},
+				data: {user_id: userId, name: input.destination.name, order: 0, rev},
 			});
 			sessionId = session.id;
 		}
@@ -93,6 +97,7 @@ export async function importDemoSolves(
 				time: solve.dnf ? -1 : solve.raw_time + (solve.plus_two ? 2 : 0),
 				from_timer: true,
 				bulk: false,
+				rev,
 			})),
 		});
 		await tx.setting.update({where: {user_id: userId}, data: {session_id: sessionId}});

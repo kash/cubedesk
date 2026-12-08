@@ -24,7 +24,7 @@ const input = () =>
 	demoImportInput.parse({solves: [solve], destination: {kind: 'new', name: 'Demo 3x3 Session'}});
 function setup() {
 	const tx = {
-		userAccount: {update: jest.fn().mockResolvedValue({})},
+		userAccount: {update: jest.fn().mockResolvedValue({sync_rev: 7})},
 		solve: {
 			findMany: jest.fn().mockResolvedValue([]),
 			createMany: jest.fn().mockResolvedValue({count: 1}),
@@ -55,10 +55,15 @@ it('creates a destination and preserves solve data while deriving penalties and 
 	});
 	expect(tx.userAccount.update).toHaveBeenCalledWith({
 		where: {id: 'user'},
-		data: {last_solve_at: expect.any(Date), offline_hash: expect.any(String)},
+		data: {
+			last_solve_at: expect.any(Date),
+			offline_hash: expect.any(String),
+			sync_rev: {increment: 1},
+		},
+		select: {sync_rev: true},
 	});
 	expect(tx.session.create).toHaveBeenCalledWith({
-		data: {user_id: 'user', name: 'Demo 3x3 Session', order: 0},
+		data: {user_id: 'user', name: 'Demo 3x3 Session', order: 0, rev: 7},
 	});
 	expect(tx.solve.createMany).toHaveBeenCalledWith({
 		data: [
@@ -69,6 +74,7 @@ it('creates a destination and preserves solve data while deriving penalties and 
 				time: 14.5,
 				from_timer: true,
 				bulk: false,
+				rev: 7,
 			},
 		],
 	});

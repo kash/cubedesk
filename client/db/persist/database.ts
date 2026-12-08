@@ -13,6 +13,9 @@ export interface SyncMeta {
 	userId: string;
 	// The server's offline_hash that the local snapshot corresponds to
 	hash: string | null;
+	// The server's sync revision that the local snapshot includes every change up to. Missing on copies saved before
+	// incremental sync, which are replaced by a full download.
+	rev?: number | null;
 	// Set to false whenever local data may have diverged from the server, forcing a refetch on next load
 	valid: boolean;
 	dataVersion: number;

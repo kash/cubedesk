@@ -1,16 +1,17 @@
 import {MemoryTable} from '@/db/memory/table';
-import {postReplaced} from '@/db/persist/broadcast';
+import {postChanges, postReplaced} from '@/db/persist/broadcast';
 import {CubedeskDb, DATA_VERSION, disablePersistence, getDatabase} from '@/db/persist/database';
 import {getLiveTabIds} from '@/db/persist/locks';
 import {beginSolveSync} from '@/db/persist/sync-status';
 import {
+	applyChanges,
 	clearLocalDataStaleMark,
 	enqueueWrite,
 	flushWrites,
 	isLocalDataMarkedStale,
 } from '@/db/persist/writes';
-import {getSessionDb, initSessionDb} from '@/db/sessions/init';
-import {getSolveDb, initSolveDb} from '@/db/solves/init';
+import {applySessionChanges, getSessionDb, initSessionDb} from '@/db/sessions/init';
+import {applySolveChanges, getSolveDb, initSolveDb} from '@/db/solves/init';
 import {clearAllSolveStatCache} from '@/db/solves/stats/solves/caching';
 import {generateUUID} from '@/shared/code';
 import {Session} from '@/types/session';
@@ -77,8 +78,11 @@ async function readSnapshot(db: CubedeskDb, user: SyncUser): Promise<LocalSnapsh
 }
 
 /**
- * Loads all solves and sessions from the server into memory, and replaces the local copy with them. Changes made in
- * memory while the download runs are kept on top of the downloaded data.
+ * Brings the solves and sessions in memory and in the local copy up to date with the server. Changes made in memory
+ * while this runs are kept on top of the server's data.
+ *
+ * When memory holds a local copy with a known sync revision, only what changed on the server since then is fetched.
+ * Otherwise, or when the result doesn't add up, everything is downloaded and the local copy is replaced.
  *
  * The new local copy is marked as synced at `user.offline_hash`, which must have been read before this fetch. Pass
  * `forceNewHash` when that hash may be outdated (e.g. after a server-side bulk change), so a new one is set first.
@@ -128,9 +132,34 @@ async function downloadSolvesAndSessions(
 		}
 	}
 
+	if (persist && options.hasLocalData !== false) {
+		const since = await readLocalRev(user.id);
+		if (since !== null) {
+			try {
+				const upToDate = await syncChanges(
+					user.id,
+					hash,
+					since,
+					orphanOpIds,
+					solveChanges,
+					sessionChanges,
+				);
+				if (upToDate) {
+					return;
+				}
+			} catch (error) {
+				handleFetchFailure(error, options.hasLocalData);
+				return;
+			}
+		}
+	}
+
+	let rev: number;
 	let solves: Solve[];
 	let sessions: Session[];
 	try {
+		// Read first, so changes made during the download are fetched again by the next sync rather than missed
+		rev = await trpc.sync.rev.query();
 		const [listedSolves, listedSessions] = await Promise.all([
 			trpc.solve.list.query(),
 			trpc.session.list.query(),
@@ -139,15 +168,7 @@ async function downloadSolvesAndSessions(
 		solves = listedSolves as unknown as Solve[];
 		sessions = listedSessions;
 	} catch (error) {
-		console.error('Could not fetch solves and sessions', error);
-		enqueueWrite('invalidate', (db) =>
-			db.meta.update('sync', {valid: false}).then(() => undefined),
-		);
-		toastError(
-			options.hasLocalData === false
-				? 'Could not load your solves. Please check your connection and refresh.'
-				: 'Could not sync your solves. Showing the copy saved on this device.',
-		);
+		handleFetchFailure(error, options.hasLocalData);
 		return;
 	}
 
@@ -155,7 +176,7 @@ async function downloadSolvesAndSessions(
 	initSessionDb(sessionChanges.applyTo(sessions));
 
 	if (persist) {
-		writeSnapshot(user.id, hash, orphanOpIds);
+		writeSnapshot(user.id, hash, rev, orphanOpIds);
 	} else {
 		enqueueWrite('invalidate', (db) =>
 			db.meta.update('sync', {valid: false}).then(() => undefined),
@@ -163,17 +184,170 @@ async function downloadSolvesAndSessions(
 	}
 }
 
+function handleFetchFailure(error: unknown, hasLocalData: boolean | undefined) {
+	console.error('Could not fetch solves and sessions', error);
+	enqueueWrite('invalidate', (db) =>
+		db.meta.update('sync', {valid: false}).then(() => undefined),
+	);
+	toastError(
+		hasLocalData === false
+			? 'Could not load your solves. Please check your connection and refresh.'
+			: 'Could not sync your solves. Showing the copy saved on this device.',
+	);
+}
+
+/**
+ * Returns the sync revision of the local copy, or null when it has none or can't be brought up to date by applying
+ * changes: a failed local write may have left it differing from the server in ways no later change would correct.
+ */
+async function readLocalRev(userId: string): Promise<number | null> {
+	if (isLocalDataMarkedStale()) {
+		return null;
+	}
+
+	try {
+		const meta = await getDatabase()?.meta.get('sync');
+		if (!meta || meta.userId !== userId || meta.dataVersion !== DATA_VERSION) {
+			return null;
+		}
+
+		return typeof meta.rev === 'number' ? meta.rev : null;
+	} catch (error) {
+		console.error('Could not read the local sync revision', error);
+		return null;
+	}
+}
+
+// Above this many changed records, other tabs reload the whole local copy instead of reading them one by one
+const REPLACE_NOTICE_THRESHOLD = 2000;
+
+/**
+ * Fetches what changed on the server since revision `since`, and applies it to memory and the local copy. Returns
+ * false when the local copy can't be trusted afterwards, in which case everything must be downloaded.
+ */
+async function syncChanges(
+	userId: string,
+	hash: string | null,
+	since: number,
+	orphanOpIds: string[],
+	solveChanges: ChangeTracker<Solve>,
+	sessionChanges: ChangeTracker<Session>,
+): Promise<boolean> {
+	const changes = await trpc.sync.changes.query({since});
+	if (changes.rev < since) {
+		return false;
+	}
+
+	const solveDb = getSolveDb();
+	const sessionDb = getSessionDb();
+	const locallyChangedSolves = solveChanges.ids();
+	const locallyChangedSessions = sessionChanges.ids();
+
+	const putSessions = changes.sessions.filter(
+		(session) => !locallyChangedSessions.has(session.id),
+	);
+	const putSessionIds = new Set(putSessions.map((session) => session.id));
+	const deleteSessionIds = changes.deletedSessionIds.filter(
+		(id) => !locallyChangedSessions.has(id) && !putSessionIds.has(id),
+	);
+
+	// The list is a lean subset of solve fields, which the local store has always held as Solve
+	const putSolves = (changes.solves as unknown as Solve[]).filter(
+		(solve) => !locallyChangedSolves.has(solve.id),
+	);
+	const deleteSolveIds = new Set(changes.deletedSolveIds);
+	for (const sessionId of deleteSessionIds) {
+		// Deleting a session deletes its solves, which the server doesn't list one by one
+		solveDb.find({session_id: sessionId}).forEach((solve) => deleteSolveIds.add(solve.id));
+	}
+	locallyChangedSolves.forEach((id) => deleteSolveIds.delete(id));
+	// A solve the server still has was created again after it was deleted
+	putSolves.forEach((solve) => deleteSolveIds.delete(solve.id));
+
+	solveChanges.mute(() => applySolveChanges(putSolves, Array.from(deleteSolveIds)));
+	sessionChanges.mute(() => applySessionChanges(putSessions, deleteSessionIds));
+
+	const local = {
+		putSolves: putSolves.map((solve) => solveDb.get(solve.id)).filter((solve) => !!solve),
+		deleteSolveIds: Array.from(deleteSolveIds),
+		putSessions: putSessions.map((session) => sessionDb.get(session.id)).filter((s) => !!s),
+		deleteSessionIds,
+	};
+	const solveIds = [...local.putSolves.map((solve) => solve.id), ...local.deleteSolveIds];
+	const sessionIds = [...local.putSessions.map((session) => session.id), ...deleteSessionIds];
+
+	let matchesServer = true;
+	await enqueueWrite('sync-changes', async (db) => {
+		await db.transaction('rw', [db.meta, db.pendingOps, db.solves, db.sessions], async () => {
+			await db.pendingOps.bulkDelete(orphanOpIds);
+			await applyChanges(db, local);
+
+			// Changes still in flight may or may not have reached the server, so the counts can't be compared
+			const changesInFlight = await db.pendingOps.count();
+			if (!changesInFlight) {
+				const [solveCount, sessionCount] = await Promise.all([
+					db.solves.count(),
+					db.sessions.count(),
+				]);
+				matchesServer =
+					solveCount === changes.solveCount && sessionCount === changes.sessionCount;
+			}
+
+			await db.meta.put({
+				key: 'sync',
+				userId,
+				hash,
+				rev: changes.rev,
+				valid: !changesInFlight && matchesServer,
+				dataVersion: DATA_VERSION,
+				updatedAt: Date.now(),
+			});
+		});
+
+		if (solveIds.length + sessionIds.length > REPLACE_NOTICE_THRESHOLD) {
+			postReplaced();
+		} else {
+			postChanges(solveIds, sessionIds);
+		}
+	});
+
+	if (!matchesServer) {
+		console.warn(
+			'Local data does not match the server after syncing changes. Downloading it all.',
+		);
+	}
+	return matchesServer;
+}
+
 interface ChangeTracker<T extends {id: string}> {
 	applyTo: (records: T[]) => T[];
+	// The ids of records changed in memory so far
+	ids: () => Set<string>;
+	// Runs changes that come from the server, which are not tracked
+	mute: (change: () => void) => void;
 	stop: () => void;
 }
 
 function trackChanges<T extends {id: string}>(table: MemoryTable<T>): ChangeTracker<T> {
 	const changedIds = new Set<string>();
-	const stop = table.watch((id) => changedIds.add(id));
+	let muted = false;
+	const stop = table.watch((id) => {
+		if (!muted) {
+			changedIds.add(id);
+		}
+	});
 
 	return {
 		stop,
+		ids: () => new Set(changedIds),
+		mute: (change) => {
+			muted = true;
+			try {
+				change();
+			} finally {
+				muted = false;
+			}
+		},
 		applyTo: (records) => {
 			if (!changedIds.size) {
 				return records;
@@ -220,7 +394,7 @@ async function findPendingOps(): Promise<{any: boolean; orphanIds: string[]}> {
  * Replaces the local copy with the in-memory solves and sessions, in one transaction so other tabs never see a
  * partial copy. The copy only counts as valid if no other tab has a change in flight when it is written.
  */
-function writeSnapshot(userId: string, hash: string | null, orphanOpIds: string[]) {
+function writeSnapshot(userId: string, hash: string | null, rev: number, orphanOpIds: string[]) {
 	const solves = getSolveDb().all();
 	const sessions = getSessionDb().all();
 
@@ -238,6 +412,7 @@ function writeSnapshot(userId: string, hash: string | null, orphanOpIds: string[
 				key: 'sync',
 				userId,
 				hash,
+				rev,
 				valid: !changesInFlight,
 				dataVersion: DATA_VERSION,
 				updatedAt: Date.now(),

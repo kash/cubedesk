@@ -11,6 +11,19 @@ export function getSessionDb(): MemoryTable<Session> {
 }
 
 /**
+ * Applies sessions changed and deleted elsewhere to the local sessions
+ */
+export function applySessionChanges(puts: Session[], deleteIds: string[]) {
+	if (typeof window === 'undefined' || (!puts.length && !deleteIds.length)) {
+		return;
+	}
+
+	deleteIds.forEach((id) => sessionDb.remove(id));
+	puts.forEach((session) => sessionDb.put(session));
+	emitEvent('sessionsDbUpdatedEvent');
+}
+
+/**
  * Replaces all local sessions
  */
 export function initSessionDb(sessions: Session[]) {

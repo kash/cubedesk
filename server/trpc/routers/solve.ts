@@ -1,4 +1,4 @@
-import type {Prisma, PrismaClient} from '@/generated/prisma/client';
+import type {PrismaClient} from '@/generated/prisma/client';
 import type {SolveInput} from '@/types/solve';
 import {
 	createSolve,
@@ -6,6 +6,7 @@ import {
 	getBasicSolve,
 	getSolve,
 	getSolveByShareCode,
+	miniSolveSelect,
 	updateSolve,
 	updateSolveLiteral,
 } from '@/server/models/solve';
@@ -20,25 +21,6 @@ import {z} from 'zod';
 
 // Mirrors the old MiniSolveFragment so the list payload stays lean
 const LAST_SOLVE_AT_REFRESH_MS = 60 * 60 * 1000;
-
-const miniSolveSelect = {
-	id: true,
-	time: true,
-	raw_time: true,
-	event_type: true,
-	session_id: true,
-	trainer_name: true,
-	bulk: true,
-	scramble: true,
-	from_timer: true,
-	training_session_id: true,
-	dnf: true,
-	plus_two: true,
-	is_smart_cube: true,
-	created_at: true,
-	started_at: true,
-	ended_at: true,
-} satisfies Prisma.SolveSelect;
 
 export const solveInputSchema = z.object({
 	id: z.string().nullish(),
@@ -236,7 +218,7 @@ export const solveRouter = router({
 				match_participant_id: solve.match_participant_id,
 			};
 
-			const updated = await updateSolve(input.id, {
+			const updated = await updateSolve(ctx.user.id, input.id, {
 				...solve,
 				...data,
 			} as Partial<SolveInput>);

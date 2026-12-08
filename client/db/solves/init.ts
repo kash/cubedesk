@@ -28,6 +28,30 @@ function toTimestamp(value: unknown): number {
 	return typeof value === 'number' ? value : parseInt(String(value), 10);
 }
 
+// Above this many changes, rebuilding the indexes once is faster than updating them record by record
+const REBUILD_THRESHOLD = 2000;
+
+/**
+ * Applies solves changed and deleted elsewhere to the local solves
+ */
+export function applySolveChanges(puts: Solve[], deleteIds: string[]) {
+	if (typeof window === 'undefined' || (!puts.length && !deleteIds.length)) {
+		return;
+	}
+
+	if (puts.length + deleteIds.length > REBUILD_THRESHOLD) {
+		const replaced = new Set(deleteIds);
+		puts.forEach((solve) => replaced.add(solve.id));
+		initSolveDb([...solveDb.all().filter((solve) => !replaced.has(solve.id)), ...puts]);
+		return;
+	}
+
+	deleteIds.forEach((id) => solveDb.remove(id));
+	puts.forEach((solve) => solveDb.put(normalizeSolve(solve)));
+	clearAllSolveStatCache();
+	emitEvent('solveDbUpdatedEvent');
+}
+
 /**
  * Replaces all local solves
  */

@@ -63,7 +63,7 @@ export const sessionRouter = router({
 		.mutation(async ({ctx, input}) => {
 			await getOwnedSessionById(ctx.user.id, input.id);
 
-			return updateSession(input.id, input.data);
+			return updateSession(ctx.user.id, input.id, input.data);
 		}),
 
 	reorder: protectedProcedure
@@ -82,7 +82,10 @@ export const sessionRouter = router({
 			}
 
 			const sessionsById = new Map(sessions.map((session) => [session.id, session]));
-			await updateOrderOfSessions(input.ids.map((id) => sessionsById.get(id)).filter((session) => !!session));
+			await updateOrderOfSessions(
+				ctx.user.id,
+				input.ids.map((id) => sessionsById.get(id)).filter((session) => !!session),
+			);
 		}),
 
 	delete: protectedProcedure
@@ -94,7 +97,7 @@ export const sessionRouter = router({
 		.mutation(async ({ctx, input}) => {
 			const session = await getOwnedSessionById(ctx.user.id, input.id);
 
-			await deleteSession(session.id);
+			await deleteSession(ctx.user.id, session.id);
 			await updateOrderOfSessionsForUser(ctx.user.id);
 
 			return session;
@@ -112,7 +115,7 @@ export const sessionRouter = router({
 			const newSession = await getOwnedSessionById(ctx.user.id, input.newSessionId);
 
 			await moveSolvesBetweenSessions(ctx.user.id, oldSession.id, newSession.id);
-			await deleteSession(oldSession.id);
+			await deleteSession(ctx.user.id, oldSession.id);
 			await updateOrderOfSessionsForUser(ctx.user.id);
 
 			return newSession;
