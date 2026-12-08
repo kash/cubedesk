@@ -22,6 +22,9 @@ export async function nextSyncRev(tx: SyncTx, userId: string): Promise<number> {
 	return user.sync_rev;
 }
 
+// Changes to many solves at once can outlast the default transaction timeout
+export const BULK_SYNC_TX = {timeout: 120_000, maxWait: 10_000};
+
 export function withSyncRev<T>(
 	userId: string,
 	change: (tx: SyncTx, rev: number) => Promise<T>,

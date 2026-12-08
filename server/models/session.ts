@@ -1,6 +1,6 @@
 import type {Session} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {recordDeletions, withSyncRev} from '@/server/models/sync';
+import {BULK_SYNC_TX, recordDeletions, withSyncRev} from '@/server/models/sync';
 import uniqid from 'uniqid';
 
 export function getSessionById(id: string) {
@@ -73,7 +73,7 @@ export function deleteSession(userId: string, id: string) {
 		await recordDeletions(tx, userId, 'session', [id], rev);
 
 		return deleted;
-	});
+	}, BULK_SYNC_TX);
 }
 
 export function moveSolvesBetweenSessions(userId: string, oldSessionId: string, newSessionId: string) {
@@ -88,6 +88,7 @@ export function moveSolvesBetweenSessions(userId: string, oldSessionId: string, 
 				rev,
 			},
 		}),
+		BULK_SYNC_TX,
 	);
 }
 
