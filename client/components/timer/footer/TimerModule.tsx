@@ -226,7 +226,13 @@ function TimerModule(props: Props) {
 		<>
 			<div className={wrapperClass.join(' ')}>
 				{dropdown}
-				<div className="h-full w-full">{visual.module}</div>
+				<div
+					className={cn('h-full w-full transition-opacity duration-200', {
+						'opacity-40': syncState !== 'idle' && needsSolves,
+					})}
+				>
+					{visual.module}
+				</div>
 			</div>
 			<Dialog
 				open={customizeStatsDialog !== null}
