@@ -1,4 +1,5 @@
 import DemoWarning from '@/components/layout/wrapper/DemoWarning';
+import {SolveSyncNotice} from '@/components/layout/wrapper/SolveSyncIndicator';
 import {
 	TimerCustomModuleOptions,
 	TimerProps,
@@ -306,6 +307,7 @@ export default function Timer(props: TimerProps) {
 			{(sideLayout || context.focusMode) && (
 				<div className="absolute bottom-[calc(4px_+_env(safe-area-inset-bottom))] left-0 z-20 w-full">
 					<DemoWarning />
+					<SolveSyncNotice />
 				</div>
 			)}
 		</div>
