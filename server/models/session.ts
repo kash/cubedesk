@@ -1,5 +1,6 @@
 import type {Session} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
+import {recordDeletions, withSyncRev} from '@/server/models/sync';
 import uniqid from 'uniqid';
 
 export function getSessionById(id: string) {
@@ -38,61 +39,77 @@ export function getSessionsByIds(userId: string, ids: string[]) {
 }
 
 export function createSession(userId: string, input: {id?: string; name: string}) {
-	return getPrisma().session.create({
-		data: {
-			id: uniqid('se-'),
-			...input,
-			user_id: userId,
-			order: 0,
-		},
-	});
+	return withSyncRev(userId, (tx, rev) =>
+		tx.session.create({
+			data: {
+				id: uniqid('se-'),
+				...input,
+				user_id: userId,
+				order: 0,
+				rev,
+			},
+		}),
+	);
 }
 
-export function updateSession(id: string, input: {name?: string; order?: number}) {
-	return getPrisma().session.update({
-		where: {
-			id,
-		},
-		data: input,
-	});
+export function updateSession(userId: string, id: string, input: {name?: string; order?: number}) {
+	return withSyncRev(userId, (tx, rev) =>
+		tx.session.update({
+			where: {
+				id,
+			},
+			data: {...input, rev},
+		}),
+	);
 }
 
-export function deleteSession(id: string) {
-	return getPrisma().session.delete({
-		where: {
-			id,
-		},
+export function deleteSession(userId: string, id: string) {
+	return withSyncRev(userId, async (tx, rev) => {
+		const deleted = await tx.session.delete({
+			where: {
+				id,
+			},
+		});
+		await recordDeletions(tx, userId, 'session', [id], rev);
+
+		return deleted;
 	});
 }
 
 export function moveSolvesBetweenSessions(userId: string, oldSessionId: string, newSessionId: string) {
-	return getPrisma().solve.updateMany({
-		where: {
-			user_id: userId,
-			session_id: oldSessionId,
-		},
-		data: {
-			session_id: newSessionId,
-		},
-	});
+	return withSyncRev(userId, (tx, rev) =>
+		tx.solve.updateMany({
+			where: {
+				user_id: userId,
+				session_id: oldSessionId,
+			},
+			data: {
+				session_id: newSessionId,
+				rev,
+			},
+		}),
+	);
 }
 
 export async function updateOrderOfSessionsForUser(userId: string) {
 	const sessions = await getSessionsByUserId(userId);
-	return updateOrderOfSessions(sessions);
+	return updateOrderOfSessions(userId, sessions);
 }
 
-export function updateOrderOfSessions(sessions: Session[]): Promise<Session[]> {
-	const txs = sessions.map((session, index) =>
-		getPrisma().session.update({
-			where: {
-				id: session.id,
-			},
-			data: {
-				order: index,
-			},
-		})
+export function updateOrderOfSessions(userId: string, sessions: Session[]): Promise<Session[]> {
+	return withSyncRev(userId, (tx, rev) =>
+		Promise.all(
+			sessions.map((session, index) =>
+				tx.session.update({
+					where: {
+						id: session.id,
+					},
+					data: {
+						order: index,
+						rev,
+					},
+				}),
+			),
+		),
 	);
-
-	return getPrisma().$transaction(txs);
 }

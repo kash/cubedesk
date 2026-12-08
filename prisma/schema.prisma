@@ -22,6 +22,7 @@ model UserAccount {
   banned_forever                Boolean                 @default(false)
   banned_until                  DateTime?
   offline_hash                  String?
+  sync_rev                      Int                     @default(0)
   unsub_id                      String?                 @default(uuid())
   last_solve_at                 DateTime?
   action_log                    ActionLog[]
@@ -67,6 +68,7 @@ model UserAccount {
   settings                      Setting?
   smart_device                  SmartDevice[]
   solves                        Solve[]
+  sync_tombstones               SyncTombstone[]
   solve_views                   SolveView[]             @relation("solve_view_user")
   viewed_solve                  SolveView[]             @relation("solve_view_viewer")
   timer_background              TimerBackground?
@@ -362,6 +364,7 @@ model Solve {
   from_timer           Boolean           @default(true)
   game_session_id      String?
   training_session_id  String?
+  rev                  Int               @default(0)
   game_session         GameSession?      @relation(fields: [game_session_id], references: [id], onDelete: Cascade)
   match                Match?            @relation(fields: [match_id], references: [id], onDelete: Cascade)
   match_participant    MatchParticipant? @relation(fields: [match_participant_id], references: [id], onDelete: Cascade)
@@ -383,7 +386,7 @@ model Solve {
   @@index([match_participant_id], map: "solve_match_participant_id_present_idx", where: raw("match_participant_id IS NOT NULL"))
   @@index([smart_device_id], map: "solve_smart_device_id_present_idx", where: raw("smart_device_id IS NOT NULL"))
   @@index([session_id])
-  @@index([user_id])
+  @@index([user_id, rev])
   @@index([user_id], map: "solve_user_id_bulk_idx", where: raw("bulk = true"))
   @@index([user_id], map: "solve_user_id_match_present_idx", where: raw("match_id IS NOT NULL"))
   @@map("solve")
@@ -704,11 +707,24 @@ model Session {
   user_id    String
   created_at DateTime    @default(now())
   order      Int         @default(0)
+  rev        Int         @default(0)
   user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
   solves     Solve[]
 
   @@index([user_id])
   @@map("session")
+}
+
+model SyncTombstone {
+  id        Int         @id @default(autoincrement())
+  user_id   String
+  kind      String
+  record_id String
+  rev       Int
+  user      UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, rev])
+  @@map("sync_tombstone")
 }
 
 model CustomTrainer {

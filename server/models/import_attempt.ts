@@ -3,6 +3,7 @@ import type {SessionInput} from '@/types/session';
 import type {SolveInput} from '@/types/solve';
 import {getPrisma} from '@/server/database';
 import {prepareImportedSolves} from '@/server/models/solve';
+import {nextSyncRev} from '@/server/models/sync';
 import {bumpOfflineHash} from '@/server/models/user_account';
 import {logger} from '@/server/services/logger';
 import {TRPCError} from '@trpc/server';
@@ -91,11 +92,15 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 						code: 'BAD_REQUEST',
 						message: 'Invalid session reference',
 					});
+				const rev = await nextSyncRev(tx, userId);
 				const sessions = await tx.session.createMany({
-					data: input.sessions.map((session) => ({...session, user_id: userId})),
+					data: input.sessions.map((session) => ({...session, user_id: userId, rev})),
 				});
 				const solves = await tx.solve.createMany({
-					data: prepareImportedSolves(userId, input.solves),
+					data: prepareImportedSolves(userId, input.solves).map((solve) => ({
+						...solve,
+						rev,
+					})),
 				});
 				const ordered = await tx.session.findMany({
 					where: {user_id: userId},
@@ -103,7 +108,7 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 					select: {id: true},
 				});
 				for (const [order, session] of ordered.entries()) {
-					await tx.session.update({where: {id: session.id}, data: {order}});
+					await tx.session.update({where: {id: session.id}, data: {order, rev}});
 				}
 				await bumpOfflineHash(tx, userId);
 				if (solves.count > 0)
