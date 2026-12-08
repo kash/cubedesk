@@ -1,6 +1,6 @@
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {recordDeletions, withSyncRev} from '@/server/models/sync';
+import {BULK_SYNC_TX, recordDeletions, withSyncRev} from '@/server/models/sync';
 import {publicUserInclude} from '@/server/models/user_account';
 import {generateRandomCode, generateUUID} from '@/shared/code';
 import {sanitizeSolve} from '@/shared/solve';
@@ -176,26 +176,24 @@ export function deleteSolve(solve: Pick<Solve, 'id' | 'user_id'>) {
 	});
 }
 
-export function bulkDeleteSolves(userId: string, solveIds: string[]) {
-	return withSyncRev(userId, async (tx, rev) => {
-		const where = {
-			user_id: userId,
-			id: {
-				in: solveIds,
-			},
-		};
-		const owned = await tx.solve.findMany({where, select: {id: true}});
-		const deleted = await tx.solve.deleteMany({where});
-		await recordDeletions(
-			tx,
-			userId,
-			'solve',
-			owned.map((solve) => solve.id),
-			rev,
-		);
+export async function bulkDeleteSolves(userId: string, solveIds: string[]) {
+	const count = await withSyncRev(
+		userId,
+		(tx, rev) => tx.$executeRaw`
+        WITH deleted AS (
+            DELETE FROM solve
+            WHERE user_id = ${userId}
+              AND id IN (${Prisma.join(solveIds)})
+            RETURNING id
+        )
+        INSERT INTO sync_tombstone (user_id, kind, record_id, rev)
+        SELECT ${userId}, 'solve', id, ${rev}
+        FROM deleted
+	`,
+		BULK_SYNC_TX,
+	);
 
-		return deleted;
-	});
+	return {count};
 }
 
 export function bulkUpdateSolves(userId: string, solveIds: string[], data: Prisma.SolveUncheckedUpdateManyInput) {
@@ -209,6 +207,7 @@ export function bulkUpdateSolves(userId: string, solveIds: string[], data: Prism
 			},
 			data: {...data, rev},
 		}),
+		BULK_SYNC_TX,
 	);
 }
 
@@ -222,6 +221,7 @@ export function bulkDnfSolves(userId: string, solveIds: string[]): Promise<numbe
 		WHERE user_id = ${userId}
 		  	AND id IN (${Prisma.join(solveIds)})
 	`,
+		BULK_SYNC_TX,
 	);
 }
 
@@ -238,6 +238,7 @@ export function bulkPlusTwoSolves(userId: string, solveIds: string[]): Promise<n
 		WHERE user_id = ${userId}
 		  	AND id IN (${Prisma.join(solveIds)})
 	`,
+		BULK_SYNC_TX,
 	);
 }
 
@@ -253,5 +254,6 @@ export function bulkOkSolves(userId: string, solveIds: string[]): Promise<number
             rev = ${rev}
 		WHERE user_id = ${userId} AND id IN (${Prisma.join(solveIds)})
 	`,
+		BULK_SYNC_TX,
 	);
 }

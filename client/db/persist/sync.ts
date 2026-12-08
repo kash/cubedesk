@@ -264,6 +264,14 @@ async function syncChanges(
 	// A solve the server still has was created again after it was deleted
 	putSolves.forEach((solve) => deleteSolveIds.delete(solve.id));
 
+	// A server change that was skipped in favor of a local one is fetched again next time, in case the local change
+	// doesn't make it to the server
+	const skipped =
+		changes.solves.some((solve) => locallyChangedSolves.has(solve.id)) ||
+		changes.deletedSolveIds.some((id) => locallyChangedSolves.has(id)) ||
+		changes.sessions.some((session) => locallyChangedSessions.has(session.id)) ||
+		changes.deletedSessionIds.some((id) => locallyChangedSessions.has(id));
+
 	solveChanges.mute(() => applySolveChanges(putSolves, Array.from(deleteSolveIds)));
 	sessionChanges.mute(() => applySessionChanges(putSessions, deleteSessionIds));
 
@@ -297,7 +305,7 @@ async function syncChanges(
 				key: 'sync',
 				userId,
 				hash,
-				rev: changes.rev,
+				rev: skipped ? since : changes.rev,
 				valid: !changesInFlight && matchesServer,
 				dataVersion: DATA_VERSION,
 				updatedAt: Date.now(),
