@@ -14,6 +14,7 @@ import {
 import {getAdminMetrics} from '@/server/services/admin_metrics';
 import {resolveReportsOfUserId} from '@/server/trpc/routers/report';
 import {adminProcedure, router} from '@/server/trpc/trpc';
+import {clearExpiredBan} from '@/server/util/auth';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
 import {PublicUser, publicUserSelect} from '@/types/user';
 import {TRPCError} from '@trpc/server';
@@ -93,6 +94,7 @@ export const adminRouter = router({
 		)
 		.mutation(async ({ctx, input}) => {
 			const targetUser = await getUserOrThrow(input.user_id);
+			await clearExpiredBan(targetUser);
 
 			if (await isUserBanned(targetUser, true)) {
 				throw new TRPCError({code: 'FORBIDDEN', message: 'This user is already banned'});

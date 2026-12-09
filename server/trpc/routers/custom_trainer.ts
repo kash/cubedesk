@@ -2,20 +2,23 @@ import type {PrismaClient} from '@/generated/prisma/client';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
 import {generateUUID} from '@/shared/code';
 import {customTrainerInclude} from '@/types/trainer';
+import {EVENT_TYPES} from '@/util/cubes/event_types';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
 const customTrainerInputSchema = z.object({
-	solution: z.string(),
-	colors: z.string().nullish(),
-	event_type: z.string(),
-	group_name: z.string().nullish(),
-	scrambles: z.string().nullish(),
-	alt_solutions: z.string().nullish(),
+	solution: z.string().trim().min(1).max(10000),
+	colors: z.string().max(10000).nullish(),
+	event_type: z
+		.string()
+		.refine((value) => Object.hasOwn(EVENT_TYPES, value), 'Unknown event type'),
+	group_name: z.string().max(250).nullish(),
+	scrambles: z.string().max(100000).nullish(),
+	alt_solutions: z.string().max(100000).nullish(),
 	// three_d is a non-nullable column, so null is not accepted here
 	three_d: z.boolean().optional(),
-	name: z.string(),
-	description: z.string().nullish(),
+	name: z.string().trim().min(1).max(250),
+	description: z.string().max(300).nullish(),
 });
 
 async function getOwnedCustomTrainerById(prisma: PrismaClient, userId: string, id: string) {

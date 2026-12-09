@@ -60,6 +60,9 @@ export default function Notifications({right}: Props) {
 			});
 
 			if (!notifs.length) {
+				if (resetList) {
+					setNotifications([]);
+				}
 				setEndOfList(true);
 				setLoading(false);
 				return;
@@ -98,7 +101,9 @@ export default function Notifications({right}: Props) {
 
 		const interval = setInterval(() => {
 			if (openRef.current) return;
-			getNotifications(pageRef.current, true, true);
+			setPage(0);
+			setEndOfList(false);
+			getNotifications(0, true, true);
 		}, 1000 * 180);
 
 		return () => {

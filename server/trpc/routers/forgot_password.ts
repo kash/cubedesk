@@ -14,6 +14,13 @@ function forgotPasswordLessThan15Min(fp: {created_at: Date | string}) {
 	return Date.now() - createdAt.getTime() < FIFTEEN_MIN;
 }
 
+function isValidForgotPasswordCode(
+	fp: {code: string; claimed: boolean; created_at: Date | string} | undefined,
+	code: string,
+) {
+	return Boolean(fp && !fp.claimed && fp.code === code && forgotPasswordLessThan15Min(fp));
+}
+
 const emailInput = z.object({
 	email: z.string(),
 });
@@ -46,26 +53,24 @@ export const forgotPasswordRouter = router({
 
 		const fp = (await getForgotPassword(user))[0];
 
-		return Boolean(fp && fp.code === input.code && forgotPasswordLessThan15Min(fp));
+		return isValidForgotPasswordCode(fp, input.code);
 	}),
 
 	updatePassword: publicProcedure
 		.input(
 			codeInput.extend({
-				password: z.string(),
+				password: z.string().min(8),
 			})
 		)
 		.mutation(async ({ctx, input}) => {
 			const user = await getUserByEmail(input.email);
 
 			if (!user) {
-				return null;
+				throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid code'});
 			}
 
 			const fp = (await getForgotPassword(user))[0];
-			const passed = fp && fp.code === input.code && forgotPasswordLessThan15Min(fp);
-
-			if (!passed) {
+			if (!fp || !isValidForgotPasswordCode(fp, input.code)) {
 				throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid code'});
 			}
 

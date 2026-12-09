@@ -45,7 +45,15 @@ export default function Friends() {
 
 					return (
 						<ProfileRow
-							getRightMessage={<FriendshipRequest user={otherUser} />}
+							getRightMessage={
+								<FriendshipRequest
+									user={otherUser}
+									friendRequestReceived={
+										tab.id === 'received' ? friend : undefined
+									}
+									friendRequestSent={tab.id === 'sent' ? friend : undefined}
+								/>
+							}
 							hideDropdown
 							user={otherUser}
 							key={friend.id}

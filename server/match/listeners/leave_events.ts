@@ -112,7 +112,9 @@ export function listenForLeaveEvents(client: SocketClient) {
 
 				// Give players a few seconds to rejoin in case both fell out
 				endMatchGracePeriodTimeout = setTimeout(async () => {
-					if (clientsInRoom.length) {
+					endMatchGracePeriodTimeout = null;
+
+					if ((await getClientsInRoom(matchRoom)).length) {
 						return;
 					}
 

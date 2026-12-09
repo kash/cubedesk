@@ -5,11 +5,21 @@ import {getMe} from '@/server/util/auth';
 import {TRPCError} from '@trpc/server';
 import requestIp from 'request-ip';
 
-export async function createTRPCContext({req, res}: Pick<CreateExpressContextOptions, 'req' | 'res'>) {
+const BANNED_ALLOWED_PATHS = ['auth.logOut'];
+
+export async function createTRPCContext({
+	req,
+	res,
+	info,
+}: Pick<CreateExpressContextOptions, 'req' | 'res'> &
+	Partial<Pick<CreateExpressContextOptions, 'info'>>) {
 	const user = await getMe(req);
 	const ipAddress = requestIp.getClientIp(req);
+	const bannedAllowed =
+		!!info?.calls.length &&
+		info.calls.every((call) => BANNED_ALLOWED_PATHS.includes(call.path));
 
-	if (user && (user.banned_until || user.banned_forever)) {
+	if (user && (user.banned_until || user.banned_forever) && !bannedAllowed) {
 		throw new TRPCError({
 			code: 'FORBIDDEN',
 			message: ErrorMessage.BANNED,

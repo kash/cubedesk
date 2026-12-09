@@ -111,6 +111,13 @@ export const sessionRouter = router({
 			})
 		)
 		.mutation(async ({ctx, input}) => {
+			if (input.oldSessionId === input.newSessionId) {
+				throw new TRPCError({
+					code: 'BAD_REQUEST',
+					message: 'Cannot merge a session into itself',
+				});
+			}
+
 			const oldSession = await getOwnedSessionById(ctx.user.id, input.oldSessionId);
 			const newSession = await getOwnedSessionById(ctx.user.id, input.newSessionId);
 

@@ -15,10 +15,10 @@ const cubeKeySchema = z.string().min(1).max(100);
 
 const algorithmOverrideInputSchema = z.object({
 	rotate: z.number().int().nullish(),
-	solution: z.string().nullish(),
-	cube_key: z.string().nullish(),
-	name: z.string().nullish(),
-	scrambles: z.string().nullish(),
+	solution: z.string().max(10000).nullish(),
+	cube_key: z.string().max(100).nullish(),
+	name: z.string().max(250).nullish(),
+	scrambles: z.string().max(100000).nullish(),
 });
 
 function getTrainerFavorite(prisma: PrismaClient, userId: string, cubeKey: string) {
@@ -64,7 +64,7 @@ export const trainerRouter = router({
 	createFavorite: protectedProcedure
 		.input(
 			z.object({
-				cubeKey: z.string(),
+				cubeKey: cubeKeySchema,
 			})
 		)
 		.mutation(async ({ctx, input}) => {
@@ -84,7 +84,7 @@ export const trainerRouter = router({
 	deleteFavorite: protectedProcedure
 		.input(
 			z.object({
-				cubeKey: z.string(),
+				cubeKey: cubeKeySchema,
 			})
 		)
 		.mutation(async ({ctx, input}) => {
@@ -112,7 +112,7 @@ export const trainerRouter = router({
 	updateAlgorithmOverride: protectedProcedure
 		.input(
 			z.object({
-				algoKey: z.string(),
+				algoKey: cubeKeySchema,
 				input: algorithmOverrideInputSchema,
 			})
 		)
@@ -144,7 +144,7 @@ export const trainerRouter = router({
 	deleteAlgorithmOverride: protectedProcedure
 		.input(
 			z.object({
-				algoKey: z.string(),
+				algoKey: cubeKeySchema,
 			})
 		)
 		.mutation(async ({ctx, input}) => {

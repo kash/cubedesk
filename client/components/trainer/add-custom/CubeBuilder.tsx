@@ -33,16 +33,8 @@ export default function CubeBuilder(props: Props) {
 	}, [eventType, threeD]);
 
 	function updateColorsFromInit() {
-		let newCols = getDefaultColorList();
-		if (initColors && initColors.length) {
-			if (typeof initColors === 'string') {
-				newCols = initColors.split(',');
-			} else if (Array.isArray(initColors)) {
-				newCols = initColors;
-			}
-		}
-
-		setColors(newCols);
+		const initList = initColors ? initColors.split(',') : [];
+		setColors(getDefaultColorList().map((color, index) => initList[index] || color));
 	}
 
 	useEffect(() => {
@@ -51,7 +43,7 @@ export default function CubeBuilder(props: Props) {
 
 	function getDefaultColorList() {
 		if (threeD) {
-			return new Array((cubeSize + 2) ** 2 - 4).fill(DEFAULT_COLOR);
+			return new Array(cubeSize ** 2 * 3).fill(DEFAULT_COLOR);
 		} else {
 			return new Array(cubeSize ** 2 + cubeSize * 4).fill(DEFAULT_COLOR);
 		}

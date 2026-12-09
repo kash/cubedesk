@@ -97,12 +97,12 @@ export default function AddCustom(props: Props) {
 	}
 
 	async function createCustomTrainer() {
-		if (!name) {
+		if (!name.trim()) {
 			setError('Please specify a name for this trainer');
 			return;
 		}
 
-		if (!solution) {
+		if (!solution.trim()) {
 			setError('Please specify a solution for this trainer');
 			return;
 		}
@@ -110,7 +110,7 @@ export default function AddCustom(props: Props) {
 		setSaving(true);
 
 		const payload: CustomTrainerInput = {
-			name,
+			name: name.trim(),
 			solution: solution.trim(),
 			description,
 			scrambles: getScrambles(),
@@ -158,11 +158,11 @@ export default function AddCustom(props: Props) {
 
 	return (
 		<div>
-			<DialogHeader title="Add custom trainer" />
+			<DialogHeader title={editing ? 'Edit custom trainer' : 'Add custom trainer'} />
 			<div>
 				<Field className="mb-5">
 					<FieldLabel htmlFor={`${fieldId}-1`}>{'Name'}</FieldLabel>
-					<Input onChange={setName} value={name} id={`${fieldId}-1`} />
+					<Input onChange={setName} value={name} maxLength={250} id={`${fieldId}-1`} />
 				</Field>
 				<Field className="mb-5">
 					<FieldLabel htmlFor={`${fieldId}-2`}>{'Solution'}</FieldLabel>
@@ -228,7 +228,7 @@ export default function AddCustom(props: Props) {
 						disabled={saving}
 						aria-busy={saving}
 					>
-						{`${editing ? 'Edit' : 'Create'} custom trainer`}
+						{editing ? 'Save custom trainer' : 'Create custom trainer'}
 						{saving ? <Spinner aria-hidden="true" /> : null}
 					</Button>
 					<ButtonError text={error} />

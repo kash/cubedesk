@@ -172,7 +172,7 @@ export default function TrainerAlgo(props: Props) {
 											buttonText: 'Delete custom trainer',
 											title: 'Delete custom trainer',
 											description:
-												'Deleting this custom trainer will delete all of it solves as well. Be careful here.',
+												'Are you sure you want to delete this custom trainer? This cannot be undone.',
 											triggerAction: deleteCustom,
 										}}
 									>

@@ -104,13 +104,13 @@ export default function SolvesList() {
 			filt[name] = !currentValue;
 		}
 
+		setPage(0);
 		setFilters(filt);
 	}
 
 	function changeEventType(eventType: EventType) {
 		setPage(0);
 		setEventType(eventType.id);
-		filters.event_type = eventType.id;
 	}
 
 	function changeSortBy(value: keyof Solve) {
@@ -272,7 +272,7 @@ export default function SolvesList() {
 								Page {page + 1} of {Math.ceil(totalResults / 25) || 1}
 							</span>
 							<Button
-								variant={page > 0 ? 'default' : 'secondary'}
+								variant={moreResults ? 'default' : 'secondary'}
 								onClick={nextPage}
 								disabled={!moreResults}
 							>

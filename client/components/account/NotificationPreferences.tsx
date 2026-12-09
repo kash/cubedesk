@@ -27,11 +27,11 @@ export default function NotificationPreferences() {
 	const notificationTypeNames = [
 		{
 			key: 'friend_request',
-			label: 'Friend request accepted',
+			label: 'Friend request received',
 		},
 		{
 			key: 'friend_request_accept',
-			label: 'Friend request received',
+			label: 'Friend request accepted',
 		},
 		{
 			key: 'elo_refund',

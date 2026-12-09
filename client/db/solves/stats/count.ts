@@ -5,7 +5,7 @@ export function getTotalSolveTime(filterOption: FilterSolvesOptions): number {
 	let total = 0;
 
 	for (const solve of solves) {
-		total += solve.time;
+		total += solve.dnf ? (solve.raw_time ?? 0) : solve.time;
 	}
 
 	return total;
