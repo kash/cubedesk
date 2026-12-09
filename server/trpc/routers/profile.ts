@@ -11,16 +11,21 @@ import {TRPCError} from '@trpc/server';
 import {Readable} from 'stream';
 import {z} from 'zod';
 
+const profileText = z.string().max(250).nullish();
+const profileLink = profileText.refine((link) => !link || /^https:\/\/\S+$/i.test(link), {
+	message: 'Links must start with https://',
+});
+
 const profileInput = z.object({
-	bio: z.string().nullish(),
-	favorite_event: z.string().nullish(),
-	main_three_cube: z.string().nullish(),
-	three_goal: z.string().nullish(),
-	three_method: z.string().nullish(),
-	reddit_link: z.string().nullish(),
-	twitch_link: z.string().nullish(),
-	youtube_link: z.string().nullish(),
-	twitter_link: z.string().nullish(),
+	bio: profileText,
+	favorite_event: profileText,
+	main_three_cube: profileText,
+	three_goal: profileText,
+	three_method: profileText,
+	reddit_link: profileLink,
+	twitch_link: profileLink,
+	youtube_link: profileLink,
+	twitter_link: profileLink,
 });
 
 const uploadInput = z.object({

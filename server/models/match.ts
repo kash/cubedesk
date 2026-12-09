@@ -117,10 +117,10 @@ async function cleanMatch(match): Promise<FullMatch | null> {
 		(!match.ended_at && !match.started_at && now > createdAt15) ||
 		(match.started_at && !match.ended_at && now > createdAtOneDay)
 	) {
-		match.ended_at = now;
 		await updateMatch(match, {
 			ended_at: now,
 		});
+		match.ended_at = now;
 	}
 
 	return match;
@@ -154,6 +154,26 @@ export async function startMatch(match: Match): Promise<boolean> {
 	});
 
 	return res.count > 0;
+}
+
+export async function endMatchIfActive(
+	match: Match,
+	data: Prisma.MatchUncheckedUpdateManyInput & {ended_at: Date},
+): Promise<boolean> {
+	const res = await getPrisma().match.updateMany({
+		where: {
+			id: match.id,
+			ended_at: null,
+		},
+		data,
+	});
+
+	if (!res.count) {
+		return false;
+	}
+
+	await new MatchCacher(match.id).forceUpdateMatchCache();
+	return true;
 }
 
 export async function updateMatch(match, data: Prisma.MatchUncheckedUpdateInput) {

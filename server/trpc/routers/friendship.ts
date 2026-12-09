@@ -143,6 +143,25 @@ export const friendshipRouter = router({
 				throw new TRPCError({code: 'BAD_REQUEST', message: 'You are already friends with this user'});
 			}
 
+			const pendingRequest = await ctx.prisma.friendshipRequest.findFirst({
+				where: {
+					accepted_at: null,
+					OR: [
+						{from_id: user.id, to_id: targetUser.id},
+						{from_id: targetUser.id, to_id: user.id},
+					],
+				},
+			});
+			if (pendingRequest) {
+				throw new TRPCError({
+					code: 'BAD_REQUEST',
+					message:
+						pendingRequest.from_id === user.id
+							? 'You have already sent a friend request to this user'
+							: 'This user has already sent you a friend request',
+				});
+			}
+
 			const notification = new FriendRequestNotification({
 				user: targetUser,
 				triggeringUser: user,

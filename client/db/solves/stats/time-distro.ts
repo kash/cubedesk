@@ -42,16 +42,16 @@ export function getTimeDistro(filter: FilterSolvesOptions, buckets: number) {
 
 	for (let i = 0; i < buckets; i += 1) {
 		const bucketMin = min + i * bucketSize;
-		const bucketMax = bucketMin + bucketSize;
+		const isLastBucket = i === buckets - 1;
+		const bucketMax = isLastBucket ? max : bucketMin + bucketSize;
 
 		let freq = 0;
-		for (let k = solveStart; k < solves.length; k += 1) {
-			if (solves[k].time < bucketMax) {
-				freq += 1;
-			} else {
-				solveStart = k;
-				break;
-			}
+		while (
+			solveStart < solves.length &&
+			(isLastBucket || solves[solveStart].time < bucketMax)
+		) {
+			freq += 1;
+			solveStart += 1;
 		}
 
 		const lowRange = getRangeStr(bucketMin);

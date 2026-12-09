@@ -89,18 +89,17 @@ async function getRealGameCountForEventType(userId: string, eventType: string) {
 }
 
 export async function incrementGameCountForEventType(userId: string, eventType: string) {
-	const currentElo = await getUserEloRating(userId);
+	await getUserEloRating(userId);
 	const column = getGameCountColumnNameFromEventType(eventType);
-	const currentCount = currentElo[column];
-
-	const newVal = currentCount + 1;
 
 	return getPrisma().eloRating.update({
 		where: {
 			user_id: userId,
 		},
 		data: {
-			[column]: newVal,
+			[column]: {
+				increment: 1,
+			},
 		},
 	});
 }

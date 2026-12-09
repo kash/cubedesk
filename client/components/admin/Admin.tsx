@@ -1,5 +1,7 @@
+import Empty from '@/components/common/Empty';
 import HorizontalNav from '@/components/common/HorizontalNav';
 import PageTitle from '@/components/common/PageTitle';
+import {useMe} from '@/util/hooks/useMe';
 import React from 'react';
 
 const TABS = [
@@ -25,6 +27,15 @@ interface Props {
 export default function Admin(props: Props) {
 	const {path, children} = props;
 	const page = path.split('/')[2];
+	const me = useMe();
+
+	if (!me?.admin) {
+		return (
+			<div className="mx-auto w-full max-w-[700px]">
+				<Empty text="You don't have access to this page" />
+			</div>
+		);
+	}
 
 	return (
 		<div>

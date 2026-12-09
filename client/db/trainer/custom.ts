@@ -4,6 +4,11 @@ import {emitEvent} from '@/util/event_handler';
 import {trpc} from '@/util/trpc';
 
 export async function updateCustomTrainerDb(id: string, input: CustomTrainerInput) {
+	const updated = await trpc.customTrainer.update.mutate({
+		id,
+		data: input,
+	});
+
 	const trainerDb = getTrainerDb();
 	const trainer = trainerDb?.get(id);
 
@@ -15,10 +20,7 @@ export async function updateCustomTrainerDb(id: string, input: CustomTrainerInpu
 	trainerDb?.update(algo as TrainerAlgorithmExtended);
 	emitEvent('trainerDbUpdatedEvent', algo);
 
-	return await trpc.customTrainer.update.mutate({
-		id,
-		data: input,
-	});
+	return updated;
 }
 
 export async function createCustomTrainerDb(trainer: CustomTrainerInput) {
@@ -36,13 +38,13 @@ export async function createCustomTrainerDb(trainer: CustomTrainerInput) {
 }
 
 export async function deleteCustomTrainer(id: string) {
+	await trpc.customTrainer.delete.mutate({
+		id,
+	});
+
 	const trainer = getTrainerDb()?.remove(id);
 
 	if (trainer) {
 		emitEvent('trainerDbUpdatedEvent', trainer);
 	}
-
-	await trpc.customTrainer.delete.mutate({
-		id,
-	});
 }

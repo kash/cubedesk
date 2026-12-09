@@ -24,6 +24,8 @@ export default function Password() {
 			return;
 		}
 
+		setError('');
+
 		const validate = validateStrongPassword(password);
 		if (!validate.number1Check || !validate.cap1Check || !validate.char8Check) {
 			setError('Weak password');

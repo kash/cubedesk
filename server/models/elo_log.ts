@@ -28,7 +28,7 @@ export async function refundElo(cheaterUserId: string) {
 		const eventType = log.event_type;
 		const eloRatingColumn = getEloRatingColumnNameFromEventType(eventType);
 
-		if (log.elo_change > 0 || log.refunded_at) {
+		if (log.elo_change >= 0 || log.refunded_at) {
 			continue;
 		}
 

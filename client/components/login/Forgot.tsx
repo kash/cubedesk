@@ -50,6 +50,8 @@ export default function Forgot() {
 			return;
 		}
 
+		setError('');
+
 		switch (stage) {
 			case ForgotStage.EnterEmail: {
 				if (!email.trim()) {
@@ -97,7 +99,7 @@ export default function Forgot() {
 
 	let body: React.ReactNode = null;
 	switch (stage) {
-		case 0: {
+		case ForgotStage.EnterEmail: {
 			body = (
 				<div className="flex flex-col gap-5">
 					<Field>
@@ -115,13 +117,13 @@ export default function Forgot() {
 							{'Get Code'}
 							{loading ? <Spinner aria-hidden="true" /> : null}
 						</Button>
-						<ButtonError text={error} />
+						<ButtonError text={err} />
 					</div>
 				</div>
 			);
 			break;
 		}
-		case 1: {
+		case ForgotStage.EnterCode: {
 			body = (
 				<div className="flex flex-col gap-5">
 					<p className="text-text m-0 text-center text-[0.9rem] leading-[1.4rem]">
@@ -143,18 +145,17 @@ export default function Forgot() {
 							{'Check Code'}
 							{loading ? <Spinner aria-hidden="true" /> : null}
 						</Button>
-						<ButtonError text={error} />
+						<ButtonError text={err} />
 					</div>
 				</div>
 			);
 			break;
 		}
-		case 2: {
+		case ForgotStage.NewPassword: {
 			body = (
 				<div className="flex flex-col gap-5">
 					<p className="text-text m-0 text-center text-[0.9rem] leading-[1.4rem]">
-						Please check your email. You should have gotten a code to reset your
-						password.
+						Enter a new password for your account.
 					</p>
 					<Field>
 						<FieldLabel htmlFor={`${fieldId}-3`}>{'New Password'}</FieldLabel>

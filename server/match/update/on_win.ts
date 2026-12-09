@@ -2,16 +2,19 @@ import {getPrisma} from '@/server/database';
 import {calculateNewElo, EloUpdatePayload} from '@/server/match/pair/elo/calc_elo';
 import {createEloLog} from '@/server/models/elo_log';
 import {getUserEloRatingByEventType, incrementGameCountForEventType, updateEloRating} from '@/server/models/elo_rating';
-import {updateMatch} from '@/server/models/match';
+import {endMatchIfActive} from '@/server/models/match';
 import {FullMatch, Match} from '@/types/match';
 
 // Also sets the elo for the updated match
 export async function updateMatchWithWinner(match: FullMatch, winnerId: string) {
 	const now = new Date();
-	await updateMatch(match, {
+	const ended = await endMatchIfActive(match, {
 		ended_at: now,
 		winner_id: winnerId,
 	});
+	if (!ended) {
+		return match;
+	}
 
 	match.ended_at = now;
 	match.winner_id = winnerId;

@@ -62,7 +62,7 @@ export default function Notif({notif, index, mobile, onRead, deleteNotification}
 
 	let icon: ReactNode = (
 		<div className="bg-module text-text flex h-[30px] w-[30px] items-center justify-center rounded-full text-[0.9rem]">
-			<i className={notif.icon} />
+			{iconBody}
 		</div>
 	);
 

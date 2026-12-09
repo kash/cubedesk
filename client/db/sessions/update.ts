@@ -2,7 +2,7 @@ import {beginOp, LocalChanges, LocalOp} from '@/db/persist/writes';
 import {getSessionDb} from '@/db/sessions/init';
 import {fetchSessionById, fetchSessions} from '@/db/sessions/query';
 import {getSolveDb} from '@/db/solves/init';
-import {clearSolveStatCache} from '@/db/solves/stats/solves/caching';
+import {clearAllSolveStatCache} from '@/db/solves/stats/solves/caching';
 import {Session} from '@/types/session';
 import {emitEvent} from '@/util/event_handler';
 import {trpc} from '@/util/trpc';
@@ -202,11 +202,7 @@ async function runServerOp<T>(
 
 function postProcessDbUpdate(session: Session, clearSolveCache = true) {
 	if (clearSolveCache) {
-		clearSolveStatCache({
-			filterOptions: {
-				session_id: session.id,
-			},
-		});
+		clearAllSolveStatCache();
 	}
 
 	emitEvent('solveDbUpdatedEvent');

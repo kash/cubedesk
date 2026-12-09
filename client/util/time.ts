@@ -180,7 +180,7 @@ export function convertTimeStringToSeconds(timeString: string, requirePeriod: bo
 		timeSeconds /= 100;
 	}
 
-	const timeMilli = Math.floor(timeSeconds * 1000);
+	const timeMilli = Math.floor(Math.round(timeSeconds * 10000) / 10);
 	timeSeconds = timeMilli / 1000;
 
 	return {

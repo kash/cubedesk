@@ -46,12 +46,17 @@ export default function SettingRow(props: Props) {
 	const [inputValue, setInputValue] = useInput(settingValue);
 
 	function inputBlur() {
-		try {
-			const number = parseFloat(inputValue);
-			setSetting(settingKey, number);
-		} catch (err) {
+		const parsed = parseFloat(inputValue);
+		const number = step ? parsed : Math.round(parsed);
+
+		if (!Number.isFinite(number) || number < 0) {
 			toastError('Invalid input. Could not save setting');
+			setInputValue(String(settingValue));
+			return;
 		}
+
+		setInputValue(String(number));
+		setSetting(settingKey, number);
 	}
 
 	function updateSetting(val: any) {

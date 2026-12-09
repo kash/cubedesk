@@ -19,11 +19,11 @@ import {z} from 'zod';
 
 async function validateUsername(username: string, currentUsername?: string) {
 	if (username.length < 2) {
-		throw new TRPCError({code: 'BAD_REQUEST', message: 'Username must be at least 3 characters long'});
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Username must be at least 2 characters long'});
 	}
 
 	if (username.length > 18) {
-		throw new TRPCError({code: 'BAD_REQUEST', message: 'Username cannot be longer than 15 characters'});
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Username cannot be longer than 18 characters'});
 	}
 
 	if (!/^[a-zA-Z0-9_]+$/.test(username)) {
@@ -33,7 +33,7 @@ async function validateUsername(username: string, currentUsername?: string) {
 		});
 	}
 
-	if (username !== currentUsername) {
+	if (username.toLowerCase() !== currentUsername?.toLowerCase()) {
 		const existing = await getUserByUsername(username);
 		if (existing) {
 			throw new TRPCError({code: 'BAD_REQUEST', message: 'That username is already in use'});
@@ -42,7 +42,7 @@ async function validateUsername(username: string, currentUsername?: string) {
 }
 
 async function validateEmail(email: string, currentEmail?: string) {
-	if (email !== currentEmail) {
+	if (email.toLowerCase() !== currentEmail?.toLowerCase()) {
 		const existing = await getUserByEmail(email);
 		if (existing) {
 			throw new TRPCError({code: 'BAD_REQUEST', message: 'That email address is already in use'});
@@ -94,7 +94,7 @@ export const userRouter = router({
 	create: publicProcedure
 		.input(
 			accountInput.extend({
-				password: z.string().min(1),
+				password: z.string().min(8),
 			})
 		)
 		.mutation(async ({ctx, input}) => {
@@ -130,7 +130,7 @@ export const userRouter = router({
 		.input(
 			z.object({
 				old_password: z.string(),
-				new_password: z.string(),
+				new_password: z.string().min(8),
 			})
 		)
 		.mutation(async ({ctx, input}) => {
@@ -146,7 +146,9 @@ export const userRouter = router({
 
 	deleteAccount: protectedProcedure.mutation(async ({ctx}) => {
 		try {
-			return await deleteUserAccount(ctx.user);
+			const deleted = await deleteUserAccount(ctx.user);
+			ctx.res.clearCookie('session');
+			return deleted;
 		} catch (e) {
 			throw new TRPCError({code: 'INTERNAL_SERVER_ERROR', message: 'Something went wrong on our side'});
 		}

@@ -1,5 +1,6 @@
 import AlgoVisual from '@/components/trainer/AlgoVisual';
 import Cube3D from '@/components/trainer/Cube3D';
+import CustomVisual from '@/components/trainer/CustomVisual';
 import LearningStateMenu from '@/components/trainer/trainer-algo/LearningStateMenu';
 import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
 import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
@@ -47,6 +48,16 @@ export default function AlgoModule(props: Props) {
 						<div>
 							{l2eDiagram ? (
 								<Cube3D faces={l2eDiagram} size={90} />
+							) : algo.three_d ? (
+								<div className="flex min-h-[90px] min-w-[90px] justify-center">
+									<CustomVisual
+										cubeletSize={18}
+										colors={algo.colors ?? ''}
+										threeD
+										rotate={algo.rotate ?? undefined}
+										eventType={algo.event_type}
+									/>
+								</div>
 							) : (
 								<AlgoVisual
 									colors={pllDiagram?.colors ?? algo.colors ?? undefined}

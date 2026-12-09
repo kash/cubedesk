@@ -32,14 +32,14 @@ export default function EditAlgo(props: Props) {
 
 	const overrides = algoExt?.overrides;
 	const [name, setName] = useInput(overrides?.name || algoExt.name || '');
-	const [rotate, setRotate] = useInput(String(overrides?.rotate || algoExt.rotate || 0));
+	const [rotate, setRotate] = useInput(String(overrides?.rotate ?? algoExt.rotate ?? 0));
 	const [scrambles, setScrambles] = useInput(overrides?.scrambles || algoExt.scrambles || '');
 
 	function getOverrides(): AlgorithmOverrideInput {
 		return {
-			name,
+			name: name.trim() || null,
 			rotate: parseInt(rotate) || 0,
-			scrambles,
+			scrambles: scrambles.trim() || null,
 		};
 	}
 

@@ -11,7 +11,7 @@ export default function Banned() {
 	if (me.banned_forever) {
 		bannedText = (
 			<p>
-				You account has been{' '}
+				Your account has been{' '}
 				<span className="bg-module text-error box-border rounded p-1 font-semibold">
 					permanently
 				</span>{' '}

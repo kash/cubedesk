@@ -55,10 +55,7 @@ export function getSolveStreak(filter: FilterSolvesOptions): SolveStreak {
 		let dayCount = 0;
 		while (solveIndex > -1) {
 			const solve = solves[solveIndex];
-			if (
-				(solve.started_at ?? 0) > start.getTime() &&
-				(solve.ended_at ?? 0) < end.getTime()
-			) {
+			if ((solve.started_at ?? 0) >= start.getTime()) {
 				tempStreakSolves++;
 				dayCount++;
 				solveIndex--;
@@ -96,7 +93,7 @@ export function getSolveStreak(filter: FilterSolvesOptions): SolveStreak {
 			}
 
 			if (tempStreak > 0) {
-				solvesPerSession.push(tempStreak);
+				solvesPerSession.push(tempStreakSolves);
 			}
 
 			tempStreak = 0;

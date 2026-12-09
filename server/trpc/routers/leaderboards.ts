@@ -247,6 +247,7 @@ export const leaderboardsRouter = router({
 						tableName: 'eloRating',
 						paginationArgs: input,
 						prismaPayload: {
+							where: notBannedWhere(),
 							orderBy: [{elo_333_rating: 'desc'}, {id: 'asc'}],
 							include: eloRatingWithUserInclude,
 						},

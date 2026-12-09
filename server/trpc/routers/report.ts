@@ -61,7 +61,7 @@ export const reportRouter = router({
 		.input(
 			z.object({
 				userId: z.string(),
-				reason: z.string(),
+				reason: z.string().trim().min(1).max(1000),
 			})
 		)
 		.mutation(async ({ctx, input}) => {

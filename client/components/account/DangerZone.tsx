@@ -1,5 +1,6 @@
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import {Button} from '@/components/ui/button';
+import {clearLocalData} from '@/db/persist/sync';
 import {api} from '@/util/api';
 import React from 'react';
 
@@ -8,6 +9,7 @@ export default function DangerZone() {
 
 	async function deleteAccount() {
 		await deleteAccountMutation.mutateAsync();
+		await clearLocalData();
 		window.location.href = '/';
 	}
 
@@ -22,7 +24,7 @@ export default function DangerZone() {
 				{...{
 					title: 'Delete account',
 					description:
-						"Be careful here. You're about to delete your entire account. All of your CubeDesk will be deleted and will not be recoverable.",
+						"Be careful here. You're about to delete your entire account. All of your CubeDesk data will be deleted and will not be recoverable.",
 					triggerAction: deleteAccount,
 					buttonText: 'Delete account and all data',
 				}}

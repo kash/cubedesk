@@ -65,7 +65,13 @@ export default function ReportUser(props: Props) {
 			/>
 			<Field>
 				<FieldLabel htmlFor={`${fieldId}-1`}>{'Reason'}</FieldLabel>
-				<Textarea value={reason} name="reason" onChange={setReason} id={`${fieldId}-1`} />
+				<Textarea
+					value={reason}
+					name="reason"
+					maxLength={1000}
+					onChange={setReason}
+					id={`${fieldId}-1`}
+				/>
 			</Field>
 			<div className="flex flex-col items-start">
 				<Button

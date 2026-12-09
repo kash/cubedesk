@@ -382,7 +382,7 @@ export default function Match(props: MatchProps) {
 		<>
 			<MatchContext.Provider value={context}>
 				<Listeners>
-					<div>{timer}</div>;
+					<div>{timer}</div>
 				</Listeners>
 			</MatchContext.Provider>
 			<Dialog
