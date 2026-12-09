@@ -7,7 +7,20 @@ let sentry: Promise<SentryModule | null> | null = null;
 export function initSentry(options: Omit<BrowserOptions, 'integrations'>) {
 	sentry = import('./sentry_sdk').then(
 		(module) => {
-			module.init({...options, integrations: [module.browserTracingIntegration()]});
+			module.init({
+				...options,
+				integrations: [
+					module.browserTracingIntegration({
+						ignoreResourceSpans: [
+							'resource.script',
+							'resource.css',
+							'resource.img',
+							'resource.link',
+							'resource.other',
+						],
+					}),
+				],
+			});
 			return module;
 		},
 		(error) => {
