@@ -12,6 +12,7 @@ const settingInputSchema = z
 		inspection_delay: z.number().int(),
 		inverse_time_list: z.boolean(),
 		hide_time_when_solving: z.boolean(),
+		inspection_auto_start: z.boolean(),
 		nav_collapsed: z.boolean(),
 		pb_confetti: z.boolean(),
 		play_inspection_sound: z.boolean(),

@@ -124,7 +124,7 @@ export function startInspection() {
 				}
 				if (audio) {
 					audio.playbackRate = 2.3;
-					audio.play();
+					audio.play().catch(() => {});
 				}
 			}
 			let addTwoToSolve = false;

@@ -32,6 +32,14 @@ if (process.env.ENV !== 'development') {
 		release: process.env.RELEASE_NAME,
 		environment: process.env.ENV,
 		tracesSampleRate: 0.1,
+		ignoreErrors: [
+			'Failed to fetch',
+			'Load failed',
+			'NetworkError when attempting to fetch resource',
+			'The string did not match the expected pattern',
+			'The node to be removed is not a child of this node',
+			'The request is not allowed by the user agent or the platform in the current context',
+		],
 		beforeSend: (event) => (hasFrameFromBundle(event, bundleUrl) ? event : null),
 	});
 }
