@@ -117,13 +117,6 @@ if (!isDev && sentryDsn) {
 	Sentry.init({
 		dsn: sentryDsn,
 		release: process.env.RELEASE_NAME,
-		tracesSampler: ({normalizedRequest, inheritOrSampleWith}) => {
-			const path = normalizedRequest?.url && URL.parse(normalizedRequest.url)?.pathname;
-			if (!path || path === '/health' || path.startsWith('/socket.io')) {
-				return 0;
-			}
-			return inheritOrSampleWith(0.1);
-		},
 		environment: env,
 	});
 }
