@@ -8,3 +8,9 @@ export type Stats = {
 	match_max_win_streak: number;
 	solve_views: number;
 };
+
+export type RecapMatchStats = {
+	matches_played: number;
+	matches_won: number;
+	matches_lost: number;
+};
