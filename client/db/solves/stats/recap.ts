@@ -30,6 +30,7 @@ export interface Recap {
 	daysElapsed: number;
 	longestStreak: number;
 	busiestDay: RecapDay | null;
+	days: number[];
 	months: number[];
 	weekdays: number[];
 	hours: number[];
@@ -177,6 +178,11 @@ export function getRecap(year: number): Recap {
 		}
 	}
 
+	const days = new Array<number>(Math.round((end - start) / DAY_MS)).fill(0);
+	for (const [day, count] of dayCounts) {
+		days[day] = count;
+	}
+
 	const now = new Date();
 	const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 	const daysInYear = Math.round((end - start) / DAY_MS);
@@ -196,6 +202,7 @@ export function getRecap(year: number): Recap {
 		daysElapsed,
 		longestStreak,
 		busiestDay,
+		days,
 		months,
 		weekdays,
 		hours,

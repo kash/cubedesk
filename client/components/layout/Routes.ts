@@ -93,7 +93,6 @@ const Profile = lazyPage(
 	() => import('@/components/profile/Profile'),
 	'client/components/profile/Profile',
 );
-const Recap = lazyPage(() => import('@/components/recap/Recap'), 'client/components/recap/Recap');
 const Sessions = lazyPage(
 	() => import('@/components/sessions/Sessions'),
 	'client/components/sessions/Sessions',
@@ -218,7 +217,6 @@ export const routes: (PageContext | RedirectPath)[] = [
 	noIndex(route('/sessions', null, App, Sessions, false)),
 	noIndex(route('/solves', null, App, Solves, false)),
 	noIndex(route('/stats', null, App, Stats, false)),
-	noIndex(route('/recap', null, App, Recap, false)),
 	noIndex(route('/force-log-out', null, App, ForceSignOut, false, true, false, true)),
 
 	// Settings
