@@ -39,7 +39,7 @@ export default function RecapFastest({recap}: Props) {
 						<Button
 							key={event.eventType}
 							variant="ghost"
-							className="stats-card recap-fastest-card h-auto justify-between rounded-2xl p-4.5 gap-4 font-normal whitespace-normal"
+							className="stats-card recap-fastest-card h-auto justify-between gap-4 rounded-2xl p-4.5 font-normal whitespace-normal"
 							onClick={() => setSolveId(solve.id)}
 						>
 							<span className="recap-fastest-text">
