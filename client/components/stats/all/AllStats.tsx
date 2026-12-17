@@ -1,4 +1,4 @@
-import RecapDialog from '@/components/recap/RecapDialog';
+import '@/components/recap/recap-link.css';
 import AllStatsCommunity from '@/components/stats/all/AllStatsCommunity';
 import AllStatsFeatured from '@/components/stats/all/AllStatsFeatured';
 import ActivityChart from '@/components/stats/common/ActivityChart';
@@ -11,9 +11,10 @@ import {Button} from '@/components/ui/button';
 import {getRecapYears} from '@/db/solves/stats/recap';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {ArrowRight} from 'phosphor-react';
-import React, {useMemo, useState} from 'react';
+import React, {lazy, Suspense, useMemo, useState} from 'react';
 
 const RECAP_QUERY_PARAM = 'recap';
+const RecapDialog = lazy(() => import('@/components/recap/RecapDialog'));
 
 export default function AllStats() {
 	const {filterOptions} = useStatsContext();
@@ -39,7 +40,11 @@ export default function AllStats() {
 						</div>
 						<ArrowRight weight="bold" />
 					</Button>
-					<RecapDialog years={recapYears} open={recapOpen} onOpenChange={setRecapOpen} />
+					{recapOpen && (
+						<Suspense fallback={null}>
+							<RecapDialog years={recapYears} open onOpenChange={setRecapOpen} />
+						</Suspense>
+					)}
 				</>
 			)}
 			<AllStatsFeatured />

@@ -36,22 +36,14 @@ interface Props {
 	compact?: boolean;
 }
 
-function scrambleIsSupported(scrambleType?: string) {
-	return ['222', '333', '333bl', '444', '555', '666', '777'].indexOf(scrambleType ?? '') > -1;
-}
-
-export function hasScrambleVisual(eventType: string) {
-	const scrambleType = getScrambleTypeById(getEventTypeInfoById(eventType)?.scramble ?? '');
-	return (
-		!!scrambleType &&
-		(scrambleType.id in PUZZLE_LAYOUTS || scrambleIsSupported(scrambleType.id))
-	);
-}
-
 export default function ScrambleVisual(props: Props) {
 	const {eventType, scramble, frontFace, compact} = props;
 
 	const width = props.width || '100%';
+
+	function scrambleIsSupported(scrambleType) {
+		return ['222', '333', '333bl', '444', '555', '666', '777'].indexOf(scrambleType) > -1;
+	}
 
 	const ct = getEventTypeInfoById(eventType ?? '');
 	const cubeScramble = getScrambleTypeById(ct?.scramble ?? '');

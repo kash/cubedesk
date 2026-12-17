@@ -1,4 +1,7 @@
 import './recap.css';
+import '@/components/recap/fx/motion/motion.css';
+import '@/components/recap/fx/viz/viz.css';
+import {PointerGlow, StageDots, TwistTransition} from '@/components/recap/fx/motion';
 import {
 	DaysSlide,
 	EventsSlide,
@@ -14,11 +17,12 @@ import {
 	SolvesSlide,
 	SummarySlide,
 } from '@/components/recap/RecapSlides';
+import {DEFAULT_SCRAMBLE, getCubeScramble, STAGE_LOOKS, StageId} from '@/components/recap/stages';
+import {useRecapScene} from '@/components/recap/useRecapScene';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog';
 import {getRecap} from '@/db/solves/stats/recap';
 import {api} from '@/util/api';
-import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {CaretLeft, CaretRight, X} from 'phosphor-react';
@@ -35,21 +39,10 @@ import React, {
 	WheelEvent,
 } from 'react';
 
-const PALETTES = [
-	['#23c586', '#4da3ff'],
-	['#4da3ff', '#a78bfa'],
-	['#2ee59d', '#ffd500'],
-	['#ff9f43', '#ff5a4f'],
-	['#a78bfa', '#ff6fb1'],
-	['#2ee59d', '#4da3ff'],
-	['#ffd500', '#ff9f43'],
-	['#4da3ff', '#2ee59d'],
-	['#ff5a4f', '#a78bfa'],
-	['#23c586', '#ffd500'],
-];
 const WHEEL_THRESHOLD = 40;
-const WHEEL_LOCK_MS = 700;
+const WHEEL_LOCK_MS = 900;
 const SWIPE_THRESHOLD = 50;
+const TALL_QUERY = '(max-width: 640px)';
 const INTERACTIVE = 'button, a, select, input';
 
 interface Props {
@@ -59,7 +52,7 @@ interface Props {
 }
 
 interface Stage {
-	id: string;
+	id: StageId;
 	component: ComponentType<SlideProps>;
 }
 
@@ -79,12 +72,27 @@ export default function RecapDialog({years, open, onOpenChange}: Props) {
 	);
 }
 
+function useTallLayout() {
+	const [tall, setTall] = useState(() => window.matchMedia(TALL_QUERY).matches);
+
+	useEffect(() => {
+		const query = window.matchMedia(TALL_QUERY);
+		const onChange = () => setTall(query.matches);
+		query.addEventListener('change', onChange);
+		return () => query.removeEventListener('change', onChange);
+	}, []);
+
+	return tall;
+}
+
 function RecapStory({years, onClose}: {years: number[]; onClose: () => void}) {
 	const me = useMe();
 	const solveUpdate = useSolveDb();
+	const tall = useTallLayout();
 	const [year, setYear] = useState(years[0]);
 	const [index, setIndex] = useState(0);
 	const [direction, setDirection] = useState<'next' | 'prev'>('next');
+	const layers = useRef<HTMLDivElement>(null);
 	const wheel = useRef({delta: 0, lockedUntil: 0});
 	const touch = useRef<{x: number; y: number} | null>(null);
 
@@ -109,9 +117,27 @@ function RecapStory({years, onClose}: {years: number[]; onClose: () => void}) {
 		return list.filter((stage): stage is Stage => !!stage);
 	}, [recap, played]);
 
+	const fastestScramble = useMemo(
+		() =>
+			getCubeScramble(
+				recap.events.find((event) => event.eventType === '333')?.best?.scramble,
+			),
+		[recap],
+	);
+
 	const current = Math.min(index, stages.length - 1);
 	const stage = stages[current];
 	const last = current === stages.length - 1;
+	const look = STAGE_LOOKS[stage.id];
+
+	useRecapScene(layers, {
+		step: current,
+		total: stages.length,
+		direction: direction === 'next' ? 1 : -1,
+		palette: look.palette,
+		pose: tall ? look.tall : look.wide,
+		scramble: fastestScramble ?? DEFAULT_SCRAMBLE,
+	});
 
 	const go = useCallback(
 		(step: number) => {
@@ -149,32 +175,6 @@ function RecapStory({years, onClose}: {years: number[]; onClose: () => void}) {
 		window.addEventListener('keydown', onKeyDown);
 		return () => window.removeEventListener('keydown', onKeyDown);
 	}, [go]);
-
-	useEffect(() => {
-		if (!last || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			return;
-		}
-
-		let cancelled = false;
-		import('canvas-confetti').then(({default: confetti}) => {
-			if (cancelled) {
-				return;
-			}
-			const options = {
-				particleCount: 70,
-				spread: 75,
-				startVelocity: 48,
-				zIndex: 2000000,
-				colors: ['#23c586', '#4da3ff', '#ffd500', '#ff5a4f', '#ffffff'],
-			};
-			confetti({...options, angle: 60, origin: {x: 0.1, y: 0.75}});
-			confetti({...options, angle: 120, origin: {x: 0.9, y: 0.75}});
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [last, year]);
 
 	function onWheel(event: WheelEvent) {
 		const now = Date.now();
@@ -220,19 +220,26 @@ function RecapStory({years, onClose}: {years: number[]; onClose: () => void}) {
 		go(event.clientX - rect.left < rect.width * 0.3 ? -1 : 1);
 	}
 
+	function jump(target: number) {
+		setDirection(target >= current ? 'next' : 'prev');
+		setIndex(target);
+	}
+
 	function changeYear(value: number) {
 		setYear(value);
 		setIndex(0);
 	}
 
-	const palette = PALETTES[current % PALETTES.length];
 	const Slide = stage.component;
 
 	return (
 		<div className="recap-backdrop">
 			<div
 				className="recap-story"
-				style={{'--recap-a': palette[0], '--recap-b': palette[1]} as CSSProperties}
+				data-stage={stage.id}
+				style={
+					{'--recap-a': look.palette[0], '--recap-b': look.palette[1]} as CSSProperties
+				}
 				onClick={onClick}
 				onWheel={onWheel}
 				onTouchStart={onTouchStart}
@@ -243,24 +250,15 @@ function RecapStory({years, onClose}: {years: number[]; onClose: () => void}) {
 					Your year in cubing, one highlight at a time. Use the arrow keys to move between
 					highlights.
 				</DialogDescription>
-				<span className="recap-blob recap-blob-a" aria-hidden="true" />
-				<span className="recap-blob recap-blob-b" aria-hidden="true" />
-				<span className="recap-grid" aria-hidden="true" />
+				<div ref={layers} className="recap-layers" />
+				<PointerGlow />
 				<header className="recap-header">
-					<ol
-						className="recap-steps"
-						aria-label={`Highlight ${current + 1} of ${stages.length}`}
-					>
-						{stages.map((item, position) => (
-							<li
-								key={item.id}
-								className={cn({
-									'recap-steps-done': position < current,
-									'recap-steps-current': position === current,
-								})}
-							/>
-						))}
-					</ol>
+					<StageDots
+						count={stages.length}
+						index={current}
+						onSelect={jump}
+						label={(position) => `Go to highlight ${position + 1} of ${stages.length}`}
+					/>
 					<Button
 						variant="ghost"
 						size="icon-sm"
@@ -271,24 +269,21 @@ function RecapStory({years, onClose}: {years: number[]; onClose: () => void}) {
 						<X weight="bold" />
 					</Button>
 				</header>
-				<div
-					key={`${year}-${stage.id}`}
+				<TwistTransition
+					stageKey={`${year}-${stage.id}`}
+					direction={direction}
 					className="recap-stage"
-					data-direction={direction}
-					aria-live="polite"
 				>
 					<Slide
 						recap={recap}
 						matches={matches.data}
 						years={years}
+						cubeFromFastest={!!fastestScramble}
 						onYearChange={changeYear}
-						onReplay={() => {
-							setDirection('prev');
-							setIndex(0);
-						}}
+						onReplay={() => jump(0)}
 						onClose={onClose}
 					/>
-				</div>
+				</TwistTransition>
 				<footer className="recap-footer">
 					<Button
 						variant="ghost"
