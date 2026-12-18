@@ -1,7 +1,6 @@
 import type {Recap, SharedRecap} from '@/types/recap';
 import type {RecapMatchStats} from '@/types/stats';
 import {
-	deleteRecapShare,
 	getRecapMatchStats,
 	getRecapShare,
 	getRecapShareByCode,
@@ -80,11 +79,6 @@ export const recapRouter = router({
 			const share = await saveRecapShare(ctx.user.id, recap.year, JSON.stringify(stored));
 			return share.code;
 		}),
-
-	unshare: protectedProcedure.input(z.object({year})).mutation(async ({ctx, input}) => {
-		await deleteRecapShare(ctx.user.id, input.year);
-		return true;
-	}),
 
 	getByCode: publicProcedure
 		.input(z.object({code: z.string().min(1).max(32)}))

@@ -49,9 +49,6 @@ function OwnRecap({years, onClose}: {years: number[]; onClose: () => void}) {
 	const share = api.recap.share.useMutation({
 		onSuccess: (data, input) => utils.recap.getShare.setData({year: input.recap.year}, data),
 	});
-	const unshare = api.recap.unshare.useMutation({
-		onSuccess: (_, input) => utils.recap.getShare.setData({year: input.year}, null),
-	});
 	const refresh = share.mutate;
 
 	useEffect(() => {
@@ -75,13 +72,12 @@ function OwnRecap({years, onClose}: {years: number[]; onClose: () => void}) {
 				<RecapShare
 					year={year}
 					code={code.data ?? null}
-					busy={share.isPending || unshare.isPending}
-					failed={share.isError || unshare.isError}
+					busy={share.isPending}
+					failed={share.isError}
 					onCreate={() => {
 						refreshed.current = year;
 						share.mutate({recap});
 					}}
-					onRemove={() => unshare.mutate({year})}
 					onClose={() => setSharing(false)}
 				/>
 			)}

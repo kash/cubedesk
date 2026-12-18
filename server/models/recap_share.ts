@@ -23,10 +23,6 @@ export function saveRecapShare(userId: string, year: number, data: string) {
 	});
 }
 
-export function deleteRecapShare(userId: string, year: number) {
-	return getPrisma().recapShare.deleteMany({where: {user_id: userId, year}});
-}
-
 export async function getRecapMatchStats(
 	userId: string,
 	from: number,
