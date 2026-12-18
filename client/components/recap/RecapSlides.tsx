@@ -336,10 +336,14 @@ export function HabitsSlide({recap, owner}: SlideProps) {
 	);
 }
 
-export function MatchesSlide({recap, matches}: SlideProps) {
+export function MatchesSlide({recap, matches, owner}: SlideProps) {
 	const played = matches?.matches_played ?? 0;
 	const won = matches?.matches_won ?? 0;
 	const lost = matches?.matches_lost ?? 0;
+	const streak = matches?.best_win_streak ?? 0;
+	const elo = matches?.elo_change;
+	const rival = matches?.rival;
+	const decided = Math.max(1, won + lost);
 
 	return (
 		<div className="recap-slide">
@@ -356,9 +360,32 @@ export function MatchesSlide({recap, matches}: SlideProps) {
 				win rate across {played.toLocaleString()} 1v1 {played === 1 ? 'match' : 'matches'}{' '}
 				in {recap.year}
 			</Reveal>
+			<Reveal index={4} className="recap-record">
+				<span className="recap-record-bar" aria-hidden="true">
+					<i style={{flexGrow: won / decided}} />
+					<i style={{flexGrow: lost / decided}} />
+				</span>
+				<span className="recap-record-labels">
+					<span>{plural(won, 'win')}</span>
+					<span>{lost === 1 ? '1 loss' : `${lost.toLocaleString()} losses`}</span>
+				</span>
+			</Reveal>
 			<div className="recap-facts" style={CARD_DELAY}>
-				<Fact index={0} value={won} label={won === 1 ? 'win' : 'wins'} />
-				<Fact index={1} value={lost} label={lost === 1 ? 'loss' : 'losses'} />
+				{streak > 1 && <Fact index={0} value={streak} label="best win streak" />}
+				{typeof elo === 'number' && (
+					<Fact
+						index={1}
+						value={`${elo > 0 ? '+' : elo < 0 ? '−' : ''}${Math.abs(elo).toLocaleString()}`}
+						label="ELO this year"
+					/>
+				)}
+				{rival && (
+					<Fact
+						index={2}
+						value={`${rival.won}–${rival.played - rival.won}`}
+						label={`${owner ? 'vs their' : 'vs your'} rival ${rival.username}`}
+					/>
+				)}
 			</div>
 		</div>
 	);
