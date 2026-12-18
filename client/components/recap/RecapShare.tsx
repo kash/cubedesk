@@ -9,11 +9,10 @@ interface Props {
 	busy: boolean;
 	failed: boolean;
 	onCreate: () => void;
-	onRemove: () => void;
 	onClose: () => void;
 }
 
-export default function RecapShare({year, code, busy, failed, onCreate, onRemove, onClose}: Props) {
+export default function RecapShare({year, code, busy, failed, onCreate, onClose}: Props) {
 	const link = code ? `${window.location.origin}/recap/${code}` : '';
 
 	return (
@@ -56,15 +55,6 @@ export default function RecapShare({year, code, busy, failed, onCreate, onRemove
 								}}
 							/>
 						</div>
-						<Button
-							variant="ghost"
-							size="sm"
-							className="recap-share-remove rounded-full"
-							disabled={busy}
-							onClick={onRemove}
-						>
-							Stop sharing
-						</Button>
 					</>
 				) : (
 					<>

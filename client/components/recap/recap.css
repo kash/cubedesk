@@ -345,14 +345,6 @@
 .recap-share-link input:focus-visible {
 	border-color: var(--recap-a);
 }
-.recap-share-remove.recap-share-remove {
-	margin-left: -12px;
-	color: var(--recap-muted);
-}
-.recap-share-remove.recap-share-remove:hover {
-	background: rgb(255 255 255 / 0.1);
-	color: #fff;
-}
 .recap-share-error.recap-share-error {
 	color: #ff8a8a;
 }
