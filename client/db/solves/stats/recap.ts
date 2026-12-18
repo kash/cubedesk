@@ -1,44 +1,9 @@
+import type {Recap, RecapDay, RecapEvent} from '@/types/recap';
 import {fetchSingleSolve, fetchSolves} from '@/db/solves/query';
-import {Solve} from '@/types/solve';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MIN_SOLVES_FOR_IMPROVEMENT = 20;
 const MAX_IMPROVEMENT_SAMPLE = 100;
-
-export interface RecapEvent {
-	eventType: string;
-	solveCount: number;
-	best: Solve | null;
-	pbCount: number;
-	sampleSize: number;
-	startAvg: number | null;
-	endAvg: number | null;
-}
-
-export interface RecapDay {
-	date: Date;
-	count: number;
-}
-
-export interface Recap {
-	year: number;
-	start: number;
-	end: number;
-	solveCount: number;
-	totalTime: number;
-	daysPracticed: number;
-	daysElapsed: number;
-	longestStreak: number;
-	busiestDay: RecapDay | null;
-	days: number[];
-	months: number[];
-	weekdays: number[];
-	hours: number[];
-	dnfCount: number;
-	plusTwoCount: number;
-	pbCount: number;
-	events: RecapEvent[];
-}
 
 function getYearStart(year: number) {
 	return new Date(year, 0, 1).getTime();
@@ -144,7 +109,11 @@ export function getRecap(year: number): Recap {
 
 		entry.times.push(solve.time);
 		if (!entry.event.best || solve.time < entry.event.best.time) {
-			entry.event.best = solve;
+			entry.event.best = {
+				time: solve.time,
+				scramble: solve.scramble ?? null,
+				started_at: solve.started_at ?? null,
+			};
 		}
 		if (solve.time < entry.best) {
 			if (entry.best !== Infinity) {
@@ -174,7 +143,7 @@ export function getRecap(year: number): Recap {
 
 		const count = dayCounts.get(day) ?? 0;
 		if (!busiestDay || count > busiestDay.count) {
-			busiestDay = {date: new Date(year, 0, day + 1), count};
+			busiestDay = {date: new Date(year, 0, day + 1).getTime(), count};
 		}
 	}
 

@@ -53,6 +53,7 @@ model UserAccount {
   matches_won                   Match[]                 @relation("winner")
   match_lobbies                 MatchLobby[]
   match_participations          MatchParticipant[]
+  recap_shares                  RecapShare[]
   match_sessions_created        MatchSession[]          @relation("created_by")
   metric_logs                   MetricLog[]
   notifications_triggered       Notification[]          @relation("notification_triggering_user")
@@ -958,4 +959,18 @@ model ImportAttempt {
   @@index([started_at])
   @@index([user_id, started_at])
   @@map("import_attempt")
+}
+
+model RecapShare {
+  id         String      @id @default(uuid())
+  code       String      @unique
+  user_id    String
+  year       Int
+  data       String
+  created_at DateTime    @default(now())
+  updated_at DateTime    @updatedAt
+  user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@unique([user_id, year])
+  @@map("recap_share")
 }

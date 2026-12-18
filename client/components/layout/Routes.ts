@@ -3,6 +3,7 @@ import {DOC_PAGES} from '@/components/docs/doc-pages';
 import App from '@/components/layout/App';
 import {isLazyPage, lazyPage} from '@/components/layout/lazy-page';
 import {prefetchProfileData} from '@/components/profile/profile-data';
+import {prefetchSharedRecap} from '@/components/recap/recap-data';
 import {prefetchSolveData} from '@/components/solve-page/solve-data';
 import {matchPath} from 'react-router-dom';
 
@@ -92,6 +93,10 @@ const PlayWrapper = lazyPage(
 const Profile = lazyPage(
 	() => import('@/components/profile/Profile'),
 	'client/components/profile/Profile',
+);
+const RecapShared = lazyPage(
+	() => import('@/components/recap/RecapShared'),
+	'client/components/recap/RecapShared',
 );
 const Sessions = lazyPage(
 	() => import('@/components/sessions/Sessions'),
@@ -232,6 +237,13 @@ export const routes: (PageContext | RedirectPath)[] = [
 		route('/user/:username', null, App, Profile, false, false, false, false, false, [
 			prefetchProfileData,
 		]),
+	),
+	noIndex(
+		renderBeforeAppLoad(
+			route('/recap/:code', null, App, RecapShared, false, true, false, true, false, [
+				prefetchSharedRecap,
+			]),
+		),
 	),
 	noIndex(route('/unsub-emails', null, App, UnsubEmails, false, true, false, true, false)),
 

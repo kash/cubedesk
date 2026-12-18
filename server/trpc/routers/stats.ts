@@ -1,5 +1,6 @@
 import type {RecapMatchStats, Stats} from '@/types/stats';
 import type {StatsModule, StatsModuleBlock} from '@/types/stats-module';
+import {getRecapMatchStats} from '@/server/models/recap_share';
 import {
 	getSettingsByUserId,
 	getStatsModuleFromSettings,
@@ -107,21 +108,9 @@ export const statsRouter = router({
 
 	recap: protectedProcedure
 		.input(z.object({from: z.number().int().min(0), to: z.number().int().min(0)}))
-		.query(async ({ctx, input}): Promise<RecapMatchStats> => {
-			const where = {
-				user_id: ctx.user.id,
-				created_at: {gte: new Date(input.from), lt: new Date(input.to)},
-				match: {NOT: [{winner_id: null}]},
-			};
-
-			const [played, won, lost] = await Promise.all([
-				ctx.prisma.matchParticipant.count({where}),
-				ctx.prisma.matchParticipant.count({where: {...where, won: true}}),
-				ctx.prisma.matchParticipant.count({where: {...where, lost: true}}),
-			]);
-
-			return {matches_played: played, matches_won: won, matches_lost: lost};
-		}),
+		.query(({ctx, input}): Promise<RecapMatchStats> =>
+			getRecapMatchStats(ctx.user.id, input.from, input.to),
+		),
 
 	module: protectedProcedure.query(({ctx}) => getStatsModuleByUserId(ctx.user.id)),
 
