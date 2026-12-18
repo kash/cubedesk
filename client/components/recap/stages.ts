@@ -10,6 +10,7 @@ export type StageId =
 	| 'fastest'
 	| 'habits'
 	| 'matches'
+	| 'community'
 	| 'summary';
 
 interface StageLook {
@@ -66,6 +67,11 @@ export const STAGE_LOOKS: Record<StageId, StageLook> = {
 		palette: ['#ff5a4f', '#a78bfa'],
 		wide: {x: 0.76, y: 0.46, scale: 0.24, rotation: [0.42, -0.6, -0.05]},
 		tall: {x: 0.76, y: 0.17, scale: 0.21, rotation: [0.42, -0.6, -0.05]},
+	},
+	community: {
+		palette: ['#ffb020', '#ff4fa3'],
+		wide: {x: 0.8, y: 0.3, scale: 0.2, rotation: [0.48, -0.72, 0.04], drift: 0.3},
+		tall: {x: 0.76, y: 0.16, scale: 0.2, rotation: [0.48, -0.72, 0.04], drift: 0.3},
 	},
 	summary: {
 		palette: ['#2ee59d', '#ffd500'],

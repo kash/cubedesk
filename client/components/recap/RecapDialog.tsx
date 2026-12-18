@@ -45,6 +45,10 @@ function OwnRecap({years, onClose}: {years: number[]; onClose: () => void}) {
 	// eslint-disable-next-line react-hooks/exhaustive-deps
 	const recap = useMemo(() => getRecap(year), [year, solveUpdate]);
 	const matches = api.stats.recap.useQuery({from: recap.start, to: recap.end}, {enabled: !!me});
+	const community = api.recap.community.useQuery(
+		{year, solveCount: recap.solveCount, daysPracticed: recap.daysPracticed},
+		{enabled: !!me},
+	);
 	const code = api.recap.getShare.useQuery({year}, {enabled: !!me});
 	const share = api.recap.share.useMutation({
 		onSuccess: (data, input) => utils.recap.getShare.setData({year: input.recap.year}, data),
@@ -62,6 +66,7 @@ function OwnRecap({years, onClose}: {years: number[]; onClose: () => void}) {
 		<RecapStory
 			recap={recap}
 			matches={matches.data}
+			community={community.data}
 			years={years}
 			paused={sharing}
 			onYearChange={setYear}

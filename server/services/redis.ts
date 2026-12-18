@@ -18,6 +18,7 @@ export enum RedisNamespace {
 	TRAINER_DATA = 'cd:trainerdata',
 	TRAINER_DATA_DATE = 'cd:trainerdata:date',
 	LEADERBOARDS = 'cd:leaderboards',
+	RECAP_COMMUNITY = 'cd:recap:community',
 }
 
 export type generatedRedisKey = {

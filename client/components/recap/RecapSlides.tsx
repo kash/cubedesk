@@ -1,4 +1,4 @@
-import type {Recap, RecapEvent} from '@/types/recap';
+import type {Recap, RecapCommunity, RecapEvent} from '@/types/recap';
 import type {RecapMatchStats} from '@/types/stats';
 import {HeroNumber, HeroText, Reveal, ScrambleText, TiltCard} from '@/components/recap/fx/motion';
 import {
@@ -24,6 +24,7 @@ const CARD_DELAY = {'--recap-fx-delay': '420ms'} as CSSProperties;
 export interface SlideProps {
 	recap: Recap;
 	matches?: RecapMatchStats | null;
+	community?: RecapCommunity | null;
 	years: number[];
 	owner?: string;
 	cubeFromFastest: boolean;
@@ -358,6 +359,60 @@ export function MatchesSlide({recap, matches}: SlideProps) {
 			<div className="recap-facts" style={CARD_DELAY}>
 				<Fact index={0} value={won} label={won === 1 ? 'win' : 'wins'} />
 				<Fact index={1} value={lost} label={lost === 1 ? 'loss' : 'losses'} />
+			</div>
+		</div>
+	);
+}
+
+const CROWD_SIZE = 100;
+
+export function CommunitySlide({recap, community, owner}: SlideProps) {
+	const ahead = Math.max(community?.solvesAhead ?? 0, community?.daysAhead ?? 0);
+	const bySolves = (community?.solvesAhead ?? 0) >= (community?.daysAhead ?? 0);
+	const top = Math.max(1, 100 - ahead);
+	const leading = ahead >= 50;
+	const cubers = community?.cubers ?? 0;
+	const totalSolves = community?.totalSolves ?? 0;
+	const lit = Math.min(CROWD_SIZE - 1, ahead);
+
+	return (
+		<div className="recap-slide">
+			<Kicker>{`Among ${cubers.toLocaleString()} cubers`}</Kicker>
+			<h2>
+				{leading ? (
+					<HeroText text={`Top ${top}%`} className="recap-size-title" delay={120} />
+				) : (
+					<HeroText text="In the mix" className="recap-size-title" delay={120} />
+				)}
+			</h2>
+			<Reveal index={3} className="recap-lead">
+				{owner ?? 'You'} {bySolves ? 'timed more solves' : 'practiced on more days'} than{' '}
+				{ahead}% of CubeDesk cubers in {recap.year}
+			</Reveal>
+			<div className="recap-crowd" aria-hidden="true">
+				{Array.from({length: CROWD_SIZE}, (_, index) => (
+					<i
+						key={index}
+						className={cn('recap-crowd-cube', {
+							'recap-crowd-passed': index < lit,
+							'recap-crowd-you': index === lit,
+						})}
+						style={{'--recap-crowd-index': index} as CSSProperties}
+					/>
+				))}
+			</div>
+			<div className="recap-facts" style={CARD_DELAY}>
+				<Fact
+					index={0}
+					value={`${community?.solvesAhead ?? 0}%`}
+					label="timed fewer solves"
+				/>
+				<Fact
+					index={1}
+					value={`${community?.daysAhead ?? 0}%`}
+					label="practiced fewer days"
+				/>
+				<Fact index={2} value={totalSolves.toLocaleString()} label="community solves" />
 			</div>
 		</div>
 	);

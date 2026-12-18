@@ -1,10 +1,11 @@
 import './recap.css';
 import '@/components/recap/fx/motion/motion.css';
 import '@/components/recap/fx/viz/viz.css';
-import type {Recap} from '@/types/recap';
+import type {Recap, RecapCommunity} from '@/types/recap';
 import type {RecapMatchStats} from '@/types/stats';
 import {PointerGlow, StageDots, TwistTransition} from '@/components/recap/fx/motion';
 import {
+	CommunitySlide,
 	DaysSlide,
 	EventsSlide,
 	FastestSlide,
@@ -59,6 +60,7 @@ function useTallLayout() {
 interface Props {
 	recap: Recap;
 	matches?: RecapMatchStats | null;
+	community?: RecapCommunity | null;
 	years: number[];
 	owner?: string;
 	paused?: boolean;
@@ -74,7 +76,18 @@ interface Stage {
 }
 
 export default function RecapStory(props: Props) {
-	const {recap, matches, years, owner, paused, children, onYearChange, onClose, onShare} = props;
+	const {
+		recap,
+		matches,
+		community,
+		years,
+		owner,
+		paused,
+		children,
+		onYearChange,
+		onClose,
+		onShare,
+	} = props;
 	const year = recap.year;
 	const tall = useTallLayout();
 	const [index, setIndex] = useState(0);
@@ -96,10 +109,11 @@ export default function RecapStory(props: Props) {
 			hasFastest(recap) && {id: 'fastest', component: FastestSlide},
 			{id: 'habits', component: HabitsSlide},
 			played > 0 && {id: 'matches', component: MatchesSlide},
+			!!community && {id: 'community', component: CommunitySlide},
 			{id: 'summary', component: SummarySlide},
 		];
 		return list.filter((stage): stage is Stage => !!stage);
-	}, [recap, played]);
+	}, [recap, played, community]);
 
 	const fastestScramble = useMemo(
 		() =>
@@ -272,6 +286,7 @@ export default function RecapStory(props: Props) {
 					<Slide
 						recap={recap}
 						matches={matches}
+						community={community}
 						years={years}
 						owner={owner}
 						cubeFromFastest={!!fastestScramble}

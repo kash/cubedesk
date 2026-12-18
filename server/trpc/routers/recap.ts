@@ -1,5 +1,6 @@
-import type {Recap, SharedRecap} from '@/types/recap';
+import type {Recap, RecapCommunity, SharedRecap} from '@/types/recap';
 import type {RecapMatchStats} from '@/types/stats';
+import {getRecapCommunity} from '@/server/models/recap_community';
 import {
 	getRecapMatchStats,
 	getRecapShare,
@@ -57,9 +58,16 @@ const recapSchema = z.object({
 interface StoredRecap {
 	recap: Recap;
 	matches: RecapMatchStats | null;
+	community?: RecapCommunity | null;
 }
 
 export const recapRouter = router({
+	community: protectedProcedure
+		.input(z.object({year, solveCount: count, daysPracticed: count.max(366)}))
+		.query(({input}): Promise<RecapCommunity | null> =>
+			getRecapCommunity(input.year, input.solveCount, input.daysPracticed),
+		),
+
 	getShare: protectedProcedure
 		.input(z.object({year}))
 		.query(async ({ctx, input}): Promise<string | null> => {
@@ -71,10 +79,14 @@ export const recapRouter = router({
 		.input(z.object({recap: recapSchema}))
 		.mutation(async ({ctx, input}): Promise<string> => {
 			const {recap} = input;
-			const matches = await getRecapMatchStats(ctx.user.id, recap.start, recap.end);
+			const [matches, community] = await Promise.all([
+				getRecapMatchStats(ctx.user.id, recap.start, recap.end),
+				getRecapCommunity(recap.year, recap.solveCount, recap.daysPracticed),
+			]);
 			const stored: StoredRecap = {
 				recap,
 				matches: matches.matches_played ? matches : null,
+				community,
 			};
 			const share = await saveRecapShare(ctx.user.id, recap.year, JSON.stringify(stored));
 			return share.code;
@@ -94,6 +106,7 @@ export const recapRouter = router({
 				username: share.user.username,
 				recap: stored.recap,
 				matches: stored.matches,
+				community: stored.community ?? null,
 			};
 		}),
 });
