@@ -85,7 +85,7 @@ export const recapRouter = router({
 			]);
 			const stored: StoredRecap = {
 				recap,
-				matches: matches.matches_played ? matches : null,
+				matches: matches.matches_played ? {...matches, rival: null} : null,
 				community,
 			};
 			const share = await saveRecapShare(ctx.user.id, recap.year, JSON.stringify(stored));

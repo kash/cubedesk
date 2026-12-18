@@ -5,8 +5,9 @@ import LoginNav from '@/components/layout/nav/LoginNav';
 import MobileNav from '@/components/layout/nav/MobileNav';
 import {NAV_LINKS} from '@/components/layout/nav/nav-links';
 import NavLink from '@/components/layout/nav/NavLink';
-import SocialIcon from '@/components/layout/nav/SocialIcon';
 import Notifications from '@/components/layout/nav/notifications/Notifications';
+import SocialIcon from '@/components/layout/nav/SocialIcon';
+import RecapNavCard from '@/components/recap/RecapNavCard';
 import {Button} from '@/components/ui/button';
 import {setSetting} from '@/db/settings/update';
 import {cn} from '@/util/cn';
@@ -140,6 +141,7 @@ export default function Nav() {
 					</div>
 					<div className="short:pb-2.5 flex flex-col items-center pb-[30px]">
 						{me && !navClosed ? <ImportTimesPrompt key={me.id} /> : null}
+						<RecapNavCard collapsed={navClosed} />
 						<div className={cn(socialClasses, {hidden: navClosed})}>
 							<SocialIcon
 								href="https://discord.gg/wdVbhDnsQV"
