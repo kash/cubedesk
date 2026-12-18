@@ -1,3 +1,4 @@
+import type {Recap, RecapEvent} from '@/types/recap';
 import type {RecapMatchStats} from '@/types/stats';
 import {HeroNumber, HeroText, Reveal, ScrambleText, TiltCard} from '@/components/recap/fx/motion';
 import {
@@ -9,11 +10,11 @@ import {
 	YearCalendar,
 } from '@/components/recap/fx/viz';
 import {Button} from '@/components/ui/button';
-import {Recap, RecapEvent} from '@/db/solves/stats/recap';
 import {cn} from '@/util/cn';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {getTimeString} from '@/util/time';
 import dayjs from 'dayjs';
+import {ShareNetwork} from 'phosphor-react';
 import React, {CSSProperties, ReactNode} from 'react';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -22,12 +23,14 @@ const CARD_DELAY = {'--recap-fx-delay': '420ms'} as CSSProperties;
 
 export interface SlideProps {
 	recap: Recap;
-	matches?: RecapMatchStats;
+	matches?: RecapMatchStats | null;
 	years: number[];
+	owner?: string;
 	cubeFromFastest: boolean;
 	onYearChange: (year: number) => void;
 	onReplay: () => void;
 	onClose: () => void;
+	onShare?: () => void;
 }
 
 function plural(count: number, word: string) {
@@ -79,7 +82,7 @@ function Fact({index, value, label}: {index: number; value: ReactNode; label: st
 	);
 }
 
-export function IntroSlide({recap, years, onYearChange}: SlideProps) {
+export function IntroSlide({recap, years, owner, onYearChange}: SlideProps) {
 	return (
 		<div className="recap-slide recap-slide-center">
 			<Kicker>CubeDesk recap</Kicker>
@@ -92,7 +95,8 @@ export function IntroSlide({recap, years, onYearChange}: SlideProps) {
 				/>
 			</h2>
 			<Reveal index={5} className="recap-lead">
-				Your year in cubing. Every step you take solves the cube a little more.
+				{owner ? `${owner}'s year in cubing.` : 'Your year in cubing.'} Every step you take
+				solves the cube a little more.
 			</Reveal>
 			{years.length > 1 && (
 				<Reveal index={7} className="recap-years">
@@ -115,10 +119,10 @@ export function IntroSlide({recap, years, onYearChange}: SlideProps) {
 	);
 }
 
-export function SolvesSlide({recap}: SlideProps) {
+export function SolvesSlide({recap, owner}: SlideProps) {
 	return (
 		<div className="recap-slide">
-			<Kicker>You showed up</Kicker>
+			<Kicker>{owner ? `${owner} showed up` : 'You showed up'}</Kicker>
 			<h2>
 				<HeroNumber value={recap.solveCount} className="recap-size-number" delay={120} />
 			</h2>
@@ -163,13 +167,13 @@ export function DaysSlide({recap}: SlideProps) {
 	);
 }
 
-export function MonthsSlide({recap}: SlideProps) {
+export function MonthsSlide({recap, owner}: SlideProps) {
 	const peak = Math.max(1, ...recap.months);
 	const peakMonth = Math.max(0, recap.months.indexOf(peak));
 
 	return (
 		<div className="recap-slide">
-			<Kicker>Your busiest month</Kicker>
+			<Kicker>{owner ? 'Busiest month' : 'Your busiest month'}</Kicker>
 			<h2>
 				<HeroText
 					text={dayjs().month(peakMonth).format('MMMM')}
@@ -190,12 +194,12 @@ export function MonthsSlide({recap}: SlideProps) {
 	);
 }
 
-export function EventsSlide({recap}: SlideProps) {
+export function EventsSlide({recap, owner}: SlideProps) {
 	const top = recap.events[0];
 
 	return (
 		<div className="recap-slide">
-			<Kicker>Your main event</Kicker>
+			<Kicker>{owner ? 'Main event' : 'Your main event'}</Kicker>
 			<h2>
 				<HeroText
 					text={getEventName(top.eventType)}
@@ -204,7 +208,8 @@ export function EventsSlide({recap}: SlideProps) {
 				/>
 			</h2>
 			<Reveal index={3} className="recap-lead">
-				{Math.round((top.solveCount / recap.solveCount) * 100)}% of your solves
+				{Math.round((top.solveCount / recap.solveCount) * 100)}% of{' '}
+				{owner ? 'their' : 'your'} solves
 			</Reveal>
 			<EventPodium
 				className="recap-chart"
@@ -221,7 +226,7 @@ export function hasProgress(recap: Recap) {
 	return getImprovedEvents(recap).length > 0;
 }
 
-export function ProgressSlide({recap}: SlideProps) {
+export function ProgressSlide({recap, owner}: SlideProps) {
 	const events = getImprovedEvents(recap).slice(0, MAX_ROWS);
 	const best = [...events].sort((a, b) => getChange(a) - getChange(b))[0];
 	const bestChange = getChange(best);
@@ -229,7 +234,9 @@ export function ProgressSlide({recap}: SlideProps) {
 
 	return (
 		<div className="recap-slide">
-			<Kicker>{faster ? 'You got faster' : 'Your progress'}</Kicker>
+			<Kicker>
+				{faster ? `${owner ?? 'You'} got faster` : owner ? 'Progress' : 'Your progress'}
+			</Kicker>
 			<h2>
 				{faster ? (
 					<HeroNumber
@@ -244,8 +251,8 @@ export function ProgressSlide({recap}: SlideProps) {
 			</h2>
 			<Reveal index={3} className="recap-lead">
 				{faster
-					? `faster at ${getEventName(best.eventType)}, first solves of the year against your latest`
-					: 'Your averages held their ground this year'}
+					? `faster at ${getEventName(best.eventType)}, first solves of the year against the latest`
+					: 'Averages held their ground this year'}
 			</Reveal>
 			<SpeedGain
 				className="recap-chart"
@@ -306,13 +313,13 @@ export function FastestSlide({recap, cubeFromFastest}: SlideProps) {
 	);
 }
 
-export function HabitsSlide({recap}: SlideProps) {
+export function HabitsSlide({recap, owner}: SlideProps) {
 	const weekday = getPeakIndex(recap.weekdays);
 	const hour = getPeakIndex(recap.hours);
 
 	return (
 		<div className="recap-slide">
-			<Kicker>Your rhythm</Kicker>
+			<Kicker>{owner ? 'Practice rhythm' : 'Your rhythm'}</Kicker>
 			<h2>
 				<HeroText
 					text={`${WEEKDAYS[weekday]}s, ${dayjs().hour(hour).format('h A')}`}
@@ -321,7 +328,7 @@ export function HabitsSlide({recap}: SlideProps) {
 				/>
 			</h2>
 			<Reveal index={4} className="recap-lead">
-				Your favorite day and hour to practice
+				{owner ? 'Their' : 'Your'} favorite day and hour to practice
 			</Reveal>
 			<RhythmClock className="recap-chart" weekdays={recap.weekdays} hours={recap.hours} />
 		</div>
@@ -356,7 +363,7 @@ export function MatchesSlide({recap, matches}: SlideProps) {
 	);
 }
 
-export function SummarySlide({recap, onReplay, onClose}: SlideProps) {
+export function SummarySlide({recap, owner, onReplay, onClose, onShare}: SlideProps) {
 	const top = recap.events[0];
 	const best = top.best;
 	const tiles = [
@@ -373,7 +380,7 @@ export function SummarySlide({recap, onReplay, onClose}: SlideProps) {
 
 	return (
 		<div className="recap-slide recap-slide-center">
-			<Kicker>{`Solved. That was your ${recap.year}`}</Kicker>
+			<Kicker>{`Solved. That was ${owner ? `${owner}'s` : 'your'} ${recap.year}`}</Kicker>
 			<h2>
 				<HeroText text="Keep cubing" className="recap-size-closing" delay={120} />
 			</h2>
@@ -386,8 +393,14 @@ export function SummarySlide({recap, onReplay, onClose}: SlideProps) {
 				<Button variant="ghost" className="recap-pill rounded-full" onClick={onReplay}>
 					Replay
 				</Button>
+				{onShare && (
+					<Button variant="ghost" className="recap-pill rounded-full" onClick={onShare}>
+						<ShareNetwork weight="bold" />
+						Share
+					</Button>
+				)}
 				<Button className="recap-pill recap-pill-active rounded-full" onClick={onClose}>
-					Done
+					{owner ? 'Open CubeDesk' : 'Done'}
 				</Button>
 			</Reveal>
 		</div>

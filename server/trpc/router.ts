@@ -16,6 +16,7 @@ import {matchRouter} from '@/server/trpc/routers/match';
 import {notificationRouter} from '@/server/trpc/routers/notification';
 import {notificationPrefRouter} from '@/server/trpc/routers/notification_pref';
 import {profileRouter} from '@/server/trpc/routers/profile';
+import {recapRouter} from '@/server/trpc/routers/recap';
 import {reportRouter} from '@/server/trpc/routers/report';
 import {sessionRouter} from '@/server/trpc/routers/session';
 import {settingRouter} from '@/server/trpc/routers/setting';
@@ -57,6 +58,7 @@ export const appRouter = router({
 	smartDevice: smartDeviceRouter,
 	timerBackground: timerBackgroundRouter,
 	badge: badgeRouter,
+	recap: recapRouter,
 });
 
 export type AppRouter = typeof appRouter;

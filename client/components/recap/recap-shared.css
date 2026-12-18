@@ -1,0 +1,24 @@
+.recap-page {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	background: #020305;
+	color: #fff;
+}
+.recap-page-missing {
+	display: flex;
+	height: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 24px;
+	text-align: center;
+}
+.recap-page-missing h1 {
+	font-size: 28px;
+}
+.recap-page-missing p {
+	margin-bottom: 8px;
+	color: rgb(255 255 255 / 0.66);
+}
