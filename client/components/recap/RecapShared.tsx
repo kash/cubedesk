@@ -60,6 +60,7 @@ export default function RecapShared() {
 					<RecapStory
 						recap={recap}
 						matches={shared.matches}
+						community={shared.community}
 						years={[recap.year]}
 						owner={owner}
 						onClose={leave}

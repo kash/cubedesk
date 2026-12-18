@@ -41,9 +41,17 @@ export interface Recap {
 	events: RecapEvent[];
 }
 
+export interface RecapCommunity {
+	cubers: number;
+	totalSolves: number;
+	solvesAhead: number;
+	daysAhead: number;
+}
+
 export interface SharedRecap {
 	code: string;
 	username: string | null;
 	recap: Recap;
 	matches: RecapMatchStats | null;
+	community: RecapCommunity | null;
 }
