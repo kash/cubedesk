@@ -1,33 +1,49 @@
-import './recap-nav.css';
 import {useRecapEntry} from '@/components/recap/useRecapEntry';
-import {RootState} from '@/reducers/reducers';
-import {cn} from '@/util/cn';
+import {Button} from '@/components/ui/button';
 import {ArrowRight} from 'phosphor-react';
-import React from 'react';
-import {useSelector} from 'react-redux';
+import React, {useId} from 'react';
 
-const LAYERS = ['top', 'middle', 'bottom'];
-const FACES = ['front', 'right', 'back', 'left', 'up', 'down'];
+function RecapIcon({year, className}: {year: number; className: string}) {
+	const cover = useId();
 
-function MiniCube() {
 	return (
-		<span className="recap-mini" aria-hidden="true">
-			<span className="recap-mini-cube">
-				{LAYERS.map((layer) => (
-					<span key={layer} className={`recap-mini-layer recap-mini-${layer}`}>
-						{FACES.map((face) => (
-							<i key={face} className={`recap-mini-face recap-mini-${face}`} />
-						))}
-					</span>
-				))}
-			</span>
-		</span>
+		<svg className={className} viewBox="0 0 28 28" aria-hidden="true">
+			<defs>
+				<linearGradient id={cover} x1="0" y1="0" x2="0.7" y2="1">
+					<stop stopColor="#f5f5f5" />
+					<stop offset="1" stopColor="#bdbdbd" />
+				</linearGradient>
+			</defs>
+			<rect
+				x="7"
+				y="4"
+				width="18"
+				height="21"
+				rx="4"
+				fill="#888888"
+				transform="rotate(14 16 14)"
+			/>
+			<g transform="rotate(-8 11.5 14)">
+				<rect x="2" y="4" width="19" height="21" rx="4" fill="#505050" />
+				<rect x="2" y="2.5" width="19" height="21" rx="4" fill={`url(#${cover})`} />
+				<text
+					x="11.25"
+					y="17.5"
+					textAnchor="middle"
+					fontSize="12.5"
+					fontWeight="800"
+					letterSpacing="-0.6"
+					fill="#1a1a1a"
+				>
+					{String(year).slice(-2)}
+				</text>
+			</g>
+		</svg>
 	);
 }
 
 export default function RecapNavCard({collapsed}: {collapsed: boolean}) {
 	const {year, openRecap, dialog} = useRecapEntry();
-	const timerRunning = useSelector((state: RootState) => !!state.timer?.timeStartedAt);
 
 	if (!year) {
 		return null;
@@ -35,27 +51,31 @@ export default function RecapNavCard({collapsed}: {collapsed: boolean}) {
 
 	return (
 		<>
-			<button
-				type="button"
-				className={cn('recap-nav', {
-					'recap-nav-collapsed': collapsed,
-					'recap-nav-paused': timerRunning,
-				})}
+			<Button
+				variant="ghost"
+				size={collapsed ? 'icon-lg' : 'default'}
+				className={
+					collapsed
+						? 'mb-3'
+						: 'border-tmo-module/10 from-tmo-module/10 to-tmo-module/[0.03] mb-5 h-auto w-full gap-3 rounded-xl border bg-linear-to-br p-3 text-left'
+				}
 				aria-label={`Open your ${year} recap`}
 				title={collapsed ? `Your ${year} recap` : undefined}
 				onClick={openRecap}
 			>
-				<MiniCube />
+				<RecapIcon year={year} className={collapsed ? 'size-7' : 'size-11'} />
 				{!collapsed && (
 					<>
-						<span className="recap-nav-text">
-							<strong>{year} recap</strong>
-							<span>Your year in cubing</span>
+						<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+							<strong className="font-semibold">{year} recap</strong>
+							<span className="text-text/60 text-xs font-normal">
+								Your year in cubing
+							</span>
 						</span>
-						<ArrowRight className="recap-nav-arrow" weight="bold" aria-hidden="true" />
+						<ArrowRight className="text-text/60" weight="bold" aria-hidden="true" />
 					</>
 				)}
-			</button>
+			</Button>
 			{dialog}
 		</>
 	);
