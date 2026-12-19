@@ -104,6 +104,7 @@ export const recapRouter = router({
 			return {
 				code: share.code,
 				username: share.user.username,
+				avatarPath: share.user.profile?.pfp_image?.storage_path ?? null,
 				recap: stored.recap,
 				matches: stored.matches,
 				community: stored.community ?? null,

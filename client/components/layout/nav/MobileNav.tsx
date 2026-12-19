@@ -3,13 +3,13 @@ import ActionMenu from '@/components/common/inputs/ActionMenu';
 import {LogoBrandmark} from '@/components/common/Logo';
 import {NAV_LINKS} from '@/components/layout/nav/nav-links';
 import Notifications from '@/components/layout/nav/notifications/Notifications';
-import {useRecapEntry} from '@/components/recap/useRecapEntry';
+import RecapNavCard from '@/components/recap/RecapNavCard';
 import {RootState} from '@/reducers/reducers';
 import {logOut} from '@/util/auth/logout';
 import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
 import {useTheme} from '@/util/hooks/useTheme';
-import {Cube, List} from 'phosphor-react';
+import {List} from 'phosphor-react';
 import React from 'react';
 import {useSelector} from 'react-redux';
 import {useRouteMatch} from 'react-router-dom';
@@ -17,8 +17,6 @@ import {useRouteMatch} from 'react-router-dom';
 export default function MobileNav() {
 	const me = useMe();
 	const match = useRouteMatch();
-
-	const recap = useRecapEntry();
 
 	const moduleColor = useTheme('module_color');
 	const timerRunning = useSelector((state: RootState) => !!state.timer?.timeStartedAt);
@@ -56,25 +54,18 @@ export default function MobileNav() {
 			)}
 		>
 			<div className="box-border flex w-full items-center justify-between px-[13px]">
-				<div className="relative z-[100] w-[30%]">
+				<div className="relative z-[100] flex w-[30%] items-center gap-2.5">
 					<ActionMenu
 						icon={<List />}
 						openLeft
-						options={[
-							...NAV_LINKS.map((link) => ({
-								link: link.link,
-								text: link.name,
-								icon: link.icon,
-								disabled: link.match.test(match.path),
-							})),
-							{
-								text: `${recap.year} recap`,
-								icon: <Cube weight="bold" />,
-								hidden: !recap.year,
-								onClick: recap.openRecap,
-							},
-						]}
+						options={NAV_LINKS.map((link) => ({
+							link: link.link,
+							text: link.name,
+							icon: link.icon,
+							disabled: link.match.test(match.path),
+						}))}
 					/>
+					<RecapNavCard collapsed />
 				</div>
 				<div className="relative z-[100] flex w-[30%] flex-row justify-center">
 					<a
@@ -89,7 +80,6 @@ export default function MobileNav() {
 				{navRight}
 			</div>
 			<span className="bg-module absolute top-0 left-0 z-0 h-full w-full" />
-			{recap.dialog}
 		</div>
 	);
 }

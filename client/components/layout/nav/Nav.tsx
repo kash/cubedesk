@@ -141,7 +141,10 @@ export default function Nav() {
 					</div>
 					<div className="short:pb-2.5 flex flex-col items-center pb-[30px]">
 						{me && !navClosed ? <ImportTimesPrompt key={me.id} /> : null}
-						<RecapNavCard collapsed={navClosed} />
+						<RecapNavCard
+							collapsed={navClosed}
+							className={navClosed ? 'mb-3' : 'mb-5'}
+						/>
 						<div className={cn(socialClasses, {hidden: navClosed})}>
 							<SocialIcon
 								href="https://discord.gg/wdVbhDnsQV"

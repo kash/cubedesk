@@ -1,6 +1,9 @@
 import './recap.css';
-import type {Recap, RecapCommunity} from '@/types/recap';
+import type {Recap, RecapCommunity, SharedRecap} from '@/types/recap';
 import type {RecapMatchStats} from '@/types/stats';
+import AvatarImage from '@/components/common/avatar/AvatarImage';
+import ChallengeSlide from '@/components/recap/ChallengeSlide';
+import RecapConfetti from '@/components/recap/RecapConfetti';
 import RecapCube from '@/components/recap/RecapCube';
 import {
 	CommunitySlide,
@@ -18,7 +21,8 @@ import {
 	SummarySlide,
 } from '@/components/recap/RecapSlides';
 import {Button} from '@/components/ui/button';
-import {CaretLeft, CaretRight, ShareNetwork, X} from 'phosphor-react';
+import {getStorageURL} from '@/util/storage';
+import {ArrowUpRight, CaretLeft, CaretRight, ShareNetwork, X} from 'phosphor-react';
 import React, {
 	ComponentType,
 	MouseEvent,
@@ -41,7 +45,7 @@ interface Props {
 	recap: Recap;
 	matches?: RecapMatchStats | null;
 	community?: RecapCommunity | null;
-	owner?: string;
+	shared?: Pick<SharedRecap, 'username' | 'avatarPath'>;
 	paused?: boolean;
 	children?: ReactNode;
 	onClose: () => void;
@@ -54,7 +58,8 @@ interface Stage {
 }
 
 export default function RecapStory(props: Props) {
-	const {recap, matches, community, owner, paused, children, onClose, onShare} = props;
+	const {recap, matches, community, shared, paused, children, onClose, onShare} = props;
+	const owner = shared ? (shared.username ?? 'A cuber') : undefined;
 	const [index, setIndex] = useState(0);
 	const wheel = useRef({delta: 0, lockedUntil: 0});
 	const touch = useRef<{x: number; y: number} | null>(null);
@@ -73,6 +78,7 @@ export default function RecapStory(props: Props) {
 			played > 0 && {id: 'matches', component: MatchesSlide},
 			!!community && {id: 'community', component: CommunitySlide},
 			{id: 'summary', component: SummarySlide},
+			{id: 'challenge', component: ChallengeSlide},
 		];
 		return list.filter((stage): stage is Stage => !!stage);
 	}, [recap, played, community]);
@@ -80,6 +86,7 @@ export default function RecapStory(props: Props) {
 	const current = Math.min(index, stages.length - 1);
 	const stage = stages[current];
 	const last = current === stages.length - 1;
+	const summaryIndex = stages.findIndex(({id}) => id === 'summary');
 
 	const go = useCallback(
 		(step: number) => {
@@ -172,6 +179,7 @@ export default function RecapStory(props: Props) {
 			<div
 				className="recap-story"
 				data-stage={stage.id}
+				data-shared={shared ? true : undefined}
 				onClick={onClick}
 				onWheel={onWheel}
 				onTouchStart={onTouchStart}
@@ -216,13 +224,16 @@ export default function RecapStory(props: Props) {
 					</div>
 				</header>
 				<div className="recap-stage">
-					<RecapCube
-						year={recap.year}
-						scramble={
-							recap.events.find((event) => event.eventType === '333')?.best?.scramble
-						}
-						progress={current / (stages.length - 1)}
-					/>
+					{stage.id !== 'challenge' && (
+						<RecapCube
+							year={recap.year}
+							scramble={
+								recap.events.find((event) => event.eventType === '333')?.best
+									?.scramble
+							}
+							progress={current / summaryIndex}
+						/>
+					)}
 					<Slide
 						key={stage.id}
 						recap={recap}
@@ -230,7 +241,7 @@ export default function RecapStory(props: Props) {
 						community={community}
 						owner={owner}
 						onReplay={() => setIndex(0)}
-						onClose={onClose}
+						onChallenge={() => go(1)}
 						onShare={onShare}
 					/>
 				</div>
@@ -245,10 +256,26 @@ export default function RecapStory(props: Props) {
 					>
 						<CaretLeft weight="bold" />
 					</Button>
-					<span className="recap-hint">
-						{String(current + 1).padStart(2, '0')} /{' '}
-						{String(stages.length).padStart(2, '0')}
-					</span>
+					<div className="flex min-w-0 flex-col items-center gap-2.5">
+						{shared?.username && (
+							<a
+								className="recap-owner"
+								href={`/user/${encodeURIComponent(shared.username)}`}
+								aria-label={`View ${shared.username}’s profile`}
+							>
+								<AvatarImage
+									tiny
+									image={getStorageURL(shared.avatarPath) ?? undefined}
+								/>
+								<span className="truncate">{shared.username}</span>
+								<ArrowUpRight aria-hidden="true" />
+							</a>
+						)}
+						<span className="recap-hint">
+							{String(current + 1).padStart(2, '0')} /{' '}
+							{String(stages.length).padStart(2, '0')}
+						</span>
+					</div>
 					<Button
 						variant="ghost"
 						size="icon"
@@ -260,6 +287,7 @@ export default function RecapStory(props: Props) {
 						<CaretRight weight="bold" />
 					</Button>
 				</footer>
+				{stage.id === 'summary' && <RecapConfetti />}
 				{children}
 			</div>
 		</div>
