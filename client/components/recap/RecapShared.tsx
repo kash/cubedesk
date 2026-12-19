@@ -61,7 +61,7 @@ export default function RecapShared() {
 						recap={recap}
 						matches={shared.matches}
 						community={shared.community}
-						owner={owner}
+						shared={shared}
 						onClose={leave}
 					/>
 				</Suspense>

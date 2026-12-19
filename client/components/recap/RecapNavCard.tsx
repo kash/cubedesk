@@ -1,5 +1,6 @@
 import {useRecapEntry} from '@/components/recap/useRecapEntry';
 import {Button} from '@/components/ui/button';
+import {cn} from '@/util/cn';
 import {ArrowRight} from 'phosphor-react';
 import React, {useId} from 'react';
 
@@ -42,7 +43,12 @@ function RecapIcon({year, className}: {year: number; className: string}) {
 	);
 }
 
-export default function RecapNavCard({collapsed}: {collapsed: boolean}) {
+interface Props {
+	collapsed: boolean;
+	className?: string;
+}
+
+export default function RecapNavCard({collapsed, className}: Props) {
 	const {year, openRecap, dialog} = useRecapEntry();
 
 	if (!year) {
@@ -54,11 +60,10 @@ export default function RecapNavCard({collapsed}: {collapsed: boolean}) {
 			<Button
 				variant="ghost"
 				size={collapsed ? 'icon-lg' : 'default'}
-				className={
-					collapsed
-						? 'mb-3'
-						: 'border-tmo-module/10 from-tmo-module/10 to-tmo-module/[0.03] mb-5 h-auto w-full gap-3 rounded-xl border bg-linear-to-br p-3 text-left'
-				}
+				className={cn(className, {
+					'border-tmo-module/10 from-tmo-module/5 to-tmo-module/[0.02] h-auto w-full gap-3 rounded-xl border bg-linear-to-br p-3 text-left':
+						!collapsed,
+				})}
 				aria-label={`Open your ${year} recap`}
 				title={collapsed ? `Your ${year} recap` : undefined}
 				onClick={openRecap}

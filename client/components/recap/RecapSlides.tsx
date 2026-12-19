@@ -5,7 +5,7 @@ import {Button} from '@/components/ui/button';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {getTimeString} from '@/util/time';
 import dayjs from 'dayjs';
-import {ShareNetwork} from 'phosphor-react';
+import {ArrowRight, ShareNetwork} from 'phosphor-react';
 import React, {ReactNode} from 'react';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -17,7 +17,7 @@ export interface SlideProps {
 	community?: RecapCommunity | null;
 	owner?: string;
 	onReplay: () => void;
-	onClose: () => void;
+	onChallenge: () => void;
 	onShare?: () => void;
 }
 
@@ -311,7 +311,7 @@ export function CommunitySlide({recap, community, owner}: SlideProps) {
 	);
 }
 
-export function SummarySlide({recap, owner, onReplay, onClose, onShare}: SlideProps) {
+export function SummarySlide({recap, owner, onReplay, onShare, onChallenge}: SlideProps) {
 	const top = recap.events[0];
 	const best = top.best;
 	const tiles = [
@@ -345,8 +345,8 @@ export function SummarySlide({recap, owner, onReplay, onClose, onShare}: SlidePr
 						Share
 					</Button>
 				)}
-				<Button className="recap-pill recap-pill-active rounded-full" onClick={onClose}>
-					{owner ? 'Open CubeDesk' : 'Done'}
+				<Button className="recap-pill recap-pill-active rounded-full" onClick={onChallenge}>
+					Your turn <ArrowRight />
 				</Button>
 			</div>
 		</div>

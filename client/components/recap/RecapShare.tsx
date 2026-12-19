@@ -60,7 +60,7 @@ export default function RecapShare({year, code, busy, failed, onCreate, onClose}
 					<>
 						<p>
 							Create a public link to your recap. Anyone with the link can watch it,
-							with your username and the stats you see here.
+							with your profile picture, username, and stats.
 						</p>
 						<Button
 							className="recap-pill recap-pill-active rounded-full"

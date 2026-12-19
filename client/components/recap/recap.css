@@ -84,6 +84,26 @@
 	background: #fff;
 	color: #06080c;
 }
+.recap-story[data-shared] .recap-footer {
+	padding-block: clamp(6px, 1.5cqh, 10px);
+}
+.recap-owner {
+	display: flex;
+	align-items: center;
+	max-width: 100%;
+	gap: 7px;
+	font-size: 14px;
+	font-weight: 500;
+	color: inherit;
+}
+.recap-owner svg {
+	flex-shrink: 0;
+	color: var(--recap-muted);
+}
+.recap-owner:hover,
+.recap-owner:hover svg {
+	color: var(--recap-a);
+}
 .recap-hint {
 	color: var(--recap-muted);
 	font:
@@ -379,6 +399,9 @@
 		gap: 2cqh;
 		padding-inline: 6cqw;
 	}
+	.recap-story[data-shared] .recap-stage {
+		grid-template-rows: clamp(30cqh, 52cqh - 124px, 40cqh) auto;
+	}
 	.recap-art {
 		grid-column: 1;
 	}
@@ -420,6 +443,12 @@
 	.recap-stage {
 		grid-template-rows: 31cqh auto;
 	}
+	.recap-story[data-shared] .recap-stage {
+		grid-template-rows: 28cqh auto;
+	}
+	.recap-story[data-shared] .recap-art :is(canvas, .recap-net) {
+		width: 23cqh;
+	}
 	.recap-art canvas,
 	.recap-net {
 		width: 27cqh;
@@ -447,8 +476,12 @@
 		border-radius: 0;
 	}
 	.recap-header,
-	.recap-footer {
+	.recap-footer,
+	.recap-story[data-shared] .recap-footer {
 		padding-block: 4px;
+	}
+	.recap-story[data-shared] .recap-art :is(canvas, .recap-net) {
+		width: min(100%, 57cqh);
 	}
 	.recap-slide > :is(div, figure, table) {
 		margin-top: 3cqh;
@@ -475,7 +508,85 @@
 		width: min(100%, 63cqh);
 	}
 }
+.recap-story[data-stage='challenge'] .recap-stage {
+	display: flex;
+	padding-inline: 3cqw;
+}
+.recap-challenge {
+	display: flex;
+	width: 100%;
+	flex-direction: column;
+	align-items: center;
+	margin: auto;
+	text-align: center;
+}
+.recap-challenge h2 {
+	font-size: min(10.5cqw, 10cqh);
+	font-weight: 600;
+	line-height: 1.1;
+	letter-spacing: -0.04em;
+}
+.recap-challenge h2 span {
+	color: var(--recap-a);
+}
+.recap-challenge p {
+	padding-inline: 4cqw;
+	font-size: clamp(14px, 2.5cqh, 18px);
+	color: #c4c2bc;
+	text-wrap: balance;
+	line-height: 1.4;
+}
+.recap-challenge [role='status'] {
+	margin-top: 1.4cqh;
+}
+.recap-timer {
+	position: relative;
+	width: min(100%, 104cqh);
+	margin-block: 4cqh 5cqh;
+	cursor: pointer;
+	touch-action: manipulation;
+	border-radius: 20% / 40%;
+}
+.recap-timer::before {
+	content: '';
+	position: absolute;
+	inset: -12% 0;
+	background: radial-gradient(#ffffff30 1px, transparent 1px) center / 9px 9px;
+	mask-image: radial-gradient(ellipse, #000 50%, transparent 72%);
+}
+.recap-timer > svg {
+	display: block;
+	width: 100%;
+	filter: drop-shadow(0 12px 10px #0008);
+}
+.recap-timer:active {
+	transform: translateY(2px);
+}
+.recap-invite {
+	margin-bottom: 2.4cqh;
+}
+@media (max-width: 720px) and (orientation: portrait) {
+	.recap-challenge [role='status'] {
+		min-height: 2.8em;
+	}
+	.recap-timer {
+		margin-block: 6cqh 8cqh;
+	}
+	.recap-challenge :is(a, button)[data-slot] {
+		padding-inline: 4cqw;
+	}
+}
+@media (max-height: 520px) and (orientation: landscape) {
+	.recap-timer {
+		width: 82cqh;
+		margin-block: 2cqh 3cqh;
+	}
+	.recap-invite {
+		margin-bottom: 1.5cqh;
+	}
+}
 @media (prefers-reduced-motion: no-preference) {
+	.recap-challenge,
 	.recap-slide,
 	.recap-share {
 		animation: recap-fade 280ms ease-out;

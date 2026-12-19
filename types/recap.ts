@@ -51,6 +51,7 @@ export interface RecapCommunity {
 export interface SharedRecap {
 	code: string;
 	username: string | null;
+	avatarPath: string | null;
 	recap: Recap;
 	matches: RecapMatchStats | null;
 	community: RecapCommunity | null;

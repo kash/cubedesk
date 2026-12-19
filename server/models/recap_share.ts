@@ -5,7 +5,15 @@ import {generateRandomString} from '@/shared/code';
 export function getRecapShareByCode(code: string) {
 	return getPrisma().recapShare.findUnique({
 		where: {code},
-		include: {user: {select: {username: true, banned_forever: true}}},
+		include: {
+			user: {
+				select: {
+					username: true,
+					banned_forever: true,
+					profile: {select: {pfp_image: {select: {storage_path: true}}}},
+				},
+			},
+		},
 	});
 }
 
