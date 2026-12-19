@@ -19,6 +19,7 @@ export function Bars({values, labels, label, labelStep = 1, showCounts}: BarsPro
 		<div className="recap-bars" role="group" aria-label={label}>
 			{values.map((value, i) => {
 				const count = value.toLocaleString();
+				const shortCount = value >= 10000 ? Math.round(value / 1000) + 'k' : count;
 				const caption = `${labels[i]} · ${count} ${value === 1 ? 'solve' : 'solves'}`;
 				return (
 					<div
@@ -34,7 +35,7 @@ export function Bars({values, labels, label, labelStep = 1, showCounts}: BarsPro
 								data-peak={value === max}
 								style={{height: `${(value / max) * 100}%`}}
 							>
-								{showCounts && value > 0 && <span>{count}</span>}
+								{showCounts && value > 0 && <span>{shortCount}</span>}
 							</div>
 						</div>
 						<span>{i % labelStep === 0 && labels[i]}</span>

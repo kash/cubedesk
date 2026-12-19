@@ -1,6 +1,7 @@
 import './recap.css';
 import type {Recap, RecapCommunity} from '@/types/recap';
 import type {RecapMatchStats} from '@/types/stats';
+import RecapCube from '@/components/recap/RecapCube';
 import {
 	CommunitySlide,
 	DaysSlide,
@@ -34,7 +35,7 @@ import React, {
 const WHEEL_THRESHOLD = 40;
 const WHEEL_LOCK_MS = 900;
 const SWIPE_THRESHOLD = 50;
-const INTERACTIVE = 'button, a, select, input';
+const INTERACTIVE = 'button, a, select, input, canvas';
 
 interface Props {
 	recap: Recap;
@@ -136,6 +137,7 @@ export default function RecapStory(props: Props) {
 	}
 
 	function onTouchStart(event: TouchEvent) {
+		if (event.target instanceof HTMLCanvasElement) return;
 		touch.current = {x: event.touches[0].clientX, y: event.touches[0].clientY};
 	}
 
@@ -176,6 +178,9 @@ export default function RecapStory(props: Props) {
 				onTouchEnd={onTouchEnd}
 			>
 				<header className="recap-header">
+					<div className="recap-brand">
+						CubeDesk <span>{recap.year}</span>
+					</div>
 					<div className="recap-steps" role="group" aria-label="Highlights">
 						{stages.map(({id}, position) => (
 							<button
@@ -210,8 +215,16 @@ export default function RecapStory(props: Props) {
 						</Button>
 					</div>
 				</header>
-				<div className="recap-stage" key={stage.id}>
+				<div className="recap-stage">
+					<RecapCube
+						year={recap.year}
+						scramble={
+							recap.events.find((event) => event.eventType === '333')?.best?.scramble
+						}
+						progress={current / (stages.length - 1)}
+					/>
 					<Slide
+						key={stage.id}
 						recap={recap}
 						matches={matches}
 						community={community}
@@ -233,9 +246,8 @@ export default function RecapStory(props: Props) {
 						<CaretLeft weight="bold" />
 					</Button>
 					<span className="recap-hint">
-						{current === 0
-							? 'Click, scroll or swipe'
-							: `${current + 1} / ${stages.length}`}
+						{String(current + 1).padStart(2, '0')} /{' '}
+						{String(stages.length).padStart(2, '0')}
 					</span>
 					<Button
 						variant="ghost"

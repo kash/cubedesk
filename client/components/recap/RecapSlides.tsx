@@ -68,7 +68,9 @@ export function SolvesSlide({recap, owner}: SlideProps) {
 			<p className="recap-kicker">
 				{owner ? `${owner}'s` : 'Your'} {recap.year} recap
 			</p>
-			<h2 className="recap-size-number">{recap.solveCount.toLocaleString()}</h2>
+			<h2 className={recap.solveCount >= 1000000 ? undefined : 'recap-size-number'}>
+				{recap.solveCount.toLocaleString()}
+			</h2>
 			<p className="recap-lead">
 				{recap.solveCount === 1 ? 'solve' : 'solves'} across{' '}
 				{plural(recap.events.length, 'event')}
@@ -195,7 +197,9 @@ export function FastestSlide({recap}: SlideProps) {
 	return (
 		<div className="recap-slide">
 			<p className="recap-kicker">Fastest {getEventName(top.eventType)} solve</p>
-			<h2 className="recap-size-number">{getTimeString(solve?.time)}</h2>
+			<h2 className={(solve?.time ?? 0) >= 600 ? undefined : 'recap-size-number'}>
+				{getTimeString(solve?.time)}
+			</h2>
 			<p className="recap-lead">
 				{dayjs(solve?.started_at).format('MMMM D')}
 				{recap.pbCount > 0 && ` · ${plural(recap.pbCount, 'single PB')} this year`}
@@ -222,9 +226,9 @@ export function HabitsSlide({recap}: SlideProps) {
 
 	return (
 		<div className="recap-slide">
-			<p className="recap-kicker">Busiest day of the week and hour</p>
+			<p className="recap-kicker">Peak practice times</p>
 			<h2 className="recap-size-long">
-				{WEEKDAYS[weekday]}s · {hours[hour]}
+				{WEEKDAYS[weekday]}s <span className="whitespace-nowrap">· {hours[hour]}</span>
 			</h2>
 			<div className="recap-habits">
 				<Bars
@@ -325,7 +329,7 @@ export function SummarySlide({recap, owner, onReplay, onClose, onShare}: SlidePr
 	return (
 		<div className="recap-slide">
 			<p className="recap-kicker">{owner ? `${owner}'s` : 'Your'} CubeDesk recap</p>
-			<h2>{recap.year} in review</h2>
+			<h2 className="recap-size-long">{recap.year} in review</h2>
 			<div className="recap-summary">
 				{tiles.map((tile) => (
 					<Fact key={tile.label} value={tile.value} label={tile.label} />
