@@ -1,4 +1,4 @@
-import {getRecapYears} from '@/db/solves/stats/recap';
+import {hasRecap, RECAP_YEAR} from '@/db/solves/stats/recap';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import React, {lazy, ReactNode, Suspense, useMemo, useState} from 'react';
 
@@ -13,8 +13,7 @@ interface RecapEntry {
 
 export function useRecapEntry(): RecapEntry {
 	const solveUpdate = useSolveDb();
-	// eslint-disable-next-line react-hooks/exhaustive-deps
-	const years = useMemo(() => getRecapYears(), [solveUpdate]);
+	const available = useMemo(hasRecap, [solveUpdate]);
 	const [open, setOpen] = useState(
 		() =>
 			typeof window !== 'undefined' &&
@@ -22,12 +21,12 @@ export function useRecapEntry(): RecapEntry {
 	);
 
 	return {
-		year: years[0] ?? null,
+		year: available ? RECAP_YEAR : null,
 		openRecap: () => setOpen(true),
 		dialog:
-			open && years.length > 0 ? (
+			open && available ? (
 				<Suspense fallback={null}>
-					<RecapDialog years={years} open onOpenChange={setOpen} />
+					<RecapDialog open onOpenChange={setOpen} />
 				</Suspense>
 			) : null,
 	};

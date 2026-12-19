@@ -1,6 +1,8 @@
 import type {Recap, RecapDay, RecapEvent} from '@/types/recap';
 import {fetchSingleSolve, fetchSolves} from '@/db/solves/query';
 
+export const RECAP_YEAR = 2026;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MIN_SOLVES_FOR_IMPROVEMENT = 20;
 const MAX_IMPROVEMENT_SAMPLE = 100;
@@ -13,39 +15,17 @@ function mean(values: number[]) {
 	return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
-export function getRecapYears(): number[] {
-	const first = fetchSingleSolve(
-		{from_timer: true, started_at: {$gt: 0}},
-		{sortBy: 'started_at'},
-	);
-	const last = fetchSingleSolve({from_timer: true, started_at: {$gt: 0}});
-	if (!first?.started_at || !last?.started_at) {
-		return [];
-	}
+const start = getYearStart(RECAP_YEAR);
+const end = getYearStart(RECAP_YEAR + 1);
+const recapFilter = {from_timer: true, started_at: {$gt: start - 1, $lt: end}};
 
-	const years: number[] = [];
-	const firstYear = new Date(first.started_at).getFullYear();
-	for (let year = new Date(last.started_at).getFullYear(); year >= firstYear; year--) {
-		const solve = fetchSingleSolve({
-			from_timer: true,
-			started_at: {$gt: getYearStart(year) - 1, $lt: getYearStart(year + 1)},
-		});
-		if (solve) {
-			years.push(year);
-		}
-	}
-
-	return years;
+export function hasRecap() {
+	return !!fetchSingleSolve(recapFilter);
 }
 
-export function getRecap(year: number): Recap {
-	const start = getYearStart(year);
-	const end = getYearStart(year + 1);
-
-	const solves = fetchSolves(
-		{from_timer: true, started_at: {$gt: start - 1, $lt: end}},
-		{sortBy: 'started_at'},
-	);
+export function getRecap(): Recap {
+	const year = RECAP_YEAR;
+	const solves = fetchSolves(recapFilter, {sortBy: 'started_at'});
 
 	const bestBefore = new Map<string, number>();
 	const earlier = fetchSolves({from_timer: true, dnf: false, started_at: {$gt: 0, $lt: start}});
