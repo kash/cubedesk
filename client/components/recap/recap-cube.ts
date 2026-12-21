@@ -171,7 +171,7 @@ export function createRecapCube(canvas: HTMLCanvasElement, scramble: string[], y
 		}
 		const lift = Math.max(0, cursor - moves.length);
 		const spread = lift * lift * (3 - 2 * lift) * (1 + opening * 0.65);
-		print.position.y = 1 + CAP_OFFSET + CAP_DEPTH / 2 + 0.001;
+		print.position.y = 1 + CAP_OFFSET + CAP_DEPTH / 2 + 0.001 + spread * 0.23;
 		print.rotation.z = spread * 0.25;
 		for (const {piece, states, home} of pieces) {
 			piece.quaternion.copy(states[index]);
@@ -181,6 +181,7 @@ export function createRecapCube(canvas: HTMLCanvasElement, scramble: string[], y
 				const layer = Math.round(piece.position.y);
 				const angle = spread * layer * 0.25;
 				piece.position.applyAxisAngle(faces.U.normal, angle);
+				piece.position.y += spread * layer * 0.23;
 				piece.rotateOnWorldAxis(faces.U.normal, angle);
 			}
 		}
