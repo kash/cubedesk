@@ -394,20 +394,23 @@
 	}
 	.recap-stage {
 		grid-template-columns: 100%;
-		grid-template-rows: clamp(36cqh, 52cqh - 100px, 42cqh) auto;
-		align-content: start;
+		grid-template-rows: minmax(clamp(36cqh, 52cqh - 100px, 42cqh), 1fr) auto;
 		gap: 2cqh;
 		padding-inline: 6cqw;
 	}
 	.recap-story[data-shared] .recap-stage {
-		grid-template-rows: clamp(30cqh, 52cqh - 124px, 40cqh) auto;
+		grid-template-rows: minmax(clamp(30cqh, 52cqh - 124px, 40cqh), 1fr) auto;
 	}
 	.recap-art {
 		grid-column: 1;
+		min-height: 0;
 	}
 	.recap-art canvas,
 	.recap-net {
-		width: min(74cqw, 31cqh);
+		flex: 1 1 0;
+		width: auto;
+		min-height: 0;
+		max-height: 74cqw;
 	}
 	.recap-slide {
 		grid-row: 2;
@@ -441,17 +444,10 @@
 }
 @media (max-width: 720px) and (orientation: portrait) and (max-height: 640px) {
 	.recap-stage {
-		grid-template-rows: 31cqh auto;
+		grid-template-rows: minmax(31cqh, 1fr) auto;
 	}
 	.recap-story[data-shared] .recap-stage {
-		grid-template-rows: 28cqh auto;
-	}
-	.recap-story[data-shared] .recap-art :is(canvas, .recap-net) {
-		width: 23cqh;
-	}
-	.recap-art canvas,
-	.recap-net {
-		width: 27cqh;
+		grid-template-rows: minmax(28cqh, 1fr) auto;
 	}
 	.recap-slide > :is(div, figure, table) {
 		margin-top: 1.5cqh;
