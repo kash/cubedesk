@@ -1,0 +1,160 @@
+import CubeDeskCore
+import Foundation
+import Testing
+
+@testable import CubeDeskData
+
+@MainActor
+struct SyncTests {
+	let server = FakeServer()
+	let environment: AppEnvironment
+
+	init() {
+		environment = AppEnvironment(location: .memory, client: server.client, tokens: MemoryTokenStore())
+	}
+
+	private var library: Library { environment.library }
+
+	private func logIn() async throws {
+		try await environment.start()
+		try await environment.account.logIn(email: "tester@cubedesk.test", password: "password")
+		try await synced()
+	}
+
+	private func synced() async throws {
+		repeat { await environment.sync.sync() } while environment.sync.status == .offline
+		await library.store?.flush()
+		await library.store?.flush()
+		await environment.sync.sync()
+	}
+
+	private func save(_ time: Double) -> Solve {
+		library.save(
+			Solve(rawTime: time, eventType: "333", scramble: "R U", sessionID: nil, startedAt: .now, endedAt: .now)
+		)
+	}
+
+	@Test func offlineEditsAreSentOnce() async throws {
+		try await logIn()
+		await server.set(offline: true)
+		let kept = save(10)
+		let deleted = save(11)
+		library.setPenalty(.dnf, forSolve: kept.id)
+		library.deleteSolve(deleted.id)
+		await environment.sync.sync()
+		await server.set(offline: false)
+		try await synced()
+
+		#expect(await server.solveIDs == [kept.id])
+		#expect(await server.isDNF(kept.id))
+		#expect(await server.count(of: "solve.create") == 1)
+		#expect(environment.sync.pendingChanges == 0)
+	}
+
+	@Test func lostResponsesDoNotDuplicateOrBlock() async throws {
+		await server.assignSessionIDs()
+		await server.loseResponses(to: "session.create", 2)
+		await server.loseResponses(to: "solve.create", 2)
+		try await logIn()
+		let solve = save(10)
+		let next = save(9)
+		try await synced()
+
+		#expect(await server.sessionCount == 1)
+		#expect(await server.solveIDs == [solve.id, next.id])
+		#expect(environment.sync.pendingChanges == 0)
+	}
+
+	@Test func sessionTakesTheIDTheServerChose() async throws {
+		await server.assignSessionIDs()
+		try await logIn()
+		let local = library.createSession(name: "Mine")
+		let solve = save(10)
+		try await synced()
+
+		let session = try #require(library.session(id: local.id))
+		#expect(session.id.hasPrefix("assigned-"))
+		#expect(await server.sessionID(of: solve.id) == session.id)
+		#expect(library.solve(id: solve.id)?.sessionID == session.id)
+		#expect(library.currentSession == session)
+	}
+
+	@Test func rejectedChangesDoNotBlockTheQueue() async throws {
+		try await logIn()
+		let solve = save(10)
+		try await synced()
+		await server.deleteSolve(solve.id)
+		library.setPenalty(.dnf, forSolve: solve.id)
+		let next = save(9)
+		try await synced()
+
+		#expect(await server.solveIDs == [next.id])
+		#expect(library.solves().map(\.id) == [next.id])
+	}
+
+	@Test func unsentSolveOutlivesItsDeletedSession() async throws {
+		try await logIn()
+		let session = library.createSession(name: "Practice")
+		_ = save(10)
+		try await synced()
+		await server.set(offline: true)
+		let unsent = save(9)
+		await server.deleteSession(session.id)
+		await server.set(offline: false)
+		try await synced()
+
+		#expect(library.solves().map(\.id) == [unsent.id])
+		#expect(library.currentSession?.name == "Practice")
+		#expect(await server.sessionID(of: unsent.id) == library.currentSession?.id)
+	}
+
+	@Test func interruptedRepairIsRetried() async throws {
+		try await logIn()
+		let solve = save(10)
+		let other = save(9)
+		try await synced()
+		await server.deleteSolve(solve.id, leavingRecord: false)
+		await server.loseResponses(to: "solve.list")
+		try await synced()
+
+		#expect(library.solves().map(\.id) == [other.id])
+	}
+
+	@Test func guestSolvesMoveIntoTheAccountOnce() async throws {
+		try await environment.start()
+		let solve = save(10)
+		let guest = try #require(library.store).database
+		await library.store?.flush()
+		let data = try await guest.guestData()
+
+		let account = try Database(url: nil, recordsChanges: true)
+		try await account.merge(data, includingSettings: false)
+		try await account.merge(data, includingSettings: false)
+		#expect(try await account.allSolves().map(\.id) == [solve.id])
+		let kinds = try await account.outbox().map(\.operation.kind)
+		#expect(kinds == [.other, .createSolve, .settings])
+	}
+
+	@Test func incrementalIndexMatchesARebuild() {
+		var solves = SampleData.generate(solveCount: 400).solves
+		let filters = [SolveFilter(), SolveFilter(eventType: "333"), SolveFilter(sessionID: solves[0].sessionID)]
+		var index = SolveIndex(solves, preparing: filters)
+
+		for size in [1, 5, 40, 120] {
+			let edited = solves.shuffled().prefix(size)
+			var changes: [SolveIndex.Change] = []
+			for (offset, old) in edited.enumerated() {
+				var new = old
+				new.penalty = .dnf
+				new.eventType = "222"
+				solves.removeAll { $0.id == old.id }
+				if offset % 3 > 0 { solves.append(new) }
+				changes.append(SolveIndex.Change(old: old, new: offset % 3 > 0 ? new : nil))
+			}
+			index.apply(changes)
+			var rebuilt = SolveIndex(solves)
+			for filter in filters { #expect(index.solves(filter) == rebuilt.solves(filter)) }
+			#expect(index.completedCounts.filter { $0.value > 0 } == rebuilt.completedCounts)
+		}
+	}
+}
