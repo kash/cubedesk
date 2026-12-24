@@ -23,6 +23,7 @@ public final class Library {
 	@ObservationIgnored let settings: SettingsStore
 	@ObservationIgnored private var index = SolveIndex()
 	@ObservationIgnored private var reloads = 0
+	@ObservationIgnored private lazy var statisticsStore = StatisticsStore { [unowned self] in index.solves($0) }
 	@ObservationIgnored private var sessionEventTypes: [String: (revision: Int, eventTypes: [String])] = [:]
 
 	init(settings: SettingsStore) {
@@ -45,6 +46,10 @@ public final class Library {
 	public func revision(_ filter: SolveFilter) -> Int {
 		_ = revision
 		return index.revision(resolved(filter))
+	}
+
+	public func statistics(_ filter: SolveFilter, averages: Set<Int> = []) -> LiveStatistics {
+		statisticsStore.live(resolved(filter), averages: averages)
 	}
 
 	public func solve(id: String) -> Solve? {
@@ -150,6 +155,7 @@ public final class Library {
 		if changes.isEmpty { return }
 		index.apply(changes)
 		revision = index.revision
+		statisticsStore.apply(changes)
 	}
 
 	func perform(_ operation: Operation) {
@@ -210,6 +216,7 @@ public final class Library {
 		index = new
 		index.restart(at: revision + 1)
 		revision = index.revision
+		statisticsStore.invalidate()
 		Task.detached(priority: .utility) { retired.release() }
 	}
 
