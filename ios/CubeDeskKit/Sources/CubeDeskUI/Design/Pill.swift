@@ -1,0 +1,28 @@
+import SwiftUI
+
+public struct Pill: View {
+	private let title: String
+	private let systemImage: String?
+	private let isSelected: Bool
+
+	public init(_ title: String, systemImage: String? = nil, isSelected: Bool = false) {
+		self.title = title
+		self.systemImage = systemImage
+		self.isSelected = isSelected
+	}
+
+	public var body: some View {
+		HStack(spacing: 6) {
+			if let systemImage {
+				Image(systemName: systemImage).imageScale(.small)
+			}
+			Text(title)
+		}
+		.font(.subheadline.weight(.medium))
+		.foregroundStyle(isSelected ? Palette.onAccent : Palette.text)
+		.lineLimit(1)
+		.padding(.horizontal, 14)
+		.frame(minHeight: 36)
+		.background(isSelected ? Palette.white : Palette.raised, in: .capsule)
+	}
+}
