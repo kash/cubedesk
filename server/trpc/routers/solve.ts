@@ -112,6 +112,11 @@ export const solveRouter = router({
 	create: protectedProcedure.input(solveInputSchema).mutation(async ({ctx, input}) => {
 		const {user} = ctx;
 
+		const existing = input.id ? await getBasicSolve(input.id) : null;
+		if (existing?.user_id === user.id) {
+			return serializeSolveTimestamps(existing);
+		}
+
 		await assertSolveRefsOwned(ctx.prisma, user.id, input);
 
 		input.match_participant_id = input.match_id
