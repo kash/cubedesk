@@ -3,6 +3,7 @@ import SwiftUI
 
 public struct RootView: View {
 	@State private var model: AppModel
+	@Environment(\.scenePhase) private var scenePhase
 	@State private var isTimerRevealed = false
 	@State private var timePlace: TimePlace?
 	@AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
@@ -38,6 +39,7 @@ public struct RootView: View {
 		.preferredColorScheme(.dark)
 		.task { await model.start() }
 		.onChange(of: orientation, initial: true) { AppOrientation.apply(orientation) }
+		.onChange(of: scenePhase) { if scenePhase == .active { AppOrientation.apply(orientation) } }
 	}
 
 	private var orientation: DeviceSettings.TimerLayout {

@@ -7,13 +7,15 @@ public enum AppOrientation {
 
 	static func apply(_ layout: DeviceSettings.TimerLayout) {
 		let mask: UIInterfaceOrientationMask = layout == .landscape ? .landscape : .portrait
-		if mask == supported { return }
 		supported = mask
 		for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
 			for window in scene.windows {
 				window.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
 			}
-			scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+			let isLandscape = scene.effectiveGeometry.interfaceOrientation.isLandscape
+			if isLandscape != (layout == .landscape) {
+				scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+			}
 		}
 	}
 }
