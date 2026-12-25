@@ -34,6 +34,7 @@ export interface TimerCustomModuleOptions {
 }
 
 export interface TimerProps {
+	discordPrompt?: boolean;
 	demoMode?: boolean;
 	disabled?: boolean; // Disables the timer from starting
 	focusMode?: boolean;

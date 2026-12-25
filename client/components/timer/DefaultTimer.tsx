@@ -18,5 +18,5 @@ export default function DefaultTimer() {
 		[loggedIn, sessionId, eventType],
 	);
 
-	return <Timer demoMode={!loggedIn} solvesFilter={timerSolveData} />;
+	return <Timer demoMode={!loggedIn} discordPrompt={loggedIn} solvesFilter={timerSolveData} />;
 }

@@ -1,5 +1,6 @@
 import DemoWarning from '@/components/layout/wrapper/DemoWarning';
 import {SolveSyncNotice} from '@/components/layout/wrapper/SolveSyncIndicator';
+import DiscordPrompt from '@/components/timer/DiscordPrompt';
 import TimerModule from '@/components/timer/footer/TimerModule';
 import {useTimerFooterContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
@@ -74,6 +75,7 @@ function TimerFooter({timerStarted}: Props) {
 		);
 	}
 
+	const mobileFooterOpen = mobileMode && !hideMobileTimerFooter;
 	const sideLayout = timerLayout === 'left' || timerLayout === 'right';
 
 	const modules: ReactNode[] = [];
@@ -130,10 +132,20 @@ function TimerFooter({timerStarted}: Props) {
 				<div className="absolute bottom-[calc(100%+16px)] left-0 w-full px-4">
 					<DemoWarning />
 					<SolveSyncNotice />
+					{context.discordPrompt && !mobileFooterOpen && (
+						<div className="-mb-4">
+							<DiscordPrompt />
+						</div>
+					)}
 				</div>
 			)}
 			{mobileHideButton}
 			{body}
+			{context.discordPrompt && mobileFooterOpen && (
+				<div className="pointer-events-none absolute inset-x-0 bottom-0 z-10">
+					<DiscordPrompt />
+				</div>
+			)}
 		</div>
 	);
 }
