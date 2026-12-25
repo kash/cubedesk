@@ -75,7 +75,9 @@ export default defineConfig(({command, isSsrBuild}) => {
 				),
 				// Optional native modules that aren't installed. Bundled, Vite swaps them for empty stubs, so the
 				// try/require in ws and pg stops throwing and their pure-JS fallbacks are skipped.
-				...(isSsrBuild ? {external: ['bufferutil', 'utf-8-validate', 'pg-native']} : {}),
+				...(isSsrBuild
+					? {external: ['bufferutil', 'utf-8-validate', 'pg-native', 'zlib-sync']}
+					: {}),
 				output: isSsrBuild
 					? {
 							format: 'cjs',
