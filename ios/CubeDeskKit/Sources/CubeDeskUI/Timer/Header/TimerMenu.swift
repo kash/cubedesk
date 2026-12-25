@@ -10,6 +10,8 @@ struct TimerMenu: View {
 			Toggle("Inspection", systemImage: "eye", isOn: setting(\.inspection))
 			Toggle("Manual entry", systemImage: "keyboard", isOn: setting(\.manualEntry))
 				.disabled(model.input != .touch)
+			Button("Previous scramble", systemImage: "arrow.uturn.backward", action: model.scramble.goBack)
+				.disabled(!model.scramble.hasPrevious)
 			Button("New session", systemImage: "plus") { model.isNamingSession = true }
 			Section("Timer input") {
 				input("Touch", "hand.tap", .touch)

@@ -17,9 +17,15 @@ struct ResultArea: View {
 			ZStack {
 				if model.showsChrome, !model.usesKeypad {
 					if model.latest.deleted != nil {
-						Button("Undo", systemImage: "arrow.uturn.backward", action: model.latest.undoDelete)
-							.buttonStyle(.outline)
-							.transition(.opacity)
+						TimerControl(model: model, action: .undo, title: "Undo") {
+							Label("Undo", systemImage: "arrow.uturn.backward")
+								.font(.system(.subheadline, weight: .medium))
+								.foregroundStyle(Palette.text)
+								.padding(.horizontal, 13)
+								.frame(minHeight: ControlHeight.small)
+								.outlined()
+						}
+						.transition(.opacity)
 					} else if let solve = model.latest.solve {
 						SolveActions(model: model, solve: solve)
 							.transition(.opacity)

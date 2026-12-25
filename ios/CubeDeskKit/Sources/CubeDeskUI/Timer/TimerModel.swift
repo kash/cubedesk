@@ -19,6 +19,8 @@ final class TimerModel {
 	var keypad = TimeKeypad()
 	var sheet: TimerSheet?
 	var isNamingSession = false
+	private(set) var pressedAction: TimerAction?
+	private(set) var hasCopiedScramble = false
 	var isOnScreen = false {
 		didSet { if isOnScreen != oldValue { followSettings() } }
 	}
@@ -116,6 +118,12 @@ extension TimerModel {
 			guard let self else { return false }
 			return input == .touch && !usesKeypad && sheet == nil && !isNamingSession
 		}
+		touches.acceptsTaps = { [weak self] in
+			guard let self else { return false }
+			return showsChrome && sheet == nil && !isNamingSession
+		}
+		touches.onPress = { [weak self] in self?.pressedAction = $0 }
+		touches.onTap = { [weak self] in self?.perform($0) }
 		touches.onKeypad = { [weak self] key in
 			guard let self, usesKeypad, sheet == nil else { return false }
 			press(key)
@@ -236,6 +244,44 @@ extension TimerModel {
 }
 
 extension TimerModel {
+	func isEnabled(_ action: TimerAction) -> Bool {
+		switch action {
+		case .plusTwo, .dnf, .delete: latest.solve != nil
+		case .undo: latest.deleted != nil
+		case .editScramble: input != .smartCube && !scramble.isLocked
+		case .lockScramble, .copyScramble: !scramble.text.isEmpty
+		case .newScramble: !scramble.isLocked && scramble.generatesScrambles
+		}
+	}
+
+	func perform(_ action: TimerAction) {
+		guard isEnabled(action) else { return }
+		switch action {
+		case .plusTwo: if let solve = latest.solve { latest.toggle(.plusTwo, on: solve) }
+		case .dnf: if let solve = latest.solve { latest.toggle(.dnf, on: solve) }
+		case .delete: if let solve = latest.solve { latest.requestDelete(solve) }
+		case .undo: latest.undoDelete()
+		case .editScramble: sheet = .editScramble
+		case .lockScramble:
+			Haptics.shared.select()
+			withAnimation(Motion.snappy) { scramble.toggleLock() }
+		case .copyScramble: copyScramble()
+		case .newScramble:
+			Haptics.shared.select()
+			scramble.advance()
+		}
+	}
+
+	private func copyScramble() {
+		Haptics.shared.select()
+		UIPasteboard.general.string = scramble.text
+		withAnimation(Motion.snappy) { hasCopiedScramble = true }
+		Task {
+			try? await Task.sleep(for: .seconds(1.4))
+			withAnimation(Motion.snappy) { hasCopiedScramble = false }
+		}
+	}
+
 	func select(_ input: DeviceSettings.TimerInput) {
 		if engine.isActive { engine.cancel() }
 		settings.update { $0.device.timerInput = input }
