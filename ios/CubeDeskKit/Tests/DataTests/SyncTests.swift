@@ -177,7 +177,7 @@ struct SyncTests {
 			index.apply(changes)
 			var rebuilt = SolveIndex(solves)
 			for filter in filters { #expect(index.solves(filter) == rebuilt.solves(filter)) }
-			#expect(index.completedCounts.filter { $0.value > 0 } == rebuilt.completedCounts)
+			#expect(index.countsByEvent.filter { $0.value > 0 } == rebuilt.countsByEvent)
 		}
 	}
 }
