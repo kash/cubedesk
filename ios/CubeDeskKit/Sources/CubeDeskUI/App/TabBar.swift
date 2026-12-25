@@ -16,11 +16,13 @@ struct TabBar: View {
 			ForEach(AppTab.allCases, id: \.self) { tab in
 				Button { select(tab) } label: { item(tab, isCompact: isCompact) }
 					.buttonStyle(PressFadeStyle())
-					.accessibilityLabel(tab.title)
-					.accessibilityValue(tab == .settings && needsAttention ? "Needs attention" : "")
-					.accessibilityAddTraits(tab == selection ? .isSelected : [])
 					.accessibilityShowsLargeContentViewer {
 						Label { Text(tab.title) } icon: { tab.icon }
+					}
+					.accessibilityRepresentation {
+						Button(tab.title) { select(tab) }
+							.accessibilityValue(tab == .settings && needsAttention ? "Needs attention" : "")
+							.accessibilityAddTraits(tab == selection ? .isSelected : [])
 					}
 			}
 		}

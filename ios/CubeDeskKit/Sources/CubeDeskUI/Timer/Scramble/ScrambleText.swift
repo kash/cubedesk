@@ -14,6 +14,7 @@ struct ScrambleText: View {
 				Text(scramble.isGenerating ? "Scrambling" : "No scramble")
 					.font(.system(.body, weight: .medium))
 					.foregroundStyle(Palette.tertiaryText)
+					.frame(minHeight: scramble.isGenerating ? largest * 2.9 : nil)
 			} else {
 				ScrambleLines(tokens: ScrambleToken.tokens(scramble.text), typeID: scramble.typeID, font: model.font, largest: largest)
 					.id(scramble.text)
