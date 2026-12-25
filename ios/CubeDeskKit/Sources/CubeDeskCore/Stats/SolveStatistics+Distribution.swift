@@ -1,6 +1,4 @@
 extension SolveStatistics {
-	public static let distributionColumnOptions = 4...10
-
 	public func timeDistribution(columns: Int = 10) -> [TimeBucket] {
 		let times = completedTimes
 		guard columns > 0, let fastest = times.first, let slowest = times.last else { return [] }
@@ -17,22 +15,6 @@ extension SolveStatistics {
 			defer { start = end }
 			let label = "\(Self.shortLabel(bucketLow))-\(Self.shortLabel(bucketHigh))"
 			return TimeBucket(index: index, low: bucketLow, high: bucketHigh, count: end - start, label: label)
-		}
-	}
-
-	public func sessionDistribution(columns: Int = 6) -> [TimeBucket] {
-		let times = completedTimes
-		guard columns > 0, let fastest = times.first, let slowest = times.last else { return [] }
-		let low = fastest.rounded(.down)
-		let width = (max(low + 1, slowest.rounded(.up)) - low) / Double(columns)
-
-		var counts = Array(repeating: 0, count: columns)
-		for time in times { counts[min(columns - 1, Int((time - low) / width))] += 1 }
-		return counts.enumerated().map { index, count in
-			let bucketLow = low + Double(index) * width
-			let bucketHigh = low + Double(index + 1) * width
-			let label = "\(TimeFormat.string(bucketLow, decimals: 1))–\(TimeFormat.string(bucketHigh, decimals: 1))"
-			return TimeBucket(index: index, low: bucketLow, high: bucketHigh, count: count, label: label)
 		}
 	}
 

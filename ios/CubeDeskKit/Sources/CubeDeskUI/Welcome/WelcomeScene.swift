@@ -8,7 +8,7 @@ struct WelcomeScene: View {
 
 	var body: some View {
 		ZStack {
-			Confetti(bursts: director.beat == .solved ? 1 : 0, origins: [confettiOrigin], amount: 0.55)
+			Confetti(bursts: director.beat == .solved ? 1 : 0, origins: [confettiOrigin], amount: 0.42)
 			WelcomePuzzle(director: director)
 			mark
 			WelcomeDigits(director: director)

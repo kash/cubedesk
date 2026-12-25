@@ -32,9 +32,11 @@ public struct SegmentedControl<Value: Hashable>: View {
 			}
 		}
 		.background {
-			RoundedRectangle(cornerRadius: 7, style: .continuous)
-				.fill(Palette.white)
-				.matchedGeometryEffect(id: selection, in: namespace, isSource: false)
+			if options.contains(selection) {
+				RoundedRectangle(cornerRadius: 7, style: .continuous)
+					.fill(Palette.white)
+					.matchedGeometryEffect(id: selection, in: namespace, isSource: false)
+			}
 		}
 		.padding(3)
 		.outlined()

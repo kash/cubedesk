@@ -72,7 +72,6 @@ struct StatsGoldenTests {
 		let distribution = statistics.timeDistribution(columns: history.bins)
 		#expect(distribution.map(\.label) == history.distributionLabels)
 		#expect(distribution.map(\.count) == history.distributionCounts)
-		#expect(statistics.sessionDistribution(columns: history.bins).map(\.count) == history.sessionDistribution)
 		#expect(statistics.trend().map(\.time) == history.trend)
 		#expect(statistics.dailyCounts(days: 30, now: history.now, calendar: calendar).map(\.count) == history.days)
 

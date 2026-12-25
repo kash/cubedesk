@@ -41,7 +41,9 @@ struct SolvesScreen: View {
 	}
 
 	private func showStats() {
-		model.showStats(for: SolveFilter(eventType: list.query.eventType, sessionID: session?.id))
+		let events = list.contents?.events ?? []
+		let event = list.query.eventType ?? (events.count == 1 ? events.first : nil)
+		model.showStats(for: SolveFilter(eventType: event, sessionID: session?.id))
 	}
 
 	@ViewBuilder private var undoBar: some View {

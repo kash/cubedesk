@@ -7,7 +7,10 @@ struct HeroFigure<Caption: View>: View {
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 2) {
-			HeroNumeral(value)
+			Text(value)
+				.numerals(40, relativeTo: .largeTitle)
+				.foregroundStyle(Palette.text)
+				.contentTransition(.numericText())
 				.lineLimit(1)
 				.minimumScaleFactor(0.6)
 				.padding(.leading, -2)

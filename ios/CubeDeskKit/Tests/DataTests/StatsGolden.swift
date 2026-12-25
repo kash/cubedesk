@@ -83,14 +83,13 @@ struct StatsGolden: Decodable {
 		let bins: Int
 		let distributionLabels: [String]
 		let distributionCounts: [Int]
-		let sessionDistribution: [Int]
 		let trend: [Double]
 		let days: [Int]
 		let personalBests: [PersonalBestEvent]
 
 		enum CodingKeys: CodingKey {
 			case now, solves, averages, overall, best, worst, counts, total, streak, bins
-			case distribution, sessionDistribution, trend, days, personalBests
+			case distribution, trend, days, personalBests
 		}
 
 		init(from decoder: any Decoder) throws {
@@ -109,7 +108,6 @@ struct StatsGolden: Decodable {
 			let buckets = try container.decode([LabeledCount].self, forKey: .distribution)
 			distributionLabels = buckets.map(\.label)
 			distributionCounts = buckets.map(\.count)
-			sessionDistribution = try container.decode([Int].self, forKey: .sessionDistribution)
 			trend = try container.decode([Double].self, forKey: .trend)
 			days = try container.decode([Int].self, forKey: .days)
 			personalBests = try container.decode([PersonalBestEvent].self, forKey: .personalBests)

@@ -65,7 +65,10 @@ struct SolvesSummary: View {
 
 	private var text: String {
 		if !model.library.isLoaded { return "Loading solves" }
-		let conditions = list.query.activeConditions.map { list.query.title(of: $0) }.map { $0.prefix(1).lowercased() + $0.dropFirst() }
+		let conditions = list.query.activeConditions.map { condition in
+			let title = list.query.title(of: condition)
+			return title.prefix(1).lowercased() + title.dropFirst()
+		}
 		return ([CountText.solves(contents.solves.count)] + conditions).joined(separator: ", ")
 	}
 }
