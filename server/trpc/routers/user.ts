@@ -78,6 +78,22 @@ export const userRouter = router({
 		});
 	}),
 
+	discordPrompt: protectedProcedure.query(async ({ctx}) => {
+		const state = await ctx.prisma.userFeatureState.findUnique({
+			where: {user_id: ctx.user.id},
+			select: {discord_prompt_hidden: true},
+		});
+		return {visible: !state?.discord_prompt_hidden};
+	}),
+
+	dismissDiscordPrompt: protectedProcedure.mutation(async ({ctx}) => {
+		await ctx.prisma.userFeatureState.upsert({
+			where: {user_id: ctx.user.id},
+			create: {user_id: ctx.user.id, discord_prompt_hidden: true},
+			update: {discord_prompt_hidden: true},
+		});
+	}),
+
 	me: publicProcedure.query(({ctx}) => {
 		if (!ctx.user) {
 			return null;

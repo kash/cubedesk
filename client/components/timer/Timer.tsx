@@ -5,6 +5,7 @@ import {
 	TimerProps,
 	TimerStore,
 } from '@/components/timer/@types/interfaces';
+import DiscordPrompt from '@/components/timer/DiscordPrompt';
 import TimerFooter from '@/components/timer/footer/TimerFooter';
 import HeaderControl from '@/components/timer/header-control/HeaderControl';
 import {initTimer} from '@/components/timer/helpers/init';
@@ -22,6 +23,7 @@ import TimerScramble from '@/components/timer/time-display/timer-scramble/TimerS
 import {TimerLayoutPosition} from '@/db/settings/query';
 import {RootState} from '@/reducers/reducers';
 import {Solve} from '@/types/solve';
+import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useWindowListener} from '@/util/hooks/useListener';
 import {useMe} from '@/util/hooks/useMe';
@@ -58,6 +60,7 @@ export function useTimerContext(): ITimerContext {
 }
 
 export interface ITimerFooterContext {
+	discordPrompt?: boolean;
 	timerLayout?: TimerLayoutPosition;
 	timerCustomFooterModules?: TimerCustomModuleOptions[];
 	scramble?: string;
@@ -123,6 +126,7 @@ export default function Timer(props: TimerProps) {
 	const timerStarted = !!context.timeStartedAt;
 	const footerContext = useMemo<ITimerFooterContext>(
 		() => ({
+			discordPrompt: context.discordPrompt,
 			timerLayout: context.timerLayout,
 			timerCustomFooterModules: context.timerCustomFooterModules,
 			scramble: context.scramble,
@@ -130,6 +134,7 @@ export default function Timer(props: TimerProps) {
 			solvesFilter: context.solvesFilter,
 		}),
 		[
+			context.discordPrompt,
 			context.timerLayout,
 			context.timerCustomFooterModules,
 			context.scramble,
@@ -308,6 +313,16 @@ export default function Timer(props: TimerProps) {
 				<div className="absolute bottom-[calc(4px_+_env(safe-area-inset-bottom))] left-0 z-20 w-full">
 					<DemoWarning />
 					<SolveSyncNotice />
+					{context.discordPrompt && sideLayout && (
+						<div
+							className={cn({
+								'short:pr-[min(350px,40%)] pr-[350px]': timerLayout === 'right',
+								'short:pl-[min(350px,40%)] pl-[350px]': timerLayout === 'left',
+							})}
+						>
+							<DiscordPrompt />
+						</div>
+					)}
 				</div>
 			)}
 		</div>
