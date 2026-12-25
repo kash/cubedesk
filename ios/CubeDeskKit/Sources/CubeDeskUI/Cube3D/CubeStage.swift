@@ -80,7 +80,7 @@ public final class CubeStage {
 		material.diffuse.contents = SwatchImage.make(palette.swatches)
 
 		scene.background.contents = nil
-		scene.lightingEnvironment.contents = StudioEnvironment.image
+		scene.lightingEnvironment.contents = StudioEnvironment.makeImage()
 		scene.rootNode.addChildNode(glow.node)
 		scene.rootNode.addChildNode(orbitNode)
 		orbitNode.addChildNode(lattice.container)

@@ -31,9 +31,11 @@ enum StudioEnvironment {
 		Softbox(direction: simd_normalize(SIMD3(-0.8, 0.8, -1)), halfWidth: 0.4, halfHeight: 0.14, feather: 0.14, intensity: 1.6),
 	]
 
-	static let image: CGImage? = render(width: 256, height: 128)
+	private static let width = 256
+	private static let height = 128
+	private static let pixels = renderPixels()
 
-	private static func render(width: Int, height: Int) -> CGImage? {
+	private static func renderPixels() -> Data {
 		var pixels = [Float](repeating: 1, count: width * height * 4)
 		for row in 0..<height {
 			let polar = (Float(row) + 0.5) / Float(height) * .pi
@@ -48,10 +50,13 @@ enum StudioEnvironment {
 				pixels[index + 2] = light * 1.02
 			}
 		}
-		let data = pixels.withUnsafeBufferPointer { Data(buffer: $0) }
+		return pixels.withUnsafeBufferPointer { Data(buffer: $0) }
+	}
+
+	static func makeImage() -> CGImage? {
 		guard
 			let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB),
-			let provider = CGDataProvider(data: data as CFData)
+			let provider = CGDataProvider(data: pixels as CFData)
 		else { return nil }
 		let info = CGBitmapInfo.floatComponents.rawValue
 			| CGBitmapInfo.byteOrder32Little.rawValue
