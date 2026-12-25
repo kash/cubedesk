@@ -13,14 +13,12 @@ extension SyncEngine {
 		let position = try await store.run { try await $0.syncPosition() }
 		let isFirstPull = position.revision == nil
 		let sessions = isFirstPull ? try await client.query("session.list", as: [RemoteSession].self) : nil
-		let keepsSelection = hasAdoptedSelection || hooks?.isTiming() == true
+		let keepsSelection = hasAdoptedSelection
 
-		_ = try await store.run {
+		_ = try await apply(connection) {
 			try await $0.apply(settings: settings, sessions: sessions, keepingSelection: keepsSelection)
-		} then: { [weak self] result in
-			self?.hasAdoptedSelection = true
-			self?.hooks?.publish(result)
 		}
+		hasAdoptedSelection = true
 		await hooks?.receiveUser(user)
 
 		if let revision = position.revision, !position.needsFullDownload {
@@ -29,6 +27,7 @@ extension SyncEngine {
 			try await downloadEverything(connection)
 		}
 		if !hasLoadedDevices { try await pullDevices(connection) }
+		try await waitForTimer()
 		hooks?.finishPull()
 	}
 
@@ -38,12 +37,8 @@ extension SyncEngine {
 
 		let changes: RemoteChanges = try await connection.client.query("sync.changes", ["since": revision])
 		guard changes.rev >= revision else { return try await downloadEverything(connection) }
-		let result = try await connection.store.run {
-			try await $0.apply(changes)
-		} then: { [hooks] result in
-			hooks?.publish(result)
-		}
-		if !result.matchesServer { try await downloadEverything(connection) }
+		let result = try await apply(connection) { try await $0.apply(changes) }
+		if result?.matchesServer == false { try await downloadEverything(connection) }
 	}
 
 	private func downloadEverything(_ connection: Connection) async throws {
@@ -59,21 +54,13 @@ extension SyncEngine {
 			try Task.checkCancellation()
 			_ = try await connection.store.run { try await $0.stage(solves) }
 		}
-		_ = try await connection.store.run {
-			try await $0.finishFullDownload(sessions: sessions, revision: revision)
-		} then: { [hooks] result in
-			hooks?.publish(result)
-		}
+		_ = try await apply(connection) { try await $0.finishFullDownload(sessions: sessions, revision: revision) }
 	}
 
 	private func pullDevices(_ connection: Connection) async throws {
 		let devices: [RemoteSmartDevice] = try await connection.client.query("smartDevice.list")
-		_ = try await connection.store.run {
-			try await $0.apply(smartDevices: devices.map(\.device))
-		} then: { [weak self] result in
-			self?.hasLoadedDevices = true
-			self?.hooks?.publish(result)
-		}
+		_ = try await apply(connection) { try await $0.apply(smartDevices: devices.map(\.device)) }
+		hasLoadedDevices = true
 	}
 }
 

@@ -1,7 +1,27 @@
 import CubeDeskCore
 import Foundation
 
+struct StoredData: Sendable {
+	let sessions: [Session]
+	let settings: [String: SettingValue]
+	let eventTypes: [EventType]
+	let smartDevices: [SmartDevice]
+	let timerBackground: String?
+	let account: Account?
+}
+
 extension Database {
+	func storedData() throws -> StoredData {
+		StoredData(
+			sessions: try sessions(),
+			settings: try settingValues(),
+			eventTypes: try eventTypes(),
+			smartDevices: try smartDevices(),
+			timerBackground: try metadata(.backgroundFile),
+			account: try metadata(.account).flatMap { try? JSONDecoder().decode(Account.self, from: Data($0.utf8)) }
+		)
+	}
+
 	private static let solveColumns = """
 		id, time, raw_time, event_type, scramble, session_id, started_at, ended_at, created_at, dnf, plus_two,
 		from_timer, bulk, is_smart_cube, trainer_name, training_session_id, notes, inspection_time, smart_device_id,

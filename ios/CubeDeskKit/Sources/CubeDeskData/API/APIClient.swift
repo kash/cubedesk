@@ -150,7 +150,7 @@ extension APIClient {
 		configuration.httpCookieStorage = nil
 		configuration.urlCache = nil
 		configuration.httpAdditionalHeaders = ["User-Agent": userAgent]
-		return URLSession(configuration: configuration)
+		return URLSession(configuration: configuration, delegate: RedirectRefusal(), delegateQueue: nil)
 	}()
 
 	private static var userAgent: String {
@@ -162,6 +162,17 @@ extension APIClient {
 		let (data, response) = try await session.data(for: request)
 		guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
 		return (data, response)
+	}
+}
+
+private final class RedirectRefusal: NSObject, URLSessionTaskDelegate {
+	func urlSession(
+		_ session: URLSession,
+		task: URLSessionTask,
+		willPerformHTTPRedirection response: HTTPURLResponse,
+		newRequest request: URLRequest
+	) async -> URLRequest? {
+		nil
 	}
 }
 

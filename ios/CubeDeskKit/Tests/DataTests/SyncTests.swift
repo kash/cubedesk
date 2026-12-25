@@ -92,6 +92,28 @@ struct SyncTests {
 		#expect(library.solves().map(\.id) == [next.id])
 	}
 
+	@Test func laterEditsWaitForAFailedOne() async throws {
+		try await logIn()
+		await server.fail("solve.create", times: 3)
+		let failed = save(10)
+		await library.store?.flush()
+		for _ in 0..<3 { await environment.sync.sync() }
+		#expect(environment.sync.failedChanges == 1)
+
+		library.setPenalty(.dnf, forSolve: failed.id)
+		let other = library.createSession(name: "Other")
+		await library.store?.flush()
+		await server.fail("solve.create", times: 1)
+		await environment.sync.sync()
+		#expect(await server.sessionCount == 2)
+		#expect(await server.count(of: "solve.update") == 0)
+
+		try await synced()
+		#expect(await server.isDNF(failed.id))
+		#expect(library.session(id: other.id) != nil)
+		#expect(environment.sync.pendingChanges == 0)
+	}
+
 	@Test func unsentSolveOutlivesItsDeletedSession() async throws {
 		try await logIn()
 		let session = library.createSession(name: "Practice")
@@ -120,19 +142,20 @@ struct SyncTests {
 		#expect(library.solves().map(\.id) == [other.id])
 	}
 
-	@Test func guestSolvesMoveIntoTheAccountOnce() async throws {
+	@Test func interruptedGuestMergeKeepsNewerSolves() async throws {
 		try await environment.start()
-		let solve = save(10)
+		let first = save(10)
 		let guest = try #require(library.store).database
 		await library.store?.flush()
-		let data = try await guest.guestData()
-
 		let account = try Database(url: nil, recordsChanges: true)
-		try await account.merge(data, includingSettings: false)
-		try await account.merge(data, includingSettings: false)
-		#expect(try await account.allSolves().map(\.id) == [solve.id])
-		let kinds = try await account.outbox().map(\.operation.kind)
-		#expect(kinds == [.other, .createSolve, .settings])
+		_ = try await account.merge(try await guest.guestData(), includingSettings: false)
+		try await account.perform(.deleteSolve(id: first.id))
+
+		let second = save(9)
+		await library.store?.flush()
+		for _ in 0..<2 { _ = try await account.merge(try await guest.guestData(), includingSettings: false) }
+		#expect(try await account.allSolves().map(\.id) == [second.id])
+		#expect(try await account.sessions().count == 1)
 	}
 
 	@Test func incrementalIndexMatchesARebuild() {

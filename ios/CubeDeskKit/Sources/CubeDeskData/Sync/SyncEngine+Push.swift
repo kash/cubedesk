@@ -123,7 +123,7 @@ extension SyncEngine {
 		if entry.attempts > 0 {
 			let saved: [RemoteSession] = try await connection.client.query("session.list")
 			if saved.contains(where: { $0.id == id }) { return id }
-			let known = Set(try await connection.store.database.sessions().map(\.id))
+			let known = try await connection.store.database.knownSessionIDs()
 			let earliest = entry.createdAt.addingTimeInterval(-600)
 			let arrived = saved.first {
 				$0.name == name && !known.contains($0.id) && $0.session.createdAt >= earliest
@@ -143,8 +143,9 @@ extension SyncEngine {
 			return
 		}
 		guard case .rejected(let code, _) = error else {
-			_ = try await store.run { try await $0.recordFailure(entry, error: message) }
-			throw error
+			let isSetAside = try await store.run { try await $0.recordFailure(entry, error: message) }
+			if !isSetAside { throw error }
+			return
 		}
 
 		switch entry.operation {
@@ -169,7 +170,7 @@ extension SyncEngine {
 		do {
 			let saved: RemoteOwnedRecord = try await connection.client.query("solve.get", ["id": solveID])
 			return saved.user_id == connection.accountID
-		} catch APIError.rejected {
+		} catch APIError.rejected, APIError.serverFailure {
 			return false
 		}
 	}
@@ -185,19 +186,11 @@ extension SyncEngine {
 			}
 			return
 		}
-		_ = try await connection.store.run {
-			try await $0.recoverCreate(entry)
-		} then: { [hooks] result in
-			if let result { hooks?.publish(result) }
-		}
+		_ = try await apply(connection) { try await $0.recoverCreate(entry) }
 	}
 
 	private func remap(_ old: String, to new: String, _ entry: OutboxEntry, _ connection: Connection) async throws {
-		_ = try await connection.store.run {
-			try await $0.remap(old, to: new, completing: entry)
-		} then: { [hooks] result in
-			hooks?.publish(result)
-		}
+		_ = try await apply(connection) { try await $0.remap(old, to: new, completing: entry) }
 	}
 
 	private func updateHashIfNeeded(_ connection: Connection) async throws {

@@ -52,7 +52,10 @@ struct SolveTrackerTests {
 		_ = tracker.apply(turns("R U"))
 		#expect(tracker.cubeConnected(state: tracker.state, puzzle: .cube3x3) == nil)
 		#expect(tracker.isSolving)
-		#expect(tracker.cubeConnected(state: .solved, puzzle: .cube3x3) == .cancelled)
+		let halfway = CubeState.solved.applying([CubeTurn(.left)])
+		#expect(tracker.cubeConnected(state: halfway, puzzle: .cube3x3) == nil)
+		#expect(tracker.isSolving)
+		#expect(solves(in: tracker.apply(turns("L'"))).first?.turnCount == .some(nil))
 		#expect(tracker.phase == .scrambling)
 
 		tracker = SmartSolveTracker(scramble: "R", eventType: SmartPuzzle.cube2x2.eventType)

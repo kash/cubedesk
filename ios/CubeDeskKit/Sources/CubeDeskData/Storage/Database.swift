@@ -38,8 +38,6 @@ actor Database {
 }
 
 enum MetadataKey: String {
-	case databaseID = "database_id"
-	case mergedGuestID = "merged_guest_id"
 	case account
 	case revision
 	case needsFullDownload = "needs_full_download"
@@ -110,8 +108,8 @@ enum DatabaseSchema {
 		);
 		CREATE INDEX outbox_position ON outbox (position);
 		CREATE INDEX outbox_record ON outbox (record_id);
-		INSERT INTO metadata (key, value) VALUES ('database_id', lower(hex(randomblob(16))));
-		"""
+		""",
+		"CREATE TABLE merged_solves (id TEXT PRIMARY KEY NOT NULL) WITHOUT ROWID;",
 	]
 
 	static func migrate(_ connection: SQLiteConnection) throws {

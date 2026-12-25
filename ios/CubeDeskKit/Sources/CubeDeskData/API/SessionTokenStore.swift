@@ -5,6 +5,7 @@ import Synchronization
 public protocol SessionTokenStore: Sendable {
 	func token(for userID: String) -> String?
 	func save(_ token: String?, for userID: String) throws
+	func removeAll()
 }
 
 public struct KeychainError: Error {
@@ -38,13 +39,17 @@ public struct KeychainTokenStore: SessionTokenStore {
 
 		let values: [CFString: Any] = [
 			kSecValueData: Data(token.utf8),
-			kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlock,
+			kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
 		]
 		var status = SecItemUpdate(query as CFDictionary, values as CFDictionary)
 		if status == errSecItemNotFound {
 			status = SecItemAdd(query.merging(values) { $1 } as CFDictionary, nil)
 		}
 		guard status == errSecSuccess else { throw KeychainError(status: status) }
+	}
+
+	public func removeAll() {
+		SecItemDelete([kSecClass: kSecClassGenericPassword, kSecAttrService: service] as [CFString: Any] as CFDictionary)
 	}
 
 	private func item(for userID: String) -> [CFString: Any] {
@@ -67,5 +72,9 @@ public final class MemoryTokenStore: SessionTokenStore {
 
 	public func save(_ token: String?, for userID: String) {
 		tokens.withLock { $0[userID] = token }
+	}
+
+	public func removeAll() {
+		tokens.withLock { $0 = [:] }
 	}
 }

@@ -22,15 +22,16 @@ extension Database {
 			if try mergeIntoUnsentEntry(id, patch) { return }
 			try append(operation)
 		case .deleteSolve(let id):
-			if try discardUnsentCreates([id]).isEmpty { try append(operation) }
+			if try discardChanges(ofSolves: [id]).isEmpty { try append(operation) }
 		case .deleteSolves(let ids):
-			let discarded = Set(try discardUnsentCreates(ids))
-			let remaining = ids.filter { !discarded.contains($0) }
+			let unsent = try discardChanges(ofSolves: ids)
+			let remaining = ids.filter { !unsent.contains($0) }
 			if !remaining.isEmpty { try append(.deleteSolves(ids: remaining)) }
 		case .deleteSession(let id):
-			for entry in try entries("WHERE error IS NOT NULL") {
-				if case .createSolve(let solve) = entry.operation, solve.session_id == id { try remove(entry) }
+			let failedSolves = try entries("WHERE error IS NOT NULL AND kind = 'createSolve'").compactMap { entry in
+				if case .createSolve(let solve) = entry.operation, solve.session_id == id { solve.id } else { nil }
 			}
+			_ = try discardChanges(ofSolves: failedSolves)
 			try append(operation)
 		case .updateSettings(let values):
 			if let last = try entries("ORDER BY position DESC LIMIT 1").first, last.attempts == 0,
@@ -72,11 +73,11 @@ extension Database {
 
 	func takeNextEntries(batchingSolves: Bool) throws -> [OutboxEntry] {
 		try connection.transaction {
-			guard let first = try entries("WHERE error IS NULL ORDER BY position LIMIT 1").first else { return [] }
+			guard let first = try sendableEntries(1).first else { return [] }
 			var batch = [first]
 			if batchingSolves, case .createSolve(let solve) = first.operation, solve.canBeImported {
 				batch = Array(
-					try entries("WHERE error IS NULL ORDER BY position LIMIT 200").prefix { entry in
+					try sendableEntries(200).prefix { entry in
 						guard case .createSolve(let other) = entry.operation else { return false }
 						return other.canBeImported && other.session_id == solve.session_id
 							&& entry.attempts == first.attempts
@@ -113,6 +114,16 @@ extension Database {
 		}
 	}
 
+	func knownSessionIDs() throws -> Set<String> {
+		let removed = try outbox().compactMap { entry in
+			switch entry.operation {
+			case .deleteSession(let id), .mergeSession(let id, _): id
+			default: nil
+			}
+		}
+		return Set(try sessions().map(\.id)).union(removed)
+	}
+
 	func hasUnsentTimerBackground() throws -> Bool {
 		try !entries("WHERE kind = ?", .text(Operation.Kind.timerBackground.rawValue)).isEmpty
 	}
@@ -121,15 +132,19 @@ extension Database {
 		try connection.run("UPDATE outbox SET error = ? WHERE id = ?", .text(error), SQLiteValue(entry.id))
 	}
 
-	func recordFailure(_ entry: OutboxEntry, error: String) throws {
+	func recordFailure(_ entry: OutboxEntry, error: String) throws -> Bool {
 		try connection.run(
 			"UPDATE outbox SET failures = failures + 1, error = CASE WHEN failures + 1 >= ? THEN ? END WHERE id = ?",
 			SQLiteValue(Self.failureLimit), .text(error), SQLiteValue(entry.id)
 		)
+		let isSetAside = try connection.query("SELECT error IS NOT NULL FROM outbox WHERE id = ?", SQLiteValue(entry.id)) {
+			$0.bool(0)
+		}
+		return isSetAside.first ?? true
 	}
 
 	func retryFailedEntries() throws {
-		try connection.run("UPDATE outbox SET error = NULL, failures = 0 WHERE error IS NOT NULL")
+		try connection.run("UPDATE outbox SET error = NULL WHERE error IS NOT NULL")
 	}
 
 	func recoverCreate(_ entry: OutboxEntry) throws -> ServerDataResult? {
@@ -140,14 +155,8 @@ extension Database {
 				return nil
 			}
 
-			let creation = try connection.query(
-				"SELECT error FROM outbox WHERE record_id = ? AND kind = 'other'", .text(sessionID)
-			) { $0.optionalText(0) }.first
-			if case .some(.some(let error)) = creation {
-				try setAside(entry, error: error)
-				return nil
-			}
-			if creation != nil || sessionID != sent.session_id {
+			let isSessionUnsent = try !entries("WHERE record_id = ? AND kind = 'other'", .text(sessionID)).isEmpty
+			if isSessionUnsent || sessionID != sent.session_id {
 				try connection.run("DELETE FROM outbox WHERE record_id = ?", .text(sent.id))
 				try append(.createSolve(current))
 				return nil
@@ -197,22 +206,34 @@ extension Database {
 		try connection.run("DELETE FROM outbox WHERE id = ?", SQLiteValue(entry.id))
 	}
 
-	private func discardUnsentCreates(_ ids: [String]) throws -> [String] {
-		try connection.run(
-			"DELETE FROM outbox WHERE error IS NOT NULL AND record_id IN (SELECT value FROM json_each(?))",
-			.text(try jsonList(ids))
-		)
+	private func discardChanges(ofSolves ids: [String]) throws -> Set<String> {
+		let list = SQLiteValue.text(try jsonList(ids))
 		let unsent = try connection.query(
 			"""
-			SELECT record_id, position FROM outbox
+			SELECT record_id FROM outbox
 			WHERE kind = 'createSolve' AND attempts = 0 AND record_id IN (SELECT value FROM json_each(?))
 			""",
-			.text(try jsonList(ids))
-		) { ($0.text(0), $0.double(1)) }
-		for (id, position) in unsent {
-			try connection.run("DELETE FROM outbox WHERE record_id = ? AND position >= ?", .text(id), .real(position))
+			list
+		) { $0.text(0) }
+		try connection.run("DELETE FROM outbox WHERE record_id IN (SELECT value FROM json_each(?))", list)
+		return Set(unsent)
+	}
+
+	private func sendableEntries(_ limit: Int) throws -> [OutboxEntry] {
+		if try outboxCounts().failed == 0 { return try entries("ORDER BY position LIMIT \(limit)") }
+
+		let failed = Set(try connection.query("SELECT id FROM outbox WHERE error IS NOT NULL") { $0.int(0) })
+		var held = HeldOperations()
+		var sendable: [OutboxEntry] = []
+		for entry in try outbox() {
+			if failed.contains(entry.id) || held.blocks(entry.operation) {
+				held.add(entry.operation)
+			} else {
+				sendable.append(entry)
+				if sendable.count == limit { break }
+			}
 		}
-		return unsent.map(\.0)
+		return sendable
 	}
 
 	private func changeAttempts(_ entries: [OutboxEntry], by change: Int) throws {

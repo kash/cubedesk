@@ -56,8 +56,8 @@ public final class AccountStore {
 
 	public func logOut() async throws {
 		guard let account else { return }
-		try tokens.save(nil, for: account.id)
 		try await eraseData(account)
+		try tokens.save(nil, for: account.id)
 		self.account = nil
 	}
 
@@ -111,7 +111,12 @@ public final class AccountStore {
 		guard let user, user.id == authentication.userID else { throw APIError.unauthorized }
 		let account = Account(user)
 		try tokens.save(authentication.token, for: account.id)
-		try await openData(account, isNew)
+		do {
+			try await openData(account, isNew)
+		} catch {
+			if self.account?.id != account.id { try? tokens.save(nil, for: account.id) }
+			throw error
+		}
 		self.account = account
 	}
 

@@ -21,7 +21,11 @@ public final class SettingsStore {
 	public private(set) var values: AppSettings
 	public private(set) var customEventTypes: [EventType] = []
 
-	@ObservationIgnored public var isTiming = false
+	@ObservationIgnored public var isTiming = false {
+		didSet { if oldValue, !isTiming { onTimingEnded?() } }
+	}
+
+	@ObservationIgnored var onTimingEnded: (() -> Void)?
 	@ObservationIgnored private var store: LocalStore?
 	@ObservationIgnored private let deviceState: DeviceStateStore
 
@@ -62,8 +66,8 @@ public final class SettingsStore {
 	}
 
 	public func event(id: String) -> EventType? {
-		let id = store?.aliases[id] ?? id
-		return EventType.builtIn(id: id) ?? customEventTypes.first { $0.id == id }
+		let current = store?.aliases[id] ?? id
+		return EventType.builtIn(id: id) ?? customEventTypes.first { $0.id == current || $0.id == id }
 	}
 
 	@discardableResult
@@ -98,10 +102,6 @@ public final class SettingsStore {
 
 	func ensureKnownEvent() {
 		if event(id: values.eventType) == nil { update { $0.eventType = "333" } }
-	}
-
-	func forgetLockedScramble() {
-		values.device.lockedScramble = nil
 	}
 
 	private func load(_ settings: [String: SettingValue], _ eventTypes: [EventType]) {

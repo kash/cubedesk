@@ -74,6 +74,13 @@ final class LocalStore {
 		await flush()
 	}
 
+	func resumeWriting() {
+		isStopped = false
+		let operations = lateOperations
+		lateOperations = []
+		operations.forEach { submit($0) }
+	}
+
 	func close() async {
 		await flush()
 		await database.close()

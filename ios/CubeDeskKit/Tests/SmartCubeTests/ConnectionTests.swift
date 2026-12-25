@@ -56,7 +56,7 @@ struct ConnectionTests {
 		guard case .finished(let solve) = outcomes[1] else { throw BluetoothError.timedOut }
 		#expect(solve.scramble == "R U2 F'")
 		#expect(solve.turnCount == 4)
-		#expect(SmartTurnCoding.decode(solve.encodedTurns)?.map(\.turn) == ["F", "U", "U", "R'"])
+		#expect(SmartTurnCoding.decode(try #require(solve.encodedTurns))?.map(\.turn) == ["F", "U", "U", "R'"])
 		manager.disconnect()
 	}
 
@@ -80,6 +80,35 @@ struct ConnectionTests {
 		relaunched.disconnect()
 		relaunched.reconnectToLastCube()
 		#expect(relaunched.phase == .disconnected)
+	}
+
+	@Test func forgetsASleepingCube() async throws {
+		let cube = SimulatedSmartCube()
+		let manager = SmartCubeManager(simulating: [cube], defaults: defaults)
+		try await connect(manager)
+		try await waitUntil { manager.phase == .connected }
+		await cube.sleep()
+		try await waitUntil { manager.phase == .reconnecting }
+		manager.forget(deviceID: "00:00:00:00:00:00")
+		#expect(manager.phase == .reconnecting)
+		manager.forget(deviceID: cube.macAddress.description)
+		#expect(manager.phase == .disconnected)
+		manager.reconnectToLastCube()
+		#expect(manager.phase == .disconnected)
+	}
+
+	@Test func tellsCubesAndTimersApart() async throws {
+		let cubes = SmartCubeManager(central: SimulatedBluetoothCentral([SimulatedSmartTimer()]), defaults: defaults)
+		try await connect(cubes)
+		try await waitUntil { cubes.error != nil }
+		#expect(cubes.error == .timerInsteadOfCube)
+
+		let timers = SmartTimerManager(central: SimulatedBluetoothCentral([SimulatedSmartCube()]), defaults: defaults)
+		timers.startScanning()
+		try await waitUntil { !timers.discoveredTimers.isEmpty }
+		timers.connect(to: try #require(timers.discoveredTimers.first))
+		try await waitUntil { timers.error != nil }
+		#expect(timers.error == .cubeInsteadOfTimer)
 	}
 
 	@Test func asksForAMissingMACAddress() async throws {

@@ -30,7 +30,8 @@ public final class SyncEngine {
 		var readTimerBackground: @MainActor (String) async -> Data?
 	}
 
-	private static let pullInterval: TimeInterval = 10
+	private static let pullInterval = Duration.seconds(10)
+	private static let loginConfirmationDelay: TimeInterval = 3
 
 	public internal(set) var status = Status.localOnly
 	public private(set) var lastSyncedAt: Date?
@@ -42,6 +43,11 @@ public final class SyncEngine {
 	@ObservationIgnored private var needsPush = false
 	@ObservationIgnored private var needsPull = false
 	@ObservationIgnored private var failures = 0
+	@ObservationIgnored private var lastPull: ContinuousClock.Instant?
+	@ObservationIgnored private var retriesFailedChanges = false
+	@ObservationIgnored private var failedRetries = 0
+	@ObservationIgnored private var nextFailedRetry: ContinuousClock.Instant?
+	@ObservationIgnored private var suspectsExpiredLogin = false
 	@ObservationIgnored private var runner: Task<Void, Never>?
 	@ObservationIgnored private var scheduledStart: Task<Void, Never>?
 
@@ -58,6 +64,7 @@ public final class SyncEngine {
 	public func requestSync() {
 		needsPush = true
 		needsPull = true
+		retriesFailedChanges = true
 		start()
 	}
 
@@ -68,7 +75,7 @@ public final class SyncEngine {
 	}
 
 	public func didBecomeActive() {
-		if let lastSyncedAt, -lastSyncedAt.timeIntervalSinceNow < Self.pullInterval, status == .idle { return }
+		if let lastPull, lastPull.duration(to: .now) < Self.pullInterval, status == .idle { return }
 		requestSync()
 	}
 
@@ -83,7 +90,6 @@ public final class SyncEngine {
 		await detach()
 		self.connection = connection
 		connection.store.onOperation = { [weak self] operation in self?.push(operation) }
-		_ = try? await connection.store.run { try await $0.retryFailedEntries() }
 		status = connection.client.token == nil ? .loginExpired : .idle
 		if connection.client.token != nil { requestSync() }
 	}
@@ -101,6 +107,11 @@ public final class SyncEngine {
 		hasAdoptedSelection = false
 		hasLoadedDevices = false
 		failures = 0
+		lastPull = nil
+		retriesFailedChanges = false
+		failedRetries = 0
+		nextFailedRetry = nil
+		suspectsExpiredLogin = false
 		lastSyncedAt = nil
 		status = .localOnly
 	}
@@ -142,13 +153,16 @@ public final class SyncEngine {
 			needsPush = false
 			needsPull = false
 			do {
-				if status != .downloading { status = .syncing }
+				if status != .downloading, status != .loginExpired { status = .syncing }
+				try await retryFailedChangesIfDue(connection)
 				try await push(connection)
 				if isPulling {
 					try await pull(connection)
 					lastSyncedAt = .now
+					lastPull = .now
 				}
 				failures = 0
+				suspectsExpiredLogin = false
 				status = .idle
 			} catch {
 				needsPush = true
@@ -157,14 +171,61 @@ public final class SyncEngine {
 				return
 			}
 		}
+		if !Task.isCancelled { scheduleFailedRetry() }
+	}
+
+	func apply(
+		_ connection: Connection,
+		_ change: @escaping @Sendable (Database) async throws -> ServerDataResult?
+	) async throws -> ServerDataResult? {
+		try await waitForTimer()
+		return try await connection.store.run(change) { [hooks] result in
+			if let result { hooks?.publish(result) }
+		}
+	}
+
+	func waitForTimer() async throws {
+		while hooks?.isTiming() == true { try await Task.sleep(for: .milliseconds(100)) }
+	}
+
+	private func retryFailedChangesIfDue(_ connection: Connection) async throws {
+		let isDue = nextFailedRetry.map { $0 <= .now } ?? false
+		guard retriesFailedChanges || isDue else { return }
+		_ = try await connection.store.run { try await $0.retryFailedEntries() }
+		retriesFailedChanges = false
+		nextFailedRetry = nil
+	}
+
+	private func scheduleFailedRetry() {
+		if failedChanges == 0 {
+			failedRetries = 0
+			nextFailedRetry = nil
+			return
+		}
+		if nextFailedRetry == nil {
+			failedRetries += 1
+			nextFailedRetry = .now + .seconds(Self.backoff(failedRetries + 2))
+		}
+		if let nextFailedRetry {
+			needsPush = true
+			start(after: max(0, ContinuousClock.now.duration(to: nextFailedRetry) / .seconds(1)))
+		}
+	}
+
+	private static func backoff(_ attempt: Int) -> TimeInterval {
+		min(300, pow(2, Double(attempt))) * .random(in: 0.8...1.2)
 	}
 
 	private func handle(_ error: any Error) {
 		if error is CancellationError { return }
 		switch error as? APIError {
 		case .unauthorized:
+			if !suspectsExpiredLogin {
+				suspectsExpiredLogin = true
+				start(after: Self.loginConfirmationDelay)
+				return
+			}
 			status = .loginExpired
-			return
 		case .banned:
 			status = .banned
 			return
@@ -174,7 +235,6 @@ public final class SyncEngine {
 			status = .failed(error.localizedDescription)
 		}
 		failures += 1
-		let delay = min(300, pow(2, Double(failures)))
-		start(after: delay * Double.random(in: 0.8...1.2))
+		start(after: Self.backoff(failures))
 	}
 }

@@ -19,6 +19,7 @@ actor FakeServer {
 	private var settings: Record = ["event_type": "333", "custom_event_types": [Any]()]
 	private var revision = 0
 	private var lostResponses: [String: Int] = [:]
+	private var failures: [String: Int] = [:]
 
 	var solveIDs: Set<String> { Set(solves.keys) }
 	var sessionCount: Int { sessions.count }
@@ -30,6 +31,7 @@ actor FakeServer {
 	func set(offline: Bool) { isOffline = offline }
 	func assignSessionIDs() { assignsSessionIDs = true }
 	func loseResponses(to path: String, _ count: Int = 1) { lostResponses[path] = count }
+	func fail(_ path: String, times: Int) { failures[path] = times }
 	func count(of path: String) -> Int { calls.count { $0 == path } }
 	func isDNF(_ id: String) -> Bool { solves[id]?["dnf"] as? Bool == true }
 	func sessionID(of id: String) -> String? { solves[id]?["session_id"] as? String }
@@ -77,6 +79,10 @@ actor FakeServer {
 
 	private func answer(_ path: String, _ input: Record) throws -> Any {
 		let id = input["id"] as? String ?? ""
+		if let remaining = failures[path], remaining > 0 {
+			failures[path] = remaining - 1
+			throw Failure(status: 500, code: "INTERNAL_SERVER_ERROR")
+		}
 		switch path {
 		case "auth.logIn": return ["id": "user"]
 		case "user.me": return ["id": "user", "username": "tester", "email": "tester@cubedesk.test"]
