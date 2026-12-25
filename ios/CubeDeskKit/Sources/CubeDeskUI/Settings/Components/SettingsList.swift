@@ -7,9 +7,7 @@ extension View {
 
 	func inlineTitle(_ title: String) -> some View {
 		navigationTitle(title)
-			#if os(iOS)
 			.navigationBarTitleDisplayMode(.inline)
-			#endif
 	}
 }
 
@@ -19,9 +17,7 @@ private struct SettingsListModifier: ViewModifier {
 
 	func body(content: Content) -> some View {
 		content
-			#if os(iOS)
 			.listStyle(.insetGrouped)
-			#endif
 			.scrollContentBackground(.hidden)
 			.safeAreaPadding(.horizontal, max(0, (width - Self.readableWidth) / 2))
 			.background(Palette.canvas)

@@ -1,7 +1,5 @@
 import CoreHaptics
-#if os(iOS)
 import UIKit
-#endif
 
 @MainActor
 public final class Haptics {
@@ -12,18 +10,14 @@ public final class Haptics {
 	private let isSupported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
 	private var engine: CHHapticEngine?
 	private var holdPlayer: (any CHHapticAdvancedPatternPlayer)?
-	#if os(iOS)
 	private let selectionGenerator = UISelectionFeedbackGenerator()
 	private let noticeGenerator = UINotificationFeedbackGenerator()
-	#endif
 
 	private init() {}
 
 	public func prepare() {
-		#if os(iOS)
 		selectionGenerator.prepare()
 		noticeGenerator.prepare()
-		#endif
 		guard isSupported, engine == nil else { return }
 		engine = try? CHHapticEngine()
 		engine?.playsHapticsOnly = true
@@ -100,24 +94,18 @@ public final class Haptics {
 
 	public func select() {
 		guard isEnabled else { return }
-		#if os(iOS)
 		selectionGenerator.selectionChanged()
 		selectionGenerator.prepare()
-		#endif
 	}
 
 	public func succeed() {
 		guard isEnabled else { return }
-		#if os(iOS)
 		noticeGenerator.notificationOccurred(.success)
-		#endif
 	}
 
 	public func fail() {
 		guard isEnabled else { return }
-		#if os(iOS)
 		noticeGenerator.notificationOccurred(.error)
-		#endif
 	}
 
 	private var runningEngine: CHHapticEngine? {

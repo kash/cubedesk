@@ -24,7 +24,6 @@ final class Scrubber {
 extension View {
 	func scrubs(_ scrubber: Scrubber, index: @escaping (CGPoint) -> Int?) -> some View {
 		contentShape(.rect)
-			#if os(iOS)
 			.gesture(
 				ScrubGesture(
 					onMove: { scrubber.move(to: index($0)) },
@@ -32,6 +31,5 @@ extension View {
 					onEnd: { scrubber.clear() }
 				)
 			)
-			#endif
 	}
 }

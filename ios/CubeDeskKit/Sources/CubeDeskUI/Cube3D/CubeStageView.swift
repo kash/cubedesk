@@ -14,11 +14,9 @@ final class CubeSceneView: SCNView {
 		rendersContinuously = false
 		autoenablesDefaultLighting = false
 		allowsCameraControl = false
-		#if os(iOS)
 		isOpaque = false
 		isUserInteractionEnabled = false
 		isAccessibilityElement = false
-		#endif
 	}
 
 	func detach() {
@@ -27,21 +25,6 @@ final class CubeSceneView: SCNView {
 		scene = nil
 	}
 
-	#if os(macOS)
-	override func layout() {
-		super.layout()
-		stage?.layout(bounds.size)
-	}
-
-	override func viewDidMoveToWindow() {
-		super.viewDidMoveToWindow()
-		stage?.setAttached(window != nil)
-	}
-
-	override func hitTest(_ point: NSPoint) -> NSView? {
-		nil
-	}
-	#else
 	override func layoutSubviews() {
 		super.layoutSubviews()
 		stage?.layout(bounds.size)
@@ -51,26 +34,8 @@ final class CubeSceneView: SCNView {
 		super.didMoveToWindow()
 		stage?.setAttached(window != nil)
 	}
-	#endif
 }
 
-#if os(macOS)
-struct CubeStageView: NSViewRepresentable {
-	let stage: CubeStage
-
-	func makeNSView(context: Context) -> CubeSceneView {
-		let view = CubeSceneView()
-		view.configure(for: stage)
-		return view
-	}
-
-	func updateNSView(_ view: CubeSceneView, context: Context) {}
-
-	static func dismantleNSView(_ view: CubeSceneView, coordinator: ()) {
-		view.detach()
-	}
-}
-#else
 struct CubeStageView: UIViewRepresentable {
 	let stage: CubeStage
 
@@ -86,4 +51,3 @@ struct CubeStageView: UIViewRepresentable {
 		view.detach()
 	}
 }
-#endif

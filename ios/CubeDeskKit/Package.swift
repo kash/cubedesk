@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
 	name: "CubeDeskKit",
-	platforms: [.iOS(.v18), .macOS(.v15)],
+	platforms: [.iOS(.v18)],
 	products: [
 		.library(name: "CubeDeskUI", targets: ["CubeDeskUI"]),
 	],

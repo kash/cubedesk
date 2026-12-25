@@ -1,4 +1,3 @@
-#if os(iOS)
 import SwiftUI
 import UIKit.UIGestureRecognizerSubclass
 
@@ -77,4 +76,3 @@ final class ScrubRecognizer: UIGestureRecognizer {
 		if state == .possible { state = .began }
 	}
 }
-#endif

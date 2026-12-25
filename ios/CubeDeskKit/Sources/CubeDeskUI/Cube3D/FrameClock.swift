@@ -1,7 +1,4 @@
 import QuartzCore
-#if os(macOS)
-import AppKit
-#endif
 
 @MainActor
 final class FrameClock: NSObject {
@@ -20,11 +17,7 @@ final class FrameClock: NSObject {
 	func start() {
 		guard link == nil else { return }
 		lastTimestamp = nil
-		#if os(macOS)
-		link = NSScreen.main?.displayLink(target: self, selector: #selector(tick))
-		#else
 		link = CADisplayLink(target: self, selector: #selector(tick))
-		#endif
 		link?.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
 		link?.add(to: .main, forMode: .common)
 	}

@@ -59,9 +59,7 @@ private struct AccountSheetContent: View {
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) { leaveButton }
 			}
-			#if os(iOS)
 			.toolbarVisibility(isCompact ? .hidden : .automatic, for: .navigationBar)
-			#endif
 		}
 		.interactiveDismissDisabled(flow.isBusy)
 		.preferredColorScheme(.dark)

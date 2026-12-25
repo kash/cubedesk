@@ -38,9 +38,7 @@ public struct RootView: View {
 		.environment(model)
 		.preferredColorScheme(.dark)
 		.task { await model.start() }
-		#if os(iOS)
 		.onChange(of: orientation, initial: true) { AppOrientation.apply(orientation) }
-		#endif
 	}
 
 	private var orientation: DeviceSettings.TimerLayout {

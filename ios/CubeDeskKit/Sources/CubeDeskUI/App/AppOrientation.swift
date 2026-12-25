@@ -1,4 +1,3 @@
-#if os(iOS)
 import CubeDeskCore
 import UIKit
 
@@ -18,4 +17,3 @@ public enum AppOrientation {
 		}
 	}
 }
-#endif

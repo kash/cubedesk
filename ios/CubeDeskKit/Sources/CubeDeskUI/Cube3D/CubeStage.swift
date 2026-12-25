@@ -435,22 +435,16 @@ extension CubeStage {
 		let slope = farWeight / (far - near)
 		let baseWeight = 1 - convergence * distance
 		var projection = SCNMatrix4Identity
-		projection.m11 = component(pointsPerUnit / width)
-		projection.m22 = component(pointsPerUnit / height)
-		projection.m31 = component(-convergence * shift.x)
-		projection.m32 = component(-convergence * shift.y)
-		projection.m33 = component(slope)
-		projection.m34 = component(-convergence)
-		projection.m41 = component(baseWeight * shift.x)
-		projection.m42 = component(baseWeight * shift.y)
-		projection.m43 = component(-slope * near)
-		projection.m44 = component(baseWeight)
+		projection.m11 = pointsPerUnit / width
+		projection.m22 = pointsPerUnit / height
+		projection.m31 = -convergence * shift.x
+		projection.m32 = -convergence * shift.y
+		projection.m33 = slope
+		projection.m34 = -convergence
+		projection.m41 = baseWeight * shift.x
+		projection.m42 = baseWeight * shift.y
+		projection.m43 = -slope * near
+		projection.m44 = baseWeight
 		camera.projectionTransform = projection
 	}
-
-	#if os(macOS)
-	private func component(_ value: Float) -> CGFloat { CGFloat(value) }
-	#else
-	private func component(_ value: Float) -> Float { value }
-	#endif
 }

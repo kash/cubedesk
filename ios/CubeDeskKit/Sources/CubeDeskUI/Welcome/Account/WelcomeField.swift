@@ -54,18 +54,13 @@ private struct FieldTraits: ViewModifier {
 	let kind: WelcomeField.Kind
 
 	func body(content: Content) -> some View {
-		#if os(iOS)
 		content
 			.textContentType(contentType)
 			.keyboardType(keyboard)
 			.textInputAutocapitalization(.never)
 			.autocorrectionDisabled()
-		#else
-		content.autocorrectionDisabled()
-		#endif
 	}
 
-	#if os(iOS)
 	private var contentType: UITextContentType {
 		switch kind {
 		case .email, .loginEmail: .username
@@ -82,5 +77,4 @@ private struct FieldTraits: ViewModifier {
 		default: .asciiCapable
 		}
 	}
-	#endif
 }

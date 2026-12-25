@@ -21,7 +21,7 @@ private struct GlassModifier: ViewModifier {
 	func body(content: Content) -> some View {
 		if reduceTransparency {
 			content.background(Palette.raised, in: shape)
-		} else if #available(iOS 26, macOS 26, *) {
+		} else if #available(iOS 26, *) {
 			content.glassEffect(isInteractive ? .regular.interactive() : .regular, in: shape)
 		} else {
 			content

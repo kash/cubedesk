@@ -58,9 +58,7 @@ public actor SoundEffects {
 
 	private func load() {
 		guard voices.isEmpty else { return }
-		#if os(iOS)
 		try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
-		#endif
 		turns = (1...5).compactMap { Self.buffer(named: "turn-\($0)") }
 		guard let format = turns.first?.format else { return }
 		for _ in 0..<6 {
