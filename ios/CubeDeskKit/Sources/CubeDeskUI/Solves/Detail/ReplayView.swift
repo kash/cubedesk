@@ -6,21 +6,46 @@ struct ReplayView: View {
 	let phases: [SolvePhase]
 	let decimals: Int
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
+	@AppStorage("timerShowsFlatScramble") private var showsFlat = false
 	@State private var lastTranslation = CGSize.zero
 
 	var body: some View {
 		VStack(spacing: Spacing.l) {
-			CubeView(stage: replay.stage, isInteractive: false)
-				.frame(height: verticalSizeClass == .compact ? 200 : 290)
-				.gesture(orbit)
-			HStack {
+			cube
+				.frame(height: verticalSizeClass == .compact ? 140 : 230)
+			HStack(spacing: Spacing.m) {
 				ReplayClock(replay: replay, phases: phases, decimals: decimals)
-				Spacer(minLength: Spacing.m)
+				Spacer(minLength: 0)
 				playButton
 			}
 			ReplayTimeline(replay: replay, phases: phases)
 		}
+		.padding(Spacing.l)
+		.panel()
 		.onDisappear { replay.pause() }
+	}
+
+	private var cube: some View {
+		ZStack {
+			if showsFlat {
+				ScrambleDrawingView(
+					scramble: replay.recording.moves(after: replay.shownTurns), scrambleTypeID: replay.recording.eventType
+				)
+				.transition(.opacity)
+			} else {
+				CubeView(stage: replay.stage, isInteractive: false)
+					.gesture(orbit)
+					.transition(.opacity)
+			}
+		}
+		.frame(maxWidth: .infinity)
+		.contentShape(.rect)
+		.onTapGesture {
+			Haptics.shared.select()
+			withAnimation(Motion.snappy) { showsFlat.toggle() }
+		}
+		.accessibilityAddTraits(.isButton)
+		.accessibilityHint(showsFlat ? "Shows the cube" : "Shows all sides")
 	}
 
 	private var playButton: some View {
@@ -29,11 +54,11 @@ struct ReplayView: View {
 			replay.toggle()
 		} label: {
 			Image(systemName: replay.isPlaying ? "pause.fill" : "play.fill")
-				.font(.system(size: 22, weight: .semibold))
+				.font(.system(size: 16, weight: .medium))
 				.foregroundStyle(Palette.onAccent)
 				.contentTransition(.symbolEffect(.replace))
-				.frame(width: 60, height: 60)
-				.background(Palette.white, in: .circle)
+				.frame(width: ControlHeight.compact, height: ControlHeight.compact)
+				.background(Palette.white, in: .rect(cornerRadius: Radius.control, style: .continuous))
 		}
 		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel(replay.isPlaying ? "Pause" : "Play solve")
@@ -58,12 +83,12 @@ private struct ReplayClock: View {
 	let decimals: Int
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: -2) {
+		VStack(alignment: .leading, spacing: 0) {
 			Text(TimeFormat.string(replay.position, decimals: decimals))
-				.numerals(52, relativeTo: .largeTitle)
+				.numerals(28)
 				.foregroundStyle(Palette.text)
 			Text(caption)
-				.font(.system(.subheadline, weight: .medium))
+				.font(.system(.footnote))
 				.foregroundStyle(Palette.secondaryText)
 		}
 		.lineLimit(1)
@@ -77,6 +102,6 @@ private struct ReplayClock: View {
 			guard let part = phase.parts.first(where: { replay.position < $0.end }) else { return phase.title }
 			return "\(phase.title), \(part.title.lowercased())"
 		}
-		return "\(replay.recording.turnCount(at: replay.position)) of \(replay.recording.turns.count) turns"
+		return "\(replay.shownTurns) of \(replay.recording.turns.count) turns"
 	}
 }

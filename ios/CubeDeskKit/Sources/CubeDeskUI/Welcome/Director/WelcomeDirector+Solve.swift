@@ -2,14 +2,13 @@ import CubeDeskCore
 import SwiftUI
 
 extension WelcomeDirector {
-	func press(at point: CGPoint) {
+	func press() {
 		guard beat.takesHold, !isHolding else { return }
 		isHolding = true
-		holdPoint = point
 		if !isScrambled || beat == .mark { hurryPastOpening() }
 		script?.cancel()
 		releasedEarly = false
-		show(.holding, Motion.fade)
+		show(.holding, .easeOut(duration: 0.16))
 		solveTime = nil
 		haptics.holdRamp(over: WelcomeScript.holdTime)
 		if !reduceMotion, let first = WelcomeScript.solution.first { stage.brace(for: first) }
@@ -36,7 +35,7 @@ extension WelcomeDirector {
 	}
 
 	func runWithoutHolding() {
-		press(at: CGPoint(x: canvas.width / 2, y: canvas.height))
+		press()
 		script?.cancel()
 		script = Task {
 			guard await pause(WelcomeScript.holdTime) else { return }
@@ -71,7 +70,7 @@ extension WelcomeDirector {
 	}
 
 	private func becomeReady() {
-		show(.ready, .linear(duration: 0.05))
+		show(.ready, .easeOut(duration: 0.05))
 		haptics.cancelHold()
 		haptics.ready()
 	}
@@ -117,11 +116,11 @@ extension WelcomeDirector {
 		show(.solved, .easeOut(duration: 0.12))
 		haptics.celebrate()
 		sounds.chime()
-		if !reduceMotion { stage.bump(3.6) }
-		AccessibilityNotification.Announcement("\(TimeFormat.string(time)) seconds. Your first personal best").post()
+		if !reduceMotion { stage.bump(2.6) }
+		AccessibilityNotification.Announcement("\(TimeFormat.string(time)) seconds. New 3x3 single PB").post()
 		guard !waitsForContinue else { return }
 		script = Task {
-			guard await pause(2.9) else { return }
+			guard await pause(2.6) else { return }
 			askForEvent()
 		}
 	}

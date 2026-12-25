@@ -39,7 +39,7 @@ enum StudioEnvironment {
 		Softbox(toward: SIMD3(-0.35, 0.55, 1), size: SIMD2(0.7, 0.42), feather: 0.2, intensity: 1.45),
 		Softbox(toward: SIMD3(0.75, 0.2, 1), size: SIMD2(0.5, 0.7), feather: 0.25, intensity: 1.2),
 		Softbox(toward: SIMD3(-0.4, 0.47, -1), size: SIMD2(0.62, 0.46), roll: 14, feather: 0.03, intensity: 1.15),
-		Softbox(toward: SIMD3(-1, 0.09, -0.12), size: SIMD2(0.56, 0.6), roll: -16, feather: 0.03, intensity: 1.9),
+		Softbox(toward: SIMD3(-1, 0.09, -0.12), size: SIMD2(0.56, 0.6), roll: -16, feather: 0.03, intensity: 1.4),
 		Softbox(toward: SIMD3(1, 0.36, -0.42), size: SIMD2(0.36, 0.52), roll: -24, feather: 0.03, intensity: 2.3),
 	]
 

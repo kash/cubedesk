@@ -13,7 +13,7 @@ struct SessionsScreen: View {
 	@State private var editMode = EditMode.inactive
 	@State private var search = ""
 	@State private var isTitleVisible = true
-	@ScaledMetric(relativeTo: .title) private var figureSize: CGFloat = 34
+	@ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 28
 
 	var body: some View {
 		List {
@@ -25,12 +25,15 @@ struct SessionsScreen: View {
 						.padding(.bottom, Spacing.m)
 				}
 				if search.isEmpty, !editMode.isEditing { everything }
-				ForEach(sessions) { row($0) }
+				let sessions = sessions
+				ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
+					row(session, before: index + 1 < sessions.count ? sessions[index + 1] : nil)
+				}
 					.onMove(perform: move)
 					.moveDisabled(!editMode.isEditing)
 				if sessions.isEmpty, !search.isEmpty {
 					Text("No sessions match")
-						.font(.system(.body, weight: .medium))
+						.font(.system(.body))
 						.foregroundStyle(Palette.secondaryText)
 						.padding(.horizontal, Spacing.margin)
 						.padding(.vertical, Spacing.l)
@@ -69,6 +72,7 @@ struct SessionsScreen: View {
 				IconButton("New session", systemImage: "plus") { isCreating = true }
 			}
 		}
+		.frame(height: ControlHeight.compact)
 		.overlay {
 			Text("Sessions")
 				.font(.system(size: 17, weight: .semibold))
@@ -76,12 +80,13 @@ struct SessionsScreen: View {
 				.opacity(isTitleVisible ? 0 : 1)
 				.accessibilityHidden(true)
 		}
+		.padding(.top, Spacing.xs)
 	}
 
 	private var title: some View {
 		Text("Sessions")
-			.font(.system(size: 34, weight: .bold))
-			.tracking(-0.8)
+			.font(.system(size: titleSize, weight: .semibold))
+			.tracking(-0.5)
 			.foregroundStyle(Palette.text)
 			.padding(.horizontal, Spacing.margin)
 			.padding(.top, Spacing.m)
@@ -91,7 +96,9 @@ struct SessionsScreen: View {
 
 	private var everything: some View {
 		Button { onSelect(nil) } label: {
-			SessionRow(name: "All solves", summary: CountText.solves(model.library.count()))
+			SessionRow(
+				name: "All solves", summary: CountText.solves(model.library.count()), hasLine: !isCurrent(sessions.first)
+			)
 		}
 		.buttonStyle(SessionRowStyle())
 	}
@@ -102,14 +109,18 @@ struct SessionsScreen: View {
 			: model.library.sessions.filter { $0.displayName.localizedStandardContains(search) }
 	}
 
-	private func row(_ session: Session) -> some View {
+	private func isCurrent(_ session: Session?) -> Bool {
+		session != nil && session?.id == model.library.currentSession?.id
+	}
+
+	private func row(_ session: Session, before next: Session?) -> some View {
 		let overview = store.overviews?[session.id]
-		let isCurrent = session.id == model.library.currentSession?.id
+		let isCurrent = isCurrent(session)
 		return Button { onSelect(session) } label: {
 			SessionRow(
 				name: session.displayName, summary: store.overviews == nil ? " " : model.summary(of: overview),
-				overview: overview, isCurrent: isCurrent, showsFigures: !editMode.isEditing,
-				figureWidth: store.figureWidth(size: figureSize, decimals: model.settings.timerDecimalPoints)
+				figure: editMode.isEditing ? nil : overview?.figure, isCurrent: isCurrent,
+				hasLine: next != nil && !isCurrent && !self.isCurrent(next)
 			)
 		}
 		.buttonStyle(SessionRowStyle())
@@ -118,12 +129,12 @@ struct SessionsScreen: View {
 		.contextMenu { SessionMenu(session: session, action: $action) }
 		.swipeActions(edge: .leading) {
 			if !isCurrent {
-				Button("Use for new solves") { use(session) }.tint(Palette.raised)
+				Button("Use") { use(session) }.tint(Color(white: 0.2))
 			}
 		}
 		.swipeActions(edge: .trailing, allowsFullSwipe: false) {
 			Button("Delete", systemImage: "trash") { action = .delete(session) }.tint(Palette.danger)
-			Button("Rename", systemImage: "pencil") { action = .rename(session) }.tint(Palette.raised)
+			Button("Rename", systemImage: "pencil") { action = .rename(session) }.tint(Color(white: 0.2))
 		}
 		.deleteDisabled(true)
 	}

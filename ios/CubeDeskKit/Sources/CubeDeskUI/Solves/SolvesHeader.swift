@@ -9,52 +9,53 @@ struct SolvesHeader: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		if list.isSelecting {
-			ScreenHeader(selectionTitle, subtitle: name, trailing: {
-				HStack(spacing: Spacing.s) {
-					Button(isEverythingSelected ? "Select none" : "Select all") {
-						Haptics.shared.select()
-						if isEverythingSelected { list.selection.clear() } else { list.selection.selectEverything() }
-					}
-					.font(.system(size: 15, weight: .semibold))
-					.foregroundStyle(Palette.text)
-					.buttonStyle(PressFadeStyle())
-					.padding(.horizontal, Spacing.l)
-					.frame(height: ControlHeight.compact)
-					.glass(isInteractive: true)
-					IconButton("Done", systemImage: "checkmark") {
-						withAnimation(Motion.snappy) { list.isSelecting = false }
-					}
-				}
-				.fixedSize()
-			})
-		} else {
-			ScreenHeader(name, subtitle: subtitle, titleHint: "Shows your sessions", onTitle: openSessions, trailing: {
-				HStack(spacing: Spacing.s) {
-					if count > 0 || list.query.isFiltering { SolveFilterMenu(list: list) }
-					moreMenu
-				}
-			})
+		HStack(spacing: Spacing.s) {
+			if list.isSelecting { selection } else { controls }
 		}
+		.buttonStyle(.outline)
+		.frame(height: ControlHeight.compact)
+		.padding(.top, Spacing.xs)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
 	}
 
-	private var name: String { session.map(\.displayName) ?? "All solves" }
-
-	private var count: Int { list.contents?.solves.count ?? 0 }
-
-	private var isEverythingSelected: Bool { count > 0 && list.selectedCount == count }
-
-	private var selectionTitle: String {
-		list.selectedCount == 0 ? "Select solves" : "\(CountText.number(list.selectedCount)) selected"
+	@ViewBuilder private var controls: some View {
+		Button(action: openSessions) { PickerLabel(name) }
+			.accessibilityLabel("Session, \(name)")
+			.accessibilityHint("Shows your sessions")
+		if events.count > 1 || list.query.eventType != nil {
+			Menu {
+				Picker("Event", selection: event) {
+					Text("All events").tag(String?.none)
+					ForEach(events, id: \.self) { id in Text(eventName(id)).tag(Optional(id)) }
+				}
+			} label: {
+				PickerLabel(list.query.eventType.map(eventName) ?? "All events")
+			}
+			.menuStyle(.button)
+			.accessibilityLabel("Event, \(list.query.eventType.map(eventName) ?? "all events")")
+			.layoutPriority(1)
+		}
+		Spacer(minLength: 0)
+		SolveFilterMenu(list: list)
+		moreMenu
 	}
 
-	private var subtitle: String {
-		guard list.contents != nil, model.library.isLoaded else { return "Loading solves" }
-		var parts = [CountText.solves(count)]
-		if let event = list.query.eventType { parts.append(model.settings.event(id: event)?.name ?? "Deleted event") }
-		parts += list.query.activeConditions.map { list.query.title(of: $0) }
-		if list.query.order != .newest { parts.append(list.query.order.rawValue.lowercased()) }
-		return parts.joined(separator: ", ")
+	@ViewBuilder private var selection: some View {
+		Text(list.selectedCount == 0 ? "Select solves" : "\(CountText.number(list.selectedCount)) selected")
+			.font(.system(.body, weight: .semibold))
+			.monospacedDigit()
+			.foregroundStyle(Palette.text)
+			.lineLimit(1)
+			.minimumScaleFactor(0.6)
+			.accessibilityAddTraits(.isHeader)
+		Spacer(minLength: 0)
+		Button(isEverythingSelected ? "Select none" : "Select all") {
+			Haptics.shared.select()
+			if isEverythingSelected { list.selection.clear() } else { list.selection.selectEverything() }
+		}
+		.fixedSize()
+		Button("Done") { withAnimation(Motion.snappy) { list.isSelecting = false } }
+			.fixedSize()
 	}
 
 	private var moreMenu: some View {
@@ -72,8 +73,26 @@ struct SolvesHeader: View {
 		} label: {
 			IconButtonLabel(systemImage: "ellipsis")
 		}
-		.buttonStyle(.plain)
+		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel("More")
+	}
+
+	private var name: String { session?.displayName ?? "All solves" }
+
+	private var count: Int { list.contents?.solves.count ?? 0 }
+
+	private var isEverythingSelected: Bool { count > 0 && list.selectedCount == count }
+
+	private var events: [String] { list.contents?.events ?? [] }
+
+	private var event: Binding<String?> {
+		Binding { list.query.eventType } set: { event in
+			withAnimation(Motion.snappy) { list.query.eventType = event }
+		}
+	}
+
+	private func eventName(_ id: String) -> String {
+		model.settings.event(id: id)?.name ?? "Deleted event"
 	}
 
 	private var textTitle: String {

@@ -4,20 +4,19 @@ import SwiftUI
 struct SmartTimerPanel: View {
 	let model: TimerModel
 
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
+
 	private var manager: SmartTimerManager { model.smartTimer.manager }
 
 	var body: some View {
-		VStack(spacing: Spacing.m) {
+		DevicePanelLayout {
 			SmartTimerVisual(activity: manager.activity)
-				.frame(maxWidth: 230, maxHeight: 54)
-				.opacity(manager.phase == .connected ? 1 : 0.2)
-				.animation(Motion.smooth, value: manager.phase)
-				.overlay { if needsConnecting { connect.fadesWhileTiming(model) } }
-			status
-				.frame(minHeight: 32)
-				.fadesWhileTiming(model)
+				.frame(maxWidth: verticalSizeClass == .compact ? 140 : 230, maxHeight: 58)
+				.opacity(manager.phase == .connected ? 1 : 0.5)
+				.animation(Motion.fade, value: manager.phase)
+		} status: {
+			status.fadesWhileTiming(model)
 		}
-		.frame(maxHeight: .infinity)
 	}
 
 	@ViewBuilder
@@ -27,31 +26,16 @@ struct SmartTimerPanel: View {
 			Menu {
 				Button("Disconnect", systemImage: "xmark.circle", role: .destructive) { manager.disconnect() }
 			} label: {
-				HStack(spacing: Spacing.s) {
-					Text(manager.timerName ?? "Smart timer").lineLimit(1)
-					Image(systemName: "ellipsis").foregroundStyle(Palette.tertiaryText)
-				}
-				.font(.footnote.weight(.medium))
-				.foregroundStyle(Palette.secondaryText)
-				.padding(.horizontal, Spacing.m)
-				.frame(minHeight: 32)
-				.contentShape(.rect.inset(by: -6))
+				DeviceMenuLabel(name: manager.timerName ?? "Smart timer") { EmptyView() }
 			}
-			.buttonStyle(.plain)
+			.buttonStyle(PressFadeStyle())
 			.accessibilityHint("Smart timer options")
 		case .connecting:
-			ProgressView()
-		case .reconnecting, .disconnected:
-			Text(manager.phase == .reconnecting ? "Turn on your timer to reconnect" : "No smart timer connected")
-				.font(.footnote)
-				.foregroundStyle(Palette.secondaryText)
+			DeviceStatus(text: "Connecting")
+		case .reconnecting:
+			DeviceStatus(text: "Turn on your timer to reconnect", actionTitle: "Connect") { model.sheet = .connectTimer }
+		case .disconnected:
+			DeviceStatus(text: "No smart timer connected", actionTitle: "Connect") { model.sheet = .connectTimer }
 		}
-	}
-
-	private var needsConnecting: Bool { manager.phase == .reconnecting || manager.phase == .disconnected }
-
-	private var connect: some View {
-		Button("Connect") { model.sheet = .connectTimer }
-			.buttonStyle(.outline)
 	}
 }

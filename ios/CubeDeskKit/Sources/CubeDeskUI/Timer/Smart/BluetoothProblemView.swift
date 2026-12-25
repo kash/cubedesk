@@ -19,19 +19,17 @@ struct BluetoothProblemView: View {
 	@Environment(\.openURL) private var openURL
 
 	var body: some View {
-		VStack(spacing: Spacing.xl) {
-			switch problem {
-			case .off:
-				ConnectMessage(title: "Bluetooth is off", detail: "Turn it on in Control Center or Settings")
-			case .denied:
-				ConnectMessage(title: "Bluetooth isn't allowed", detail: "Allow Bluetooth for CubeDesk in Settings to connect")
-				Button("Open Settings") {
-					if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
-				}
-				.buttonStyle(.primary)
-			case .unsupported:
-				ConnectMessage(title: "Bluetooth isn't available", detail: "This device can't connect to smart cubes or timers")
+		switch problem {
+		case .off:
+			ConnectMessage(title: "Bluetooth is off", detail: "Turn it on in Control Center, then come back here.")
+		case .denied:
+			ConnectMessage(title: "Bluetooth isn't allowed", detail: "Allow Bluetooth for CubeDesk in Settings to connect.")
+			Button("Open Settings") {
+				if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
 			}
+			.buttonStyle(.primary)
+		case .unsupported:
+			ConnectMessage(title: "Bluetooth isn't available", detail: "This device can't connect to smart cubes or timers.")
 		}
 	}
 }

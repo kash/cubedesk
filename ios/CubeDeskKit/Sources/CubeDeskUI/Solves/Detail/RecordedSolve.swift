@@ -23,6 +23,12 @@ struct RecordedSolve: Sendable {
 		TurnSequence.simplify(turns).map(\.notation).joined(separator: " ")
 	}
 
+	var eventType: String { size == 2 ? "222" : "333" }
+
+	func moves(after count: Int) -> String {
+		(turns.reversed().map(\.inverse) + turns.prefix(count)).map(\.notation).joined(separator: " ")
+	}
+
 	func turnCount(at time: Double) -> Int {
 		times.firstIndex { $0 > time } ?? times.count
 	}

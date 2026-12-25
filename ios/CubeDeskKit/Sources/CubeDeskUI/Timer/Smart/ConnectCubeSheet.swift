@@ -11,22 +11,15 @@ struct ConnectCubeSheet: View {
 	private var manager: SmartCubeManager { cube.manager }
 
 	var body: some View {
-		ConnectSheet(title: "Smart cube") {
-			hero
+		let size: CGFloat = verticalSizeClass == .compact ? 170 : 200
+		ConnectSheet {
+			CubeView(stage: stage).frame(width: size, height: size)
+		} content: {
 			content
 		}
 		.onAppear(perform: begin)
 		.onDisappear(perform: end)
 		.onChange(of: manager.phase) { phaseChanged() }
-	}
-
-	private var heroSize: CGFloat { verticalSizeClass == .compact ? 110 : 190 }
-
-	private var hero: some View {
-		CubeView(stage: stage)
-			.frame(width: heroSize, height: heroSize)
-			.frame(maxWidth: .infinity)
-			.accessibilityHidden(true)
 	}
 
 	@ViewBuilder
@@ -38,26 +31,21 @@ struct ConnectCubeSheet: View {
 			case .connected:
 				ConnectMessage(title: "Connected", detail: manager.cube?.name)
 			case .connecting:
-				ConnectMessage(title: "Connecting", detail: "Keep your cube close to your iPhone", isBusy: true)
+				ConnectMessage(title: "Connecting", detail: "Keep your cube close to your iPhone.")
 			case .needsMACAddress:
-				MACAddressForm(
-					submit: manager.submitMACAddress, retry: manager.retryMACAddress
-				)
+				MACAddressForm(submit: manager.submitMACAddress, retry: manager.retryMACAddress)
 			case .needsSolvedConfirmation:
-				ConnectMessage(title: "Is your cube solved?", detail: "This cube can't tell us, so solve it first")
-				Button("It's solved") { manager.confirmSolved() }
-					.buttonStyle(.primary)
+				ConnectMessage(title: "Solve your cube", detail: "This one can't tell us where its pieces are, so it has to start solved.")
+				Button("It's solved") { manager.confirmSolved() }.buttonStyle(.primary)
 			case .disconnected, .reconnecting:
 				if let error = manager.error {
 					ConnectMessage(title: "Couldn't connect", detail: error.message)
-					Button("Try again") { manager.startScanning() }
-						.buttonStyle(.primary)
+					Button("Try again") { manager.startScanning() }.buttonStyle(.primary)
 				} else {
 					DeviceSearch(
-						devices: manager.discoveredCubes, prompt: "Turn any face to wake your cube",
+						devices: manager.discoveredCubes, title: "Turn any face", detail: "That wakes your cube, and it shows up here.",
 						tips: [
-							"Turn a face a few times to wake it up",
-							"Hold it close to your iPhone",
+							"Turn a face a few more times", "Hold the cube close to your iPhone",
 							"Close other apps that may be connected to it",
 						],
 						connect: cube.connect

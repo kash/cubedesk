@@ -14,7 +14,7 @@ struct CopyButton: View {
 			copies += 1
 		} label: {
 			Image(systemName: hasCopied ? "checkmark" : "doc.on.doc")
-				.font(.system(size: 16, weight: .semibold))
+				.font(.system(size: 15, weight: .medium))
 				.foregroundStyle(hasCopied ? Palette.text : Palette.secondaryText)
 				.contentTransition(.symbolEffect(.replace))
 				.frame(width: 24, height: 24, alignment: .trailing)

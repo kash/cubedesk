@@ -17,8 +17,8 @@ struct TimerBackgroundRow: View {
 			if isSaving {
 				ProgressView().frame(height: ControlHeight.compact)
 			} else if store.imageURL == nil {
-				Button { isPicking = true } label: { Pill("Choose") }
-					.buttonStyle(PressFadeStyle())
+				Button("Choose") { isPicking = true }
+					.buttonStyle(.outline)
 					.accessibilityLabel("Choose a background photo")
 			} else {
 				menu
@@ -38,7 +38,7 @@ struct TimerBackgroundRow: View {
 				.resizable()
 				.scaledToFill()
 				.frame(width: 72, height: ControlHeight.compact)
-				.clipShape(.rect(cornerRadius: 14, style: .continuous))
+				.clipShape(.rect(cornerRadius: Radius.control, style: .continuous))
 				.contentShape(.rect)
 		}
 		.buttonStyle(PressFadeStyle())

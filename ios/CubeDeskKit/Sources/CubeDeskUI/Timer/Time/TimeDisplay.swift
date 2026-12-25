@@ -4,15 +4,27 @@ import SwiftUI
 struct TimeDisplay: View {
 	let model: TimerModel
 	let maximumSize: CGFloat
+	@Environment(\.isTimerCovered) private var isCovered
 
 	var body: some View {
 		TimeStrip(content: content, font: model.font, color: color, maximumSize: maximumSize)
 			.allowsHitTesting(false)
+			.opacity(isCovered ? 0 : 1)
+			.background { if isCovered { place } }
 			.accessibilityElement()
 			.accessibilityLabel(label)
 			.accessibilityAddTraits(.updatesFrequently)
 			.accessibilityAction { activate() }
 			.accessibilityIdentifier("time")
+	}
+
+	private var place: some View {
+		GeometryReader { proxy in
+			Color.clear.preference(
+				key: TimePlaceKey.self,
+				value: TimePlace(frame: proxy.frame(in: .global), size: maximumSize, font: model.font, text: text)
+			)
+		}
 	}
 
 	private var content: TimeStrip.Content {

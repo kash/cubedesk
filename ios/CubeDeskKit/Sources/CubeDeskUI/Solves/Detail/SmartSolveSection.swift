@@ -6,6 +6,7 @@ struct SmartSolveSection: View {
 	let solve: Solve
 	let details: SolveDetails
 	let decimals: Int
+	let font: TimerFont
 	let showReplay: () -> Void
 	let retry: () -> Void
 	@Environment(AppModel.self) private var model
@@ -15,30 +16,30 @@ struct SmartSolveSection: View {
 		let phases = SolvePhase.phases(
 			SolveStepBreakdown(steps: details.steps), turnTimes: replay?.recording.times ?? []
 		)
-		VStack(alignment: .leading, spacing: Spacing.xxl) {
+		VStack(alignment: .leading, spacing: Spacing.xl + Spacing.s) {
 			if let replay {
 				ReplayView(replay: replay, phases: phases, decimals: decimals)
 			}
-			DetailSection("Reconstruction") {
-				Text(summary(phases))
-					.font(.system(.subheadline, weight: .medium))
-					.monospacedDigit()
-					.foregroundStyle(Palette.secondaryText)
-				if !phases.isEmpty {
-					Reconstruction(phases: phases, replay: replay, decimals: decimals) { phase in
-						replay?.pause()
-						replay?.seek(to: phase.start)
-						showReplay()
+			if hasSteps {
+				DetailSection("Reconstruction") {
+					summary(phases)
+					if !phases.isEmpty {
+						Reconstruction(phases: phases, decimals: decimals, font: font) { phase in
+							replay?.pause()
+							replay?.seek(to: phase.start)
+							showReplay()
+						}
+					} else if details.shareURL == nil {
+						missingSteps
 					}
-				} else if hasSteps, details.shareURL == nil {
-					missingSteps
 				}
 			}
 			if let solution = replay?.recording.solution {
 				DetailSection(title: "Solution") {
 					CopyButton(text: solution, label: "Copy solution")
 				} content: {
-					MovesGrid(moves: solution, fontSize: 20)
+					if !hasSteps { summary(phases) }
+					MovesText(moves: solution, font: font)
 				}
 			}
 		}
@@ -52,7 +53,14 @@ struct SmartSolveSection: View {
 
 	private var hasSteps: Bool { solve.eventType.hasPrefix("333") }
 
-	private func summary(_ phases: [SolvePhase]) -> String {
+	private func summary(_ phases: [SolvePhase]) -> some View {
+		Text(summaryText(phases))
+			.font(.system(.subheadline))
+			.monospacedDigit()
+			.foregroundStyle(Palette.secondaryText)
+	}
+
+	private func summaryText(_ phases: [SolvePhase]) -> String {
 		let turnCount = details.smartTurnCount ?? replay?.recording.turns.count ?? 0
 		var text = "\(CountText.number(turnCount)) turns"
 		if let speed = SolveStepBreakdown.turnsPerSecond(turns: turnCount, time: solve.rawTime) {
@@ -67,16 +75,15 @@ struct SmartSolveSection: View {
 	@ViewBuilder private var missingSteps: some View {
 		if model.account.isGuest {
 			Text("Log in to see the time for each step of your smart cube solves.")
-				.font(.system(.subheadline, weight: .medium))
+				.font(.system(.subheadline))
 				.foregroundStyle(Palette.secondaryText)
 		} else {
 			VStack(alignment: .leading, spacing: Spacing.m) {
 				Text("The time for each step needs a connection.")
-					.font(.system(.subheadline, weight: .medium))
+					.font(.system(.subheadline))
 					.foregroundStyle(Palette.secondaryText)
 				Button("Try again", action: retry)
-					.buttonStyle(.secondary)
-					.fixedSize()
+					.buttonStyle(.outline)
 			}
 		}
 	}

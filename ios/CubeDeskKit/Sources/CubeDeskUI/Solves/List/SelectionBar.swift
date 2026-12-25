@@ -6,40 +6,39 @@ struct SelectionBar: View {
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		HStack(spacing: 0) {
-			Menu {
-				Button("OK") { setPenalty(.none) }
-				Button("+2") { setPenalty(.plusTwo) }
-				Button("DNF") { setPenalty(.dnf) }
-			} label: {
-				label("Penalty", "flag")
+		VStack(spacing: 0) {
+			Hairline()
+			HStack(spacing: 0) {
+				Menu {
+					Button("OK") { setPenalty(.none) }
+					Button("+2") { setPenalty(.plusTwo) }
+					Button("DNF") { setPenalty(.dnf) }
+				} label: {
+					label("Penalty", "flag")
+				}
+				Button { list.sheet = .event(.selection) } label: { label("Event", "cube") }
+				Button { list.sheet = .session(.selection) } label: { label("Session", "tray") }
+				Button { list.confirmsBulkDelete = true } label: { label("Delete", "trash", Palette.danger) }
 			}
-			Button { list.sheet = .event(.selection) } label: { label("Event", "cube") }
-			Button { list.sheet = .session(.selection) } label: { label("Move", "tray.and.arrow.down") }
-			Button { list.confirmsBulkDelete = true } label: { label("Delete", "trash", Palette.danger) }
+			.buttonStyle(PressFadeStyle())
+			.disabled(isDisabled)
+			.padding(.horizontal, Spacing.s)
 		}
-		.buttonStyle(PressFadeStyle())
-		.disabled(isDisabled)
-		.padding(Spacing.xs)
-		.glass()
-		.frame(maxWidth: 420)
-		.padding(.horizontal, Spacing.margin)
-		.padding(.bottom, Spacing.xs)
-		.dynamicTypeSize(...DynamicTypeSize.xLarge)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
 	}
 
 	private var isDisabled: Bool { list.selectedCount == 0 || list.isWorking }
 
 	private func label(_ title: String, _ symbol: String, _ color: Color = Palette.text) -> some View {
-		VStack(spacing: 3) {
+		VStack(spacing: 5) {
 			Image(systemName: symbol)
-				.font(.system(size: 19, weight: .medium))
-				.frame(height: 24)
-			Text(title).font(.system(.caption2, weight: .semibold))
+				.font(.system(size: 17, weight: .medium))
+				.frame(height: 22)
+			Text(title).font(.system(.caption, weight: .medium))
 		}
 		.foregroundStyle(isDisabled ? Palette.tertiaryText : color)
 		.animation(Motion.fade, value: isDisabled)
-		.frame(maxWidth: .infinity, minHeight: 54)
+		.frame(maxWidth: .infinity, minHeight: 60)
 		.contentShape(.rect)
 	}
 

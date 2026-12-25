@@ -30,7 +30,7 @@ struct SignUpForm: View {
 				.focused($focus, equals: .password)
 				.onSubmit(submit)
 			if focus == .password || !draft.password.isEmpty {
-				PasswordRulesText(password: draft.password).padding(.top, Spacing.m).transition(.opacity)
+				PasswordRulesText(password: draft.password).transition(.opacity)
 			}
 		} footer: {
 			Text("By signing up, you agree to the [Terms](https://www.cubedesk.io/terms) and [Privacy Policy](https://www.cubedesk.io/privacy).")
@@ -45,12 +45,19 @@ struct SignUpForm: View {
 			focus = .email
 		}
 		.onChange(of: focus) { if let focus { director.lookAtField(focus.rawValue) } }
+		.onChange(of: submission.error?.field) { _, field in
+			switch field {
+			case .email: focus = .email
+			case .username: focus = .username
+			case .password: focus = .password
+			case .code, nil: break
+			}
+		}
 	}
 
 	private func submit() {
 		guard PasswordRules(draft.password).isStrong else {
 			submission.reject("Your password needs all four", field: .password)
-			focus = .password
 			return
 		}
 		focus = nil

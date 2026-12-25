@@ -75,7 +75,7 @@ extension SolveTableController {
 			[weak self] _ in
 			self?.actions?.delete(solve)
 		}
-		return UIMenu(title: style?.details(solve) ?? "", children: [
+		return UIMenu(title: style?.description(solve) ?? "", children: [
 			UIMenu(options: .displayInline, preferredElementSize: .small, children: penalties),
 			UIMenu(options: .displayInline, children: edits),
 			UIMenu(options: .displayInline, children: [delete]),

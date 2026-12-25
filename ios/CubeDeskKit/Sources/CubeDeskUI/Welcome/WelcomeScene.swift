@@ -7,38 +7,29 @@ struct WelcomeScene: View {
 	@GestureState private var isTouching = false
 
 	var body: some View {
-		GeometryReader { proxy in
-			ZStack {
-				GoldFlood(isShown: director.beat == .solved, center: director.heroCenter)
-				CubeStageView(stage: director.stage)
-					.scaleEffect(director.showsCube ? 1 : 0.8, anchor: cubeAnchor(in: proxy.size))
-					.opacity(director.showsCube ? director.cubeOpacity : 0)
-				PuzzleFigure(director: director)
-				Confetti(bursts: director.beat == .solved ? 1 : 0)
-				MarkDrawing(isDrawn: director.markIsDrawn)
-					.frame(width: WelcomeScript.markWidth, height: WelcomeScript.markWidth / Logomark.aspectRatio)
-					.opacity(director.markIsReal ? 0 : 1)
-			}
-			.contentShape(.rect)
-			.gesture(touch)
-			.onChange(of: isTouching) { if !isTouching { touchesEnded() } }
-			.onChange(of: proxy.size, initial: true) { director.layout(canvas: proxy.size) }
+		ZStack {
+			Confetti(bursts: director.beat == .solved ? 1 : 0, origins: [confettiOrigin], amount: 0.55)
+			WelcomePuzzle(director: director)
+			mark
+			WelcomeDigits(director: director)
 		}
+		.contentShape(.rect)
+		.gesture(touch)
+		.onChange(of: isTouching) { if !isTouching { touchesEnded() } }
 		.ignoresSafeArea()
 		.accessibilityHidden(true)
 	}
 
-	private var grip: TimerEngine.Grip {
-		switch director.beat {
-		case .holding: .holding
-		case .ready: .ready
-		default: .released
-		}
+	private var confettiOrigin: UnitPoint {
+		let (canvas, hero) = (director.layout.canvas, director.layout.hero)
+		return UnitPoint(x: hero.midX / max(canvas.width, 1), y: hero.midY / max(canvas.height, 1))
 	}
 
-	private func cubeAnchor(in size: CGSize) -> UnitPoint {
-		guard size.width > 0, size.height > 0 else { return .center }
-		return UnitPoint(x: director.puzzleFrame.midX / size.width, y: director.puzzleFrame.midY / size.height)
+	private var mark: some View {
+		MarkDrawing(isDrawn: director.markIsDrawn)
+			.frame(width: WelcomeScript.markWidth, height: WelcomeScript.markWidth / Logomark.aspectRatio)
+			.position(x: director.layout.mark.midX, y: director.layout.mark.midY)
+			.opacity(director.markIsReal ? 0 : 1)
 	}
 
 	private var touch: some Gesture {
@@ -47,7 +38,7 @@ struct WelcomeScene: View {
 			.onChanged { drag in
 				if touchedBeat == nil {
 					touchedBeat = director.beat
-					touchBegan(at: drag.startLocation, moment: .now)
+					if director.beat == .solving { director.stopSolve(at: .now) } else { director.press() }
 				}
 				turnCube(drag.translation)
 			}
@@ -63,10 +54,6 @@ struct WelcomeScene: View {
 				touchedBeat = nil
 				director.release(at: .now)
 			}
-	}
-
-	private func touchBegan(at point: CGPoint, moment: TimerMoment) {
-		if director.beat == .solving { director.stopSolve(at: moment) } else { director.press(at: point) }
 	}
 
 	private func turnCube(_ translation: CGSize) {

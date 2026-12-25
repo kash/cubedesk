@@ -2,15 +2,11 @@ import SwiftUI
 
 struct WelcomeTitle: View {
 	let text: String
-	var color = Palette.text
 
 	var body: some View {
 		Text(text)
-			.font(.system(.largeTitle, weight: .bold))
-			.tracking(-0.8)
-			.foregroundStyle(color)
-			.lineLimit(2)
-			.minimumScaleFactor(0.7)
+			.font(.system(.title2, weight: .semibold))
+			.foregroundStyle(Palette.text)
 			.fixedSize(horizontal: false, vertical: true)
 			.accessibilityAddTraits(.isHeader)
 	}
@@ -18,12 +14,20 @@ struct WelcomeTitle: View {
 
 struct WelcomeDetail: View {
 	let text: String
-	var color = Palette.secondaryText
 
 	var body: some View {
 		Text(text)
-			.font(.system(.body, weight: .medium))
-			.foregroundStyle(color)
+			.font(.system(.subheadline))
+			.foregroundStyle(Palette.secondaryText)
 			.fixedSize(horizontal: false, vertical: true)
+	}
+}
+
+extension AnyTransition {
+	static var swap: AnyTransition {
+		.asymmetric(
+			insertion: .opacity.animation(.easeOut(duration: 0.3).delay(0.14)),
+			removal: .opacity.animation(.easeOut(duration: 0.14))
+		)
 	}
 }

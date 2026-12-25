@@ -10,8 +10,8 @@ struct SyncRow: View {
 				if summary.isWorking {
 					ProgressView().frame(height: ControlHeight.compact)
 				} else if canSync {
-					Button { model.sync.requestSync() } label: { Pill("Sync now") }
-						.buttonStyle(PressFadeStyle())
+					Button("Sync now") { model.sync.requestSync() }
+						.buttonStyle(.outline)
 				}
 			}
 			.animation(Motion.fade, value: summary)

@@ -54,7 +54,7 @@ final class LogomarkPlates {
 					material.roughness.contents = template.roughness.contents
 					material.metalness.contents = template.metalness.contents
 					material.diffuse.contents = SwatchImage.make(palette.swatches)
-					material.emission.contents = SwatchImage.make([0xFFFFFF])
+					material.emission.contents = SwatchImage.make([0xEBEBEB])
 					var mesh = MeshBuilder()
 					CubeletMesh.appendSticker(to: &mesh, face: ring.face, swatch: UInt8(ring.face.rawValue + 1), segments: 8)
 					let node = SCNNode(geometry: mesh.geometry(material: material))

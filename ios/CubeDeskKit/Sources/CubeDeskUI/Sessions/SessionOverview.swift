@@ -2,13 +2,11 @@ import CubeDeskCore
 import Foundation
 
 struct SessionOverview: Sendable {
-	private static let traceCount = 24
 	private static let averageCounts = [100, 12, 5]
 
 	private(set) var solveCount = 0
 	private(set) var eventTypes: [String] = []
-	private(set) var recentTimes: [Double?] = []
-	private(set) var figure: Double?
+	private(set) var figure: (name: String, time: Double)?
 	private var recent: [Solve] = []
 	private var best: Double?
 
@@ -46,12 +44,14 @@ struct SessionOverview: Sendable {
 	}
 
 	private mutating func finish() {
-		recentTimes = recent.prefix(Self.traceCount).reversed().map { $0.dnf ? nil : $0.time }
-		let count = Self.averageCounts.first { $0 <= recent.count }
-		let statistics = SolveStatistics(
-			solvesNewestFirst: recent, filter: SolveFilter(), averageCounts: Set([count].compactMap(\.self))
-		)
-		figure = count.flatMap { statistics.currentAverage(of: $0)?.time } ?? best
+		if let count = Self.averageCounts.first(where: { $0 <= recent.count }) {
+			let statistics = SolveStatistics(
+				solvesNewestFirst: recent, filter: SolveFilter(), averageCounts: [count]
+			)
+			figure = statistics.currentAverage(of: count).map { ("ao\(count)", $0.time) }
+		} else {
+			figure = best.map { ("best", $0) }
+		}
 		recent = []
 	}
 }

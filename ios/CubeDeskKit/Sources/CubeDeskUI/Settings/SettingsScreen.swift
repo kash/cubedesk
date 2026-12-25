@@ -29,16 +29,16 @@ struct SettingsScreen: View {
 
 	private var groups: some View {
 		let layout = isWide
-			? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xxl + Spacing.l))
+			? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xxl))
 			: AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxl))
 		return layout {
 			VStack(alignment: .leading, spacing: Spacing.xxl) {
 				AccountHeader { accountStep = $0 }
 				TimerGroup()
+				EventsAndDevicesGroup()
 			}
 			VStack(alignment: .leading, spacing: Spacing.xxl) {
 				LookGroup()
-				EventsAndDevicesGroup()
 				DataGroup()
 				AboutGroup()
 				SettingsColophon()

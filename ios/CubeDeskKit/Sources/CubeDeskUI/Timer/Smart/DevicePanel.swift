@@ -16,3 +16,19 @@ struct DevicePanel: View {
 		}
 	}
 }
+
+struct DevicePanelLayout<Device: View, Status: View>: View {
+	@ViewBuilder let device: Device
+	@ViewBuilder let status: Status
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
+
+	var body: some View {
+		let layout = verticalSizeClass == .compact
+			? AnyLayout(HStackLayout(spacing: Spacing.s)) : AnyLayout(VStackLayout(spacing: Spacing.xs))
+		layout {
+			device
+			status.frame(height: ControlHeight.small)
+		}
+		.frame(maxHeight: .infinity)
+	}
+}

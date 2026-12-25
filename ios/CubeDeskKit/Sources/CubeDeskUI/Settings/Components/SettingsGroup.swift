@@ -13,7 +13,7 @@ struct SettingsGroup<Content: View>: View {
 		VStack(alignment: .leading, spacing: 0) {
 			if let title {
 				Text(title)
-					.font(.system(.title3, weight: .bold))
+					.font(.system(.body, weight: .semibold))
 					.foregroundStyle(Palette.text)
 					.accessibilityAddTraits(.isHeader)
 					.padding(.bottom, Spacing.xs)

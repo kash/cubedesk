@@ -9,13 +9,13 @@ struct NumberStepper: View {
 		HStack(spacing: 0) {
 			button("minus", by: -1)
 			Text("\(value)")
-				.numerals(28)
+				.numerals(16, relativeTo: .callout)
 				.foregroundStyle(Palette.text)
 				.contentTransition(.numericText(value: Double(value)))
-				.frame(minWidth: 40)
+				.frame(minWidth: 30)
 			button("plus", by: 1)
 		}
-		.background(Palette.surface, in: .capsule)
+		.outlined()
 		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 		.animation(Motion.snappy, value: value)
 		.sensoryFeedback(.selection, trigger: value)
@@ -34,10 +34,10 @@ struct NumberStepper: View {
 	private func button(_ symbol: String, by amount: Int) -> some View {
 		Button { change(by: amount) } label: {
 			Image(systemName: symbol)
-				.font(.system(size: 15, weight: .bold))
+				.font(.system(size: 13, weight: .medium))
 				.foregroundStyle(Palette.text)
-				.frame(width: ControlHeight.compact, height: ControlHeight.compact)
-				.contentShape(.rect)
+				.frame(width: ControlHeight.compact, height: ControlHeight.small)
+				.contentShape(.rect.inset(by: -3))
 		}
 		.buttonStyle(PressFadeStyle())
 		.buttonRepeatBehavior(.enabled)

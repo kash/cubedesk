@@ -21,7 +21,7 @@ struct TimerLayout: Equatable {
 	private var isShort: Bool { size.height < 640 }
 
 	var timeSize: CGFloat {
-		if isLandscape { return min(size.height * 0.24, 84) }
+		if isLandscape { return showsDevice ? 60 : min(size.height * 0.24, 84) }
 		return isShort ? 64 : 76
 	}
 
@@ -41,7 +41,7 @@ struct TimerLayout: Equatable {
 	}
 
 	var deviceHeight: CGFloat {
-		isLandscape ? min(size.height * 0.3, 120) : min(max(size.height * 0.2, 96), 150)
+		isLandscape ? 52 : min(max(size.height * 0.2, 96), 150)
 	}
 
 	var scrambleSize: CGFloat { isLong || isLandscape ? 16 : 19 }

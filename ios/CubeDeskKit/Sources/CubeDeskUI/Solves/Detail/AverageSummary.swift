@@ -2,14 +2,11 @@ import CubeDeskCore
 
 struct AverageSummary: Sendable {
 	private static let mostTracePoints = 120
-	private static let mostDots = 60
 
 	let time: Double
 	let solves: [Solve]
 	let droppedIDs: Set<String>
-	let trace: [Double?]
-
-	var isSampled: Bool { trace.count > Self.mostDots }
+	let trace: [Double]
 
 	static func make(_ solves: [Solve], original: [Solve], time: Double) async -> AverageSummary {
 		await Task.detached(priority: .userInitiated) {
@@ -25,11 +22,11 @@ struct AverageSummary: Sendable {
 		}.value
 	}
 
-	private static func trace(_ solves: [Solve]) -> [Double?] {
-		let count = min(solves.count, mostTracePoints)
+	private static func trace(_ solves: [Solve]) -> [Double] {
+		let finished = solves.filter { !$0.dnf }
+		let count = min(finished.count, mostTracePoints)
 		return (0..<count).reversed().map { position in
-			let solve = solves[count == 1 ? 0 : position * (solves.count - 1) / (count - 1)]
-			return solve.dnf ? nil : solve.time
+			finished[count == 1 ? 0 : position * (finished.count - 1) / (count - 1)].time
 		}
 	}
 }

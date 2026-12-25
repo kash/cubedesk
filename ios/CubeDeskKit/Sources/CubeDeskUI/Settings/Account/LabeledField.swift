@@ -10,10 +10,10 @@ struct LabeledField: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: Spacing.s) {
 			Text(title)
-				.font(.system(.subheadline, weight: .medium))
+				.font(.subheadline)
 				.foregroundStyle(Palette.secondaryText)
 				.accessibilityHidden(true)
-			WelcomeField(title: title, text: $text, kind: kind, hasError: hasError, submitLabel: submitLabel, showsTitle: false)
+			WelcomeField(title: title, text: $text, kind: kind, hasError: hasError, submitLabel: submitLabel)
 		}
 	}
 }

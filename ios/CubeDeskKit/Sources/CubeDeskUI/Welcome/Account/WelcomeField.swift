@@ -10,48 +10,29 @@ struct WelcomeField: View {
 	let kind: Kind
 	var hasError = false
 	var submitLabel = SubmitLabel.next
-	var showsTitle = true
 	@FocusState private var isFocused: Bool
 
 	var body: some View {
-		HStack(spacing: Spacing.m) {
-			input
-				.focused($isFocused)
-				.submitLabel(submitLabel)
-				.font(.system(.title3, weight: .medium))
-				.foregroundStyle(Palette.text)
-				.tint(Palette.white)
-				.textFieldStyle(.plain)
-			if showsTitle, !text.isEmpty {
-				Text(title)
-					.font(.system(.subheadline, weight: .medium))
-					.foregroundStyle(Palette.secondaryText)
-					.fixedSize()
-					.transition(.opacity)
-					.accessibilityHidden(true)
-			}
-		}
-		.frame(minHeight: 58)
-		.overlay(alignment: .bottom) { rule }
-		.contentShape(.rect)
-		.onTapGesture { isFocused = true }
-		.animation(Motion.fade, value: text.isEmpty)
-		.accessibilityLabel(title)
+		input
+			.focused($isFocused)
+			.submitLabel(submitLabel)
+			.font(.system(.body))
+			.foregroundStyle(Palette.text)
+			.tint(Palette.white)
+			.textFieldStyle(.plain)
+			.multilineTextAlignment(.leading)
+			.padding(.horizontal, Spacing.l)
+			.frame(minHeight: ControlHeight.regular)
+			.outlined(radius: Radius.field, color: border)
+			.onTapGesture { isFocused = true }
+			.animation(Motion.fade, value: isFocused)
+			.animation(Motion.fade, value: hasError)
+			.accessibilityLabel(title)
 	}
 
-	private var rule: some View {
-		ZStack {
-			Rectangle()
-				.fill(Palette.white.opacity(0.16))
-				.frame(height: 1)
-			Rectangle()
-				.fill(hasError ? Palette.danger : Palette.white)
-				.frame(height: 2)
-				.scaleEffect(x: isFocused || hasError ? 1 : 0, anchor: .leading)
-				.animation(Motion.snappy, value: isFocused)
-				.animation(Motion.snappy, value: hasError)
-		}
-		.frame(height: 2)
+	private var border: Color {
+		if hasError { return Palette.danger }
+		return isFocused ? Palette.white.opacity(0.55) : Palette.border
 	}
 
 	private var prompt: Text {

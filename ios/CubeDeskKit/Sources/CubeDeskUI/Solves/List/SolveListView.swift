@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SolveListView<Header: View>: View {
 	@Bindable var list: SolveListModel
-	let showStats: () -> Void
+	let bottomInset: CGFloat
 	@ViewBuilder let header: Header
 	@Environment(AppModel.self) private var model
 	@Environment(\.scenePhase) private var scenePhase
@@ -16,19 +16,13 @@ struct SolveListView<Header: View>: View {
 			),
 			isSelecting: list.isSelecting,
 			selection: $list.selection,
+			bottomInset: bottomInset,
 			actions: actions
 		) {
 			header
 		}
-		.overlay(alignment: .bottom) {
-			if let deletion = list.deletion {
-				UndoBar(count: deletion.ids.count) { list.undoDelete() }
-			}
-		}
 		.sensoryFeedback(.impact(weight: .light), trigger: list.deletion?.ids.count) { _, count in count != nil }
-		.task(id: list.refreshKey(for: model.library)) {
-			await list.refresh(from: model.library, settings: model.settings)
-		}
+		.task { await list.follow(model.library, settings: model.settings) }
 		.onDisappear { list.finishDeletion(in: model.library) }
 		.onChange(of: scenePhase) {
 			if scenePhase == .background { list.finishDeletion(in: model.library) }
@@ -58,8 +52,7 @@ struct SolveListView<Header: View>: View {
 			select: { solve in
 				withAnimation(Motion.snappy) { list.isSelecting = true }
 				list.selection.set(solve.id, isSelected: true)
-			},
-			showStats: showStats
+			}
 		)
 	}
 

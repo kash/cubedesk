@@ -10,9 +10,8 @@ struct TimerGroup: View {
 			InputRow()
 			NavigationLink(value: SettingsRoute.holdTime) {
 				SettingRow("Hold time") {
-					Text(TimeFormat.string(settings.freezeTime))
-						.numerals(28)
-						.foregroundStyle(Palette.text)
+					Text(TimeFormat.duration(settings.freezeTime))
+						.settingValue()
 						.accessibilityLabel(HoldTime.spoken(settings.freezeTime))
 				}
 			}

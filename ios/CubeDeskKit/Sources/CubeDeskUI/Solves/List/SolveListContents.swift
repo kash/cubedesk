@@ -11,8 +11,8 @@ final class SolveListContents: Sendable {
 	let solves: [Solve]
 	let sections: [Section]
 	let events: [String]
-	let scale: SolveScale
-	let newestID: String?
+	let best: Double?
+	let mean: Double?
 
 	init(
 		solvesNewestFirst source: [Solve],
@@ -26,8 +26,7 @@ final class SolveListContents: Sendable {
 		}
 		events = Self.events(session)
 		var solves = query.isFiltering ? session.filter(query.matches) : session
-		scale = SolveScale(solves)
-		newestID = solves.first?.id
+		(best, mean) = Self.summary(solves)
 		switch query.order {
 		case .newest: break
 		case .oldest: solves.reverse()
@@ -43,7 +42,7 @@ final class SolveListContents: Sendable {
 
 	var isGroupedByDay: Bool { query.order.isByDate }
 
-	var hasOneEvent: Bool { query.eventType != nil || scale.references.count == 1 }
+	var hasOneEvent: Bool { query.eventType != nil || events.count < 2 }
 
 	func index(of path: IndexPath) -> Int {
 		sections[path.section].rows.lowerBound + path.row
@@ -51,10 +50,6 @@ final class SolveListContents: Sendable {
 
 	func solve(at path: IndexPath) -> Solve {
 		solves[index(of: path)]
-	}
-
-	func position(at index: Int) -> Double? {
-		solves.indices.contains(index) ? scale.position(of: solves[index]) : nil
 	}
 
 	func path(of solve: Solve, near index: Int, within distance: Int) -> IndexPath? {
@@ -68,6 +63,18 @@ final class SolveListContents: Sendable {
 			if sections[middle].rows.upperBound <= found { low = middle + 1 } else { high = middle }
 		}
 		return IndexPath(indexes: [low, found - sections[low].rows.lowerBound])
+	}
+
+	private static func summary(_ solves: [Solve]) -> (best: Double?, mean: Double?) {
+		var best = Double.infinity
+		var total = 0.0
+		var count = 0
+		for solve in solves where !solve.dnf && solve.time > 0 {
+			best = min(best, solve.time)
+			total += solve.time
+			count += 1
+		}
+		return count > 0 ? (best, total / Double(count)) : (nil, nil)
 	}
 
 	private static func events(_ solves: [Solve]) -> [String] {

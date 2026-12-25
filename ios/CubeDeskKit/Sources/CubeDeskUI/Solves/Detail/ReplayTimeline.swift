@@ -2,7 +2,9 @@ import CubeDeskCore
 import SwiftUI
 
 struct ReplayTimeline: View {
-	private static let barHeight: CGFloat = 52
+	private static let tickHeight: CGFloat = 14
+	private static let barTop: CGFloat = 24
+	private static let barHeight: CGFloat = 4
 	private static let labelHeight: CGFloat = 26
 
 	let replay: SolveReplay
@@ -16,7 +18,7 @@ struct ReplayTimeline: View {
 				.gesture(HorizontalPan { seek(to: $0.location.x / proxy.size.width) })
 				.onTapGesture { seek(to: $0.x / proxy.size.width) }
 		}
-		.frame(height: Self.barHeight + (phases.isEmpty ? 0 : Self.labelHeight))
+		.frame(height: Self.barTop + (phases.isEmpty ? 12 : Self.barHeight + Self.labelHeight))
 		.dynamicTypeSize(...DynamicTypeSize.xLarge)
 		.sensoryFeedback(.selection, trigger: touchedTurn)
 		.accessibilityElement()
@@ -52,38 +54,38 @@ struct ReplayTimeline: View {
 				phase.leaves.filter { !$0.isSkipped }.map { ($0.start, $0.end, phase.id == current) }
 			}
 		}
+		let playedWidth = x(position)
 		for span in spans {
 			let bar = CGRect(
-				x: x(span.start) + 1, y: 0, width: max(x(span.end) - x(span.start) - 2, 2), height: Self.barHeight
+				x: x(span.start) + 1, y: Self.barTop, width: max(x(span.end) - x(span.start) - 2, 2), height: Self.barHeight
 			)
-			context.fill(
-				Path(roundedRect: bar, cornerRadius: min(8, bar.width / 2), style: .continuous),
-				with: .color(Palette.white.opacity(span.isCurrent ? 0.17 : 0.09))
-			)
+			var clip = context
+			clip.clip(to: Path(roundedRect: bar, cornerRadius: Self.barHeight / 2))
+			clip.fill(Path(bar), with: .color(Palette.chart.opacity(span.isCurrent ? 0.45 : 0.25)))
+			let played = CGRect(x: bar.minX, y: bar.minY, width: max(playedWidth - bar.minX, 0), height: bar.height)
+			clip.fill(Path(played), with: .color(Palette.chart))
 		}
 
 		var played = Path()
 		var upcoming = Path()
-		var span = 0
 		for time in replay.recording.times {
-			while span < spans.count - 1, time > spans[span].end { span += 1 }
-			let left = x(spans[span].start) + 4
-			let right = max(x(spans[span].end) - 6, left)
-			let tick = CGRect(x: min(max(x(time) - 1, left), right), y: (Self.barHeight - 22) / 2, width: 2, height: 22)
+			let tick = CGRect(x: min(max(x(time) - 0.75, 1), size.width - 2.5), y: 0, width: 1.5, height: Self.tickHeight)
 			if time <= position, position > 0 { played.addRect(tick) } else { upcoming.addRect(tick) }
 		}
-		context.fill(upcoming, with: .color(Palette.white.opacity(0.34)))
+		context.fill(upcoming, with: .color(Palette.white.opacity(0.26)))
 		context.fill(played, with: .color(Palette.white))
 
-		let head = CGRect(x: min(max(x(position) - 1.5, 0), size.width - 3), y: 0, width: 3, height: Self.barHeight)
-		context.fill(Path(roundedRect: head.insetBy(dx: -2, dy: 0), cornerRadius: 3), with: .color(Palette.canvas))
-		context.fill(Path(roundedRect: head, cornerRadius: 1.5), with: .color(Palette.white))
+		let knob = CGRect(
+			x: min(max(x(position) - 6, 0), size.width - 12), y: Self.barTop + Self.barHeight / 2 - 6, width: 12, height: 12
+		)
+		context.fill(Path(ellipseIn: knob.insetBy(dx: -2, dy: -2)), with: .color(Palette.card))
+		context.fill(Path(ellipseIn: knob), with: .color(Palette.white))
 
 		var free: CGFloat = 0
 		for phase in phases where !phase.isSkipped {
 			let label = context.resolve(
 				Text(phase.title)
-					.font(.system(.footnote, weight: .medium))
+					.font(.system(.caption, weight: .medium))
 					.foregroundStyle(phase.id == current ? Palette.text : Palette.secondaryText)
 			)
 			let width = label.measure(in: size).width

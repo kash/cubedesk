@@ -15,27 +15,13 @@ struct FormField: View {
 	var body: some View {
 		TextField(title, text: $text, prompt: Text(title).foregroundStyle(Palette.secondaryText))
 			.focused($isFocused)
-			.font(.system(.title3, weight: .medium))
 			.foregroundStyle(Palette.text)
 			.tint(Palette.white)
-			.frame(minHeight: 58)
-			.overlay(alignment: .bottom) { rule }
-			.contentShape(.rect)
+			.padding(.horizontal, Spacing.l)
+			.frame(minHeight: ControlHeight.regular)
+			.outlined(radius: Radius.field, color: hasError ? Palette.danger : isFocused ? Palette.white.opacity(0.55) : Palette.border)
 			.onTapGesture { isFocused = true }
-	}
-
-	private var rule: some View {
-		ZStack {
-			Rectangle()
-				.fill(Palette.pressed)
-				.frame(height: 1)
-			Rectangle()
-				.fill(hasError ? Palette.danger : Palette.white)
-				.frame(height: 2)
-				.scaleEffect(x: isFocused || hasError ? 1 : 0, anchor: .leading)
-				.animation(Motion.snappy, value: isFocused)
-				.animation(Motion.snappy, value: hasError)
-		}
-		.frame(height: 2)
+			.animation(Motion.fade, value: isFocused)
+			.animation(Motion.fade, value: hasError)
 	}
 }

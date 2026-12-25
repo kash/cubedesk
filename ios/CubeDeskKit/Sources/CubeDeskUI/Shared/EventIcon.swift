@@ -9,7 +9,7 @@ struct EventIcon: View {
 	var body: some View {
 		ZStack {
 			PuzzleIconView(id: puzzle)
-			PuzzleIconView(id: puzzle, look: .solved).opacity(isLit ? 1 : 0)
+			PuzzleIconView(id: puzzle, look: .solved).opacity(isLit && puzzle != "none" ? 1 : 0)
 		}
 		.overlay(alignment: .bottomTrailing) { if let badge { mark(badge) } }
 		.compositingGroup()

@@ -7,7 +7,7 @@ struct LayoutRow: View {
 	@State private var background: Image?
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: Spacing.l) {
+		VStack(alignment: .leading, spacing: Spacing.m) {
 			SettingLabel("Layout")
 			HStack(alignment: .bottom, spacing: Spacing.xl) {
 				choice(.portrait, title: "Portrait")
@@ -23,14 +23,14 @@ struct LayoutRow: View {
 	private func choice(_ layout: DeviceSettings.TimerLayout, title: String) -> some View {
 		let isSelected = layout == selection
 		return Button { choose(layout) } label: {
-			VStack(alignment: .leading, spacing: Spacing.m) {
+			VStack(spacing: Spacing.s) {
 				PhoneIllustration(
 					isLandscape: layout == .landscape, isSelected: isSelected,
 					time: TimeFormat.string(12.3456, decimals: model.settings.timerDecimalPoints),
 					font: TimerFont(family: model.settings.device.timerFont), background: background
 				)
 				Text(title)
-					.font(.system(.subheadline, weight: .semibold))
+					.font(.subheadline)
 					.foregroundStyle(isSelected ? Palette.text : Palette.secondaryText)
 					.lineLimit(1)
 					.minimumScaleFactor(0.5)

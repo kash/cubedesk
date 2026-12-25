@@ -9,7 +9,7 @@ struct DetailSection<Content: View, Accessory: View>: View {
 		VStack(alignment: .leading, spacing: Spacing.m) {
 			HStack {
 				Text(title)
-					.font(.system(size: 20, weight: .bold))
+					.font(.system(.body, weight: .semibold))
 					.foregroundStyle(Palette.text)
 					.accessibilityAddTraits(.isHeader)
 				Spacer()

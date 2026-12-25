@@ -3,12 +3,11 @@ import SwiftUI
 
 struct TimerFontScreen: View {
 	@Environment(AppModel.self) private var model
-	@Environment(\.verticalSizeClass) private var verticalSizeClass
 
 	var body: some View {
-		let columns = Array(repeating: GridItem(.flexible(), spacing: Spacing.xl), count: verticalSizeClass == .compact ? 2 : 1)
-		SettingsPage("Timer font", subtitle: "Changes only the digits on the timer.") {
-			LazyVGrid(columns: columns, spacing: 0) {
+		let selection = TimerFont(family: model.settings.device.timerFont)
+		SettingsPage("Timer font", subtitle: "Changes the time on the timer and your scrambles.") {
+			SettingsGroup {
 				ForEach(TimerFont.allCases) { font in
 					Button { choose(font) } label: {
 						TimerFontRow(font: font, decimals: model.settings.timerDecimalPoints, isSelected: font == selection)
@@ -18,41 +17,36 @@ struct TimerFontScreen: View {
 					.accessibilityAddTraits(font == selection ? .isSelected : [])
 				}
 			}
-			.padding(.horizontal, -TimerFontRow.outset)
 		}
 	}
 
-	private var selection: TimerFont { TimerFont(family: model.settings.device.timerFont) }
-
 	private func choose(_ font: TimerFont) {
 		Haptics.shared.select()
-		withAnimation(Motion.snappy) { model.settings.device.timerFont = font.name }
+		withAnimation(Motion.fade) { model.settings.device.timerFont = font.name }
 	}
 }
 
 private struct TimerFontRow: View {
-	static let outset: CGFloat = 12
-	private static let capHeight: CGFloat = 60
-
 	let font: TimerFont
 	let decimals: Int
 	let isSelected: Bool
 
 	var body: some View {
-		let size: CGFloat = 40
-		VStack(alignment: .leading, spacing: Spacing.m) {
-			RunningTime(font: font.font(size: size, weight: .medium), decimals: decimals, isRunning: isSelected)
+		AdaptiveRow {
+			Text(TimeFormat.string(12.3456, decimals: decimals))
+				.font(font.font(size: 36, weight: .medium, relativeTo: .title))
 				.foregroundStyle(isSelected ? Palette.text : Palette.secondaryText)
 				.lineLimit(1)
-				.minimumScaleFactor(0.4)
-				.frame(maxWidth: .infinity, minHeight: Self.capHeight, maxHeight: Self.capHeight, alignment: .leading)
-			Text(font.name)
-				.font(.system(.subheadline, weight: .medium))
-				.foregroundStyle(isSelected ? Palette.text : Palette.secondaryText)
+				.minimumScaleFactor(0.5)
+				.frame(height: 48)
+		} trailing: {
+			HStack(spacing: Spacing.m) {
+				Text(font.name)
+					.font(.subheadline)
+					.foregroundStyle(isSelected ? Palette.text : Palette.secondaryText)
+				Checkmark(isShown: isSelected)
+			}
 		}
-		.padding(.horizontal, Self.outset)
-		.padding(.vertical, 18)
-		.background { if isSelected { Color.clear.panel() } }
-		.contentShape(.rect)
+		.settingRow()
 	}
 }

@@ -6,11 +6,11 @@ struct ConnectTimerSheet: View {
 	@Environment(\.dismiss) private var dismiss
 
 	var body: some View {
-		ConnectSheet(title: "Smart timer") {
+		ConnectSheet {
 			SmartTimerVisual(activity: manager.phase == .connected ? .ready : .idle)
-				.frame(maxWidth: 260)
-				.padding(.vertical, Spacing.xl)
-				.accessibilityHidden(true)
+				.frame(maxWidth: 250)
+				.padding(.vertical, Spacing.xxl)
+		} content: {
 			content
 		}
 		.onAppear {
@@ -40,18 +40,16 @@ struct ConnectTimerSheet: View {
 			case .connected:
 				ConnectMessage(title: "Connected", detail: manager.timerName)
 			case .connecting:
-				ConnectMessage(title: "Connecting", detail: "Keep your timer close to your iPhone", isBusy: true)
+				ConnectMessage(title: "Connecting", detail: "Keep your timer close to your iPhone.")
 			case .disconnected, .reconnecting:
 				if let error = manager.error {
 					ConnectMessage(title: "Couldn't connect", detail: error.message)
-					Button("Try again") { manager.startScanning() }
-						.buttonStyle(.primary)
+					Button("Try again") { manager.startScanning() }.buttonStyle(.primary)
 				} else {
 					DeviceSearch(
-						devices: manager.discoveredTimers, prompt: "Turn on your timer",
+						devices: manager.discoveredTimers, title: "Turn on your timer", detail: "It shows up here when it's awake.",
 						tips: [
-							"Turn the timer off and on again",
-							"Hold it close to your iPhone",
+							"Turn the timer off and on again", "Hold it close to your iPhone",
 							"Close other apps that may be connected to it",
 						],
 						connect: manager.connect

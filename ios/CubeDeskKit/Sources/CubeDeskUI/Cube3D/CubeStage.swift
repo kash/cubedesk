@@ -10,7 +10,7 @@ public final class CubeStage {
 		var edge = SpringValue(120, response: 0.7, damping: 0.86)
 	}
 
-	public static let extentPerEdge: CGFloat = 1.74
+	public nonisolated static let extentPerEdge: CGFloat = 1.74
 	private static let cameraDistance: Float = 17
 
 	let scene = SCNScene()

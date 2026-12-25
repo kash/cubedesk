@@ -20,73 +20,66 @@ struct SolveDetailSheet: View {
 	@State private var isTimeHidden = false
 
 	var body: some View {
-		NavigationStack {
-			Group {
-				if let solve = model.library.solve(id: solveID) {
-					ScrollViewReader { scroll in
-						ScrollView { content(solve, scroll) }
-							.scrollDismissesKeyboard(.interactively)
-							.scrollIndicators(.hidden)
-							.softTopEdge()
-							.onScrollGeometryChange(for: Bool.self) {
-								$0.contentOffset.y + $0.contentInsets.top > 130
-							} action: { _, isHidden in
-								withAnimation(Motion.fade) { isTimeHidden = isHidden }
-							}
+		let solve = model.library.solve(id: solveID)
+		SheetPage(title(solve)) {
+			ScrollViewReader { scroll in
+				ScrollView {
+					if let solve {
+						content(solve, scroll)
+					} else {
+						Text("This solve was deleted")
+							.font(.system(.callout))
+							.foregroundStyle(Palette.secondaryText)
+							.frame(maxWidth: .infinity)
+							.padding(.top, 120)
 					}
-					.toolbar { actions(solve) }
-				} else {
-					Text("This solve was deleted")
-						.font(.system(.body, weight: .medium))
-						.foregroundStyle(Palette.secondaryText)
+				}
+				.scrollDismissesKeyboard(.interactively)
+				.scrollIndicators(.hidden)
+				.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 72 } action: {
+					let isHidden = $1
+					withAnimation(Motion.fade) { isTimeHidden = isHidden }
 				}
 			}
-			.frame(maxWidth: .infinity, maxHeight: .infinity)
-			.background { Backdrop() }
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("Close", systemImage: "xmark") { dismiss() }
-				}
-			}
+		} actions: {
+			if let solve { actions(solve) }
+			IconButton("Close", systemImage: "xmark") { dismiss() }
 		}
-		.presentationBackground(Palette.canvas)
 		.task(id: loads) {
 			let loaded = try? await model.library.details(for: solveID)
 			withAnimation(Motion.fade) { details = loaded ?? details ?? SolveDetails() }
 		}
 	}
 
+	private func title(_ solve: Solve?) -> String {
+		guard let solve, isTimeHidden else { return "Solve" }
+		return TimeFormat.string(solve.time, decimals: decimals)
+	}
+
 	private func content(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
 		Group {
 			if verticalSizeClass == .compact {
 				HStack(alignment: .top, spacing: Spacing.xxl) {
-					VStack(alignment: .leading, spacing: Spacing.xl + Spacing.s) {
+					VStack(spacing: Spacing.xl) {
 						heading(solve)
-						notes(solve)
-						facts(solve)
+						facts(solve, scroll)
 					}
-					VStack(alignment: .leading, spacing: Spacing.xxl) {
+					VStack(spacing: Spacing.xl) {
+						ScrambleSection(solve: solve, typeID: scrambleType(solve), font: font)
 						smartSection(solve, scroll)
-						ScrambleSection(solve: solve)
 					}
 				}
 			} else {
-				VStack(alignment: .leading, spacing: Spacing.xxl) {
-					VStack(alignment: .leading, spacing: Spacing.s) {
-						heading(solve)
-						smartSection(solve, scroll)
-					}
-					ScrambleSection(solve: solve)
-					VStack(alignment: .leading, spacing: Spacing.m) {
-						notes(solve)
-						facts(solve)
-					}
+				VStack(spacing: Spacing.xl + Spacing.s) {
+					heading(solve)
+					ScrambleSection(solve: solve, typeID: scrambleType(solve), font: font)
+					smartSection(solve, scroll)
+					facts(solve, scroll)
 				}
 			}
 		}
 		.padding(.horizontal, Spacing.margin)
-		.padding(.top, Spacing.m)
+		.padding(.top, Spacing.l)
 		.padding(.bottom, Spacing.xxl)
 		.sheet(item: $sheet) { sheet in
 			switch sheet {
@@ -99,7 +92,7 @@ struct SolveDetailSheet: View {
 					model.library.updateSolve(solveID) { $0.sessionID = session.id }
 				}
 			case .scramble:
-				ScrambleEditor(scramble: solve.scramble, typeID: scrambleType(solve)) { scramble in
+				ScrambleEditor(scramble: solve.scramble, typeID: scrambleType(solve), font: font) { scramble in
 					model.library.updateSolve(solveID) { $0.scramble = scramble }
 				}
 			case .text:
@@ -113,51 +106,54 @@ struct SolveDetailSheet: View {
 	}
 
 	private func heading(_ solve: Solve) -> some View {
-		VStack(alignment: .leading, spacing: 0) {
-			HeroNumeral(
-				TimeFormat.string(solve.time, decimals: decimals), color: solve.dnf ? Palette.danger : Palette.text
+		VStack(spacing: 0) {
+			DetailTime(
+				text: TimeFormat.string(solve.time, decimals: decimals), font: font,
+				color: solve.dnf ? Palette.danger : Palette.text
 			)
 			SolveContext(solve: solve, library: model.library, decimals: decimals).text
-				.font(.system(.subheadline, weight: .medium))
+				.font(.system(.subheadline))
 				.monospacedDigit()
+				.multilineTextAlignment(.center)
 				.foregroundStyle(Palette.secondaryText)
 				.contentTransition(.opacity)
-				.padding(.top, Spacing.m + 2)
+				.padding(.top, Spacing.s)
 			PenaltyPicker(penalty: solve.penalty) { model.library.setPenalty($0, forSolve: solveID) }
-				.padding(.top, Spacing.l)
+				.padding(.top, Spacing.xl)
 		}
 	}
 
-	private func facts(_ solve: Solve) -> some View {
+	private func facts(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
 		VStack(spacing: 0) {
+			NotesField(solve: solve, savedNotes: details?.notes) {
+				withAnimation(Motion.smooth) { scroll.scrollTo(Self.notesID, anchor: .center) }
+			}
+			.id(Self.notesID)
+			Hairline()
 			DetailRow(label: "Event", value: model.settings.event(id: solve.eventType)?.name ?? "Deleted event") {
 				sheet = .event
 			}
-			line
+			Hairline()
 			DetailRow(
 				label: "Session", value: solve.sessionID.flatMap { model.library.session(id: $0)?.name } ?? "None"
 			) {
 				sheet = .session
 			}
 			if let inspection = details?.inspectionTime ?? solve.inspectionTime {
-				line
-				DetailRow(label: "Inspection", value: TimeFormat.string(inspection, decimals: 1), isNumeral: true)
+				Hairline()
+				DetailRow(label: "Inspection", value: TimeFormat.duration(inspection, decimals: 1))
 			}
 			if let name = details?.smartDeviceName {
-				line
+				Hairline()
 				DetailRow(label: "Smart cube", value: name)
 			}
 		}
 	}
 
-	private var line: some View {
-		Hairline()
-	}
-
 	@ViewBuilder private func smartSection(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
 		if solve.isSmartCube {
 			if let details {
-				SmartSolveSection(solve: solve, details: details, decimals: decimals) {
+				SmartSolveSection(solve: solve, details: details, decimals: decimals, font: font) {
 					withAnimation(Motion.smooth) { scroll.scrollTo(Self.replayID, anchor: .top) }
 				} retry: {
 					loads += 1
@@ -170,42 +166,36 @@ struct SolveDetailSheet: View {
 	}
 
 	private static let replayID = "replay"
+	private static let notesID = "notes"
 
-	private func notes(_ solve: Solve) -> some View {
-		NotesField(solve: solve, savedNotes: details?.notes)
+	@ViewBuilder private func actions(_ solve: Solve) -> some View {
+		if let url = details?.shareURL {
+			Menu {
+				ShareLink("Share link", item: url)
+				Button("Share as text", systemImage: "text.alignleft") { sheet = .text }
+			} label: {
+				IconButtonLabel(systemImage: "square.and.arrow.up")
+			}
+			.buttonStyle(PressFadeStyle())
+			.accessibilityLabel("Share")
+		} else {
+			IconButton("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
+		}
+		Menu {
+			Button("Copy scramble", systemImage: "doc.on.doc") { UIPasteboard.general.string = solve.scramble }
+				.disabled(solve.scramble.isEmpty)
+			Button("Edit scramble", systemImage: "pencil") { sheet = .scramble }
+			Button("Delete solve", systemImage: "trash", role: .destructive) {
+				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { delete() }
+			}
+		} label: {
+			IconButtonLabel(systemImage: "ellipsis")
+		}
+		.buttonStyle(PressFadeStyle())
+		.accessibilityLabel("More")
 	}
 
-	@ToolbarContentBuilder private func actions(_ solve: Solve) -> some ToolbarContent {
-		ToolbarItem(placement: .principal) {
-			Text(TimeFormat.string(solve.time, decimals: decimals))
-				.font(Numerals.font(size: 28))
-				.foregroundStyle(solve.dnf ? Palette.danger : Palette.text)
-				.contentTransition(.numericText())
-				.opacity(isTimeHidden ? 1 : 0)
-				.accessibilityHidden(!isTimeHidden)
-		}
-		ToolbarItem(placement: .primaryAction) {
-			if let url = details?.shareURL {
-				Menu("Share", systemImage: "square.and.arrow.up") {
-					ShareLink("Share link", item: url)
-					Button("Share as text", systemImage: "text.alignleft") { sheet = .text }
-				}
-			} else {
-				Button("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
-			}
-		}
-		if #available(iOS 26, *) { ToolbarSpacer(.fixed, placement: .primaryAction) }
-		ToolbarItem(placement: .primaryAction) {
-			Menu("More", systemImage: "ellipsis") {
-				Button("Copy scramble", systemImage: "doc.on.doc") { UIPasteboard.general.string = solve.scramble }
-					.disabled(solve.scramble.isEmpty)
-				Button("Edit scramble", systemImage: "pencil") { sheet = .scramble }
-				Button("Delete solve", systemImage: "trash", role: .destructive) {
-					if model.settings.confirmDeleteSolve { confirmsDelete = true } else { delete() }
-				}
-			}
-		}
-	}
+	private var font: TimerFont { TimerFont(family: model.settings.device.timerFont) }
 
 	private var decimals: Int { model.settings.timerDecimalPoints }
 

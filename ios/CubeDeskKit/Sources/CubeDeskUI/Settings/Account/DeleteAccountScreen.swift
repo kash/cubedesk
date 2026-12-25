@@ -7,41 +7,23 @@ struct DeleteAccountScreen: View {
 	@State private var isAsking = false
 
 	var body: some View {
-		let solves = model.library.count(SolveFilter(fromTimerOnly: false))
-		SettingsPage("Delete account", subtitle: "Deletes this here and on cubedesk.io, for good.") {
-			VStack(alignment: .leading, spacing: 0) {
-				Text(CountText.number(solves))
-					.numerals(104, relativeTo: .largeTitle)
-					.foregroundStyle(Palette.text)
-					.lineLimit(1)
-					.minimumScaleFactor(0.5)
-					.dynamicTypeSize(...DynamicTypeSize.xxLarge)
-					.padding(.vertical, -14)
-				Text(solves == 1 ? "solve" : "solves")
-					.font(.system(.title3, weight: .bold))
-					.foregroundStyle(Palette.text)
-			}
-			.accessibilityElement(children: .combine)
-			SettingsGroup {
-				SettingRow(sessionText)
-				SettingRow("Your stats and personal bests")
-				SettingRow("Your settings and events")
-				SettingRow("Everything else you have on cubedesk.io")
-			}
-			VStack(spacing: Spacing.s) {
+		SettingsPage("Delete account", subtitle: "This deletes everything here and on cubedesk.io, for good.") {
+			SettingsGroup { ForEach(losses, id: \.self) { SettingRow($0) } }
+			VStack(alignment: .leading, spacing: Spacing.s) {
 				if let error = request.error {
 					Text(error.message)
 						.font(.subheadline)
 						.foregroundStyle(Palette.danger)
-						.frame(maxWidth: .infinity, alignment: .leading)
 				}
 				Button { isAsking = true } label: {
 					Text(request.isBusy ? "Deleting" : "Delete account").foregroundStyle(Palette.danger)
 				}
 				.buttonStyle(.secondary)
 				.disabled(request.isBusy)
-				NavigationLink(value: SettingsRoute.importExport) { Text("Save a copy of your solves first") }
-					.buttonStyle(.quiet)
+				NavigationLink(value: SettingsRoute.importExport) {
+					Text("Save a copy of your solves first").frame(maxWidth: .infinity)
+				}
+				.buttonStyle(.quiet)
 			}
 		}
 		.alert("Delete \(model.account.account?.username ?? "your account")?", isPresented: $isAsking) {
@@ -52,9 +34,15 @@ struct DeleteAccountScreen: View {
 		}
 	}
 
-	private var sessionText: String {
-		let count = model.library.sessions.count
-		return count == 1 ? "Your session" : "Your \(CountText.number(count)) sessions"
+	private var losses: [String] {
+		let solves = model.library.count(SolveFilter(fromTimerOnly: false))
+		let sessions = model.library.sessions.count
+		return [
+			"\(CountText.solves(solves)) in \(CountText.number(sessions)) \(sessions == 1 ? "session" : "sessions")",
+			"Your stats and personal bests",
+			"Your settings and events",
+			"Everything else you have on cubedesk.io",
+		]
 	}
 
 	private func delete() {

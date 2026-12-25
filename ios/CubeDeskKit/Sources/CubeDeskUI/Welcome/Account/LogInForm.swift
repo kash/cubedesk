@@ -41,6 +41,9 @@ struct LogInForm: View {
 			focus = startsAtPassword ? .password : .email
 		}
 		.onChange(of: focus) { if let focus { director.lookAtField(focus.rawValue) } }
+		.onChange(of: submission.error?.field) { _, field in
+			if field == .password { focus = .password }
+		}
 	}
 
 	private func submit() {

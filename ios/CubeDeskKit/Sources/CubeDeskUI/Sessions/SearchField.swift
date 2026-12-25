@@ -7,10 +7,10 @@ struct SearchField: View {
 	var body: some View {
 		HStack(spacing: Spacing.s) {
 			Image(systemName: "magnifyingglass")
-				.font(.system(size: 16, weight: .medium))
+				.font(.system(size: 15, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
 			TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Palette.secondaryText))
-				.font(.system(.body, weight: .medium))
+				.font(.system(.body))
 				.autocorrectionDisabled()
 				.submitLabel(.search)
 			if !text.isEmpty {
@@ -20,8 +20,8 @@ struct SearchField: View {
 					.buttonStyle(PressFadeStyle())
 			}
 		}
-		.padding(.horizontal, Spacing.l)
-		.frame(minHeight: 48)
-		.background(Palette.surface, in: .capsule)
+		.padding(.horizontal, Spacing.m)
+		.frame(minHeight: ControlHeight.compact)
+		.outlined()
 	}
 }

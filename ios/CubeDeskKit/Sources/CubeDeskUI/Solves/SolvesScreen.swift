@@ -2,52 +2,39 @@ import CubeDeskCore
 import SwiftUI
 
 struct SolvesScreen: View {
-	private enum Scope: Hashable {
-		case current, everything
-		case session(String)
-	}
-
 	private enum Page: Hashable {
 		case sessions
 	}
 
 	@Environment(AppModel.self) private var model
 	@State private var list = SolveListModel()
-	@State private var scope = Scope.current
 	@State private var path: [Page] = []
+	@State private var bottomInset: CGFloat = 0
 
 	var body: some View {
 		NavigationStack(path: $path) {
-			SolveListView(list: list, showStats: showStats) { listHeader }
-				.safeAreaInset(edge: .bottom, spacing: 0) {
-					if list.isSelecting { SelectionBar(list: list).transition(.move(edge: .bottom).combined(with: .opacity)) }
-				}
+			SolveListView(list: list, bottomInset: bottomInset) { listHeader }
+				.ignoresSafeArea(edges: [.horizontal, .bottom])
+				.overlay { message }
+				.overlay(alignment: .bottom) { undoBar }
+				.overlay(alignment: .bottom) { selectionBar }
+				.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomInset = $0 }
+				.background { TabBarFader(isHidden: list.isSelecting) }
 				.screenHeader {
 					SolvesHeader(
 						list: list, session: session, openSessions: { path = [.sessions] }, showStats: showStats
 					)
 				}
-				.toolbarVisibility(list.isSelecting ? .hidden : .automatic, for: .tabBar)
 				.navigationDestination(for: Page.self) { _ in
 					SessionsScreen { session in
-						scope = session.map { isCurrent($0) ? .current : .session($0.id) } ?? .everything
+						list.scope = session.map { isCurrent($0) ? .current : .session($0.id) } ?? .everything
 						path = []
 					}
 				}
 		}
-		.onChange(of: session?.id, initial: true) { list.show(session: session?.id) }
-		.onChange(of: model.library.currentSession?.id) {
-			if let session, isCurrent(session) { scope = .current }
-		}
 	}
 
-	private var session: Session? {
-		switch scope {
-		case .current: model.library.currentSession
-		case .session(let id): model.library.session(id: id) ?? model.library.currentSession
-		case .everything: nil
-		}
-	}
+	private var session: Session? { list.session(in: model.library) }
 
 	private func isCurrent(_ session: Session) -> Bool {
 		session.id == model.library.currentSession?.id
@@ -57,32 +44,54 @@ struct SolvesScreen: View {
 		model.showStats(for: SolveFilter(eventType: list.query.eventType, sessionID: session?.id))
 	}
 
+	@ViewBuilder private var undoBar: some View {
+		if let deletion = list.deletion {
+			UndoBar(count: deletion.ids.count) { list.undoDelete() }
+		}
+	}
+
+	@ViewBuilder private var selectionBar: some View {
+		if list.isSelecting {
+			SelectionBar(list: list)
+				.frame(height: bottomInset, alignment: .top)
+				.background(Palette.canvas)
+				.ignoresSafeArea(edges: .bottom)
+				.transition(.opacity)
+		}
+	}
+
 	@ViewBuilder private var listHeader: some View {
-		VStack(alignment: .leading, spacing: 0) {
-			if let session, !isCurrent(session) {
-				Button("Use for new solves") {
+		VStack(spacing: Spacing.s) {
+			if let session, !isCurrent(session), !list.isSelecting {
+				SessionSwitch(current: model.library.currentSession?.displayName) {
 					Haptics.shared.succeed()
 					withAnimation(Motion.snappy) { model.library.switchSession(to: session.id) }
 				}
-				.buttonStyle(.secondary)
 				.padding(.top, Spacing.s)
-				.padding(.bottom, Spacing.m)
 				.transition(.opacity)
 			}
-			if let contents = list.contents, contents.solves.isEmpty { message }
+			if let contents = list.contents, !contents.solves.isEmpty || list.query.isFiltering {
+				SolvesSummary(list: list, contents: contents, showStats: showStats)
+			}
 		}
 		.padding(.horizontal, Spacing.margin)
+		.padding(.bottom, list.query.order.isByDate ? 0 : Spacing.s)
 	}
 
 	@ViewBuilder private var message: some View {
-		if list.query.isFiltering {
-			SolveListMessage(title: "No solves match", action: "Clear filters", isPrimary: false) {
-				withAnimation(Motion.snappy) { list.query.clearFilters() }
-			}
-		} else if model.library.isLoaded {
-			SolveListMessage(title: "No solves here yet", action: "Start timing", isPrimary: true) {
-				if let session, !isCurrent(session) { model.library.switchSession(to: session.id) }
-				model.tab = .timer
+		if let contents = list.contents, contents.solves.isEmpty {
+			if list.query.isFiltering {
+				SolvesMessage(title: "No solves match") {}
+			} else if model.library.isLoaded {
+				SolvesMessage(title: "Your solves will show up here") {
+					Button("Start timing") {
+						if let session, !isCurrent(session) { model.library.switchSession(to: session.id) }
+						model.tab = .timer
+					}
+					.buttonStyle(.outline)
+				}
+			} else {
+				ProgressView()
 			}
 		}
 	}

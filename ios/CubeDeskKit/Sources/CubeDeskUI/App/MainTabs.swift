@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MainTabs: View {
+	let isVisible: Bool
 	@Environment(AppModel.self) private var model
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -14,7 +15,7 @@ struct MainTabs: View {
 			Tab(value: AppTab.settings) { SettingsScreen().modifier(TabPage(barHeight: height)) }
 		}
 		.overlay(alignment: .bottom) {
-			if !(isFocused && model.tab == .timer) {
+			if isVisible, !(isFocused && model.tab == .timer) {
 				TabBar(selection: $model.tab, needsAttention: model.sync.status == .loginExpired)
 					.opacity(model.fadesTabBar ? 0 : 1)
 					.allowsHitTesting(!model.fadesTabBar)
@@ -23,6 +24,7 @@ struct MainTabs: View {
 					.transition(.opacity)
 			}
 		}
+		.background { TabsAccessibility(isHidden: !isVisible) }
 		.ignoresSafeArea(.keyboard, edges: .bottom)
 		.animation(Motion.smooth, value: isFocused)
 	}
@@ -35,7 +37,7 @@ private struct TabPage: ViewModifier {
 
 	func body(content: Content) -> some View {
 		content
-			.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: barHeight) }
+			.background { BottomInset(height: barHeight) }
 			.toolbarVisibility(.hidden, for: .tabBar)
 	}
 }

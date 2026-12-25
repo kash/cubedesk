@@ -4,19 +4,22 @@ struct StatColorPicker: View {
 	@Binding var selection: String
 
 	var body: some View {
-		LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 0)], spacing: 0) {
+		LazyVGrid(columns: [GridItem(.adaptive(minimum: 40), spacing: 0)], alignment: .leading, spacing: 0) {
 			ForEach(StatColor.names, id: \.self) { name in
-				Button { selection = name } label: {
+				Button {
+					Haptics.shared.select()
+					selection = name
+				} label: {
 					Circle()
 						.fill(StatColor.color(name))
-						.frame(width: 26, height: 26)
+						.frame(width: 20, height: 20)
 						.padding(4)
-						.overlay { Circle().stroke(Palette.white, lineWidth: 2).opacity(name == selection ? 1 : 0) }
-						.frame(width: ControlHeight.compact, height: ControlHeight.compact)
+						.overlay { Circle().strokeBorder(Palette.white, lineWidth: 1.5).opacity(name == selection ? 1 : 0) }
+						.frame(maxWidth: .infinity, minHeight: ControlHeight.compact)
 						.contentShape(.rect)
 				}
-				.buttonStyle(.plain)
-				.accessibilityLabel(name.capitalized)
+				.buttonStyle(PressFadeStyle())
+				.accessibilityLabel(name == "text" ? "Default color" : name.capitalized)
 				.accessibilityAddTraits(name == selection ? .isSelected : [])
 			}
 		}

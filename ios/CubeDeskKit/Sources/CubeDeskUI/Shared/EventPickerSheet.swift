@@ -2,20 +2,21 @@ import CubeDeskCore
 import SwiftUI
 
 struct EventPickerSheet: View {
+	private struct SolvedEvent: Identifiable {
+		let event: EventType
+		let count: Int
+
+		var id: String { event.id }
+	}
+
 	let selection: String?
 	let onSelect: (EventType) -> Void
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
 	@State private var bests: [String: Double] = [:]
 	@State private var isCreating = false
-	@ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 78
 
 	var body: some View {
-		let solved = model.library.eventsSolved.compactMap { entry in
-			model.settings.event(id: entry.eventType).map { (event: $0, count: entry.count) }
-		}
-		let solvedIDs = Set(solved.map(\.event.id))
-		let others = (model.settings.customEventTypes + EventType.defaults).filter { !solvedIDs.contains($0.id) }
 		VStack(spacing: 0) {
 			ScreenHeader("Events", trailing: {
 				HStack(spacing: Spacing.s) {
@@ -25,7 +26,7 @@ struct EventPickerSheet: View {
 			})
 			.padding(.horizontal, Spacing.margin)
 			.padding(.top, Spacing.xl)
-			ScrollView { list(solved: solved, others: others) }
+			ScrollView { events }
 		}
 		.presentationDetents([.medium, .large])
 		.presentationBackground(Palette.sheet)
@@ -33,34 +34,46 @@ struct EventPickerSheet: View {
 		.task(id: model.library.revision(SolveFilter())) { await loadBests() }
 	}
 
-	private func list(solved: [(event: EventType, count: Int)], others: [EventType]) -> some View {
-		VStack(alignment: .leading, spacing: Spacing.xl) {
-			if !solved.isEmpty {
-				VStack(spacing: 0) {
-					ForEach(solved, id: \.event.id) { entry in
-						Button { choose(entry.event) } label: {
-							SolvedEventRow(
-								event: entry.event, solves: entry.count, best: bests[entry.event.id],
-								decimals: model.settings.timerDecimalPoints, isSelected: entry.event.id == selection
-							)
-						}
-						.buttonStyle(EventTileStyle())
-					}
-				}
-				.padding(.horizontal, -SolvedEventRow.outset)
-			}
-			LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: 0)], spacing: 0) {
-				ForEach(others) { event in
-					Button { choose(event) } label: { EventTile(event: event, isSelected: event.id == selection) }
-						.buttonStyle(EventTileStyle())
-				}
-			}
-			.padding(.horizontal, -Spacing.s)
+	private var events: some View {
+		let solved = model.library.eventsSolved.compactMap { entry in
+			model.settings.event(id: entry.eventType).map { SolvedEvent(event: $0, count: entry.count) }
 		}
-		.frame(maxWidth: 620)
-		.frame(maxWidth: .infinity)
-		.padding(.horizontal, Spacing.margin)
+		let solvedIDs = Set(solved.map(\.id))
+		let others = (model.settings.customEventTypes + EventType.defaults).filter { !solvedIDs.contains($0.id) }
+		return VStack(alignment: .leading, spacing: Spacing.s) {
+			VStack(spacing: 0) {
+				ForEach(Array(solved.enumerated()), id: \.element.id) { index, entry in
+					if index > 0 {
+						Hairline()
+							.padding(.horizontal, EventCell<EmptyView>.outset)
+							.opacity([solved[index - 1].id, entry.id].contains(selection) ? 0 : 1)
+					}
+					Button { choose(entry.event) } label: { row(entry) }.buttonStyle(PressFadeStyle())
+				}
+			}
+			if !solved.isEmpty, !others.isEmpty {
+				Hairline().padding(.horizontal, EventCell<EmptyView>.outset)
+			}
+			EventGrid(events: others, selection: selection, choose: choose)
+		}
+		.padding(.horizontal, Spacing.margin - EventCell<EmptyView>.outset)
 		.padding(.bottom, Spacing.xl)
+	}
+
+	private func row(_ entry: SolvedEvent) -> some View {
+		EventCell(event: entry.event, detail: CountText.solves(entry.count), isSelected: entry.id == selection) {
+			if let best = bests[entry.id] {
+				VStack(alignment: .trailing, spacing: 2) {
+					Text(TimeFormat.string(best, decimals: model.settings.timerDecimalPoints))
+						.font(.system(.body, weight: .medium).monospacedDigit())
+						.foregroundStyle(Palette.text)
+					Text("best").font(.footnote).foregroundStyle(Palette.secondaryText)
+				}
+				.lineLimit(1)
+				.fixedSize()
+				.transition(.opacity)
+			}
+		}
 	}
 
 	private func loadBests() async {
@@ -70,7 +83,7 @@ struct EventPickerSheet: View {
 			EventBreakdown(solvesNewestFirst: solves, events: events)
 		}.value
 		if Task.isCancelled { return }
-		bests = Dictionary(uniqueKeysWithValues: breakdown.entries.map { ($0.event.id, $0.best.time) })
+		bests = Dictionary(uniqueKeysWithValues: breakdown.entries.map { ($0.id, $0.best.time) })
 	}
 
 	private func choose(_ event: EventType) {

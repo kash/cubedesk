@@ -17,11 +17,11 @@ struct SolveTextSheet: View {
 	@State private var isCopying = false
 
 	var body: some View {
-		NavigationStack {
+		SheetPage("Share as text") {
 			ScrollView {
 				VStack(alignment: .leading, spacing: Spacing.m) {
 					Text(preview)
-						.font(.system(.subheadline, weight: .medium))
+						.font(.system(.footnote))
 						.monospacedDigit()
 						.foregroundStyle(Palette.text)
 						.lineSpacing(5)
@@ -29,25 +29,22 @@ struct SolveTextSheet: View {
 						.frame(maxWidth: .infinity, alignment: .leading)
 					if solves.count > Self.previewLimit {
 						Text("\(CountText.number(solves.count - Self.previewLimit)) more when you copy or share")
-							.font(.system(.subheadline, weight: .medium))
+							.font(.system(.footnote))
 							.foregroundStyle(Palette.secondaryText)
 					}
 				}
+				.padding(Spacing.l)
+				.panel()
 				.padding(.horizontal, Spacing.margin)
-				.padding(.vertical, Spacing.l)
+				.padding(.top, Spacing.xs)
+				.padding(.bottom, Spacing.l)
 			}
-			.safeAreaInset(edge: .top, spacing: 0) { optionChips }
+			.scrollIndicators(.hidden)
+			.safeAreaInset(edge: .top, spacing: 0) { optionChips.padding(.top, Spacing.l).padding(.bottom, Spacing.s).background(Palette.canvas) }
 			.safeAreaInset(edge: .bottom, spacing: 0) { buttons }
-			.background { Backdrop() }
-			.navigationTitle("Share as text")
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("Close", systemImage: "xmark") { dismiss() }
-				}
-			}
+		} actions: {
+			IconButton("Close", systemImage: "xmark") { dismiss() }
 		}
-		.presentationBackground(Palette.canvas)
 		.task(id: options) {
 			hasCopied = false
 			preview = await Self.text(source, options, limit: Self.previewLimit)
@@ -72,10 +69,10 @@ struct SolveTextSheet: View {
 				if solves.count > 1 { chip("Oldest first", \.oldestFirst) }
 			}
 			.padding(.horizontal, Spacing.margin)
-			.padding(.vertical, Spacing.s)
+			.padding(.bottom, Spacing.xs)
 		}
 		.scrollIndicators(.hidden)
-		.background(Palette.canvas)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
 	}
 
 	private func chip(_ title: String, _ option: WritableKeyPath<SolveText.Options, Bool>) -> some View {
@@ -110,6 +107,7 @@ struct SolveTextSheet: View {
 				.buttonStyle(.primary)
 				.disabled(isCopying)
 		}
+		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 		.padding(.horizontal, Spacing.margin)
 		.padding(.vertical, Spacing.m)
 		.background(Palette.canvas)

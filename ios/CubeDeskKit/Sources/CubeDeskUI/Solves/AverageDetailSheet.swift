@@ -14,6 +14,7 @@ struct AverageDetailSheet: View {
 	}
 
 	private static let refreshLimit = 10_000
+	private static let fewestGraphed = 12
 
 	let title: String
 	let time: Double
@@ -23,54 +24,43 @@ struct AverageDetailSheet: View {
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@State private var summary: AverageSummary?
 	@State private var sheet: Sheet?
-	@State private var isTimeHidden = false
 
 	var body: some View {
-		NavigationStack {
+		SheetPage(name) {
 			ScrollView {
-				if verticalSizeClass == .compact {
-					HStack(alignment: .top, spacing: Spacing.xxl) {
-						heading.frame(width: 300)
-						rows
+				Group {
+					if verticalSizeClass == .compact {
+						HStack(alignment: .top, spacing: Spacing.xl) {
+							VStack(spacing: Spacing.xl) {
+								heading
+								graph
+							}
+							.frame(width: 280)
+							rows
+						}
+					} else {
+						VStack(spacing: Spacing.xl) {
+							heading
+							graph
+							rows
+						}
 					}
-					.padding(.horizontal, Spacing.margin)
-				} else {
-					heading.padding(.horizontal, Spacing.margin)
-					rows.padding(.horizontal, Spacing.margin).padding(.top, Spacing.l)
 				}
+				.padding(.horizontal, Spacing.margin)
+				.padding(.top, Spacing.l)
+				.padding(.bottom, Spacing.xxl)
 			}
-			.softTopEdge()
-			.contentMargins(.bottom, Spacing.xxl, for: .scrollContent)
-			.onScrollGeometryChange(for: Bool.self) {
-				$0.contentOffset.y + $0.contentInsets.top > 130
-			} action: { _, isHidden in
-				withAnimation(Motion.fade) { isTimeHidden = isHidden }
-			}
-			.background { Backdrop() }
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("Close", systemImage: "xmark") { dismiss() }
-				}
-				ToolbarItem(placement: .principal) {
-					Text(timeText)
-						.font(Numerals.font(size: 28))
-						.opacity(isTimeHidden ? 1 : 0)
-						.accessibilityHidden(!isTimeHidden)
-				}
-				ToolbarItem(placement: .primaryAction) {
-					Button("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
-				}
-			}
-			.sheet(item: $sheet) { sheet in
-				switch sheet {
-				case .solve(let id): SolveDetailSheet(solveID: id)
-				case .text:
-					SolveTextSheet(title: title, time: currentTime, solves: shown, droppedIDs: summary?.droppedIDs ?? [])
-				}
+		} actions: {
+			IconButton("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
+			IconButton("Close", systemImage: "xmark") { dismiss() }
+		}
+		.sheet(item: $sheet) { sheet in
+			switch sheet {
+			case .solve(let id): SolveDetailSheet(solveID: id)
+			case .text:
+				SolveTextSheet(title: title, time: currentTime, solves: shown, droppedIDs: summary?.droppedIDs ?? [])
 			}
 		}
-		.presentationBackground(Palette.canvas)
 		.task(id: model.library.revision) {
 			let current = solves.count > Self.refreshLimit
 				? solves : solves.map { model.library.solve(id: $0.id) ?? $0 }
@@ -79,47 +69,61 @@ struct AverageDetailSheet: View {
 		}
 	}
 
-	private var heading: some View {
-		VStack(alignment: .leading, spacing: 0) {
-			HeroNumeral(timeText, color: currentTime < 0 ? Palette.danger : Palette.text)
-			Text(title)
-				.font(.system(size: 20, weight: .bold))
-				.foregroundStyle(Palette.text)
-				.padding(.top, Spacing.l)
-			if let date = shown.first?.startedAt {
-				Text("\(DayText.title(date)) at \(DayText.time(date))")
-					.font(.system(.subheadline, weight: .medium))
-					.foregroundStyle(Palette.secondaryText)
-					.padding(.top, 2)
-			}
-			Trace(times: summary?.trace ?? [], style: summary?.isSampled == true ? Self.sampledTrace : Self.trace)
-				.frame(height: 72)
-				.padding(.top, Spacing.xl)
-		}
-		.padding(.top, Spacing.l)
+	private var name: String {
+		"\(solves.count == 3 ? "Mean" : "Average") of \(CountText.number(solves.count))"
 	}
 
-	private static let trace = Trace.Style(lineWidth: 2, dotSize: 6, headSize: 10, fades: false)
-	private static let sampledTrace = Trace.Style(dotSize: 0, headSize: 9, fades: false)
-
-	private var rows: some View {
-		LazyVStack(alignment: .leading, spacing: 0) {
-			ForEach(shown.indices, id: \.self) { index in
-				let solve = shown[index]
-				Button {
-					Haptics.shared.select()
-					sheet = .solve(solve.id)
-				} label: {
-					AverageSolveRow(solve: solve, isDropped: summary?.droppedIDs.contains(solve.id) == true, decimals: decimals)
-				}
-				.buttonStyle(PressFadeStyle())
-				if index < shown.count - 1 { Hairline() }
+	private var heading: some View {
+		VStack(spacing: Spacing.xs) {
+			Text(TimeFormat.string(currentTime, decimals: decimals))
+				.numerals(44, relativeTo: .largeTitle)
+				.foregroundStyle(currentTime < 0 ? Palette.danger : Palette.text)
+				.contentTransition(.numericText())
+				.lineLimit(1)
+				.minimumScaleFactor(0.5)
+			Text(title)
+				.font(.system(.subheadline))
+				.foregroundStyle(Palette.secondaryText)
+			if let date = shown.first?.startedAt {
+				Text("\(DayText.title(date)) at \(DayText.time(date))")
+					.font(.system(.subheadline))
+					.foregroundStyle(Palette.secondaryText)
 			}
 		}
+		.multilineTextAlignment(.center)
+		.frame(maxWidth: .infinity)
+	}
+
+	@ViewBuilder private var graph: some View {
+		if solves.count >= Self.fewestGraphed {
+			let trace = summary?.trace ?? []
+			ModuleLine(times: trace, low: trace.min() ?? 0, high: trace.max() ?? 1)
+				.frame(height: 88)
+				.padding(Spacing.l)
+				.panel()
+				.accessibilityHidden(true)
+		}
+	}
+
+	private var rows: some View {
+		LazyVStack(spacing: 0) {
+			ForEach(shown.indices, id: \.self) { index in
+				if index > 0 { Hairline() }
+				Button { sheet = .solve(shown[index].id) } label: {
+					AverageSolveRow(
+						solve: shown[index], number: shown.count - index,
+						isDropped: summary?.droppedIDs.contains(shown[index].id) == true, decimals: decimals, font: font
+					)
+				}
+				.buttonStyle(PressFadeStyle())
+			}
+		}
+		.padding(.horizontal, Spacing.l)
+		.panel()
 	}
 
 	private var shown: [Solve] { summary?.solves ?? solves }
 	private var currentTime: Double { summary?.time ?? time }
-	private var timeText: String { TimeFormat.string(currentTime, decimals: decimals) }
 	private var decimals: Int { model.settings.timerDecimalPoints }
+	private var font: TimerFont { TimerFont(family: model.settings.device.timerFont) }
 }

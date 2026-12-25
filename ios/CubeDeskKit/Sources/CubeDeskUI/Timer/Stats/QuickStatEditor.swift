@@ -7,54 +7,78 @@ struct QuickStatEditor: View {
 	let remove: () -> Void
 
 	var body: some View {
-		Form {
-			Section {
-				Picker("Type", selection: type) {
-					Text("Single").tag(QuickStatBlock.StatType.single)
-					Text("Average").tag(QuickStatBlock.StatType.average)
-				}
-				.pickerStyle(.segmented)
-				.listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
-				if block.statType == .average { solveCount }
-				if !isOverallAverage {
-					Picker("Show", selection: $block.sortBy) {
-						if block.statType == .average { Text("Current").tag(QuickStatBlock.SortBy.current) }
-						Text("Best").tag(QuickStatBlock.SortBy.best)
-						Text("Worst").tag(QuickStatBlock.SortBy.worst)
-					}
-				}
-				Toggle("This session only", isOn: $block.session)
+		VStack(alignment: .leading, spacing: 0) {
+			SegmentedControl([QuickStatBlock.StatType.single, .average], selection: type) {
+				$0 == .single ? "Single" : "Average"
 			}
-			.listRowBackground(Palette.surface)
-			Section("Color") { StatColorPicker(selection: $block.colorName) }
-				.listRowBackground(Palette.surface)
-			if canRemove {
-				Section {
-					Button("Remove stat", role: .destructive, action: remove)
+			.padding(.bottom, Spacing.s)
+			if block.statType == .average {
+				row("Solves") { AverageCountPicker(count: averageCount) }
+				Hairline()
+			}
+			if !isOverallAverage {
+				row("Show") {
+					Menu {
+						Picker("Show", selection: $block.sortBy) {
+							ForEach(orders, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
+						}
+					} label: {
+						PickerLabel(block.sortBy.rawValue.capitalized)
+					}
+					.buttonStyle(.outline)
 				}
-				.listRowBackground(Palette.surface)
+				Hairline()
+			}
+			Toggle(isOn: $block.session) { label("This session only") }
+				.tint(Palette.green)
+				.frame(minHeight: 56)
+			Hairline()
+			StatColorPicker(selection: $block.colorName)
+				.padding(.vertical, Spacing.s)
+			if canRemove {
+				Hairline()
+				Button(role: .destructive, action: remove) {
+					Text("Remove stat")
+						.font(.system(.callout, weight: .medium))
+						.foregroundStyle(Palette.danger)
+						.frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+						.contentShape(.rect)
+				}
+				.buttonStyle(PressFadeStyle())
 			}
 		}
-		.scrollContentBackground(.hidden)
+	}
+
+	private func row(_ title: String, @ViewBuilder control: () -> some View) -> some View {
+		HStack {
+			label(title)
+			Spacer(minLength: Spacing.m)
+			control()
+		}
+		.frame(minHeight: 56)
+	}
+
+	private func label(_ title: String) -> some View {
+		Text(title)
+			.font(.system(.callout, weight: .medium))
+			.foregroundStyle(Palette.text)
 	}
 
 	private var isOverallAverage: Bool { block.statType == .average && block.averageCount == 0 }
 
-	private var solveCount: some View {
-		NavigationLink {
-			AverageCountPicker(count: averageCount)
-		} label: {
-			LabeledContent("Solves", value: block.averageCount > 0 ? CountText.number(block.averageCount) : "All")
-		}
+	private var orders: [QuickStatBlock.SortBy] {
+		block.statType == .average ? [.current, .best, .worst] : [.best, .worst]
 	}
 
 	private var type: Binding<QuickStatBlock.StatType> {
 		Binding {
 			block.statType
 		} set: { type in
+			var block = block
 			block.statType = type
 			if type == .single, block.sortBy == .current { block.sortBy = .best }
-			if isOverallAverage { block.sortBy = .current }
+			if type == .average, block.averageCount == 0 { block.sortBy = .current }
+			self.block = block
 		}
 	}
 
@@ -62,8 +86,10 @@ struct QuickStatEditor: View {
 		Binding {
 			block.averageCount
 		} set: { count in
+			var block = block
 			block.averageCount = count
 			if count == 0 { block.sortBy = .current }
+			self.block = block
 		}
 	}
 }

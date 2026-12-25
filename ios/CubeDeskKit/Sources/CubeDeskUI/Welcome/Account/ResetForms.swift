@@ -101,7 +101,7 @@ struct ResetPasswordForm: View {
 			WelcomeField(title: "New password", text: $draft.newPassword, kind: .newPassword, hasError: submission.error?.field == .password, submitLabel: .go)
 				.focused($isFocused)
 				.onSubmit(submit)
-			PasswordRulesText(password: draft.newPassword).padding(.top, Spacing.m)
+			PasswordRulesText(password: draft.newPassword)
 		} footer: {
 			EmptyView()
 		}

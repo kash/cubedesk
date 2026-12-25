@@ -2,22 +2,26 @@ import CubeDeskCore
 import SwiftUI
 
 struct PracticeArea: View {
-	let practice: PracticeTimer
 	let holdTime: Double
 	let font: TimerFont
+	let decimals: Int
+	@State private var practice = PracticeTimer()
 	@GestureState private var isTouched = false
 
 	var body: some View {
-		VStack(spacing: Spacing.m) {
-			TimeStrip(content: content, font: font, color: color, maximumSize: 260)
-				.frame(maxHeight: 210)
+		VStack(spacing: Spacing.xs) {
+			TimeStrip(content: content, font: font, color: color, maximumSize: 76)
+				.frame(height: 76)
 			Text(hint)
-				.font(.system(.body, weight: .medium))
-				.foregroundStyle(practice.grip == .ready ? Palette.onAccent : Palette.secondaryText)
+				.font(.subheadline)
+				.foregroundStyle(Palette.secondaryText)
+				.multilineTextAlignment(.center)
 				.contentTransition(.opacity)
-				.animation(practice.grip == .ready ? nil : Motion.fade, value: hint)
+				.animation(Motion.fade, value: hint)
 		}
+		.padding(Spacing.l)
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
+		.panel()
 		.contentShape(.rect)
 		.gesture(touch)
 		.onChange(of: isTouched) { if !isTouched { practice.cancelPress() } }
@@ -25,25 +29,32 @@ struct PracticeArea: View {
 		.accessibilityLabel("Practice timer")
 		.accessibilityValue(hint)
 		.accessibilityAddTraits(.allowsDirectInteraction)
+		.onAppear { Haptics.shared.prepare() }
+		.onDisappear(perform: practice.reset)
 	}
 
 	private var touch: some Gesture {
-		DragGesture(minimumDistance: 0, coordinateSpace: .global)
+		DragGesture(minimumDistance: 0)
 			.updating($isTouched) { _, isTouched, _ in isTouched = true }
-			.onChanged { practice.press(at: $0.location, holdTime: holdTime) }
+			.onChanged { _ in practice.press(holdTime: holdTime) }
 			.onEnded { _ in practice.release() }
 	}
 
 	private var content: TimeStrip.Content {
-		if practice.grip == .ready { return .text(TimeFormat.string(0)) }
-		return switch practice.phase {
-		case .running(let start): .running(since: start, decimals: 2)
-		case .stopped(let time): .text(TimeFormat.string(time))
-		case .resting: .text(TimeFormat.string(0))
+		switch practice.phase {
+		case .running(let start): .running(since: start, decimals: decimals)
+		case .stopped(let time): .text(TimeFormat.string(time, decimals: decimals))
+		case .resting: .text(TimeFormat.string(0, decimals: decimals))
 		}
 	}
 
-	private var color: Color { practice.grip == .ready ? Palette.onAccent : Palette.text }
+	private var color: Color {
+		switch practice.grip {
+		case .holding: Palette.waiting
+		case .ready: Palette.ready
+		case .released: Palette.text
+		}
+	}
 
 	private var hint: String {
 		switch practice.grip {

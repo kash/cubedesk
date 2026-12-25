@@ -6,21 +6,16 @@ struct SmartTimerVisual: View {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
-		ZStack {
-			Capsule().stroke(Palette.pressed, lineWidth: 2)
-			HStack {
-				pad
-				Spacer()
-				RoundedRectangle(cornerRadius: 5, style: .continuous)
-					.stroke(Palette.pressed, lineWidth: 2)
-					.frame(width: 46, height: 18)
-					.overlay { if activity == .running { dots } }
-				Spacer()
-				pad
-			}
-			.padding(8)
+		HStack {
+			pad
+			Spacer()
+			display
+			Spacer()
+			pad
 		}
-		.aspectRatio(200 / 44, contentMode: .fit)
+		.padding(9)
+		.aspectRatio(200 / 50, contentMode: .fit)
+		.panel()
 		.animation(.easeOut(duration: 0.12), value: activity)
 		.accessibilityElement()
 		.accessibilityLabel("Smart timer")
@@ -29,16 +24,24 @@ struct SmartTimerVisual: View {
 
 	private var pad: some View {
 		Circle()
-			.fill(padColor.opacity(isTouched ? 0.22 : 0))
-			.stroke(padColor, lineWidth: 2.5)
+			.fill(padColor.opacity(isTouched ? 0.18 : 0))
+			.strokeBorder(isTouched ? padColor : Palette.border, lineWidth: isTouched ? 1.5 : 1)
 			.aspectRatio(1, contentMode: .fit)
+	}
+
+	private var display: some View {
+		RoundedRectangle(cornerRadius: 6, style: .continuous)
+			.strokeBorder(Palette.border, lineWidth: 1)
+			.frame(width: 54)
+			.padding(.vertical, 5)
+			.overlay { if activity == .running { dots } }
 	}
 
 	private var dots: some View {
 		HStack(spacing: 5) {
 			ForEach(0..<3, id: \.self) { index in
 				Circle()
-					.fill(Palette.white)
+					.fill(Palette.text)
 					.frame(width: 4, height: 4)
 					.phaseAnimator([1, 0.3]) { dot, opacity in
 						dot.opacity(reduceMotion ? 1 : opacity)
@@ -51,13 +54,7 @@ struct SmartTimerVisual: View {
 
 	private var isTouched: Bool { activity == .handsOn || activity == .ready }
 
-	private var padColor: Color {
-		switch activity {
-		case .handsOn: Palette.waiting
-		case .ready: Palette.ready
-		default: Palette.pressed
-		}
-	}
+	private var padColor: Color { activity == .ready ? Palette.ready : Palette.waiting }
 
 	private var description: String {
 		switch activity {

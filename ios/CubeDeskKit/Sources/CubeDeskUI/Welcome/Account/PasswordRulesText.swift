@@ -5,21 +5,26 @@ struct PasswordRulesText: View {
 	let password: String
 
 	var body: some View {
-		LeadingFlow(spacing: CGSize(width: 14, height: 4)) {
-			ForEach(PasswordRule.allCases, id: \.self) { rule in
-				let isMet = rule.isMet(by: PasswordRules(password))
-				HStack(spacing: 5) {
-					Circle()
-						.fill(isMet ? Palette.ready : Palette.pressed)
-						.frame(width: 6, height: 6)
-					Text(rule.label)
-						.foregroundStyle(isMet ? Palette.text : Palette.secondaryText)
-				}
-				.accessibilityElement(children: .combine)
-				.accessibilityValue(isMet ? "Done" : "Needed")
+		ViewThatFits(in: .horizontal) {
+			HStack(spacing: Spacing.m) { items(PasswordRule.allCases) }
+			VStack(spacing: Spacing.xs) {
+				HStack(spacing: Spacing.m) { items(PasswordRule.allCases.prefix(2)) }
+				HStack(spacing: Spacing.m) { items(PasswordRule.allCases.suffix(2)) }
 			}
+			VStack(spacing: Spacing.xs) { items(PasswordRule.allCases) }
 		}
-		.font(.system(.footnote, weight: .medium))
+		.font(.system(.footnote))
+		.frame(maxWidth: .infinity)
 		.animation(Motion.fade, value: password)
+	}
+
+	private func items(_ rules: some RandomAccessCollection<PasswordRule>) -> some View {
+		ForEach(Array(rules), id: \.self) { rule in
+			let isMet = rule.isMet(by: PasswordRules(password))
+			Text(rule.label)
+				.foregroundStyle(isMet ? Palette.green : Palette.secondaryText)
+				.fixedSize()
+				.accessibilityValue(isMet ? "Done" : "Needed")
+		}
 	}
 }

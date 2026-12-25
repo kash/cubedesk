@@ -14,7 +14,7 @@ struct EventsAndDevicesGroup: View {
 	private func link(_ title: String, count: Int, route: SettingsRoute) -> some View {
 		NavigationLink(value: route) {
 			SettingRow(title) {
-				if count > 0 { Text(CountText.number(count)).numerals(28).foregroundStyle(Palette.text) }
+				if count > 0 { Text(CountText.number(count)).settingValue() }
 			}
 		}
 		.buttonStyle(PressFadeStyle())

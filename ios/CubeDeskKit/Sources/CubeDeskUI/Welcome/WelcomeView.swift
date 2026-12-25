@@ -1,35 +1,45 @@
+import CubeDeskCore
 import SwiftUI
 
-public struct WelcomeView: View {
-	private let destination: CGRect?
+struct WelcomeView: View {
+	private let time: TimePlace?
+	private let onChoose: (EventType) -> Void
 	private let onReveal: (WelcomeResult) -> Void
 	private let onFinish: () -> Void
 
 	@State private var director: WelcomeDirector
-	@State private var isBackdropVisible = true
+	@State private var hidesTimer = true
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 	@Environment(\.scenePhase) private var scenePhase
 
-	public init(
-		account: any WelcomeAccountActions, destination: CGRect? = nil,
-		onReveal: @escaping (WelcomeResult) -> Void, onFinish: @escaping () -> Void
+	init(
+		account: any WelcomeAccountActions, time: TimePlace?,
+		onChoose: @escaping (EventType) -> Void, onReveal: @escaping (WelcomeResult) -> Void, onFinish: @escaping () -> Void
 	) {
-		self.destination = destination
+		self.time = time
+		self.onChoose = onChoose
 		self.onReveal = onReveal
 		self.onFinish = onFinish
 		_director = State(initialValue: WelcomeDirector(account: account))
 	}
 
-	public var body: some View {
+	var body: some View {
 		ZStack {
-			Backdrop().opacity(isBackdropVisible ? 1 : 0)
-			WelcomeScene(director: director)
+			if hidesTimer { Backdrop() }
+			GeometryReader { proxy in
+				let layout = Self.layout(proxy, time: time)
+				WelcomeScene(director: director)
+					.onChange(of: layout, initial: true) { director.follow(layout) }
+			}
+			.ignoresSafeArea(.keyboard)
 			WelcomeOverlay(director: director)
 				.opacity(isLeaving ? 0 : 1)
 				.allowsHitTesting(!isLeaving)
 		}
-		.statusBarHidden(director.beat.isTiming || director.beat == .solved)
+		.accessibilityElement(children: .contain)
+		.accessibilityAddTraits(.isModal)
+		.statusBarHidden(director.beat.isTiming)
 		.persistentSystemOverlays(director.beat.isTiming ? .hidden : .automatic)
 		.onAppear {
 			director.reduceMotion = reduceMotion
@@ -38,6 +48,7 @@ public struct WelcomeView: View {
 		}
 		.onChange(of: reduceMotion) { director.reduceMotion = reduceMotion }
 		.onChange(of: voiceOverEnabled) { director.waitsForContinue = voiceOverEnabled }
+		.onChange(of: director.event) { onChoose(director.event) }
 		.onChange(of: scenePhase) {
 			if scenePhase != .active { director.sceneBecameInactive() }
 		}
@@ -48,13 +59,20 @@ public struct WelcomeView: View {
 
 	private var isLeaving: Bool { director.beat == .leaving }
 
+	private static func layout(_ proxy: GeometryProxy, time: TimePlace?) -> WelcomeLayout {
+		let insets = proxy.safeAreaInsets
+		let canvas = CGSize(
+			width: proxy.size.width + insets.leading + insets.trailing, height: proxy.size.height + insets.top + insets.bottom
+		)
+		return WelcomeLayout(canvas: canvas, insets: insets, time: time)
+	}
+
 	private func leave(with result: WelcomeResult) {
 		Task {
-			try? await Task.sleep(for: .seconds(0.14))
+			try? await Task.sleep(for: .seconds(0.16))
+			hidesTimer = false
 			onReveal(result)
-			withAnimation(.easeInOut(duration: 0.45)) { isBackdropVisible = false }
-			let landsOnCube = result.account == .loggedIn || result.event.scramble.first?.isNumber == true
-			await director.fly(to: landsOnCube ? destination : nil)
+			await director.settleAway()
 			onFinish()
 		}
 	}

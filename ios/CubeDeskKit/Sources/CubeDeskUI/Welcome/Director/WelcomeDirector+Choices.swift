@@ -19,12 +19,6 @@ extension WelcomeDirector {
 		script?.cancel()
 		show(.choosing)
 		stage.aim(.resting)
-		if !reduceMotion {
-			script = Task {
-				guard await pause(GoldFlood.gatherTime) else { return }
-				stage.bump(2.4)
-			}
-		}
 	}
 
 	func choose(_ event: EventType) {
@@ -39,6 +33,6 @@ extension WelcomeDirector {
 	func confirmEvent() {
 		accountReturn = .account(.options)
 		show(.account(.options))
-		stage.aim(CubeAngle(yawDegrees: -45, pitchDegrees: 24), extraTurns: reduceMotion ? 0 : 1, response: 1.4)
+		stage.aim(.resting, extraTurns: reduceMotion ? 0 : 1, response: 1.4)
 	}
 }

@@ -10,12 +10,12 @@ final class SolveTableController: UITableViewController {
 
 	private let headerHost = UIHostingController(rootView: AnyView(EmptyView()))
 	private let headerContainer = UIView()
-	private let averageLabel = TraceAverageLabel()
 	private var headerHeight: CGFloat = 0
 	private(set) var contents: SolveListContents?
 	private(set) var style: SolveRowStyle?
 	private(set) var metrics: SolveRowMetrics?
 	private var selection = SolveSelection()
+	let thumbnails = ScrambleThumbnails()
 
 	init() {
 		super.init(style: .plain)
@@ -40,7 +40,8 @@ final class SolveTableController: UITableViewController {
 		tableView.allowsMultipleSelectionDuringEditing = true
 		tableView.cellLayoutMarginsFollowReadableWidth = false
 		tableView.indicatorStyle = .white
-		if #available(iOS 26, *) { tableView.topEdgeEffect.style = .soft }
+		tableView.contentInsetAdjustmentBehavior = .never
+		tableView.prefetchDataSource = self
 
 		addChild(headerHost)
 		headerHost.view.backgroundColor = .clear
@@ -48,23 +49,17 @@ final class SolveTableController: UITableViewController {
 		headerContainer.addSubview(headerHost.view)
 		headerHost.didMove(toParent: self)
 		tableView.tableHeaderView = headerContainer
-		averageLabel.addAction(UIAction { [weak self] _ in self?.actions?.showStats() }, for: .touchUpInside)
-		tableView.addSubview(averageLabel)
 	}
 
 	override func viewDidLayoutSubviews() {
 		super.viewDidLayoutSubviews()
-		if updateMetrics() { tableView.reloadData() }
 		layoutHeader()
-		updateTopEdge()
 	}
 
-	func setInsets(_ insets: UIEdgeInsets) {
-		let system = view.window?.safeAreaInsets ?? .zero
-		let extra = UIEdgeInsets(
-			top: insets.top - system.top, left: 0, bottom: insets.bottom - system.bottom, right: 0
-		)
-		if additionalSafeAreaInsets != extra { additionalSafeAreaInsets = extra }
+	func setBottomInset(_ inset: CGFloat) {
+		if tableView.contentInset.bottom == inset { return }
+		tableView.contentInset.bottom = inset
+		tableView.verticalScrollIndicatorInsets.bottom = inset
 	}
 
 	func setHeader(_ header: AnyView) {
@@ -84,9 +79,7 @@ final class SolveTableController: UITableViewController {
 		self.style = style
 		let previous = self.contents
 		guard contents !== previous else {
-			if isNewStyle {
-				if updateMetrics() { tableView.reloadData() } else { refreshVisibleRows() }
-			}
+			if isNewStyle { refreshVisibleRows() }
 			return
 		}
 		if let previous, let contents, previous.query == contents.query {
@@ -96,7 +89,10 @@ final class SolveTableController: UITableViewController {
 			updateMetrics()
 			tableView.reloadData()
 			layoutHeader()
-			if previous != nil { scrollToStart() }
+			if previous != nil {
+				tableView.layoutIfNeeded()
+				scrollToStart()
+			}
 		}
 	}
 
@@ -111,11 +107,7 @@ final class SolveTableController: UITableViewController {
 
 	@discardableResult
 	private func updateMetrics() -> Bool {
-		guard let style, tableView.bounds.width > 0 else { return false }
-		let metrics = SolveRowMetrics(
-			contents: contents, decimals: style.decimals, bounds: tableView.bounds, insets: tableView.safeAreaInsets,
-			traits: traitCollection
-		)
+		let metrics = SolveRowMetrics(isGroupedByDay: contents?.isGroupedByDay != false, traits: traitCollection)
 		if metrics == self.metrics { return false }
 		self.metrics = metrics
 		tableView.rowHeight = metrics.rowHeight
@@ -124,30 +116,14 @@ final class SolveTableController: UITableViewController {
 	}
 
 	private func layoutHeader() {
-		guard let metrics else { return }
-		let average = contents.flatMap { $0.solves.count > 1 ? $0.scale.referencePosition : nil }
-		averageLabel.isHidden = average == nil
-		if let average, let contents {
-			let time = contents.hasOneEvent ? contents.scale.references.values.first : nil
-			averageLabel.show(
-				time.map { TimeFormat.string($0, decimals: style?.decimals ?? 2) },
-				name: contents.scale.averageOf100 == nil ? "average" : "ao100", metrics: metrics
-			)
-			let half = averageLabel.bounds.width / 2
-			let end = tableView.bounds.width - tableView.safeAreaInsets.right - Spacing.s
-			averageLabel.center.x = min(max(metrics.x(average), metrics.trace.lowerBound + half), end - half)
-		}
-		let space = metrics.headerHeight == 0 && average != nil ? averageLabel.bounds.height + Spacing.s : 0
-		let size = CGSize(width: tableView.bounds.width, height: headerHeight + space)
+		let size = CGSize(width: tableView.bounds.width, height: headerHeight)
 		if headerContainer.frame.size != size {
 			headerContainer.frame.size = size
 			tableView.tableHeaderView = headerContainer
 		}
-		averageLabel.center.y = size.height + metrics.headerHeight - averageLabel.bounds.height / 2
-		tableView.bringSubviewToFront(averageLabel)
 		let insets = tableView.safeAreaInsets
 		headerHost.view.frame = CGRect(
-			x: insets.left, y: 0, width: size.width - insets.left - insets.right, height: headerHeight
+			x: insets.left, y: 0, width: size.width - insets.left - insets.right, height: size.height
 		)
 	}
 
@@ -157,12 +133,10 @@ final class SolveTableController: UITableViewController {
 
 	private func replace(_ old: SolveListContents, with new: SolveListContents) {
 		var positions: [String: CGFloat] = [:]
-		var shapes: [String: SolveTraceView.Shape] = [:]
 		let visible = (tableView.indexPathsForVisibleRows ?? []).filter(contains)
 		for path in visible {
 			let id = old.solve(at: path).id
 			positions[id] = tableView.rectForRow(at: path).minY - tableView.contentOffset.y
-			shapes[id] = (tableView.cellForRow(at: path) as? SolveCell)?.trace.shape
 		}
 		let anchor = isAtStart ? nil : visible.lazy.compactMap { path in
 			new.path(of: old.solve(at: path), near: old.index(of: path), within: Self.anchorDistance)
@@ -179,24 +153,16 @@ final class SolveTableController: UITableViewController {
 			tableView.contentOffset.y = min(max(offset, -tableView.adjustedContentInset.top), endOffset)
 			tableView.layoutIfNeeded()
 		}
-		updateTopEdge()
-		if view.window == nil || UIAccessibility.isReduceMotionEnabled { return }
-		animateRows(from: positions, shapes, in: new)
-		if let newest = new.newestID, newest != old.newestID, old.newestID != nil, new.solves.count > old.solves.count {
-			celebrateArrival(of: newest, in: new)
-		}
+		if view.window != nil, !UIAccessibility.isReduceMotionEnabled { animateRows(from: positions, in: new) }
 	}
 
-	private func animateRows(
-		from positions: [String: CGFloat], _ shapes: [String: SolveTraceView.Shape], in contents: SolveListContents
-	) {
-		var moves: [(cell: SolveCell, distance: CGFloat?)] = []
+	private func animateRows(from positions: [String: CGFloat], in contents: SolveListContents) {
+		var moves: [(cell: UITableViewCell, distance: CGFloat?)] = []
 		for path in tableView.indexPathsForVisibleRows ?? [] {
-			guard let cell = tableView.cellForRow(at: path) as? SolveCell else { continue }
+			guard let cell = tableView.cellForRow(at: path) else { continue }
 			let id = contents.solve(at: path).id
 			let position = cell.frame.minY - tableView.contentOffset.y
 			moves.append((cell, positions[id].map { $0 - position }))
-			if let shape = shapes[id] { cell.trace.move(from: shape) }
 		}
 		guard let lastKnown = moves.lastIndex(where: { $0.distance != nil }) else { return }
 		for index in moves.indices {
@@ -204,6 +170,7 @@ final class SolveTableController: UITableViewController {
 				moves[index].cell.transform = CGAffineTransform(translationX: 0, y: distance)
 			} else {
 				moves[index].cell.alpha = 0
+				tableView.sendSubviewToBack(moves[index].cell)
 			}
 		}
 		UIView.animate(springDuration: 0.4, bounce: 0, options: .allowUserInteraction) {
@@ -212,16 +179,6 @@ final class SolveTableController: UITableViewController {
 				move.cell.alpha = 1
 			}
 		}
-	}
-
-	private func celebrateArrival(of id: String, in contents: SolveListContents) {
-		guard let path = tableView.indexPathsForVisibleRows?.first, contents.solve(at: path).id == id else { return }
-		(tableView.cellForRow(at: path) as? SolveCell)?.trace.arrive()
-		let index = contents.index(of: path) + 1
-		guard contents.solves.indices.contains(index),
-			let next = contents.path(of: contents.solves[index], near: index, within: 1)
-		else { return }
-		(tableView.cellForRow(at: next) as? SolveCell)?.trace.leadToArrival()
 	}
 
 	private var isAtStart: Bool {
@@ -237,7 +194,6 @@ final class SolveTableController: UITableViewController {
 		for path in (tableView.indexPathsForVisibleRows ?? []).filter(contains) {
 			if let cell = tableView.cellForRow(at: path) as? SolveCell { configure(cell, at: path) }
 		}
-		layoutHeader()
 	}
 
 	func contains(_ path: IndexPath) -> Bool {

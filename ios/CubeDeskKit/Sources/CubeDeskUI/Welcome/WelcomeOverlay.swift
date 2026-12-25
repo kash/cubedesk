@@ -6,41 +6,69 @@ struct WelcomeOverlay: View {
 	var body: some View {
 		ZStack(alignment: .top) {
 			if director.page.showsForm, case .account(let step) = director.page {
-				AccountFormPage(director: director, step: step)
-					.transition(.arrive)
+				WelcomeFormPage(director: director, step: step).transition(.swap)
 			} else {
-				hero
-					.transition(.arrive)
+				pages.transition(.swap)
 			}
-			WelcomeBar(director: director)
+			bar
 		}
 		.background { holdForAccessibility }
 	}
 
-	private var hero: some View {
+	private var pages: some View {
 		VStack(spacing: 0) {
 			Color.clear
-				.frame(minHeight: 120)
+				.frame(height: max(director.layout.timeFrame.maxY - director.layout.insets.top, 0))
 				.allowsHitTesting(false)
-				.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { director.layout(.hero, in: $0) }
-			ZStack(alignment: .bottomLeading) {
+			ZStack(alignment: .top) {
 				switch director.page {
-				case .choosing:
-					WelcomeEventPage(director: director).transition(.arrive)
-				case .account:
-					AccountOptionsPage(director: director).transition(.arrive)
-				case .invite, .holding, .ready, .solving, .solved:
-					WelcomeSolvePage(director: director).transition(.rise)
-				case .mark, .leaving:
-					WelcomeSolvePage(director: director).hidden()
+				case .choosing: scrolling { WelcomeEventPage(director: director) }.transition(.swap)
+				case .account: scrolling { WelcomeAccountPage(director: director) }.transition(.swap)
+				case .mark, .leaving: Color.clear.allowsHitTesting(false)
+				default: WelcomeSolvePage(director: director).padding(.horizontal, Spacing.margin).transition(.swap)
 				}
 			}
-			.frame(maxWidth: 480, alignment: .bottomLeading)
-			.padding(.horizontal, Spacing.margin)
-			.padding(.bottom, Spacing.xl)
-			.layoutPriority(1)
+			.frame(maxHeight: .infinity, alignment: .top)
 		}
-		.padding(.top, ControlHeight.compact + Spacing.s)
+	}
+
+	private func scrolling(@ViewBuilder _ content: @escaping () -> some View) -> some View {
+		GeometryReader { proxy in
+			ScrollView {
+				content()
+					.padding(.horizontal, Spacing.margin)
+					.padding(.top, Spacing.xxl)
+					.padding(.bottom, Spacing.s)
+					.frame(maxWidth: 480)
+					.frame(maxWidth: .infinity, minHeight: proxy.size.height)
+			}
+			.scrollBounceBehavior(.basedOnSize)
+			.scrollIndicators(.hidden)
+		}
+	}
+
+	private var bar: some View {
+		HStack {
+			if showsBack {
+				IconButton("Back", systemImage: "chevron.left", action: director.goBack).transition(.swap)
+			}
+			Spacer(minLength: 0)
+			if showsLogIn {
+				Button("Log in", action: director.goToLogIn).buttonStyle(.outline).transition(.swap)
+			}
+		}
+		.frame(height: ControlHeight.compact)
+		.padding(.horizontal, Spacing.margin)
+		.padding(.top, Spacing.s)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+	}
+
+	private var showsBack: Bool {
+		if case .account = director.beat { true } else { false }
+	}
+
+	private var showsLogIn: Bool {
+		director.beat == .invite || director.beat == .choosing
 	}
 
 	@ViewBuilder

@@ -17,7 +17,6 @@ struct SessionPickerSheet: View {
 	@State private var isNaming = false
 	@State private var name = ""
 	@FocusState private var isNameFocused: Bool
-	@ScaledMetric(relativeTo: .title) private var figureSize: CGFloat = 28
 
 	var body: some View {
 		VStack(spacing: 0) {
@@ -42,7 +41,7 @@ struct SessionPickerSheet: View {
 					Button { toggleNaming() } label: {
 						IconButtonLabel(systemImage: "plus", isOn: isNaming)
 					}
-					.buttonStyle(.plain)
+					.buttonStyle(PressFadeStyle())
 					.accessibilityLabel("New session")
 				}
 				IconButton("Close", systemImage: "xmark") { dismiss() }
@@ -54,21 +53,17 @@ struct SessionPickerSheet: View {
 
 	private var nameField: some View {
 		HStack(spacing: Spacing.s) {
-			TextField("Name", text: $name, prompt: Text("Session name").foregroundStyle(Palette.secondaryText))
-				.font(.system(.body, weight: .medium))
+			FormField("Session name", text: $name)
 				.focused($isNameFocused)
 				.submitLabel(.done)
 				.onSubmit(create)
 				.onAppear { isNameFocused = true }
-				.padding(.horizontal, Spacing.l + Spacing.xs)
-				.frame(minHeight: 48)
-				.background(Palette.raised, in: .capsule)
 			Button("Create", action: create)
-				.font(.system(.body, weight: .semibold))
+				.font(.system(.subheadline, weight: .semibold))
 				.foregroundStyle(Palette.onAccent)
-				.padding(.horizontal, Spacing.l + Spacing.xs)
-				.frame(minHeight: 48)
-				.background(Palette.white, in: .capsule)
+				.padding(.horizontal, Spacing.l)
+				.frame(minHeight: ControlHeight.regular)
+				.background(Palette.white, in: .rect(cornerRadius: Radius.field, style: .continuous))
 				.buttonStyle(PressFadeStyle())
 				.opacity(trimmedName.isEmpty ? 0.3 : 1)
 				.disabled(trimmedName.isEmpty)
@@ -82,21 +77,22 @@ struct SessionPickerSheet: View {
 		ScrollViewReader { proxy in
 			ScrollView {
 				LazyVStack(spacing: 0) {
-					let width = store.figureWidth(size: figureSize, decimals: model.settings.timerDecimalPoints)
-					ForEach(sessions) { session in
+					let sessions = sessions
+					ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
 						Button { choose(session) } label: {
 							let overview = store.overviews?[session.id]
 							SessionRow(
 								name: session.displayName,
-								summary: store.overviews == nil ? " " : model.summary(of: overview), overview: overview,
-								isCurrent: session.id == selectedID, isCompact: true, figureWidth: width
+								summary: store.overviews == nil ? " " : model.summary(of: overview),
+								figure: overview?.figure, isCurrent: session.id == selectedID,
+								hasLine: hasLine(below: index, in: sessions)
 							)
 						}
 						.buttonStyle(SessionRowStyle())
 					}
 					if sessions.isEmpty {
 						Text("No sessions match")
-							.font(.system(.body, weight: .medium))
+							.font(.system(.body))
 							.foregroundStyle(Palette.secondaryText)
 							.frame(maxWidth: .infinity, alignment: .leading)
 							.padding(Spacing.margin)
@@ -107,6 +103,10 @@ struct SessionPickerSheet: View {
 			.scrollDismissesKeyboard(.immediately)
 			.onAppear { if let selectedID { proxy.scrollTo(selectedID, anchor: .center) } }
 		}
+	}
+
+	private func hasLine(below index: Int, in sessions: [Session]) -> Bool {
+		index + 1 < sessions.count && ![sessions[index].id, sessions[index + 1].id].contains(selectedID)
 	}
 
 	private var showsSearch: Bool { model.library.sessions.count > Self.searchThreshold }

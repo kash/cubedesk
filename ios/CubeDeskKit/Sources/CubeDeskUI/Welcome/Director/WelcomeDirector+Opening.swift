@@ -15,9 +15,9 @@ extension WelcomeDirector {
 		guard await pause(1.05) else { return }
 		stage.finishReveal()
 		scramble()
-		settleIntoSlot()
-		guard await pause(0.5) else { return }
-		show(.invite, .spring(response: 0.6, dampingFraction: 0.92))
+		placeCube()
+		guard await pause(1.05) else { return }
+		show(.invite, .easeOut(duration: 0.5))
 	}
 
 	func hurryPastOpening() {
@@ -25,7 +25,7 @@ extension WelcomeDirector {
 		script = nil
 		becomeReal()
 		stage.finishReveal()
-		settleIntoSlot()
+		placeCube()
 		scramble(quickly: true)
 	}
 
@@ -64,7 +64,7 @@ extension WelcomeDirector {
 			changeCube { [self] in
 				stage.finishReveal()
 				stage.aim(.resting, animated: false)
-				settleIntoSlot()
+				placeCube()
 				scramble()
 			}
 			return

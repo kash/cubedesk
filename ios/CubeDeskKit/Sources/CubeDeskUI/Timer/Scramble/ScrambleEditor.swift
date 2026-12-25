@@ -1,55 +1,50 @@
 import SwiftUI
 
 struct ScrambleEditor: View {
+	private static let uppercaseTypes: Set<String> = ["222", "333", "333bl", "skewb"]
+
 	let typeID: String
+	let font: TimerFont
 	let save: (String) -> Void
 	@State private var text: String
 	@FocusState private var isFocused: Bool
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 
-	init(scramble: String, typeID: String, save: @escaping (String) -> Void) {
+	init(scramble: String, typeID: String, font: TimerFont, save: @escaping (String) -> Void) {
 		self.typeID = typeID
+		self.font = font
 		self.save = save
 		_text = State(initialValue: scramble)
 	}
 
 	var body: some View {
-		NavigationStack {
-			Group {
-				if verticalSizeClass == .compact {
-					HStack(spacing: Spacing.xl) {
-						field
-						puzzle
-					}
-				} else {
-					VStack(spacing: Spacing.xl) {
-						field
-						puzzle
-						Spacer(minLength: 0)
+		SheetPage("Edit scramble") {
+			ScrollView {
+				let layout = verticalSizeClass == .compact
+					? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xl)) : AnyLayout(VStackLayout(spacing: Spacing.xl))
+				layout {
+					field
+					if ScramblePuzzle.supports(typeID) {
+						ScramblePuzzle(scramble: scramble, typeID: typeID)
+							.padding(Spacing.l)
+							.frame(height: verticalSizeClass == .compact ? 126 : 220)
+							.panel()
 					}
 				}
+				.padding(.horizontal, Spacing.margin)
+				.padding(.top, Spacing.l)
+				.padding(.bottom, Spacing.l)
 			}
-			.padding(.horizontal, Spacing.margin)
-			.padding(.top, Spacing.s)
-			.padding(.bottom, Spacing.l)
-			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-			.background { Backdrop() }
-			.navigationTitle("Edit scramble")
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("Cancel", systemImage: "xmark") { dismiss() }
-				}
-				ToolbarItem(placement: .confirmationAction) {
-					Button("Save", systemImage: "checkmark") {
-						save(scramble)
-						dismiss()
-					}
-				}
+			.scrollBounceBehavior(.basedOnSize)
+		} actions: {
+			Button("Save") {
+				save(scramble)
+				dismiss()
 			}
+			.buttonStyle(.outline)
+			IconButton("Cancel", systemImage: "xmark") { dismiss() }
 		}
-		.presentationBackground(Palette.canvas)
 		.onAppear { isFocused = true }
 	}
 
@@ -58,20 +53,17 @@ struct ScrambleEditor: View {
 	}
 
 	private var field: some View {
-		TextField("Scramble", text: $text, axis: .vertical)
-			.font(.system(.title2, weight: .semibold).width(.condensed))
-			.lineSpacing(6)
-			.lineLimit(2...6)
+		TextField("Type a scramble", text: $text, axis: .vertical)
+			.font(font.font(size: 19, weight: .medium, relativeTo: .title3))
+			.lineSpacing(9)
+			.multilineTextAlignment(.center)
+			.foregroundStyle(Palette.text)
+			.tint(Palette.white)
 			.autocorrectionDisabled()
-			.textInputAutocapitalization(.never)
+			.textInputAutocapitalization(Self.uppercaseTypes.contains(typeID) ? .characters : .never)
 			.keyboardType(.asciiCapable)
 			.focused($isFocused)
-			.padding(Spacing.l + 2)
-			.panel()
-	}
-
-	private var puzzle: some View {
-		ScramblePuzzle(scramble: scramble, typeID: typeID)
-			.frame(maxWidth: .infinity, minHeight: 90, maxHeight: 200)
+			.frame(maxWidth: .infinity, minHeight: 60)
+			.accessibilityLabel("Scramble")
 	}
 }

@@ -1,9 +1,8 @@
 import SwiftUI
 
 struct PhoneIllustration: View {
-	private static let length: CGFloat = 188
-	private static let breadth: CGFloat = 90
-	private static let trace: [Double?] = [14.2, 13.1, 13.6, 12.9, 13.4, 13.2, 14.4, 13.3, 12.7, 13.9, 13.1, 12.3]
+	private static let length: CGFloat = 176
+	private static let breadth: CGFloat = 84
 
 	let isLandscape: Bool
 	let isSelected: Bool
@@ -12,24 +11,14 @@ struct PhoneIllustration: View {
 	let background: Image?
 
 	var body: some View {
-		let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+		let shape = RoundedRectangle(cornerRadius: 17, style: .continuous)
 		screen
+			.padding(isLandscape ? 9 : 8)
 			.frame(width: width, height: height)
-			.background {
-				ZStack {
-					Color.black
-					if let background {
-						background
-							.resizable()
-							.scaledToFill()
-							.frame(width: width, height: height)
-							.opacity(0.45)
-					}
-				}
-			}
+			.background { background?.resizable().scaledToFill().opacity(0.4) }
 			.clipShape(shape)
-			.opacity(isSelected ? 1 : 0.55)
-			.overlay { shape.strokeBorder(isSelected ? Palette.white : Palette.pressed, lineWidth: isSelected ? 2 : 1) }
+			.opacity(isSelected ? 1 : 0.6)
+			.overlay { shape.strokeBorder(isSelected ? Palette.text : Palette.border, lineWidth: isSelected ? 1.5 : 1) }
 			.dynamicTypeSize(.large)
 			.accessibilityHidden(true)
 	}
@@ -37,97 +26,82 @@ struct PhoneIllustration: View {
 	private var width: CGFloat { isLandscape ? Self.length : Self.breadth }
 	private var height: CGFloat { isLandscape ? Self.breadth : Self.length }
 
-	@ViewBuilder
 	private var screen: some View {
-		if isLandscape { landscape } else { portrait }
+		VStack(spacing: 0) {
+			HStack(spacing: 3) {
+				control(22)
+				control(14)
+				Spacer(minLength: 0)
+				control(8)
+			}
+			.padding(.top, isLandscape ? 0 : 7)
+			if isLandscape {
+				HStack(spacing: 9) {
+					center
+					modules.frame(width: 50).padding(.top, 5)
+				}
+			} else {
+				center
+				modules.frame(height: 48)
+				tabs.padding(.top, 5)
+			}
+		}
 	}
 
-	private var portrait: some View {
-		VStack(alignment: .leading, spacing: 0) {
-			HStack {
-				title
-				Spacer(minLength: 0)
-				Circle().fill(Palette.pressed).frame(width: 9, height: 9)
+	private var tabs: some View {
+		HStack(spacing: 0) {
+			ForEach(0..<4, id: \.self) { index in
+				RoundedRectangle(cornerRadius: 3, style: .continuous)
+					.fill(index == 0 ? Palette.pressed : .clear)
+					.overlay { Circle().fill(Palette.white.opacity(index == 0 ? 0.9 : 0.4)).frame(width: 2.5, height: 2.5) }
 			}
-			HStack {
-				scramble
-				Spacer(minLength: 0)
-				cube(27)
-			}
-			.padding(.top, 9)
+		}
+		.padding(1.5)
+		.frame(height: 12)
+		.panel(radius: 4.5)
+	}
+
+	private var center: some View {
+		VStack(spacing: 3) {
 			Spacer(minLength: 0)
-			digits(46).frame(maxWidth: .infinity)
+			bar(46, 0.6)
+			bar(34, 0.6)
+			Text(time)
+				.font(font.font(size: 19, weight: .medium))
+				.foregroundStyle(Palette.text)
+				.contentTransition(.numericText())
+				.lineLimit(1)
+				.minimumScaleFactor(0.4)
+				.padding(.top, 1)
+			bar(26, 0.25)
 			Spacer(minLength: 0)
-			Trace(times: Self.trace, style: Trace.Style(lineWidth: 1, dotSize: 0, headSize: 3.5))
-				.frame(height: 13)
-			HStack {
-				ForEach(0..<4, id: \.self) { index in
-					if index > 0 { Spacer(minLength: 0) }
-					bar(12, 4, 0.75)
+		}
+		.frame(maxWidth: .infinity)
+	}
+
+	private var modules: some View {
+		VStack(spacing: 0) {
+			ForEach(0..<4, id: \.self) { _ in
+				HStack {
+					bar(12, 0.5)
+					Spacer(minLength: 0)
+					bar(8, 0.2)
 				}
-			}
-			.padding(.top, 7)
-			Capsule()
-				.fill(Palette.raised)
-				.frame(height: 13)
-				.padding(.top, 9)
-		}
-		.padding(.horizontal, 9)
-		.padding(.top, 14)
-		.padding(.bottom, 9)
-	}
-
-	private var landscape: some View {
-		HStack(spacing: 6) {
-			VStack(alignment: .leading, spacing: 7) {
-				title
-				scramble
-				cube(21)
-			}
-			digits(58).frame(maxWidth: .infinity)
-			VStack(alignment: .trailing, spacing: 0) {
-				Circle().fill(Palette.pressed).frame(width: 9, height: 9)
-				Spacer(minLength: 0)
-				VStack(spacing: 10) {
-					ForEach(0..<3, id: \.self) { _ in bar(12, 4, 0.75) }
-				}
+				.frame(maxHeight: .infinity)
 			}
 		}
-		.padding(.horizontal, 14)
-		.padding(.vertical, 9)
+		.padding(.horizontal, 5)
+		.padding(.vertical, 3)
+		.panel(radius: 5)
 	}
 
-	private var title: some View {
-		VStack(alignment: .leading, spacing: 2.5) {
-			bar(17, 5, 0.95)
-			bar(24, 2.5, 0.4)
-		}
+	private func control(_ width: CGFloat) -> some View {
+		RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+			.strokeBorder(Palette.white.opacity(0.3), lineWidth: 0.75)
+			.frame(width: width, height: 8)
 	}
 
-	private var scramble: some View {
-		VStack(spacing: 3.5) {
-			ForEach(0..<5, id: \.self) { _ in
-				HStack(spacing: 4) {
-					ForEach(0..<4, id: \.self) { _ in bar(5, 2.5, 0.6) }
-				}
-			}
-		}
-	}
-
-	private func cube(_ size: CGFloat) -> some View {
-		PuzzleIconView(id: "333", look: .scrambled).frame(width: size, height: size)
-	}
-
-	private func digits(_ size: CGFloat) -> some View {
-		Text(time)
-			.font(font.font(size: size * 0.62, weight: .medium))
-			.foregroundStyle(Palette.text)
-			.contentTransition(.numericText())
-			.lineLimit(1)
-			.minimumScaleFactor(0.4)
-	}
-
-	private func bar(_ width: CGFloat, _ height: CGFloat, _ opacity: Double) -> some View {
-		Capsule().fill(Palette.white.opacity(opacity)).frame(width: width, height: height)
+	private func bar(_ width: CGFloat, _ opacity: Double) -> some View {
+		Capsule().fill(Palette.white.opacity(opacity)).frame(width: width, height: 2)
 	}
 }

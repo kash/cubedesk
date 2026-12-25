@@ -7,7 +7,7 @@ struct RowMenu<Actions: View>: View {
 	var body: some View {
 		Menu { actions } label: {
 			Image(systemName: "ellipsis")
-				.font(.system(size: 17, weight: .semibold))
+				.font(.system(size: 15, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
 				.frame(width: ControlHeight.compact, height: ControlHeight.compact)
 				.contentShape(.rect)

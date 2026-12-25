@@ -38,13 +38,12 @@ struct ImportExportScreen: View {
 	private func step(_ number: Int, _ text: String) -> some View {
 		HStack(spacing: Spacing.l) {
 			Text("\(number)")
-				.numerals(44, relativeTo: .largeTitle)
-				.foregroundStyle(Palette.text)
-				.frame(minWidth: 24, alignment: .leading)
+				.numerals(16, weight: .medium, relativeTo: .callout)
+				.foregroundStyle(Palette.tertiaryText)
 			SettingLabel(text)
 			Spacer(minLength: 0)
 		}
-		.padding(.vertical, Spacing.s)
+		.settingRow()
 		.accessibilityElement(children: .combine)
 	}
 

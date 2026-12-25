@@ -3,7 +3,7 @@ import Foundation
 enum WelcomeScript {
 	static let scramble = LayerTurn.sequence("R2 U' F2 L D' B2 R U2 F' L2 D R' F U' B L' D2 F R U'", size: 3)
 	static let solution = scramble.reversed().map(\.inverse)
-	static let markWidth: CGFloat = 138
+	static let markWidth: CGFloat = 124
 	static let holdTime: TimeInterval = 0.55
 	static let rushTime: Float = 0.3
 

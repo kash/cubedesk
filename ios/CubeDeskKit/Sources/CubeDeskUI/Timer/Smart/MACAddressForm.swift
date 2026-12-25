@@ -11,12 +11,14 @@ struct MACAddressForm: View {
 	var body: some View {
 		VStack(spacing: Spacing.xl) {
 			ConnectMessage(
-				title: "One more thing",
-				detail: "Your cube needs its MAC address to connect, and we couldn't read it. Turn a face to wake the cube, then try again."
+				title: isTyping ? "Enter the MAC address" : "Your cube didn't answer",
+				detail: isTyping
+					? "It's in your cube's own app, usually under device info. You only do this once."
+					: "We need its MAC address and couldn't read it. Turn a face to wake the cube, then try again."
 			)
 			if isTyping { entry } else { choices }
 		}
-		.animation(Motion.smooth, value: isTyping)
+		.animation(Motion.fade, value: isTyping)
 	}
 
 	private var choices: some View {
@@ -33,29 +35,27 @@ struct MACAddressForm: View {
 	private var entry: some View {
 		VStack(spacing: Spacing.m) {
 			TextField("AB:CD:EF:12:34:56", text: $text)
-				.font(TimerFont.robotoMono.font(size: 20, weight: .medium, relativeTo: .title3))
+				.font(.system(.title3, weight: .medium).monospacedDigit())
+				.foregroundStyle(Palette.text)
+				.tint(Palette.white)
 				.multilineTextAlignment(.center)
 				.textInputAutocapitalization(.characters)
 				.autocorrectionDisabled()
 				.keyboardType(.asciiCapable)
 				.focused($isFocused)
 				.frame(minHeight: ControlHeight.regular)
-				.background(Palette.raised, in: .rect(cornerRadius: Radius.field, style: .continuous))
+				.outlined(radius: Radius.field, color: isFocused ? Palette.white.opacity(0.55) : Palette.border)
 				.onChange(of: text) {
 					let formatted = MACAddress.formatInput(text)
 					if formatted != text { text = formatted }
 				}
 				.onSubmit(send)
 				.accessibilityLabel("MAC address")
-			Text("Look in your cube's own app, usually under device info or settings. We'll remember it.")
-				.font(.footnote)
-				.foregroundStyle(Palette.secondaryText)
-				.multilineTextAlignment(.center)
 			Button("Connect", action: send)
 				.buttonStyle(.primary)
 				.disabled(MACAddress(text) == nil)
 		}
-		.transition(.settle)
+		.transition(.opacity)
 	}
 
 	private func send() {

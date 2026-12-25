@@ -60,16 +60,14 @@ extension WelcomeDirector: AccountFlow {
 		show(.leaving, .easeOut(duration: 0.2))
 	}
 
-	func fly(to destination: CGRect?) async {
+	func settleAway() async {
 		stage.isDrifting = false
-		let target = destination ?? CGRect(x: heroCenter.x - 1, y: heroCenter.y - 1, width: 2, height: 2)
-		changeCube { [self] in
-			stage.aim(
-				.resting, extraTurns: reduceMotion || destination == nil ? 0 : 1, response: 0.85, animated: !reduceMotion
-			)
-			stage.place(in: target, animated: !reduceMotion, response: 0.6, damping: 0.9)
+		if !reduceMotion {
+			stage.aim(.resting, extraTurns: 1, response: 0.9)
+			stage.place(in: layout.exit, animated: true, response: 0.62, damping: 1)
 		}
-		_ = await pause(reduceMotion ? 0.6 : 1.05)
+		withAnimation(.easeIn(duration: reduceMotion ? 0.2 : 0.34)) { cubeOpacity = 0 }
+		_ = await pause(0.85)
 		sounds.rest()
 	}
 }

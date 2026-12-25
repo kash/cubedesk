@@ -4,7 +4,7 @@ import SwiftUI
 public struct RootView: View {
 	@State private var model: AppModel
 	@State private var isTimerRevealed = false
-	@State private var cubeDestination: CGRect?
+	@State private var timePlace: TimePlace?
 	@AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
 	private let skipsWelcome: Bool
 
@@ -22,13 +22,12 @@ public struct RootView: View {
 		ZStack {
 			Palette.canvas.ignoresSafeArea()
 			if model.isReady {
-				MainTabs()
-					.environment(\.isCubeArriving, showsWelcome)
+				MainTabs(isVisible: isTimerVisible)
+					.environment(\.isTimerCovered, showsWelcome)
 					.opacity(isTimerVisible ? 1 : 0)
 					.allowsHitTesting(isTimerVisible)
-					.accessibilityHidden(!isTimerVisible)
-					.onPreferenceChange(CubeDestinationKey.self) { frame in
-						Task { @MainActor in cubeDestination = frame }
+					.onPreferenceChange(TimePlaceKey.self) { place in
+						Task { @MainActor in timePlace = place }
 					}
 				if showsWelcome { welcome }
 			} else if let error = model.startError {
@@ -48,22 +47,17 @@ public struct RootView: View {
 	private var welcome: some View {
 		WelcomeView(
 			account: WelcomeAccount(store: model.account),
-			destination: cubeDestination,
+			time: timePlace,
+			onChoose: { event in
+				Task { await model.scrambles.prepare(event.scramble) }
+			},
 			onReveal: { result in
 				if result.account != .loggedIn { model.settings.update { $0.eventType = result.event.id } }
-				withAnimation(.easeOut(duration: 0.5)) { isTimerRevealed = true }
+				withAnimation(.easeOut(duration: 0.5).delay(0.24)) { isTimerRevealed = true }
 			},
 			onFinish: {
 				hasSeenWelcome = true
 			}
 		)
-	}
-}
-
-struct CubeDestinationKey: PreferenceKey {
-	static let defaultValue: CGRect? = nil
-
-	static func reduce(value: inout CGRect?, nextValue: () -> CGRect?) {
-		value = value ?? nextValue()
 	}
 }

@@ -31,16 +31,16 @@ struct SettingsColophon: View {
 				HStack(spacing: Spacing.xl) { links }
 				VStack(alignment: .leading, spacing: 0) { links }
 			}
-			.font(.system(.subheadline, weight: .medium))
+			.font(.subheadline)
 			.foregroundStyle(Palette.secondaryText)
 			.buttonStyle(PressFadeStyle())
 			HStack(spacing: Spacing.m) {
 				Lockup()
 					.fill(Palette.secondaryText)
 					.aspectRatio(Lockup.aspectRatio, contentMode: .fit)
-					.frame(height: 18)
+					.frame(height: 16)
 				Text(version)
-					.numerals(20, relativeTo: .subheadline)
+					.numerals(13, weight: .medium, relativeTo: .footnote)
 					.foregroundStyle(Palette.secondaryText)
 			}
 			.accessibilityElement(children: .ignore)

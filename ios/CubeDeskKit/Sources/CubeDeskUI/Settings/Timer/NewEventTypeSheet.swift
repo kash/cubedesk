@@ -9,7 +9,6 @@ struct NewEventTypeSheet: View {
 	@State private var scramble = "none"
 	@State private var error: String?
 	@FocusState private var isNaming: Bool
-	@ScaledMetric(relativeTo: .body) private var tileWidth: CGFloat = 78
 
 	var body: some View {
 		ScrollView {
@@ -23,15 +22,13 @@ struct NewEventTypeSheet: View {
 						Text(error).font(.subheadline).foregroundStyle(Palette.danger).transition(.opacity)
 					}
 				}
-				VStack(alignment: .leading, spacing: Spacing.m) {
+				VStack(alignment: .leading, spacing: Spacing.s) {
 					Text("Scrambles")
-						.font(.system(.title3, weight: .bold))
+						.font(.system(.body, weight: .semibold))
 						.foregroundStyle(Palette.text)
 						.accessibilityAddTraits(.isHeader)
-					LazyVGrid(columns: [GridItem(.adaptive(minimum: tileWidth), spacing: 0)], spacing: 0) {
-						ForEach(Self.scrambleTypes) { tile($0) }
-					}
-					.padding(.horizontal, -Spacing.s)
+					EventGrid(events: Self.scrambles, selection: scramble, choose: choose)
+						.padding(.horizontal, -EventCell<EmptyView>.outset)
 				}
 			}
 			.frame(maxWidth: 620)
@@ -48,27 +45,24 @@ struct NewEventTypeSheet: View {
 				.disabled(trimmedName.isEmpty)
 				.frame(maxWidth: 620)
 				.padding(.horizontal, Spacing.margin)
-				.padding(.bottom, Spacing.m)
+				.padding(.vertical, Spacing.m)
+				.frame(maxWidth: .infinity)
+				.background { Backdrop() }
 		}
 		.preferredColorScheme(.dark)
 		.onAppear { isNaming = true }
 		.onChange(of: name) { error = nil }
 	}
 
-	private func tile(_ type: ScrambleType) -> some View {
-		let event = EventType(id: type.id, name: type.id == "none" ? "None" : type.name, scramble: type.id)
-		return Button { choose(type) } label: { EventTile(event: event, isSelected: type.id == scramble) }
-			.buttonStyle(EventTileStyle())
-	}
-
-	private static let scrambleTypes =
-		ScrambleType.all.filter { $0.id == "none" } + ScrambleType.all.filter { $0.id != "none" }
+	private static let scrambles =
+		[EventType(id: "none", name: "No scrambles", scramble: "none")]
+			+ ScrambleType.all.filter { $0.id != "none" }.map { EventType(id: $0.id, name: $0.name, scramble: $0.id) }
 
 	private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-	private func choose(_ type: ScrambleType) {
+	private func choose(_ type: EventType) {
 		Haptics.shared.select()
-		withAnimation(Motion.snappy) { scramble = type.id }
+		withAnimation(Motion.fade) { scramble = type.id }
 	}
 
 	private func create() {

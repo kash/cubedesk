@@ -1,52 +1,58 @@
 import SwiftUI
 
-struct ConnectSheet<Content: View>: View {
-	let title: String
+struct ConnectSheet<Hero: View, Content: View>: View {
+	@ViewBuilder let hero: Hero
 	@ViewBuilder let content: Content
 	@Environment(\.dismiss) private var dismiss
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
+	@State private var height: CGFloat = 440
 
 	var body: some View {
-		NavigationStack {
-			ScrollView {
-				VStack(spacing: Spacing.xl) { content }
-					.padding(.horizontal, Spacing.xl)
-					.padding(.bottom, Spacing.xl)
-					.frame(maxWidth: 480)
-					.frame(maxWidth: .infinity)
+		let layout = verticalSizeClass == .compact
+			? AnyLayout(HStackLayout(spacing: Spacing.xxl)) : AnyLayout(VStackLayout(spacing: Spacing.xl))
+		ScrollView {
+			layout {
+				hero.frame(maxWidth: .infinity).accessibilityHidden(true)
+				VStack(spacing: Spacing.xl) { content }.frame(maxWidth: 420)
 			}
-			.scrollBounceBehavior(.basedOnSize)
-			.navigationTitle(title)
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("Close", systemImage: "xmark") { dismiss() }
-				}
-			}
+			.padding(.horizontal, Spacing.margin)
+			.padding(.top, Spacing.xxl)
+			.padding(.bottom, Spacing.l)
+			.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
 		}
-		.presentationDetents([.fraction(0.72), .large])
+		.defaultScrollAnchor(verticalSizeClass == .compact ? .center : .top, for: .alignment)
+		.scrollBounceBehavior(.basedOnSize)
+		.scrollDismissesKeyboard(.interactively)
+		.overlay(alignment: .topTrailing) {
+			IconButton("Close", systemImage: "xmark") { dismiss() }
+				.padding(.top, Spacing.xl)
+				.padding(.trailing, Spacing.margin)
+		}
+		.presentationDetents([.height(height)])
 		.presentationDragIndicator(.visible)
+		.presentationBackground(Palette.sheet)
 	}
 }
 
 struct ConnectMessage: View {
 	let title: String
 	var detail: String?
-	var isBusy = false
 
 	var body: some View {
 		VStack(spacing: Spacing.s) {
-			if isBusy { ProgressView().padding(.bottom, Spacing.s) }
 			Text(title)
-				.font(.title2.weight(.semibold))
+				.font(.system(.title3, weight: .semibold))
 				.foregroundStyle(Palette.text)
 			if let detail {
 				Text(detail)
-					.font(.body)
+					.font(.callout)
 					.foregroundStyle(Palette.secondaryText)
 			}
 		}
 		.multilineTextAlignment(.center)
-		.frame(maxWidth: .infinity)
+		.fixedSize(horizontal: false, vertical: true)
+		.frame(maxWidth: 320)
+		.contentTransition(.opacity)
 		.accessibilityElement(children: .combine)
 	}
 }

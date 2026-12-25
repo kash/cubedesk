@@ -7,9 +7,7 @@ struct ScramblePuzzle: View {
 	let scramble: String
 	let typeID: String
 	@AppStorage("timerShowsFlatScramble") private var showsFlat = false
-	@Environment(\.isCubeArriving) private var isCubeArriving
 	@State private var stage: CubeStage?
-	@State private var frame: CGRect?
 	@State private var shownScramble: String?
 
 	static func supports(_ typeID: String) -> Bool {
@@ -34,23 +32,17 @@ struct ScramblePuzzle: View {
 		}
 		.accessibilityAddTraits(size == nil ? [] : .isButton)
 		.accessibilityHint(size == nil ? "" : showsFlat ? "Shows the cube" : "Shows all sides")
-		.preference(key: CubeDestinationKey.self, value: size != nil && !showsFlat ? frame : nil)
 	}
 
 	private var size: Int? { Self.cubeSizes[typeID] }
 
 	private func cube(size: Int) -> some View {
 		ZStack {
-			if let stage {
-				CubeView(stage: stage, grip: Circle().scale(0.9))
-					.opacity(isCubeArriving ? 0 : 1)
-			}
+			if let stage { CubeView(stage: stage, grip: Circle().scale(0.9)) }
 		}
 		.aspectRatio(1, contentMode: .fit)
-		.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
 		.onChange(of: size, initial: true) { prepare(size: size) }
 		.onChange(of: scramble) { show(scramble, animated: true) }
-		.onChange(of: isCubeArriving) { show(scramble, animated: true) }
 		.accessibilityLabel("Scrambled cube")
 	}
 
@@ -61,7 +53,7 @@ struct ScramblePuzzle: View {
 	}
 
 	private func show(_ scramble: String, animated: Bool) {
-		guard let stage, scramble != shownScramble, !isCubeArriving else { return }
+		guard let stage, scramble != shownScramble else { return }
 		shownScramble = scramble
 		let turns = LayerTurn.sequence(scramble, size: stage.size)
 		stage.resetToSolved()

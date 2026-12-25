@@ -67,8 +67,8 @@ struct SolveQuery: Hashable, Sendable {
 		condition.rule(self) == .none ? condition.none : condition.only
 	}
 
-	mutating func clearFilters() {
-		self = SolveQuery(sessionID: sessionID)
+	mutating func clearConditions() {
+		self = SolveQuery(eventType: eventType, sessionID: sessionID, order: order)
 	}
 
 	func matches(_ solve: Solve) -> Bool {

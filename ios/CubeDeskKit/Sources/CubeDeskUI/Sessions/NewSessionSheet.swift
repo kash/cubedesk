@@ -11,47 +11,49 @@ struct NewSessionSheet: View {
 	@FocusState private var isFocused: Bool
 
 	var body: some View {
+		ScrollView { form }
+			.scrollBounceBehavior(.basedOnSize)
+			.presentationDetents([.height(height)])
+			.presentationBackground(Palette.sheet)
+			.onAppear {
+				event = model.settings.currentEvent
+				isFocused = true
+			}
+			.sheet(isPresented: $isPickingEvent) {
+				EventPickerSheet(selection: event.id) { event = $0 }
+			}
+	}
+
+	private var form: some View {
 		VStack(alignment: .leading, spacing: 0) {
 			ScreenHeader("New session", trailing: { IconButton("Close", systemImage: "xmark") { dismiss() } })
-			TextField("Session name", text: $name, prompt: Text("Name").foregroundStyle(Palette.tertiaryText))
-				.font(.system(size: 28, weight: .semibold))
-				.tracking(-0.4)
-				.foregroundStyle(Palette.text)
+			FormField("Session name", text: $name)
 				.focused($isFocused)
 				.submitLabel(.done)
 				.onSubmit(create)
-				.frame(minHeight: 64)
-			Rectangle().fill(Palette.line).frame(height: 1)
+				.padding(.top, Spacing.s)
 			Button { isPickingEvent = true } label: {
 				HStack {
-					Text("Event").foregroundStyle(Palette.text)
+					Text("Event").foregroundStyle(Palette.secondaryText)
 					Spacer(minLength: Spacing.l)
-					Text(event.name).foregroundStyle(Palette.secondaryText).lineLimit(1)
+					PickerLabel(event.name).foregroundStyle(Palette.text)
 				}
-				.font(.system(.body, weight: .medium))
-				.frame(minHeight: 60)
-				.contentShape(.rect)
+				.font(.system(.body))
+				.padding(.horizontal, Spacing.l)
+				.frame(minHeight: ControlHeight.regular)
+				.outlined(radius: Radius.field)
 			}
 			.buttonStyle(PressFadeStyle())
+			.padding(.top, Spacing.m)
 			Button("Create session", action: create)
 				.buttonStyle(.primary)
 				.disabled(trimmedName.isEmpty)
-				.padding(.top, Spacing.m)
+				.padding(.top, Spacing.xl)
 		}
 		.padding(.horizontal, Spacing.margin)
 		.padding(.top, Spacing.xl)
 		.padding(.bottom, Spacing.l)
 		.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
-		.frame(maxHeight: .infinity, alignment: .top)
-		.presentationDetents([.height(height)])
-		.presentationBackground(Palette.sheet)
-		.onAppear {
-			event = model.settings.currentEvent
-			isFocused = true
-		}
-		.sheet(isPresented: $isPickingEvent) {
-			EventPickerSheet(selection: event.id) { event = $0 }
-		}
 	}
 
 	private var trimmedName: String {

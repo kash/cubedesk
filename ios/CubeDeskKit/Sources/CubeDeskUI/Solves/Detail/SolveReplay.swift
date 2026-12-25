@@ -12,7 +12,7 @@ final class SolveReplay {
 	private(set) var position = 0.0
 	private(set) var isPlaying = false
 
-	@ObservationIgnored private var shownTurns = 0
+	private(set) var shownTurns = 0
 	@ObservationIgnored private lazy var clock = FrameClock { [weak self] in self?.advance(by: $0) }
 
 	init(_ recording: RecordedSolve) {

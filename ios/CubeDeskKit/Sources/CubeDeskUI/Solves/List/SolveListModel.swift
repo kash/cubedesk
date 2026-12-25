@@ -5,6 +5,11 @@ import SwiftUI
 @MainActor
 @Observable
 final class SolveListModel {
+	enum Scope: Hashable {
+		case current, everything
+		case session(String)
+	}
+
 	enum Target: Hashable, Sendable {
 		case solve(String)
 		case selection
@@ -26,7 +31,7 @@ final class SolveListModel {
 		}
 	}
 
-	struct RefreshKey: Hashable {
+	private struct RefreshKey: Hashable {
 		let query: SolveQuery
 		let revision: Int
 		let hiddenRevision: Int
@@ -39,7 +44,8 @@ final class SolveListModel {
 
 	private static let undoTime = Duration.seconds(5)
 
-	var query: SolveQuery {
+	var scope = Scope.current
+	var query = SolveQuery() {
 		didSet { if query != oldValue { selection.clear() } }
 	}
 
@@ -61,19 +67,43 @@ final class SolveListModel {
 	@ObservationIgnored private var recordsRevision: Int?
 	@ObservationIgnored private var undoTimer: Task<Void, Never>?
 
-	init(query: SolveQuery = SolveQuery()) {
-		self.query = query
-	}
-
-	func show(session: String?) {
-		if query.sessionID != session { query = SolveQuery(sessionID: session) }
+	func session(in library: Library) -> Session? {
+		switch scope {
+		case .current: library.currentSession
+		case .session(let id): library.session(id: id) ?? library.currentSession
+		case .everything: nil
+		}
 	}
 
 	var selectedCount: Int {
 		selection.count(of: contents?.solves.count ?? 0)
 	}
 
-	func refreshKey(for library: Library) -> RefreshKey {
+	func follow(_ library: Library, settings: SettingsStore) async {
+		var shown: RefreshKey?
+		while !Task.isCancelled {
+			let (changes, signal) = AsyncStream.makeStream(of: Void.self)
+			let key = withObservationTracking {
+				followScope(in: library)
+				return refreshKey(for: library)
+			} onChange: {
+				signal.finish()
+			}
+			if key != shown {
+				await refresh(from: library, settings: settings)
+				shown = key
+			}
+			for await _ in changes {}
+		}
+	}
+
+	private func followScope(in library: Library) {
+		let session = session(in: library)
+		if let session, scope != .current, session.id == library.currentSession?.id { scope = .current }
+		if query.sessionID != session?.id { query = SolveQuery(sessionID: session?.id) }
+	}
+
+	private func refreshKey(for library: Library) -> RefreshKey {
 		RefreshKey(
 			query: query, revision: library.revision(SolveFilter()), hiddenRevision: hiddenRevision,
 			day: Calendar.current.startOfDay(for: .now)
@@ -82,14 +112,14 @@ final class SolveListModel {
 
 	func refresh(from library: Library, settings: SettingsStore) async {
 		if deletion == nil, let id = hiddenIDs.first, library.solve(id: id) == nil { hiddenIDs = [] }
+		let key = refreshKey(for: library)
 		var query = query
-		query.sessionID = query.sessionID.map { library.session(id: $0)?.id ?? $0 }
 		query.eventType = query.eventType.map { settings.event(id: $0)?.id ?? $0 }
 
 		let revision = library.revision(SolveFilter())
 		let solves = library.solves()
 		let updated = await Self.contents(solves, query, hiddenIDs)
-		if Task.isCancelled { return }
+		if Task.isCancelled || key != refreshKey(for: library) { return }
 		let retired = contents
 		contents = updated
 		Task.detached(priority: .utility) {
@@ -101,7 +131,7 @@ final class SolveListModel {
 		let found = await Self.records(solves)
 		if Task.isCancelled { return }
 		recordsRevision = revision
-		if found != records { records = found }
+		if found.solveIDs != records.solveIDs { records = found }
 	}
 
 	func setPenalty(_ penalty: Solve.Penalty, for target: Target, in library: Library) {

@@ -12,7 +12,6 @@ final class PracticeTimer {
 
 	private(set) var phase = Phase.resting
 	private(set) var grip = TimerEngine.Grip.released
-	private(set) var origin = CGPoint.zero
 	@ObservationIgnored private var isPressed = false
 	@ObservationIgnored private var hold: Task<Void, Never>?
 
@@ -20,9 +19,7 @@ final class PracticeTimer {
 		if case .running = phase { true } else { false }
 	}
 
-	var showsControls: Bool { !isRunning && grip != .ready }
-
-	func press(at point: CGPoint, holdTime: Double) {
+	func press(holdTime: Double) {
 		if isPressed { return }
 		isPressed = true
 		if case .running(let start) = phase {
@@ -30,7 +27,6 @@ final class PracticeTimer {
 			Haptics.shared.stop()
 			return
 		}
-		origin = point
 		grip = .holding
 		Haptics.shared.holdRamp(over: max(holdTime, 0.05))
 		hold = Task {

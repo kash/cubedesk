@@ -12,21 +12,19 @@ struct SmartCubePanel: View {
 	private var manager: SmartCubeManager { model.cube.manager }
 
 	var body: some View {
-		VStack(spacing: Spacing.xs) {
+		DevicePanelLayout {
 			ZStack {
 				if isVisible {
 					CubeView(stage: cube.stage)
 						.grayscale(cube.isConnected ? 0 : 1)
-						.opacity(cube.isConnected ? 1 : 0.3)
+						.opacity(cube.isConnected ? 1 : 0.4)
 						.animation(Motion.smooth, value: cube.isConnected)
 				}
 			}
 			.aspectRatio(1, contentMode: .fit)
 			.frame(maxHeight: .infinity)
-			.overlay { if !cube.isConnected { connect.fadesWhileTiming(model) } }
-			status
-				.frame(height: 32)
-				.fadesWhileTiming(model)
+		} status: {
+			status.fadesWhileTiming(model)
 		}
 		.onAppear { isVisible = true }
 		.onDisappear { isVisible = false }
@@ -39,60 +37,39 @@ struct SmartCubePanel: View {
 	}
 
 	@ViewBuilder
-	private var connect: some View {
-		switch manager.phase {
-		case .connecting:
-			ProgressView().controlSize(.large)
-		case .needsMACAddress, .needsSolvedConfirmation:
-			openSheet("Finish connecting")
-		default:
-			openSheet("Connect")
-		}
-	}
-
-	private func openSheet(_ title: String) -> some View {
-		Button(title) { model.sheet = .connectCube }
-			.buttonStyle(.outline)
-	}
-
-	@ViewBuilder
 	private var status: some View {
 		switch manager.phase {
 		case .connected:
-			Menu { actions } label: { connectedLabel }
-				.buttonStyle(.plain)
-		case .reconnecting:
-			caption("Turn your cube to reconnect")
+			Menu { actions } label: {
+				DeviceMenuLabel(name: deviceName) { if let level = manager.batteryLevel { battery(level) } }
+			}
+			.buttonStyle(PressFadeStyle())
+			.accessibilityHint("Smart cube options")
 		case .connecting:
-			caption("Connecting")
+			DeviceStatus(text: "Connecting")
+		case .reconnecting:
+			DeviceStatus(text: "Turn your cube to reconnect", actionTitle: "Connect", action: openSheet)
 		case .needsMACAddress:
-			caption("Your cube needs its MAC address")
+			DeviceStatus(text: "Your cube needs its MAC address", actionTitle: "Finish", action: openSheet)
 		case .needsSolvedConfirmation:
-			caption("Check that your cube is solved")
-		default:
-			caption(manager.error?.message ?? "No smart cube connected")
+			DeviceStatus(text: "Check that your cube is solved", actionTitle: "Finish", action: openSheet)
+		case .disconnected:
+			DeviceStatus(text: manager.error?.message ?? "No smart cube connected", actionTitle: "Connect", action: openSheet)
 		}
 	}
 
-	private var connectedLabel: some View {
-		HStack(spacing: Spacing.s) {
-			Text(deviceName).lineLimit(1)
-			if let level = manager.batteryLevel {
-				HStack(spacing: 3) {
-					Image(systemName: BatterySymbol.name(for: level))
-					Text("\(level)%").monospacedDigit()
-				}
-				.foregroundStyle(level < 20 ? Palette.waiting : Palette.tertiaryText)
-			}
-			Image(systemName: "ellipsis").foregroundStyle(Palette.tertiaryText)
+	private func openSheet() {
+		model.sheet = .connectCube
+	}
+
+	private func battery(_ level: Int) -> some View {
+		HStack(spacing: 4) {
+			Image(systemName: BatterySymbol.name(for: level))
+			Text("\(level)%").monospacedDigit()
 		}
-		.font(.footnote.weight(.medium))
-		.foregroundStyle(Palette.secondaryText)
-		.padding(.horizontal, Spacing.m)
-		.frame(minHeight: 32)
-		.contentShape(.rect.inset(by: -6))
-		.accessibilityElement(children: .combine)
-		.accessibilityHint("Smart cube options")
+		.foregroundStyle(level < 20 ? Palette.waiting : Palette.tertiaryText)
+		.accessibilityElement()
+		.accessibilityLabel("Battery \(level)%")
 	}
 
 	@ViewBuilder
@@ -112,14 +89,6 @@ struct SmartCubePanel: View {
 
 	private var deviceName: String {
 		cube.deviceID.flatMap { model.app.environment.smartDevices.device(id: $0)?.name } ?? manager.cube?.name ?? "Smart cube"
-	}
-
-	private func caption(_ text: String) -> some View {
-		Text(text)
-			.font(.footnote)
-			.foregroundStyle(Palette.secondaryText)
-			.lineLimit(2)
-			.multilineTextAlignment(.center)
 	}
 
 	private func follow(_ orientation: simd_quatd?) {

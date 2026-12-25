@@ -25,11 +25,11 @@ struct AccountHeader: View {
 	}
 
 	private func person(_ account: Account) -> some View {
-		HStack(spacing: Spacing.l) {
+		HStack(spacing: Spacing.m) {
 			Monogram(name: account.username)
 			VStack(alignment: .leading, spacing: 1) {
 				Text(account.username)
-					.font(.system(.title3, weight: .bold))
+					.font(.system(.body, weight: .semibold))
 					.foregroundStyle(Palette.text)
 					.lineLimit(1)
 					.minimumScaleFactor(0.7)
@@ -44,7 +44,7 @@ struct AccountHeader: View {
 			}
 			Spacer(minLength: 0)
 			Image(systemName: "chevron.right")
-				.font(.system(size: 14, weight: .bold))
+				.font(.system(size: 13, weight: .medium))
 				.foregroundStyle(Palette.tertiaryText)
 		}
 		.contentShape(.rect)
