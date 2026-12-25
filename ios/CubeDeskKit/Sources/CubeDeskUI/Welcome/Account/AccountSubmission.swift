@@ -8,7 +8,7 @@ final class AccountSubmission {
 	private(set) var error: WelcomeAccountError?
 
 	func run(
-		with director: WelcomeDirector,
+		with director: any AccountFlow,
 		_ action: @escaping (any WelcomeAccountActions) async throws -> Void,
 		then succeed: @escaping @MainActor () -> Void
 	) {

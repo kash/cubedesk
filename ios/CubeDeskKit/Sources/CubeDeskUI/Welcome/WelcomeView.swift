@@ -113,7 +113,8 @@ public struct WelcomeView: View {
 			try? await Task.sleep(for: .seconds(0.12))
 			onReveal(result)
 			withAnimation(.easeInOut(duration: 0.55).delay(0.1)) { isBackdropVisible = false }
-			await director.fly(to: destination)
+			let landsOnCube = result.account == .loggedIn || result.event.scramble.first?.isNumber == true
+			await director.fly(to: landsOnCube ? destination : nil)
 			onFinish(result)
 		}
 	}

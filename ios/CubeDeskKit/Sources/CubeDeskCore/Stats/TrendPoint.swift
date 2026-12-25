@@ -6,4 +6,10 @@ public struct TrendPoint: Identifiable, Hashable, Sendable {
 	public let date: Date?
 
 	public var id: Int { solveNumber }
+
+	public init(solveNumber: Int, time: Double, date: Date?) {
+		self.solveNumber = solveNumber
+		self.time = time
+		self.date = date
+	}
 }

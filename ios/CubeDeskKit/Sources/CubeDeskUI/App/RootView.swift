@@ -23,6 +23,7 @@ public struct RootView: View {
 			Palette.canvas.ignoresSafeArea()
 			if model.isReady {
 				MainTabs()
+					.environment(\.isCubeArriving, showsWelcome)
 					.opacity(isTimerVisible ? 1 : 0)
 					.allowsHitTesting(isTimerVisible)
 					.accessibilityHidden(!isTimerVisible)

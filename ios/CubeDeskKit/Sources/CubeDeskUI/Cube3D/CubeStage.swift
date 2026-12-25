@@ -55,6 +55,8 @@ public final class CubeStage {
 	private var orbitVelocity = SIMD2<Float>.zero
 	private var orbitRest: Float = 0
 	private var isOrbiting = false
+	private var heldTarget: simd_quatf?
+	private var held = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
 	private var isAttached = false
 	private var steadyFrames = 0
 	private var onSteady: (() -> Void)?
@@ -214,6 +216,11 @@ public extension CubeStage {
 		wake()
 	}
 
+	func follow(_ orientation: simd_quatf?) {
+		heldTarget = orientation
+		wake()
+	}
+
 	func bump(_ amount: Float = 1) {
 		kick.nudge(amount)
 		wake()
@@ -317,6 +324,7 @@ extension CubeStage {
 		queue.advance(by: time, on: lattice)
 		advanceSprings(by: time)
 		advanceOrbit(by: time)
+		advanceHeld(by: time)
 		glow.advance(by: time)
 		applyPose()
 		countSteadyFrame(lasting: time)
@@ -326,7 +334,7 @@ extension CubeStage {
 
 	private var needsFrames: Bool {
 		isDrifting || onSteady != nil || queue.isBusy || morph != nil || platesAreMoving || isOrbiting || glow.isMoving
-			|| simd_length(orbitVelocity) > 0.01 || needsOrbitReturn
+			|| simd_length(orbitVelocity) > 0.01 || needsOrbitReturn || isTurningInHand
 			|| ![
 				placement.x, placement.y, placement.edge, yaw, pitch, perspective,
 				lighting, charge, kick, shake, drift,
@@ -336,6 +344,18 @@ extension CubeStage {
 
 	private var needsOrbitReturn: Bool {
 		returnsToAngle && abs(orbit.real) < 0.99999
+	}
+
+	private var isTurningInHand: Bool {
+		abs(simd_dot(held.vector, heldDestination.vector)) < 0.999999
+	}
+
+	private var heldDestination: simd_quatf {
+		heldTarget ?? simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
+	}
+
+	private func advanceHeld(by time: Float) {
+		held = simd_normalize(simd_slerp(held, heldDestination, 1 - pow(0.75, time * 60)))
 	}
 
 	private func wake() {
@@ -395,7 +415,7 @@ extension CubeStage {
 		orbitNode.simdOrientation = orbit * CubeAngle.rotation(
 			yaw: yaw.value + sway + jitter.x + shake.value * 0.32,
 			pitch: pitch.value + nod + jitter.y
-		)
+		) * held
 		orbitNode.simdScale = SIMD3(repeating: 1 - charge.value * 0.055 + kick.value * 0.06)
 		scene.lightingEnvironment.intensity = CGFloat(max(lighting.value, 0))
 		keyLight.level = lighting.value

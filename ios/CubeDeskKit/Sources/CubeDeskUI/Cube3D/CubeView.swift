@@ -3,10 +3,12 @@ import SwiftUI
 public struct CubeView: View {
 	private let stage: CubeStage
 	private let isInteractive: Bool
+	private let grip: CGFloat
 	@State private var lastTranslation = CGSize.zero
 
-	public init(stage: CubeStage, isInteractive: Bool = true) {
+	public init(stage: CubeStage, isInteractive: Bool = true, grip: CGFloat = 2) {
 		self.stage = stage
+		self.grip = grip
 		self.isInteractive = isInteractive
 	}
 
@@ -15,7 +17,7 @@ public struct CubeView: View {
 			.onGeometryChange(for: CGSize.self, of: \.size) { size in
 				stage.place(in: CGRect(origin: .zero, size: size), animated: false)
 			}
-			.contentShape(.rect)
+			.contentShape(Circle().scale(grip))
 			.gesture(orbit, isEnabled: isInteractive)
 			.accessibilityElement()
 			.accessibilityLabel("\(stage.size) by \(stage.size) cube")

@@ -2,7 +2,7 @@ import CubeDeskData
 import SwiftUI
 
 struct ResetEmailForm: View {
-	let director: WelcomeDirector
+	let director: any AccountFlow
 	@Bindable var draft: AccountDraft
 	@State private var submission = AccountSubmission()
 	@FocusState private var isFocused: Bool
@@ -42,7 +42,7 @@ struct ResetEmailForm: View {
 }
 
 struct ResetCodeForm: View {
-	let director: WelcomeDirector
+	let director: any AccountFlow
 	@Bindable var draft: AccountDraft
 	@State private var submission = AccountSubmission()
 	@FocusState private var isFocused: Bool
@@ -84,7 +84,7 @@ struct ResetCodeForm: View {
 }
 
 struct ResetPasswordForm: View {
-	let director: WelcomeDirector
+	let director: any AccountFlow
 	@Bindable var draft: AccountDraft
 	@State private var submission = AccountSubmission()
 	@FocusState private var isFocused: Bool

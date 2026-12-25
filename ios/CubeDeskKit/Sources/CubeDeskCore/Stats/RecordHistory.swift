@@ -10,7 +10,7 @@ struct RecordHistory: Sendable {
 
 	private let goal: Goal
 	private let newestWinsTies: Bool
-	private var records: [Record] = []
+	private(set) var records: [Record] = []
 
 	init(goal: Goal, newestWinsTies: Bool) {
 		self.goal = goal

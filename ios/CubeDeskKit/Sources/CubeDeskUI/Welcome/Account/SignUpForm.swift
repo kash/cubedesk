@@ -6,7 +6,7 @@ struct SignUpForm: View {
 		case email, username, password
 	}
 
-	let director: WelcomeDirector
+	let director: any AccountFlow
 	@Bindable var draft: AccountDraft
 	@State private var submission = AccountSubmission()
 	@FocusState private var focus: Field?

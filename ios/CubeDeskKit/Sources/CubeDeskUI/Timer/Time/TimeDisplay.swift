@@ -1,0 +1,70 @@
+import CubeDeskCore
+import SwiftUI
+
+struct TimeDisplay: View {
+	let model: TimerModel
+	let maximumSize: CGFloat
+
+	var body: some View {
+		TimeStrip(content: content, font: model.font, color: color, maximumSize: maximumSize)
+			.allowsHitTesting(false)
+			.accessibilityElement()
+			.accessibilityLabel(label)
+			.accessibilityAddTraits(.updatesFrequently)
+			.accessibilityAction { activate() }
+			.accessibilityIdentifier("time")
+	}
+
+	private var content: TimeStrip.Content {
+		if case .solving(let start) = model.engine.phase {
+			return model.settings.hideTimeWhenSolving
+				? .text("solve") : .running(since: start.instant, decimals: model.decimals)
+		}
+		return .text(text)
+	}
+
+	private var text: String {
+		if let stage = model.engine.inspection { return stage.text }
+		if model.usesKeypad { return model.keypad.preview(decimals: model.decimals) }
+		let time = model.settings.zeroOutTimeAfterSolve ? 0 : model.solve?.time ?? 0
+		return TimeFormat.string(time, decimals: model.decimals)
+	}
+
+	private var color: Color {
+		switch model.engine.grip {
+		case .holding: return Palette.waiting
+		case .ready: return Palette.ready
+		case .released: break
+		}
+		switch model.engine.inspection {
+		case .counting: return Palette.secondaryText
+		case .plusTwo: return Palette.waiting
+		case .dnf: return Palette.danger
+		case nil: break
+		}
+		if model.usesKeypad { return keypadColor }
+		return !model.engine.isSolving && model.solve?.dnf == true ? Palette.danger : Palette.text
+	}
+
+	private var keypadColor: Color {
+		if model.keypad.isInvalid { return Palette.danger }
+		return model.keypad.text.isEmpty && !model.keypad.dnf ? Palette.tertiaryText : Palette.text
+	}
+
+	private var label: String {
+		if model.engine.isSolving { return "Timing" }
+		if model.engine.isInspecting { return "Inspection" }
+		return "Time, \(text)"
+	}
+
+	private func activate() {
+		guard model.touches.acceptsHolds() else { return }
+		if model.engine.isSolving {
+			model.engine.finish()
+		} else if model.settings.inspection, !model.engine.isInspecting {
+			model.engine.startInspection()
+		} else {
+			model.engine.start()
+		}
+	}
+}

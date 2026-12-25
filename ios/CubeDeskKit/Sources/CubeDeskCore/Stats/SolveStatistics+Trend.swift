@@ -37,7 +37,7 @@ extension SolveStatistics {
 		}
 	}
 
-	private func point(at index: Int, time: Double) -> TrendPoint {
+	func point(at index: Int, time: Double) -> TrendPoint {
 		TrendPoint(solveNumber: index + 1, time: time, date: history.date(at: index))
 	}
 }

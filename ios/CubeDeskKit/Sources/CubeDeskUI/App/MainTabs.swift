@@ -11,6 +11,7 @@ struct MainTabs: View {
 			Tab("Sessions", systemImage: "square.stack", value: AppTab.sessions) { SessionsScreen() }
 			Tab("Stats", systemImage: "chart.xyaxis.line", value: AppTab.stats) { StatsScreen() }
 			Tab("Settings", systemImage: "gearshape", value: AppTab.settings) { SettingsScreen() }
+				.badge(model.sync.status == .loginExpired ? Text("!") : nil)
 		}
 		.tint(Palette.white)
 	}

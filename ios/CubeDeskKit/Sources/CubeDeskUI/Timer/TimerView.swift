@@ -1,0 +1,58 @@
+import CubeDeskCore
+import SwiftUI
+
+struct TimerView: View {
+	let model: TimerModel
+	@Environment(\.scenePhase) private var scenePhase
+	@Environment(\.isCubeArriving) private var isCubeArriving
+	@State private var hasKeyboard = false
+
+	var body: some View {
+		GeometryReader { proxy in
+			let layout = TimerLayout(size: proxy.size, insets: proxy.safeAreaInsets, input: model.input)
+			ZStack {
+				TimerBackdrop(url: model.app.environment.timerBackground.imageURL)
+				TouchSurface(router: model.touches, listensToKeyboard: listensToKeyboard)
+					.ignoresSafeArea()
+					.accessibilityHidden(true)
+				Confetti(bursts: model.confettiBursts)
+					.ignoresSafeArea()
+				if layout.isLandscape {
+					LandscapeTimer(model: model, layout: layout)
+				} else {
+					PortraitTimer(model: model, layout: layout)
+				}
+			}
+		}
+		.ignoresSafeArea(.keyboard)
+		.toolbarVisibility(model.settings.focusMode ? .hidden : .automatic, for: .tabBar)
+		.background { TabBarFader(isHidden: hidesTabBar) }
+		.modifier(TimerSheets(model: model))
+		.modifier(HardwareKeyboardReader(isConnected: $hasKeyboard))
+		.statusBarHidden(model.engine.isActive)
+		.persistentSystemOverlays(model.engine.isActive ? .hidden : .automatic)
+		.defersSystemGestures(on: model.engine.isActive ? .all : [])
+		.onChange(of: model.context, initial: true) { model.followSettings() }
+		.onChange(of: model.scramble.text) { model.followScramble() }
+		.onChange(of: keepsAwake, initial: true) { UIApplication.shared.isIdleTimerDisabled = keepsAwake }
+		.onChange(of: scenePhase) {
+			if scenePhase == .background { model.enteredBackground() }
+		}
+		.onAppear {
+			Haptics.shared.prepare()
+			SoundEffects.shared.prepare()
+		}
+	}
+
+	private var hidesTabBar: Bool {
+		model.isOnScreen && !model.showsChrome
+	}
+
+	private var keepsAwake: Bool {
+		model.isOnScreen && scenePhase == .active
+	}
+
+	private var listensToKeyboard: Bool {
+		hasKeyboard && model.isOnScreen && model.sheet == nil && !model.isNamingSession && !isCubeArriving
+	}
+}

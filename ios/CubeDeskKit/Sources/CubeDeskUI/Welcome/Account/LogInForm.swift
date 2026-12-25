@@ -5,8 +5,9 @@ struct LogInForm: View {
 		case email, password
 	}
 
-	let director: WelcomeDirector
+	let director: any AccountFlow
 	@Bindable var draft: AccountDraft
+	var startsAtPassword = false
 	@State private var submission = AccountSubmission()
 	@FocusState private var focus: Field?
 
@@ -37,7 +38,7 @@ struct LogInForm: View {
 		.onChange(of: [draft.email, draft.password]) { submission.clear() }
 		.task {
 			guard await director.waitForPanel() else { return }
-			focus = .email
+			focus = startsAtPassword ? .password : .email
 		}
 		.onChange(of: focus) { if let focus { director.lookAtField(focus.rawValue) } }
 	}

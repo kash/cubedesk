@@ -36,7 +36,7 @@ struct WelcomeAccount: WelcomeAccountActions {
 		do { try await action() } catch { throw Self.describe(error) }
 	}
 
-	private static func describe(_ error: any Error) -> WelcomeAccountError {
+	static func describe(_ error: any Error) -> WelcomeAccountError {
 		let message = error.localizedDescription
 		if case AccountError.weakPassword = error { return WelcomeAccountError(message, field: .password) }
 		if case AccountError.invalidCode = error { return WelcomeAccountError(message, field: .code) }

@@ -49,7 +49,8 @@ public final class Library {
 	}
 
 	public func statistics(_ filter: SolveFilter, averages: Set<Int> = []) -> LiveStatistics {
-		statisticsStore.live(resolved(filter), averages: averages)
+		_ = revision
+		return statisticsStore.live(resolved(filter), averages: averages)
 	}
 
 	public func solve(id: String) -> Solve? {

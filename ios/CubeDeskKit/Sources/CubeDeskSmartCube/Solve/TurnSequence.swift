@@ -1,7 +1,7 @@
 import CubeDeskPuzzles
 
-enum TurnSequence {
-	static func simplify(_ turns: some Sequence<CubeTurn>) -> [CubeTurn] {
+public enum TurnSequence {
+	public static func simplify(_ turns: some Sequence<CubeTurn>) -> [CubeTurn] {
 		var result: [CubeTurn] = []
 		for turn in turns {
 			guard let last = result.last, last.face == turn.face else {

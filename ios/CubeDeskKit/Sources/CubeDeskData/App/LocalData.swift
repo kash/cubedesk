@@ -171,10 +171,8 @@ final class LocalData {
 	private func receive(_ user: RemoteUser, _ client: APIClient) async {
 		guard user.id == openAccountID else { return }
 		let current = Account(user)
-		if account.account != current {
-			account.restore(current)
-			await save(current)
-		}
+		if account.account != current { account.restore(current) }
+		await save(current)
 		await timerBackground.integrate(serverPath: user.timer_background?.storage_path, client: client)
 	}
 
