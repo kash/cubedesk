@@ -21,6 +21,7 @@ private struct AccountSheetContent: View {
 	@State private var draft: AccountDraft
 	private let isReturning: Bool
 	@Environment(\.dismiss) private var dismiss
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
 
 	init(flow: AccountSheetFlow, email: String) {
 		isReturning = !email.isEmpty
@@ -41,20 +42,41 @@ private struct AccountSheetContent: View {
 			.scrollBounceBehavior(.basedOnSize)
 			.scrollDismissesKeyboard(.interactively)
 			.background(Palette.canvas)
-			.inlineTitle("")
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					if flow.canGoBack {
-						Button("Back", systemImage: "chevron.left") { flow.goBack() }
-					} else {
-						Button("Close", systemImage: "xmark") { dismiss() }
-					}
+			.overlay(alignment: .topLeading) {
+				if isCompact {
+					leaveButton
+						.labelStyle(.iconOnly)
+						.font(.body.weight(.semibold))
+						.foregroundStyle(Palette.text)
+						.frame(width: ControlHeight.compact, height: ControlHeight.compact)
+						.contentShape(.rect)
+						.buttonStyle(.plain)
+						.glass(in: .circle, isInteractive: true)
+						.padding(.top, Spacing.l)
 				}
 			}
+			.inlineTitle("")
+			.toolbar {
+				ToolbarItem(placement: .cancellationAction) { leaveButton }
+			}
+			#if os(iOS)
+			.toolbarVisibility(isCompact ? .hidden : .automatic, for: .navigationBar)
+			#endif
 		}
 		.interactiveDismissDisabled(flow.isBusy)
 		.preferredColorScheme(.dark)
 		.onChange(of: flow.isFinished) { dismiss() }
+	}
+
+	private var isCompact: Bool { verticalSizeClass == .compact }
+
+	@ViewBuilder
+	private var leaveButton: some View {
+		if flow.canGoBack {
+			Button("Back", systemImage: "chevron.left") { flow.goBack() }
+		} else {
+			Button("Close", systemImage: "xmark") { dismiss() }
+		}
 	}
 
 	@ViewBuilder

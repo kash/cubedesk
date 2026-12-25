@@ -37,6 +37,8 @@ struct LayoutRow: View {
 				Text(title)
 					.font(.subheadline.weight(.medium))
 					.foregroundStyle(isSelected ? Palette.text : Palette.secondaryText)
+					.lineLimit(1)
+					.minimumScaleFactor(0.5)
 			}
 			.frame(maxWidth: .infinity)
 			.contentShape(.rect)

@@ -16,7 +16,10 @@ struct EventTypesScreen: View {
 				Button {
 					isCreating = true
 				} label: {
-					Label("New event", systemImage: "plus").foregroundStyle(Palette.text)
+					Label("New event", systemImage: "plus")
+						.foregroundStyle(Palette.text)
+						.lineLimit(1)
+						.minimumScaleFactor(0.5)
 				}
 			}
 		}

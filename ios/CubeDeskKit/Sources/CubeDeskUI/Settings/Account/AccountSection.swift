@@ -37,17 +37,23 @@ struct AccountSection: View {
 			}
 			.fixedSize(horizontal: false, vertical: true)
 			ViewThatFits(in: .horizontal) {
-				HStack(spacing: Spacing.m) { invitationButtons }
-				VStack(spacing: Spacing.m) { invitationButtons }
+				HStack(spacing: Spacing.m) { invitationButtons(keepingOneLine: true) }
+				VStack(spacing: Spacing.m) { invitationButtons(keepingOneLine: false) }
 			}
 		}
 		.padding(.vertical, Spacing.s)
 	}
 
 	@ViewBuilder
-	private var invitationButtons: some View {
-		Button { open(.signUp) } label: { Text("Create account").fixedSize() }.buttonStyle(.primary)
-		Button { open(.logIn) } label: { Text("Log in").fixedSize() }.buttonStyle(.secondary)
+	private func invitationButtons(keepingOneLine: Bool) -> some View {
+		Button { open(.signUp) } label: {
+			Text("Create account").fixedSize(horizontal: keepingOneLine, vertical: true)
+		}
+		.buttonStyle(.primary)
+		Button { open(.logIn) } label: {
+			Text("Log in").fixedSize(horizontal: keepingOneLine, vertical: true)
+		}
+		.buttonStyle(.secondary)
 	}
 
 	private var invitationMessage: String {

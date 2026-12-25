@@ -6,13 +6,14 @@ struct ChoiceRow: View {
 	var value: String?
 	let isSelected: Bool
 	let select: () -> Void
+	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
 	var body: some View {
 		Button(action: select) {
 			HStack(spacing: Spacing.m) {
 				Text(title).font(font).foregroundStyle(Palette.text)
 				Spacer()
-				if let value {
+				if let value, !dynamicTypeSize.isAccessibilitySize {
 					Text(value).font(font).foregroundStyle(Palette.secondaryText)
 				}
 				Image(systemName: "checkmark")

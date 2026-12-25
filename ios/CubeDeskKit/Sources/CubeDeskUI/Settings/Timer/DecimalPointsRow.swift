@@ -8,9 +8,9 @@ struct DecimalPointsRow: View {
 	var body: some View {
 		@Bindable var settings = model.settings
 		VStack(spacing: Spacing.m) {
-			HStack(alignment: .firstTextBaseline) {
+			AdaptiveRow {
 				SettingLabel("Decimal points")
-				Spacer()
+			} trailing: {
 				Text(TimeFormat.string(Self.sampleTime, decimals: settings.timerDecimalPoints))
 					.font(TimerFont(family: settings.device.timerFont).font(size: 30, weight: .medium, relativeTo: .title))
 					.foregroundStyle(Palette.text)

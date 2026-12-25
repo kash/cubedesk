@@ -3,9 +3,12 @@ import SwiftUI
 
 struct PasswordRulesText: View {
 	let password: String
+	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
 	var body: some View {
-		HStack(spacing: Spacing.m) {
+		let layout = dynamicTypeSize.isAccessibilitySize
+			? AnyLayout(CenteredFlow(spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.m))
+		layout {
 			ForEach(PasswordRule.allCases, id: \.self) { rule in
 				let isMet = rule.isMet(by: PasswordRules(password))
 				HStack(spacing: 5) {

@@ -11,6 +11,7 @@ struct FreezeTimeScreen: View {
 			controls
 				.padding(Spacing.xl)
 				.frame(maxWidth: 480)
+				.dynamicTypeSize(...(verticalSizeClass == .compact ? .accessibility2 : .accessibility5))
 		}
 		.background(Palette.canvas)
 		.inlineTitle("Freeze time")
