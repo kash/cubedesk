@@ -114,10 +114,12 @@ struct AverageDetailSheet: View {
 					.foregroundStyle(Palette.tertiaryText)
 					.accessibilityHidden(true)
 			}
-			Text(solve.scramble)
-				.font(.footnote.monospaced())
-				.foregroundStyle(Palette.secondaryText)
-				.multilineTextAlignment(.leading)
+			if !solve.scramble.isEmpty {
+				Text(solve.scramble)
+					.font(.footnote.monospaced())
+					.foregroundStyle(Palette.secondaryText)
+					.multilineTextAlignment(.leading)
+			}
 		}
 		.frame(maxWidth: .infinity, alignment: .leading)
 		.padding(.vertical, Spacing.m)

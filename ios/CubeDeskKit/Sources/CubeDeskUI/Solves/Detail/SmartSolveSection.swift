@@ -38,6 +38,7 @@ struct SmartSolveSection: View {
 						.foregroundStyle(Palette.text)
 						.lineSpacing(6)
 						.textSelection(.enabled)
+						.fixedSize(horizontal: false, vertical: true)
 				}
 			}
 		}

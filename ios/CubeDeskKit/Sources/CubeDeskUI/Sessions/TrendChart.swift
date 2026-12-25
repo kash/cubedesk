@@ -8,7 +8,7 @@ struct TrendChart: View {
 	@State private var selection: Int?
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: Spacing.m) {
+		VStack(alignment: .leading, spacing: Spacing.s) {
 			HStack(alignment: .firstTextBaseline) {
 				Text("Solve times").font(.headline)
 				Spacer()
@@ -21,6 +21,8 @@ struct TrendChart: View {
 					.foregroundStyle(Palette.secondaryText)
 				}
 			}
+			.lineLimit(1)
+			.frame(minHeight: ControlHeight.compact)
 			Chart {
 				ForEach(points) { point in
 					LineMark(x: .value("Solve", point.solveNumber), y: .value("Time", point.time))

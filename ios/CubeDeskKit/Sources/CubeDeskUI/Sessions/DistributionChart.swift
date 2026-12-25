@@ -7,7 +7,7 @@ struct DistributionChart: View {
 	@Binding var columns: Int
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: Spacing.m) {
+		VStack(alignment: .leading, spacing: Spacing.s) {
 			ViewThatFits(in: .horizontal) {
 				HStack(alignment: .firstTextBaseline) {
 					title
@@ -37,11 +37,9 @@ struct DistributionChart: View {
 			}
 			.chartYAxis(.hidden)
 			.chartXAxis {
-				AxisMarks(values: labeled.map { String($0.index) }) { value in
+				AxisMarks { value in
 					AxisValueLabel(collisionResolution: .disabled) {
-						if labeled.indices.contains(value.index) {
-							Text(labeled[value.index].label).foregroundStyle(Palette.tertiaryText)
-						}
+						if let label = label(at: value) { Text(label).foregroundStyle(Palette.tertiaryText) }
 					}
 				}
 			}
@@ -51,7 +49,7 @@ struct DistributionChart: View {
 	}
 
 	private var title: some View {
-		Text("Time distribution").font(.headline).lineLimit(1).accessibilityAddTraits(.isHeader)
+		Text("Time distribution").font(.headline).accessibilityAddTraits(.isHeader)
 	}
 
 	private var columnMenu: some View {
@@ -71,7 +69,8 @@ struct DistributionChart: View {
 		}
 	}
 
-	private var labeled: [TimeBucket] {
-		buckets.filter { $0.index.isMultiple(of: buckets.count > 5 ? 2 : 1) }
+	private func label(at value: AxisValue) -> String? {
+		guard let index = value.as(String.self).flatMap({ Int($0) }), buckets.indices.contains(index) else { return nil }
+		return index.isMultiple(of: buckets.count > 5 ? 2 : 1) ? buckets[index].label : nil
 	}
 }

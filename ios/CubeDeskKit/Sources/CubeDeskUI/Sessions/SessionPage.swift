@@ -69,6 +69,7 @@ struct SessionPage: View {
 				withAnimation(Motion.snappy) { model.library.switchSession(to: session.id) }
 			}
 			.buttonStyle(.secondary)
+			.frame(maxWidth: 400)
 			.padding(.horizontal, Spacing.l)
 		}
 	}
