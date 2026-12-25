@@ -192,18 +192,23 @@ export default function Timer(props: TimerProps) {
 	}
 
 	const sideLayout = timerLayout === 'left' || timerLayout === 'right';
+	const sideBySide = sideLayout && !context.focusMode;
 	const mainClass = clsx(
-		'relative flex w-full select-none items-center justify-center',
+		'relative w-full select-none',
 		mobileMode && 'select-none [-webkit-touch-callout:none] [-webkit-user-select:none]',
-		sideLayout && 'short:!h-full !h-[calc(100vh_-_70px)]',
 		{
+			'flex items-center justify-center': !sideBySide,
+			'short:grid-rows-[1fr_auto_1fr] grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[3fr_auto_5fr]':
+				sideBySide,
+			'short:!h-full !h-[calc(100vh_-_70px)]': sideLayout && context.focusMode,
 			// When there's lots of room on mobile, sit a bit above center so the gap under the header isn't so big
 			'items-center-safe pb-[22vh]':
 				mobileMode && !mobileManualEntry && (context.focusMode || hideMobileTimerFooter),
 		},
 	);
 	const mainCenterClass = clsx('flex w-full flex-col items-center', {
-		'short:mt-0 -mt-[15vh]': sideLayout,
+		'row-start-2': sideBySide,
+		'short:mt-0 -mt-[15vh]': sideLayout && context.focusMode,
 		'-mt-[10vh]': context.focusMode && !mobileMode,
 		'[view-transition-name:timer-main]': mobileMode,
 	});
@@ -294,6 +299,7 @@ export default function Timer(props: TimerProps) {
 									// Fill the space below the header instead of a fixed viewport height
 									'!h-auto min-h-0 flex-1 grid-cols-[minmax(0,1fr)]': mobileMode,
 									'short:h-[calc(100dvh_-_66px)]': sideLayout,
+									'short:pt-0 pt-[21px]': sideBySide,
 								},
 							)}
 						>

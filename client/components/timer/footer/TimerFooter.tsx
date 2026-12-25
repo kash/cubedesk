@@ -123,7 +123,7 @@ function TimerFooter({timerStarted}: Props) {
 	return (
 		<div
 			className={cn('relative box-border h-full px-[15px] pt-0 pb-0', {
-				'short:h-full h-[calc(100vh_-_70px)] min-h-0 px-0 pb-2.5': sideLayout,
+				'min-h-0 px-0 pb-2.5': sideLayout,
 				'flex min-h-0 flex-col': mobileMode,
 				'pointer-events-none opacity-10': timerStarted,
 			})}
