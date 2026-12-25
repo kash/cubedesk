@@ -6,26 +6,28 @@ struct ScrambleText: View {
 	let model: TimerModel
 	@ScaledMetric(relativeTo: .title2) private var baseSize: CGFloat = 25
 
+	private var displayedText: String {
+		ScrambleFormat.display(
+			model.scramble.text, typeID: model.scramble.typeID, isMonospaced: ScrambleFormat.isMonospaced(model.font)
+		)
+	}
+
 	var body: some View {
 		ZStack {
 			if !model.scramble.text.isEmpty {
 				ScrambleFit(sizes: Self.sizes.map { min(baseSize, 44) * $0 }) { size in
-					Text(ScrambleFormat.display(model.scramble.text, typeID: model.scramble.typeID))
+					Text(displayedText)
 						.font(model.font.font(size: size))
 						.lineSpacing(size * (size > 18 ? 0.28 : 0.18))
 				}
-				.id(model.scramble.text)
-				.transition(.opacity)
 			} else {
 				Text(model.scramble.isGenerating ? "Scrambling" : "No scramble")
 					.font(.body)
 					.foregroundStyle(Palette.tertiaryText)
-					.transition(.opacity)
 			}
 		}
 		.multilineTextAlignment(.center)
 		.foregroundStyle(Palette.text)
-		.animation(Motion.fade, value: model.scramble.text)
 		.accessibilityElement(children: .combine)
 		.accessibilityLabel("Scramble, \(ScrambleFormat.speech(model.scramble.text))")
 		.accessibilityIdentifier("scramble")

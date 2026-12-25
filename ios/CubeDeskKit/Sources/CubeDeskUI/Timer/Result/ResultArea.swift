@@ -14,7 +14,7 @@ struct ResultArea: View {
 				.frame(height: isWide && !hasActions ? 0 : ControlHeight.compact)
 		}
 		.frame(maxHeight: .infinity, alignment: .top)
-		.animation(Motion.smooth, value: model.showsChrome)
+		.animation(model.showsChrome ? Motion.smooth : .easeOut(duration: 0.16), value: model.showsChrome)
 	}
 
 	@ViewBuilder
@@ -24,14 +24,14 @@ struct ResultArea: View {
 				.buttonStyle(.quiet)
 				.transition(.opacity)
 		} else if model.showsChrome {
-			if model.deletedSolve != nil {
-				Button("Undo", systemImage: "arrow.uturn.backward", action: model.undoDelete)
+			if model.latest.deleted != nil {
+				Button("Undo", systemImage: "arrow.uturn.backward", action: model.latest.undoDelete)
 					.buttonStyle(ResultButtonStyle(tint: Palette.text))
 					.transition(.opacity)
-			} else if let solve = model.solve, model.usesKeypad {
+			} else if let solve = model.latest.solve, model.usesKeypad {
 				EnteredSolve(model: model, solve: solve)
 					.transition(.opacity)
-			} else if let solve = model.solve {
+			} else if let solve = model.latest.solve {
 				SolveActions(model: model, solve: solve)
 					.transition(.opacity)
 			}
@@ -39,7 +39,7 @@ struct ResultArea: View {
 	}
 
 	private var hasActions: Bool {
-		showsCancel || model.deletedSolve != nil || model.solve != nil
+		showsCancel || model.latest.deleted != nil || model.latest.solve != nil
 	}
 
 	private var showsCancel: Bool {

@@ -6,19 +6,29 @@ struct TimerLayout: Equatable {
 	static let margin = Spacing.xl
 	static let deviceRange: ClosedRange<CGFloat> = 96...210
 
+	private static let longScrambles: Set<String> = ["555", "666", "777", "minx"]
+	private static let mediumScrambles: Set<String> = ["444", "clock", "sq1"]
+
 	let size: CGSize
 	let isLandscape: Bool
+	let input: DeviceSettings.TimerInput
+	let scrambleType: String
 
-	init(size: CGSize, insets: EdgeInsets, input: DeviceSettings.TimerInput) {
+	init(size: CGSize, insets: EdgeInsets, input: DeviceSettings.TimerInput, scrambleType: String) {
 		self.size = size
 		self.input = input
+		self.scrambleType = scrambleType
 		isLandscape = size.width + insets.leading + insets.trailing > size.height + insets.top + insets.bottom
 	}
 
-	let input: DeviceSettings.TimerInput
+	private var isShort: Bool { size.height < 640 }
+
+	private var isLong: Bool { Self.longScrambles.contains(scrambleType) }
 
 	var modulesHeight: CGFloat {
-		input == .smartCube ? min(max(size.height * 0.26, 150), 200) : min(max(size.height * 0.34, 190), 270)
+		if input == .smartCube || (input == .smartTimer && isShort) { return min(max(size.height * 0.26, 150), 200) }
+		if isLong { return min(max(size.height * 0.3, 150), 240) }
+		return min(max(size.height * 0.34, 190), 270)
 	}
 
 	var modulesWidth: CGFloat {
@@ -37,23 +47,16 @@ struct TimerLayout: Equatable {
 		input == .smartTimer || (input == .smartCube && !isLandscape)
 	}
 
-	func timeSize(for scrambleType: String) -> CGFloat {
+	var timeSize: CGFloat {
 		if isLandscape {
-			let share: CGFloat = Self.isLong(scrambleType) || showsDeviceInCenter ? 0.24 : 0.36
-			return min(size.height * share, 124)
+			return min(size.height * (isLong || showsDeviceInCenter ? 0.24 : 0.36), 124)
 		}
-		return input == .smartCube ? 88 : 104
+		if input == .smartCube { return 88 }
+		return isShort && (isLong || input == .smartTimer) ? 76 : 104
 	}
 
-	func scrambleHeight(for scrambleType: String, in available: CGFloat) -> CGFloat {
-		let wanted: CGFloat = switch scrambleType {
-		case "444", "clock", "sq1": 156
-		default: Self.isLong(scrambleType) ? 260 : 124
-		}
-		return max(min(wanted, available), 48)
-	}
-
-	private static func isLong(_ scrambleType: String) -> Bool {
-		["555", "666", "777", "minx"].contains(scrambleType)
+	func scrambleHeight(in available: CGFloat, textScale: CGFloat) -> CGFloat {
+		let wanted: CGFloat = isLong ? 260 : Self.mediumScrambles.contains(scrambleType) ? 156 : 124
+		return max(min(wanted * min(max(textScale, 1), 1.6), available), 48)
 	}
 }

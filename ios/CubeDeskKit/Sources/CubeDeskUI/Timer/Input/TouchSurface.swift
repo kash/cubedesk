@@ -1,4 +1,3 @@
-#if os(iOS)
 import SwiftUI
 
 struct TouchSurface: UIViewRepresentable {
@@ -111,4 +110,3 @@ extension TimerKey {
 		}
 	}
 }
-#endif

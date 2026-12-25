@@ -21,14 +21,14 @@ struct TimerCaption: View {
 
 	@ViewBuilder
 	private var idle: some View {
-		if let record = model.record {
+		if let record = model.latest.record {
 			Text(record.message(eventName: model.event.name))
 				.font(.subheadline.weight(.semibold))
 				.foregroundStyle(Palette.green)
 				.transition(.settle)
-		} else if model.deletedSolve != nil {
+		} else if model.latest.deleted != nil {
 			hint("Solve deleted")
-		} else if let deviceHint, model.solve == nil {
+		} else if let deviceHint, model.latest.solve == nil {
 			hint(deviceHint)
 		} else {
 			CurrentAverages(model: model)

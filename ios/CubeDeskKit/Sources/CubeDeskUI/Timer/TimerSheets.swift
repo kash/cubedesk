@@ -6,6 +6,7 @@ struct TimerSheets: ViewModifier {
 	@State private var sessionName = ""
 
 	func body(content: Content) -> some View {
+		@Bindable var latest = model.latest
 		content
 			.sheet(item: $model.sheet, content: sheet)
 			.alert("New session", isPresented: $model.isNamingSession) {
@@ -17,8 +18,9 @@ struct TimerSheets: ViewModifier {
 				}
 				.disabled(sessionName.allSatisfy(\.isWhitespace))
 			}
-			.confirmationDialog("Delete this solve?", isPresented: $model.isConfirmingDelete, titleVisibility: .visible) {
-				Button("Delete solve", role: .destructive, action: model.deleteSolve)
+			.alert("Delete this solve?", isPresented: $latest.solveToDelete.isPresent(), presenting: latest.solveToDelete) { id in
+				Button("Cancel", role: .cancel) {}
+				Button("Delete", role: .destructive) { latest.delete(id) }
 			}
 	}
 

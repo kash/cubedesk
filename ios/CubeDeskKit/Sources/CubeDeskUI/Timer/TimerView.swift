@@ -9,13 +9,15 @@ struct TimerView: View {
 
 	var body: some View {
 		GeometryReader { proxy in
-			let layout = TimerLayout(size: proxy.size, insets: proxy.safeAreaInsets, input: model.input)
+			let layout = TimerLayout(
+				size: proxy.size, insets: proxy.safeAreaInsets, input: model.input, scrambleType: model.scramble.typeID
+			)
 			ZStack {
 				TimerBackdrop(url: model.app.environment.timerBackground.imageURL)
 				TouchSurface(router: model.touches, listensToKeyboard: listensToKeyboard)
 					.ignoresSafeArea()
 					.accessibilityHidden(true)
-				Confetti(bursts: model.confettiBursts)
+				Confetti(bursts: model.latest.confettiBursts)
 					.ignoresSafeArea()
 				if layout.isLandscape {
 					LandscapeTimer(model: model, layout: layout)

@@ -7,15 +7,15 @@ struct SolveActions: View {
 
 	var body: some View {
 		HStack(spacing: Spacing.s) {
-			Button("+2") { model.toggle(.plusTwo) }
+			Button("+2") { model.latest.toggle(.plusTwo, on: solve) }
 				.buttonStyle(ResultButtonStyle(tint: solve.plusTwo ? Palette.orange : nil))
 				.accessibilityLabel("Plus two")
 				.accessibilityAddTraits(solve.plusTwo ? .isSelected : [])
-			Button("DNF") { model.toggle(.dnf) }
+			Button("DNF") { model.latest.toggle(.dnf, on: solve) }
 				.buttonStyle(ResultButtonStyle(tint: solve.dnf ? Palette.red : nil))
 				.accessibilityLabel("Did not finish")
 				.accessibilityAddTraits(solve.dnf ? .isSelected : [])
-			Button(action: model.requestDelete) { Image(systemName: "trash") }
+			Button { model.latest.requestDelete(solve) } label: { Image(systemName: "trash") }
 				.buttonStyle(ResultButtonStyle(tint: nil))
 				.accessibilityLabel("Delete solve")
 		}

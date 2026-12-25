@@ -11,14 +11,14 @@ struct SolveMenu: View {
 		Button("Copy scramble", systemImage: "doc.on.doc") { UIPasteboard.general.string = solve.scramble }
 			.disabled(solve.scramble.isEmpty)
 		Divider()
-		Button("Delete solve", systemImage: "trash", role: .destructive) { model.library.deleteSolve(solve.id) }
+		Button("Delete solve", systemImage: "trash", role: .destructive) { model.latest.requestDelete(solve) }
 	}
 
 	private func penalty(_ penalty: Solve.Penalty) -> Binding<Bool> {
 		Binding {
 			solve.penalty == penalty
-		} set: { isOn in
-			model.library.setPenalty(isOn ? penalty : .none, forSolve: solve.id)
+		} set: { _ in
+			model.latest.toggle(penalty, on: solve)
 		}
 	}
 }

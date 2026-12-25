@@ -15,12 +15,14 @@ struct QuickStatEditor: View {
 				}
 				.pickerStyle(.segmented)
 				.listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
-				Picker("Show", selection: $block.sortBy) {
-					if block.statType == .average { Text("Current").tag(QuickStatBlock.SortBy.current) }
-					Text("Best").tag(QuickStatBlock.SortBy.best)
-					Text("Worst").tag(QuickStatBlock.SortBy.worst)
-				}
 				if block.statType == .average { solveCount }
+				if !isOverallAverage {
+					Picker("Show", selection: $block.sortBy) {
+						if block.statType == .average { Text("Current").tag(QuickStatBlock.SortBy.current) }
+						Text("Best").tag(QuickStatBlock.SortBy.best)
+						Text("Worst").tag(QuickStatBlock.SortBy.worst)
+					}
+				}
 				Toggle("This session only", isOn: $block.session)
 			}
 			.listRowBackground(Palette.surface)
@@ -36,6 +38,8 @@ struct QuickStatEditor: View {
 		.scrollContentBackground(.hidden)
 	}
 
+	private var isOverallAverage: Bool { block.statType == .average && block.averageCount == 0 }
+
 	private var solveCount: some View {
 		NavigationLink {
 			AverageCountPicker(count: averageCount)
@@ -50,6 +54,7 @@ struct QuickStatEditor: View {
 		} set: { type in
 			block.statType = type
 			if type == .single, block.sortBy == .current { block.sortBy = .best }
+			if isOverallAverage { block.sortBy = .current }
 		}
 	}
 

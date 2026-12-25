@@ -63,7 +63,7 @@ struct SmartScramble: View {
 			Button("Switch to \(puzzle)") {
 				model.settings.update { $0.eventType = tracker.puzzle.eventType }
 			}
-			.buttonStyle(.quiet)
+			.buttonStyle(ResultButtonStyle(tint: Palette.text))
 		}
 	}
 

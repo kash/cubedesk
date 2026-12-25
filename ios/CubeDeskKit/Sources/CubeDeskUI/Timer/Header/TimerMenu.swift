@@ -16,7 +16,7 @@ struct TimerMenu: View {
 				input("Smart cube", "cube", .smartCube).disabled(!model.supportsSmartCube)
 				input("Smart timer", "timer", .smartTimer)
 			}
-			if model.input == .smartCube, !model.cube.manager.knownCubes.isEmpty {
+			if model.input == .smartCube, !model.app.environment.smartDevices.devices.isEmpty {
 				Button("Manage smart cubes", systemImage: "slider.horizontal.3") { model.sheet = .manageCubes }
 			}
 		} label: {

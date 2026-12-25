@@ -11,7 +11,7 @@ struct TimerBackdrop: View {
 					Image(uiImage: image)
 						.resizable()
 						.scaledToFill()
-						.overlay(Color.black.opacity(0.58))
+						.overlay(Color.black.opacity(0.64))
 						.transition(.opacity)
 				}
 			}

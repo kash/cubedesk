@@ -10,7 +10,7 @@ struct CurrentAverages: View {
 		let twelve = statistics?.currentAverage(of: 12)?.time
 		HStack(spacing: Spacing.l) {
 			if let five {
-				if let delta = model.delta { change(delta) }
+				if let delta = model.latest.delta { change(delta) }
 				average("ao5", five)
 				if let twelve { average("ao12", twelve) }
 			} else if statistics?.solveCount == 0, model.input == .touch, !model.usesKeypad {
@@ -24,7 +24,7 @@ struct CurrentAverages: View {
 
 	private func average(_ name: String, _ time: Double) -> some View {
 		HStack(spacing: 6) {
-			Text(name).foregroundStyle(Palette.tertiaryText)
+			Text(name).foregroundStyle(Palette.secondaryText.opacity(0.7))
 			Text(TimeFormat.string(time, decimals: model.decimals))
 				.font(model.font.font(size: 15, relativeTo: .subheadline))
 				.foregroundStyle(Palette.secondaryText)

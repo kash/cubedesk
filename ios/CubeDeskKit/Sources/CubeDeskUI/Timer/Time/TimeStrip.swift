@@ -1,4 +1,3 @@
-#if os(iOS)
 import CubeDeskCore
 import SwiftUI
 
@@ -160,4 +159,3 @@ final class TimeStripView: UIView {
 		return true
 	}
 }
-#endif

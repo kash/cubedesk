@@ -18,7 +18,7 @@ struct ModuleBars: View {
 				VStack(spacing: 6) {
 					GeometryReader { proxy in
 						UnevenRoundedRectangle(topLeadingRadius: 5, bottomLeadingRadius: 2, bottomTrailingRadius: 2, topTrailingRadius: 5)
-							.fill(bar.isHighlighted ? Palette.white : Palette.pressed)
+							.fill(bar.isHighlighted ? Palette.white : Palette.white.opacity(0.2))
 							.frame(height: max(3, proxy.size.height * CGFloat(bar.value) / CGFloat(highest)))
 							.frame(maxHeight: .infinity, alignment: .bottom)
 					}

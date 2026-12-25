@@ -26,7 +26,7 @@ struct TimeDisplay: View {
 	private var text: String {
 		if let stage = model.engine.inspection { return stage.text }
 		if model.usesKeypad { return model.keypad.preview(decimals: model.decimals) }
-		let time = model.settings.zeroOutTimeAfterSolve ? 0 : model.solve?.time ?? 0
+		let time = model.settings.zeroOutTimeAfterSolve ? 0 : model.latest.solve?.time ?? 0
 		return TimeFormat.string(time, decimals: model.decimals)
 	}
 
@@ -43,7 +43,7 @@ struct TimeDisplay: View {
 		case nil: break
 		}
 		if model.usesKeypad { return keypadColor }
-		return !model.engine.isSolving && model.solve?.dnf == true ? Palette.danger : Palette.text
+		return !model.engine.isSolving && model.latest.solve?.dnf == true ? Palette.danger : Palette.text
 	}
 
 	private var keypadColor: Color {

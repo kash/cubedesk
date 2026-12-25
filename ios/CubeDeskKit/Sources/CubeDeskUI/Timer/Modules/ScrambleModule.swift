@@ -23,6 +23,7 @@ struct ScrambleModule: View {
 				}
 			}
 		}
+		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 		.preference(key: CubeDestinationKey.self, value: isVisible && showsCube ? cubeFrame : nil)
 		.onScrollVisibilityChange(threshold: 0.02) { isVisible = $0 }
 	}
@@ -49,7 +50,7 @@ struct ScrambleModule: View {
 	private func cube(size: Int) -> some View {
 		ZStack {
 			if isVisible, let stage {
-				CubeView(stage: stage, grip: 0.84)
+				CubeView(stage: stage, grip: Circle().scale(0.84))
 					.opacity(isCubeArriving ? 0 : 1)
 			}
 		}

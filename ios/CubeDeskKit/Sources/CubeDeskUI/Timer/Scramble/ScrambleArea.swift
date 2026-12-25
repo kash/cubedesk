@@ -47,6 +47,7 @@ struct ScrambleArea: View {
 				.transition(.opacity)
 			}
 		}
+		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 		.frame(height: 30)
 		.padding(.bottom, isCompact ? 0 : Spacing.m)
 		.zIndex(1)

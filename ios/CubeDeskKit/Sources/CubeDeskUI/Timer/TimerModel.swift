@@ -6,35 +6,26 @@ import SwiftUI
 @MainActor
 @Observable
 final class TimerModel {
-	private static let undoWindow: Duration = .seconds(7)
 	private static let smartEvents = Set(SmartPuzzle.allCases.map(\.eventType))
 
 	let app: AppModel
 	let engine = TimerEngine()
 	let scramble: ScrambleModel
+	let latest: LatestSolve
 	let cube: SmartCubeController
 	@ObservationIgnored let smartTimer: SmartTimerController
 	@ObservationIgnored let touches: TouchRouter
 
-	private(set) var deletedSolve: Solve?
-	private(set) var record: PersonalBest?
-	private(set) var previousAverage: Double?
-	private(set) var confettiBursts = 0
 	var keypad = TimeKeypad()
 	var sheet: TimerSheet?
 	var isNamingSession = false
-	var isConfirmingDelete = false
 	var showsScrambleActions = false
 	var isOnScreen = false {
 		didSet { if isOnScreen != oldValue { followSettings() } }
 	}
 
-	private var lastSolve: Solve?
-	private var isSaved = false
 	@ObservationIgnored private var smartSolve: SmartSolve?
-	@ObservationIgnored private var undoTimer: Task<Void, Never>?
 	@ObservationIgnored private var loadedContext: Context?
-	@ObservationIgnored private var eventStatistics: LiveStatistics?
 
 	struct Context: Equatable {
 		var eventType: String
@@ -45,6 +36,7 @@ final class TimerModel {
 	init(app: AppModel) {
 		self.app = app
 		scramble = ScrambleModel(settings: app.settings, provider: app.scrambles)
+		latest = LatestSolve(library: app.library, settings: app.settings)
 		cube = SmartCubeController(manager: app.smartCubes, devices: app.environment.smartDevices)
 		smartTimer = SmartTimerController(manager: app.smartTimers, engine: engine)
 		touches = TouchRouter(engine: engine)
@@ -73,16 +65,6 @@ final class TimerModel {
 	var usesKeypad: Bool { settings.manualEntry && input == .touch }
 
 	var showsChrome: Bool { !engine.isActive && engine.grip != .ready }
-
-	var solve: Solve? {
-		guard let lastSolve else { return nil }
-		return isSaved ? library.solve(id: lastSolve.id) : lastSolve
-	}
-
-	var delta: Double? {
-		guard let solve, !solve.dnf, let previousAverage, previousAverage > 0 else { return nil }
-		return solve.time - previousAverage
-	}
 }
 
 extension TimerModel {
@@ -90,9 +72,9 @@ extension TimerModel {
 		let context = context
 		if loadedContext?.eventType != context.eventType || loadedContext?.sessionID != context.sessionID {
 			if engine.isActive { engine.cancel() }
-			forgetSolve()
+			latest.forget()
 			scramble.load(typeID: event.scramble)
-			eventStatistics = library.statistics(SolveFilter(eventType: context.eventType))
+			_ = library.statistics(SolveFilter(eventType: context.eventType))
 			_ = library.statistics(filter)
 		}
 		loadedContext = context
@@ -142,8 +124,8 @@ extension TimerModel {
 		}
 		cube.onOutcome = { [weak self] in self?.handle($0) }
 		smartTimer.inspects = { [settings] in settings.inspection }
-		smartTimer.isShowingTime = { [weak self] in self?.lastSolve != nil }
-		smartTimer.clearTime = { [weak self] in self?.forgetSolve() }
+		smartTimer.isShowingTime = { [weak self] in self?.latest.solve != nil }
+		smartTimer.clearTime = { [weak self] in self?.latest.forget() }
 	}
 
 	private func handle(_ event: TimerEngine.Event) {
@@ -188,15 +170,7 @@ extension TimerModel {
 	private func beginAttempt() {
 		sheet = nil
 		showsScrambleActions = false
-		forgetSolve()
-	}
-
-	private func forgetSolve() {
-		lastSolve = nil
-		isSaved = false
-		record = nil
-		previousAverage = nil
-		dismissUndo()
+		latest.forget()
 	}
 }
 
@@ -250,86 +224,8 @@ extension TimerModel {
 	}
 
 	private func add(_ solve: Solve) {
-		forgetSolve()
-		lastSolve = solve
+		latest.show(solve)
 		scramble.advance()
-		Task {
-			try? await Task.sleep(for: .milliseconds(24))
-			save(solve)
-		}
-	}
-
-	private func save(_ solve: Solve) {
-		let isLatest = lastSolve?.id == solve.id
-		let personalBest = library.isLoaded ? eventStatistics?.value?.personalBest(with: solve) : nil
-		let average = library.statistics(filter).value?.currentAverage(of: 5)?.time
-		let saved = library.save(solve)
-		guard isLatest else { return }
-		lastSolve = saved
-		isSaved = true
-		previousAverage = average
-		announce(saved, personalBest)
-		if let personalBest { celebrate(personalBest) }
-	}
-
-	private func celebrate(_ personalBest: PersonalBest) {
-		withAnimation(Motion.smooth) { record = personalBest }
-		Haptics.shared.celebrate()
-		if settings.pbConfetti { confettiBursts += 1 }
-	}
-
-	private func announce(_ solve: Solve, _ personalBest: PersonalBest?) {
-		let time = TimeFormat.string(solve.time, decimals: decimals)
-		let message = personalBest.map { "\(time). \($0.message(eventName: event.name))" } ?? time
-		AccessibilityNotification.Announcement(message).post()
-	}
-}
-
-extension TimerModel {
-	func toggle(_ penalty: Solve.Penalty) {
-		guard let solve, isSaved else { return }
-		Haptics.shared.select()
-		withAnimation(Motion.snappy) {
-			record = nil
-			library.setPenalty(solve.penalty == penalty ? .none : penalty, forSolve: solve.id)
-		}
-	}
-
-	func requestDelete() {
-		if settings.confirmDeleteSolve { isConfirmingDelete = true } else { deleteSolve() }
-	}
-
-	func deleteSolve() {
-		guard var deleted = lastSolve, let solve else { return }
-		deleted.setFlags(dnf: solve.dnf, plusTwo: solve.plusTwo)
-		deleted.notes = solve.notes ?? deleted.notes
-		library.deleteSolve(solve.id)
-		withAnimation(Motion.snappy) {
-			forgetSolve()
-			deletedSolve = deleted
-		}
-		undoTimer = Task {
-			try? await Task.sleep(for: Self.undoWindow)
-			if !Task.isCancelled { withAnimation(Motion.smooth) { deletedSolve = nil } }
-		}
-	}
-
-	func undoDelete() {
-		guard var solve = deletedSolve else { return }
-		solve.id = UUID().uuidString.lowercased()
-		let restored = library.save(solve)
-		withAnimation(Motion.snappy) {
-			dismissUndo()
-			lastSolve = restored
-			isSaved = true
-		}
-		Haptics.shared.select()
-	}
-
-	private func dismissUndo() {
-		undoTimer?.cancel()
-		undoTimer = nil
-		deletedSolve = nil
 	}
 }
 

@@ -11,7 +11,7 @@ struct PageDots: View {
 		HStack(spacing: 0) {
 			ForEach(0..<count, id: \.self) { dot in
 				Capsule()
-					.fill(dot == index ? Palette.text : Palette.pressed)
+					.fill(dot == index ? Palette.text : Palette.white.opacity(0.22))
 					.frame(width: dot == index ? 14 : 6, height: 6)
 					.frame(width: dot == index ? Self.pitch + 8 : Self.pitch)
 			}

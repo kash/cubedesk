@@ -1,4 +1,3 @@
-#if os(iOS)
 import CubeDeskCore
 import UIKit
 
@@ -67,4 +66,3 @@ final class DigitGlyphs {
 		(String(character) as NSString).size(withAttributes: [.font: font]).width
 	}
 }
-#endif

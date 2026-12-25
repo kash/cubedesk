@@ -3,15 +3,15 @@ import SwiftUI
 struct TimerCenter: View {
 	let model: TimerModel
 	let layout: TimerLayout
+	@ScaledMetric(relativeTo: .title2) private var textScale: CGFloat = 1
 
 	var body: some View {
 		GeometryReader { proxy in
 			let usesDevice = layout.showsDeviceInCenter
-			let timeSize = layout.timeSize(for: model.scramble.typeID)
-			let available = proxy.size.height - timeSize - layout.resultHeight
+			let available = proxy.size.height - layout.timeSize - layout.resultHeight
 			let device = TimerLayout.deviceRange
 			let scrambleHeight = layout.scrambleHeight(
-				for: model.scramble.typeID, in: usesDevice ? available - device.lowerBound : available
+				in: usesDevice ? available - device.lowerBound : available, textScale: textScale
 			)
 			let deviceHeight = min(max(available - scrambleHeight, 0), device.upperBound)
 			VStack(spacing: 0) {
@@ -22,8 +22,8 @@ struct TimerCenter: View {
 					DevicePanel(model: model)
 						.frame(height: deviceHeight)
 				}
-				TimeDisplay(model: model, maximumSize: timeSize)
-					.frame(height: timeSize)
+				TimeDisplay(model: model, maximumSize: layout.timeSize)
+					.frame(height: layout.timeSize)
 				ResultArea(model: model, isWide: layout.isLandscape)
 					.frame(height: layout.resultHeight)
 			}

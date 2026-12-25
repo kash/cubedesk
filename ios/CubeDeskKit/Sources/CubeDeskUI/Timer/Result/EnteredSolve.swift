@@ -10,7 +10,7 @@ struct EnteredSolve: View {
 			Button("Saved \(TimeFormat.string(solve.time, decimals: model.decimals))") { model.sheet = .solve(solve.id) }
 				.buttonStyle(ResultButtonStyle(tint: Palette.text))
 				.monospacedDigit()
-			Button(action: model.requestDelete) { Image(systemName: "trash") }
+			Button { model.latest.requestDelete(solve) } label: { Image(systemName: "trash") }
 				.buttonStyle(ResultButtonStyle(tint: nil))
 				.accessibilityLabel("Delete solve")
 		}
