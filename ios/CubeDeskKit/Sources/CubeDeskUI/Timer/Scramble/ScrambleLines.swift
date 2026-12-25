@@ -4,6 +4,8 @@ struct ScrambleLines: View {
 	private static let smallest: CGFloat = 10
 	private static let step: CGFloat = 0.94
 	private static let widthPerCharacter: CGFloat = 0.6
+	private static let minxRow: CGFloat = 46.5
+	private static let longestRow: CGFloat = 43
 
 	let tokens: [ScrambleToken]
 	let typeID: String
@@ -24,7 +26,8 @@ struct ScrambleLines: View {
 	}
 
 	private var sizes: [CGFloat] {
-		let start = largest * min(max(scale, 1), 1.8)
+		var start = largest * min(max(scale, 1), 1.8)
+		if typeID == "minx" { start = min(start, width / (Self.widthPerCharacter * Self.longestRow)) }
 		return Array(sequence(first: start) { $0 * Self.step }.prefix { $0 > Self.smallest }) + [Self.smallest]
 	}
 

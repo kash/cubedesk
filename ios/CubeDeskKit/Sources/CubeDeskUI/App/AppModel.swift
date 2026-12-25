@@ -16,6 +16,7 @@ public final class AppModel {
 	public let smartCubes: SmartCubeManager
 	public let smartTimers: SmartTimerManager
 	public var tab = AppTab.timer
+	var fadesTabBar = false
 	public var statsFilter: SolveFilter?
 	public private(set) var isReady = false
 	public private(set) var startError: String?

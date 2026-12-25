@@ -4,12 +4,15 @@ import SwiftUI
 struct TimerView: View {
 	let model: TimerModel
 	@Environment(\.scenePhase) private var scenePhase
-	@Environment(\.isCubeArriving) private var isCubeArriving
+	@Environment(\.isTimerCovered) private var isCovered
 	@State private var hasKeyboard = false
 
 	var body: some View {
 		GeometryReader { proxy in
-			let layout = TimerLayout(size: proxy.size, insets: proxy.safeAreaInsets, scrambleType: model.scramble.typeID)
+			let layout = TimerLayout(
+				size: proxy.size, insets: proxy.safeAreaInsets, scrambleType: model.scramble.typeID,
+				showsDevice: model.input != .touch
+			)
 			ZStack {
 				Backdrop()
 				TimerBackdrop(url: model.app.environment.timerBackground.imageURL)
@@ -28,7 +31,6 @@ struct TimerView: View {
 			.animation(Motion.fade, value: model.showsCancel)
 		}
 		.ignoresSafeArea(.keyboard)
-		.toolbarVisibility(model.settings.focusMode ? .hidden : .automatic, for: .tabBar)
 		.background { TabBarFader(isHidden: hidesTabBar) }
 		.modifier(TimerSheets(model: model))
 		.modifier(HardwareKeyboardReader(isConnected: $hasKeyboard))
@@ -64,6 +66,6 @@ struct TimerView: View {
 	}
 
 	private var listensToKeyboard: Bool {
-		hasKeyboard && model.isOnScreen && model.sheet == nil && !model.isNamingSession && !isCubeArriving
+		hasKeyboard && model.isOnScreen && model.sheet == nil && !model.isNamingSession && !isCovered
 	}
 }

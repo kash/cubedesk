@@ -2,10 +2,12 @@ import SwiftUI
 
 struct Confetti: View {
 	let bursts: Int
+	var origins = [UnitPoint(x: 0.1, y: 0.46), UnitPoint(x: 0.5, y: 0.4), UnitPoint(x: 0.9, y: 0.46)]
+	var amount: Float = 1
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
-		ConfettiEmitter(bursts: reduceMotion ? 0 : bursts)
+		ConfettiEmitter(bursts: reduceMotion ? 0 : bursts, origins: origins, amount: amount)
 			.allowsHitTesting(false)
 			.accessibilityHidden(true)
 	}
@@ -13,13 +15,15 @@ struct Confetti: View {
 
 private struct ConfettiEmitter: UIViewRepresentable {
 	let bursts: Int
+	let origins: [UnitPoint]
+	let amount: Float
 
 	func makeUIView(context: Context) -> ConfettiView {
 		ConfettiView(bursts: bursts)
 	}
 
 	func updateUIView(_ view: ConfettiView, context: Context) {
-		view.show(bursts: bursts)
+		view.show(bursts: bursts, from: origins, amount: amount)
 	}
 }
 
@@ -37,18 +41,18 @@ final class ConfettiView: UIView {
 		nil
 	}
 
-	func show(bursts: Int) {
+	func show(bursts: Int, from origins: [UnitPoint], amount: Float) {
 		guard bursts != self.bursts else { return }
 		self.bursts = bursts
-		if bursts > 0 { burst() }
+		if bursts > 0 { burst(from: origins, amount: amount) }
 	}
 
-	private func burst() {
-		let origins = [CGPoint(x: 0.1, y: 0.46), CGPoint(x: 0.5, y: 0.4), CGPoint(x: 0.9, y: 0.46)]
+	private func burst(from origins: [UnitPoint], amount: Float) {
 		for origin in origins {
 			let emitter = CAEmitterLayer()
 			emitter.emitterPosition = CGPoint(x: bounds.width * origin.x, y: bounds.height * origin.y)
 			emitter.emitterShape = .point
+			emitter.birthRate = amount
 			emitter.beginTime = CACurrentMediaTime()
 			emitter.emitterCells = Self.colors.map(Self.cell)
 			layer.addSublayer(emitter)

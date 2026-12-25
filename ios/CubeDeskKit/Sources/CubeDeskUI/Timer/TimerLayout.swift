@@ -7,9 +7,11 @@ struct TimerLayout: Equatable {
 	let size: CGSize
 	let isLandscape: Bool
 	let scrambleType: String
+	let showsDevice: Bool
 
-	init(size: CGSize, insets: EdgeInsets, scrambleType: String) {
+	init(size: CGSize, insets: EdgeInsets, scrambleType: String, showsDevice: Bool) {
 		self.size = size
+		self.showsDevice = showsDevice
 		self.scrambleType = scrambleType
 		isLandscape = size.width + insets.leading + insets.trailing > size.height + insets.top + insets.bottom
 	}
@@ -26,7 +28,8 @@ struct TimerLayout: Equatable {
 	var timeHeight: CGFloat { timeSize * 0.98 }
 
 	var panelHeight: CGFloat {
-		min(max(size.height * (isLong ? 0.36 : 0.42), 200), 320)
+		let share = showsDevice ? 0.25 : isLong ? 0.32 : 0.42
+		return min(max(size.height * share, showsDevice ? 132 : 180), 320)
 	}
 
 	var panelWidth: CGFloat {
@@ -38,7 +41,7 @@ struct TimerLayout: Equatable {
 	}
 
 	var deviceHeight: CGFloat {
-		isLandscape ? min(size.height * 0.3, 120) : min(max(size.height * 0.24, 120), 190)
+		isLandscape ? min(size.height * 0.3, 120) : min(max(size.height * 0.2, 96), 150)
 	}
 
 	var scrambleSize: CGFloat { isLong ? 16 : 19 }

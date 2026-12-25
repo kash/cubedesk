@@ -3,11 +3,18 @@ import SwiftUI
 
 struct ResultArea: View {
 	let model: TimerModel
+	let showsRecord: Bool
 
 	var body: some View {
 		VStack(spacing: 0) {
-			TimerCaption(model: model)
-				.frame(minHeight: 28)
+			ZStack {
+				if showsRecord, model.latest.record != nil {
+					RecordBadge(model: model)
+				} else {
+					TimerCaption(model: model)
+				}
+			}
+			.frame(minHeight: 28)
 			ZStack {
 				if model.showsChrome, !model.usesKeypad {
 					if model.latest.deleted != nil {

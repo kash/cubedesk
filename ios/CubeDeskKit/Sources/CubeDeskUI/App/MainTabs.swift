@@ -2,16 +2,40 @@ import SwiftUI
 
 struct MainTabs: View {
 	@Environment(AppModel.self) private var model
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
 
 	var body: some View {
 		@Bindable var model = model
+		let height = verticalSizeClass == .compact ? TabBar.compactHeight : TabBar.regularHeight
 		TabView(selection: $model.tab) {
-			Tab(value: AppTab.timer) { TimerScreen() } label: { Label { Text("Timer") } icon: { TabIcon.timer } }
-			Tab(value: AppTab.solves) { SolvesScreen() } label: { Label { Text("Solves") } icon: { TabIcon.solves } }
-			Tab(value: AppTab.stats) { StatsScreen() } label: { Label { Text("Stats") } icon: { TabIcon.stats } }
-			Tab(value: AppTab.settings) { SettingsScreen() } label: { Label { Text("Settings") } icon: { TabIcon.settings } }
-				.badge(model.sync.status == .loginExpired ? Text("!") : nil)
+			Tab(value: AppTab.timer) { TimerScreen().modifier(TabPage(barHeight: isFocused ? 0 : height)) }
+			Tab(value: AppTab.solves) { SolvesScreen().modifier(TabPage(barHeight: height)) }
+			Tab(value: AppTab.stats) { StatsScreen().modifier(TabPage(barHeight: height)) }
+			Tab(value: AppTab.settings) { SettingsScreen().modifier(TabPage(barHeight: height)) }
 		}
-		.tint(Palette.white)
+		.overlay(alignment: .bottom) {
+			if !(isFocused && model.tab == .timer) {
+				TabBar(selection: $model.tab, needsAttention: model.sync.status == .loginExpired)
+					.opacity(model.fadesTabBar ? 0 : 1)
+					.allowsHitTesting(!model.fadesTabBar)
+					.accessibilityHidden(model.fadesTabBar)
+					.animation(model.fadesTabBar ? .easeOut(duration: 0.16) : Motion.smooth, value: model.fadesTabBar)
+					.transition(.opacity)
+			}
+		}
+		.ignoresSafeArea(.keyboard, edges: .bottom)
+		.animation(Motion.smooth, value: isFocused)
+	}
+
+	private var isFocused: Bool { model.settings.focusMode }
+}
+
+private struct TabPage: ViewModifier {
+	let barHeight: CGFloat
+
+	func body(content: Content) -> some View {
+		content
+			.safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: barHeight) }
+			.toolbarVisibility(.hidden, for: .tabBar)
 	}
 }
