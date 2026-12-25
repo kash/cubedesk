@@ -1,11 +1,10 @@
 import SwiftUI
 
 struct TabBar: View {
-	static let regularHeight: CGFloat = 62
-	static let compactHeight: CGFloat = 52
+	static let regularHeight: CGFloat = 60
+	static let compactHeight: CGFloat = 50
 
 	@Binding var selection: AppTab
-	let needsAttention: Bool
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 	@Namespace private var namespace
@@ -21,63 +20,61 @@ struct TabBar: View {
 					}
 					.accessibilityRepresentation {
 						Button(tab.title) { select(tab) }
-							.accessibilityValue(tab == .settings && needsAttention ? "Needs attention" : "")
 							.accessibilityAddTraits(tab == selection ? .isSelected : [])
 					}
 			}
 		}
 		.padding(4)
-		.background { surface }
-		.frame(maxWidth: 420)
-		.padding(.horizontal, Spacing.margin)
+		.modifier(TabBarSurface(isSolid: reduceTransparency))
 		.frame(height: isCompact ? Self.compactHeight : Self.regularHeight, alignment: .top)
-		.dynamicTypeSize(.large)
 		.accessibilityElement(children: .contain)
 		.accessibilityAddTraits(.isTabBar)
 	}
 
 	private func item(_ tab: AppTab, isCompact: Bool) -> some View {
 		let isSelected = tab == selection
-		let layout = isCompact ? AnyLayout(HStackLayout(spacing: 7)) : AnyLayout(VStackLayout(spacing: 3))
-		return layout {
-			tab.icon
-				.overlay(alignment: .topTrailing) {
-					if tab == .settings, needsAttention {
-						Circle().fill(Palette.orange).frame(width: 7, height: 7).offset(x: 4, y: -1)
-					}
+		return tab.icon
+			.resizable()
+			.frame(width: 21, height: 21)
+			.foregroundStyle(isSelected ? Palette.text : Palette.white.opacity(0.48))
+			.frame(width: isCompact ? 60 : 62, height: isCompact ? 38 : 44)
+			.background {
+				if isSelected {
+					Capsule()
+						.fill(Palette.white.opacity(0.12))
+						.matchedGeometryEffect(id: "selection", in: namespace)
 				}
-			Text(tab.title).font(.system(size: isCompact ? 12 : 10, weight: .medium))
-		}
-		.foregroundStyle(isSelected ? Palette.text : Palette.white.opacity(0.5))
-		.frame(maxWidth: .infinity, maxHeight: .infinity)
-		.background {
-			if isSelected {
-				RoundedRectangle(cornerRadius: 14, style: .continuous)
-					.fill(Palette.raised)
-					.matchedGeometryEffect(id: "selection", in: namespace)
 			}
-		}
-		.contentShape(.rect)
-	}
-
-	@ViewBuilder
-	private var surface: some View {
-		let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-		ZStack {
-			if reduceTransparency {
-				shape.fill(Palette.card)
-			} else {
-				shape.fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
-				shape.fill(Color.black.opacity(0.72))
-			}
-			shape.strokeBorder(Palette.line, lineWidth: 1)
-		}
+			.contentShape(.rect)
 	}
 
 	private func select(_ tab: AppTab) {
 		guard tab != selection else { return }
 		Haptics.shared.select()
 		withAnimation(Motion.snappy) { selection = tab }
+	}
+}
+
+private struct TabBarSurface: ViewModifier {
+	let isSolid: Bool
+
+	func body(content: Content) -> some View {
+		if isSolid {
+			content
+				.background(Palette.card, in: .capsule)
+				.overlay { Capsule().strokeBorder(Palette.line, lineWidth: 1) }
+		} else if #available(iOS 26, *) {
+			content.glassEffect(.regular, in: .capsule)
+		} else {
+			content
+				.background {
+					ZStack {
+						Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
+						Capsule().fill(Color.black.opacity(0.6))
+					}
+				}
+				.overlay { Capsule().strokeBorder(Palette.line, lineWidth: 1) }
+		}
 	}
 }
 

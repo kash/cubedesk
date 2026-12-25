@@ -12,6 +12,14 @@ struct WelcomeOverlay: View {
 			}
 			bar
 		}
+		.overlay(alignment: .bottom) {
+			if director.beat == .invite {
+				Button("I have an account", action: director.goToLogIn)
+					.buttonStyle(.quiet)
+					.padding(.bottom, Spacing.s)
+					.transition(.swap)
+			}
+		}
 		.background { holdForAccessibility }
 	}
 
@@ -53,9 +61,6 @@ struct WelcomeOverlay: View {
 				IconButton("Back", systemImage: "chevron.left", action: director.goBack).transition(.swap)
 			}
 			Spacer(minLength: 0)
-			if showsLogIn {
-				Button("Log in", action: director.goToLogIn).buttonStyle(.outline).transition(.swap)
-			}
 		}
 		.frame(height: ControlHeight.compact)
 		.padding(.horizontal, Spacing.margin)
@@ -65,10 +70,6 @@ struct WelcomeOverlay: View {
 
 	private var showsBack: Bool {
 		if case .account = director.beat { true } else { false }
-	}
-
-	private var showsLogIn: Bool {
-		director.beat == .invite || director.beat == .choosing
 	}
 
 	@ViewBuilder

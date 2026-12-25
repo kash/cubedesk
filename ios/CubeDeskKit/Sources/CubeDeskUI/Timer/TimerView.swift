@@ -15,7 +15,6 @@ struct TimerView: View {
 			)
 			ZStack {
 				Backdrop()
-				TimerBackdrop(url: model.app.environment.timerBackground.imageURL)
 				TouchSurface(router: model.touches, listensToKeyboard: listensToKeyboard)
 					.ignoresSafeArea()
 					.accessibilityHidden(true)

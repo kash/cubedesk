@@ -20,7 +20,6 @@ struct AverageDetailSheet: View {
 	let time: Double
 	let solves: [Solve]
 	@Environment(AppModel.self) private var model
-	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@State private var summary: AverageSummary?
 	@State private var sheet: Sheet?
@@ -52,7 +51,6 @@ struct AverageDetailSheet: View {
 			}
 		} actions: {
 			IconButton("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
-			IconButton("Close", systemImage: "xmark") { dismiss() }
 		}
 		.sheet(item: $sheet) { sheet in
 			switch sheet {

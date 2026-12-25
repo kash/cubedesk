@@ -6,7 +6,6 @@ struct StoredData: Sendable {
 	let settings: [String: SettingValue]
 	let eventTypes: [EventType]
 	let smartDevices: [SmartDevice]
-	let timerBackground: String?
 	let account: Account?
 }
 
@@ -17,7 +16,6 @@ extension Database {
 			settings: try settingValues(),
 			eventTypes: try eventTypes(),
 			smartDevices: try smartDevices(),
-			timerBackground: try metadata(.backgroundFile),
 			account: try metadata(.account).flatMap { try? JSONDecoder().decode(Account.self, from: Data($0.utf8)) }
 		)
 	}

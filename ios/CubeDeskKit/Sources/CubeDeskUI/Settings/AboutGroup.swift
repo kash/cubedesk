@@ -6,7 +6,8 @@ struct AboutGroup: View {
 	private static let email = URL(string: "mailto:kash@cubedesk.io")!
 
 	var body: some View {
-		SettingsGroup("About") {
+		SettingsGroup("More") {
+			SettingLink("Import and export", route: .importExport)
 			link("Website", value: "cubedesk.io", to: Self.website)
 			link("Discord", value: "Join the server", to: Self.discord)
 			link("Email", value: "kash@cubedesk.io", to: Self.email)
@@ -26,41 +27,36 @@ struct SettingsColophon: View {
 	private static let privacy = URL(string: "https://www.cubedesk.io/privacy")!
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: Spacing.s) {
-			ViewThatFits(in: .horizontal) {
-				HStack(spacing: Spacing.xl) { links }
-				VStack(alignment: .leading, spacing: 0) { links }
-			}
-			.font(.subheadline)
-			.foregroundStyle(Palette.secondaryText)
-			.buttonStyle(PressFadeStyle())
-			HStack(spacing: Spacing.m) {
+		VStack(spacing: Spacing.s) {
+			VStack(spacing: Spacing.s) {
 				Lockup()
-					.fill(Palette.secondaryText)
+					.fill(Palette.text)
 					.aspectRatio(Lockup.aspectRatio, contentMode: .fit)
-					.frame(height: 16)
-				Text(version)
-					.numerals(13, weight: .medium, relativeTo: .footnote)
-					.foregroundStyle(Palette.secondaryText)
+					.frame(height: 20)
+				Text("v\(version)")
+					.font(.footnote.monospacedDigit())
+					.foregroundStyle(Palette.tertiaryText)
 			}
 			.accessibilityElement(children: .ignore)
 			.accessibilityLabel("CubeDesk version \(version)")
+			HStack(spacing: Spacing.l) {
+				Link(destination: Self.terms) { label("Terms") }
+				Link(destination: Self.privacy) { label("Privacy") }
+				NavigationLink(value: SettingsRoute.licenses) { label("Licenses") }
+			}
+			.font(.footnote)
+			.foregroundStyle(Palette.secondaryText)
+			.buttonStyle(PressFadeStyle())
 		}
-		.frame(maxWidth: .infinity, alignment: .leading)
-	}
-
-	@ViewBuilder
-	private var links: some View {
-		Link(destination: Self.terms) { label("Terms") }
-		Link(destination: Self.privacy) { label("Privacy") }
-		NavigationLink(value: SettingsRoute.acknowledgements) { label("Acknowledgements") }
+		.frame(maxWidth: .infinity)
+		.padding(.top, Spacing.s)
 	}
 
 	private func label(_ title: String) -> some View {
 		Text(title)
 			.fixedSize()
 			.frame(minHeight: ControlHeight.compact)
-			.contentShape(.rect)
+			.contentShape(.rect.inset(by: -6))
 	}
 
 	private var version: String {

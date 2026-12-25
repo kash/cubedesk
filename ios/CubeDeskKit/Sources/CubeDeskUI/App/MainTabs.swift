@@ -8,6 +8,7 @@ struct MainTabs: View {
 
 	var body: some View {
 		@Bindable var model = model
+		@Bindable var account = model.account
 		let height = isCompact ? TabBar.compactHeight : TabBar.regularHeight
 		TabView(selection: $model.tab) {
 			Tab(value: AppTab.timer) { TimerScreen().modifier(TabPage(barHeight: isFocused ? 0 : height)) }
@@ -16,8 +17,27 @@ struct MainTabs: View {
 			Tab(value: AppTab.settings) { SettingsScreen().modifier(TabPage(barHeight: height)) }
 		}
 		.overlay(alignment: .bottom) {
+			if isVisible, model.tab != .timer {
+				Color.clear
+					.frame(height: height + 28)
+					.background {
+						LinearGradient(
+							stops: [
+								.init(color: Palette.canvas.opacity(0), location: 0),
+								.init(color: Palette.canvas.opacity(0.94), location: 0.42),
+								.init(color: Palette.canvas, location: 1),
+							],
+							startPoint: .top, endPoint: .bottom
+						)
+						.ignoresSafeArea()
+					}
+					.allowsHitTesting(false)
+					.transition(.opacity)
+			}
+		}
+		.overlay(alignment: .bottom) {
 			if isVisible, !hidesBar {
-				TabBar(selection: $model.tab, needsAttention: model.sync.status == .loginExpired)
+				TabBar(selection: $model.tab)
 					.opacity(model.fadesTabBar ? 0 : 1)
 					.allowsHitTesting(!model.fadesTabBar && !model.ignoresTaps)
 					.accessibilityHidden(model.fadesTabBar)
@@ -34,6 +54,13 @@ struct MainTabs: View {
 			}
 		}
 		.onChange(of: scenePhase) { if scenePhase == .background { model.undo.finish() } }
+		.sheet(item: $model.accountStep) { AccountSheet(step: $0) }
+		.alert("You've been logged out", isPresented: $account.hasBeenLoggedOut) {
+			Button("Log in") { model.accountStep = .logIn }
+			Button("Not now", role: .cancel) {}
+		} message: {
+			Text("Your solves are safe. Log in again to see them.")
+		}
 		.background { TabsAccessibility(isHidden: !isVisible) }
 		.ignoresSafeArea(.keyboard, edges: .bottom)
 		.animation(Motion.smooth, value: isFocused)

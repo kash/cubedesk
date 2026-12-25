@@ -12,7 +12,6 @@ struct SyncedSetting: Sendable {
 
 	static let all: [SyncedSetting] = [
 		.bool("focus_mode", \.focusMode),
-		.number("freeze_time", \.freezeTime),
 		.bool("inspection", \.inspection),
 		.bool("manual_entry", \.manualEntry),
 		.integer("inspection_delay", \.inspectionDelay),
@@ -106,12 +105,5 @@ extension AppSettings {
 			let value = setting.read(self)
 			if value != setting.read(old) { changes[setting.name] = value }
 		}
-	}
-
-	mutating func resetToDefaults() {
-		var defaults = AppSettings()
-		defaults.sessionID = sessionID
-		defaults.device = device
-		self = defaults
 	}
 }

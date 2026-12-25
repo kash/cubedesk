@@ -12,6 +12,7 @@ actor FakeServer {
 
 	var isOffline = false
 	var assignsSessionIDs = false
+	var rejectsLogin = false
 	private(set) var calls: [String] = []
 	private var solves: [String: Record] = [:]
 	private var sessions: [String: Record] = [:]
@@ -30,6 +31,7 @@ actor FakeServer {
 
 	func set(offline: Bool) { isOffline = offline }
 	func assignSessionIDs() { assignsSessionIDs = true }
+	func set(rejectsLogin: Bool) { self.rejectsLogin = rejectsLogin }
 	func loseResponses(to path: String, _ count: Int = 1) { lostResponses[path] = count }
 	func fail(_ path: String, times: Int) { failures[path] = times }
 	func count(of path: String) -> Int { calls.count { $0 == path } }
@@ -83,6 +85,7 @@ actor FakeServer {
 			failures[path] = remaining - 1
 			throw Failure(status: 500, code: "INTERNAL_SERVER_ERROR")
 		}
+		if rejectsLogin, path != "auth.logIn" { throw Failure(status: 401, code: "UNAUTHORIZED") }
 		switch path {
 		case "auth.logIn": return ["id": "user"]
 		case "user.me": return ["id": "user", "username": "tester", "email": "tester@cubedesk.test"]

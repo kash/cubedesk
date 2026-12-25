@@ -15,7 +15,7 @@ struct DownloadAgainRow: View {
 			}
 		}
 		.buttonStyle(PressFadeStyle())
-		.disabled(isDownloading || model.sync.status == .loginExpired || model.sync.status == .banned)
+		.disabled(isDownloading || model.sync.status == .banned)
 	}
 
 	private func download() {

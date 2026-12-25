@@ -20,7 +20,7 @@ extension Database {
 		)
 	}
 
-	func merge(_ guest: GuestData, includingSettings: Bool, timerBackground: String? = nil) throws -> StoredData {
+	func merge(_ guest: GuestData, includingSettings: Bool) throws -> StoredData {
 		try connection.transaction {
 			let merged = Set(try connection.query("SELECT id FROM merged_solves") { $0.text(0) })
 			let solves = guest.solves.filter { !merged.contains($0.id) }
@@ -61,7 +61,6 @@ extension Database {
 				let module = try JSONDecoder().decode(QuickStatsModule.self, from: Data(json.utf8))
 				try perform(.updateQuickStats(module.blocks))
 			}
-			if let timerBackground { try perform(.uploadTimerBackground(fileName: timerBackground)) }
 			return try storedData()
 		}
 	}

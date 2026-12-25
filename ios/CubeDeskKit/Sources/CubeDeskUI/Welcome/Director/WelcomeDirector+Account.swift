@@ -2,7 +2,7 @@ import SwiftUI
 
 extension WelcomeDirector: AccountFlow {
 	func goToLogIn() {
-		accountReturn = beat == .choosing ? .choosing : .invite
+		accountReturn = .invite
 		if beat == .mark || !isScrambled { hurryPastOpening() }
 		cancelHold()
 		script?.cancel()

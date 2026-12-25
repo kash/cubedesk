@@ -5,7 +5,6 @@ struct SettingsScreen: View {
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 	@State private var path: [SettingsRoute] = []
-	@State private var accountStep: AccountStep?
 
 	var body: some View {
 		NavigationStack(path: $path) {
@@ -21,7 +20,6 @@ struct SettingsScreen: View {
 			.screenHeader { ScreenHeader("Settings") }
 			.navigationDestination(for: SettingsRoute.self, destination: destination)
 		}
-		.sheet(item: $accountStep) { AccountSheet(step: $0) }
 		.onChange(of: model.account.account?.id) { path = [] }
 	}
 
@@ -33,13 +31,11 @@ struct SettingsScreen: View {
 			: AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxl))
 		return layout {
 			VStack(alignment: .leading, spacing: Spacing.xxl) {
-				AccountHeader { accountStep = $0 }
+				AccountHeader { model.accountStep = $0 }
 				TimerGroup()
-				EventsAndDevicesGroup()
 			}
 			VStack(alignment: .leading, spacing: Spacing.xxl) {
 				LookGroup()
-				DataGroup()
 				AboutGroup()
 				SettingsColophon()
 			}
@@ -60,12 +56,10 @@ struct SettingsScreen: View {
 		case .profile: ProfileScreen()
 		case .password: PasswordScreen()
 		case .deleteAccount: DeleteAccountScreen()
-		case .holdTime: HoldTimeScreen()
 		case .timerFont: TimerFontScreen()
-		case .eventTypes: EventTypesScreen()
 		case .devices: DevicesScreen()
 		case .importExport: ImportExportScreen()
-		case .acknowledgements: AcknowledgementsScreen()
+		case .licenses: LicensesScreen()
 		}
 	}
 }

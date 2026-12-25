@@ -28,8 +28,8 @@ struct TimerLayout: Equatable {
 	var timeHeight: CGFloat { timeSize * 0.98 }
 
 	var panelHeight: CGFloat {
-		let share = showsDevice ? 0.25 : isLong ? 0.32 : 0.42
-		return min(max(size.height * share, showsDevice ? 132 : 180), 320)
+		let share = showsDevice ? 0.2 : isLong ? 0.25 : 0.29
+		return min(max(size.height * share, showsDevice ? 124 : 150), 232)
 	}
 
 	var panelWidth: CGFloat {

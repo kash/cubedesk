@@ -30,7 +30,7 @@ struct StatsPicker: View {
 
 	var body: some View {
 		VStack(spacing: 0) {
-			ScreenHeader(title, trailing: { IconButton("Close", systemImage: "xmark") { dismiss() } })
+			ScreenHeader(title)
 				.padding(.horizontal, Spacing.margin)
 				.padding(.top, Spacing.xl)
 			if solved.count > Self.searchThreshold {
@@ -41,6 +41,7 @@ struct StatsPicker: View {
 			list
 		}
 		.presentationDetents([.medium, .large])
+		.presentationDragIndicator(.visible)
 		.presentationBackground(Palette.sheet)
 		.task {
 			let (solves, key) = (solves, key)

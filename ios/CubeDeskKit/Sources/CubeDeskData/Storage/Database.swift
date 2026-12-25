@@ -42,8 +42,6 @@ enum MetadataKey: String {
 	case revision
 	case needsFullDownload = "needs_full_download"
 	case needsHashUpdate = "needs_hash_update"
-	case backgroundPath = "background_path"
-	case backgroundFile = "background_file"
 }
 
 enum DatabaseSchema {

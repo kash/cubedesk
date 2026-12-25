@@ -38,10 +38,6 @@ struct SyncSummary: Equatable {
 			detail = waiting == 0
 				? "Changes will sync when you're back online."
 				: "\(Self.changes(waiting)) waiting to sync, safe on this iPhone."
-		case .loginExpired:
-			title = "Logged out"
-			detail = waitingText
-			needsAttention = true
 		case .banned:
 			title = "This account is banned"
 			needsAttention = true

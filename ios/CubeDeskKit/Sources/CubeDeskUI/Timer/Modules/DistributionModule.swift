@@ -13,10 +13,7 @@ struct DistributionModule: View {
 		if buckets.isEmpty {
 			ModulePlaceholder(model: model, text: "Finish a solve to see how your times spread out")
 		} else {
-			Button { model.app.showStats(for: model.filter) } label: {
-				ModuleBars(bars: buckets.map { bar(for: $0, latest: latest) })
-			}
-			.buttonStyle(PressFadeStyle())
+			ModuleBars(bars: buckets.map { bar(for: $0, latest: latest) })
 		}
 	}
 

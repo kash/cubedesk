@@ -3,6 +3,7 @@ import Foundation
 
 struct DeviceState: Codable, Sendable {
 	var accountID: String?
+	var lastAccount: Account?
 	var settings = DeviceSettings()
 }
 

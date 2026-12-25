@@ -48,11 +48,6 @@ struct TimerAttention: View {
 				symbol: "icloud.slash", title: "You're offline",
 				message: "Your solves are saved on this iPhone and will sync when you're back online."
 			)
-		case .loginExpired:
-			return Notice(
-				symbol: "person.crop.circle.badge.exclamationmark", title: "You've been logged out",
-				message: "Log in again in Settings to keep syncing your solves.", color: Palette.waiting
-			)
 		case .banned:
 			return Notice(
 				symbol: "person.crop.circle.badge.exclamationmark", title: "This account is banned",

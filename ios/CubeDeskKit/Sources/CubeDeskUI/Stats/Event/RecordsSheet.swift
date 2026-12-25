@@ -4,7 +4,6 @@ import SwiftUI
 struct RecordsSheet: View {
 	let records: [PersonalRecord]
 	@State private var openedSolve: String?
-	@Environment(\.dismiss) private var dismiss
 
 	var body: some View {
 		NavigationStack {
@@ -18,13 +17,11 @@ struct RecordsSheet: View {
 				.padding(.horizontal, Spacing.margin)
 			}
 			.screenHeader {
-				ScreenHeader(
-					"Personal bests", subtitle: "\(CountText.number(records.count)) singles",
-					trailing: { IconButton("Close", systemImage: "xmark") { dismiss() } }
-				)
-				.padding(.top, Spacing.m)
+				ScreenHeader("Personal bests", subtitle: "\(CountText.number(records.count)) singles")
+					.padding(.top, Spacing.m)
 			}
 		}
+		.presentationDragIndicator(.visible)
 		.sheet(isPresented: $openedSolve.isPresent()) {
 			if let openedSolve { SolveDetailSheet(solveID: openedSolve) }
 		}

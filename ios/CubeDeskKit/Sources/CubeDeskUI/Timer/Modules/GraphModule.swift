@@ -16,8 +16,7 @@ struct GraphModule: View {
 	var body: some View {
 		ZStack {
 			if points.count > 1 {
-				Button { model.app.showStats(for: model.filter) } label: { graph }
-					.buttonStyle(PressFadeStyle())
+				graph
 			} else if isReady {
 				ModulePlaceholder(model: model, text: "Two solves make a graph")
 			} else {

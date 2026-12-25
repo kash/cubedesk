@@ -4,7 +4,6 @@ import SwiftUI
 struct CustomizeStatsSheet: View {
 	let model: TimerModel
 	@State private var selection = 0
-	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 
 	private var blocks: [QuickStatBlock] { model.settings.quickStatBlocks }
@@ -28,7 +27,6 @@ struct CustomizeStatsSheet: View {
 			IconButton("Add stat", systemImage: "plus", action: add)
 				.disabled(blocks.count >= QuickStatBlock.maximumBlocks)
 				.opacity(blocks.count >= QuickStatBlock.maximumBlocks ? 0.3 : 1)
-			IconButton("Close", systemImage: "xmark") { dismiss() }
 		}
 	}
 

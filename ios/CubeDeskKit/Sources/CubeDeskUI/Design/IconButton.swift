@@ -29,12 +29,11 @@ public struct IconButtonLabel: View {
 
 	public var body: some View {
 		Image(systemName: systemImage)
-			.font(.system(size: 15, weight: .medium))
+			.font(.system(size: 16, weight: .medium))
 			.foregroundStyle(isOn ? Palette.onAccent : Palette.text)
 			.contentTransition(.symbolEffect(.replace))
 			.frame(width: ControlHeight.small, height: ControlHeight.small)
 			.background(isOn ? Palette.white : .clear, in: .rect(cornerRadius: Radius.control, style: .continuous))
-			.outlined(color: isOn ? .clear : Palette.border)
 			.contentShape(.rect.inset(by: -4))
 	}
 }

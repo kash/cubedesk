@@ -10,7 +10,6 @@ struct SolveTextSheet: View {
 	let solves: [Solve]
 	var droppedIDs: Set<String> = []
 	@Environment(AppModel.self) private var model
-	@Environment(\.dismiss) private var dismiss
 	@State private var options = SolveText.Options()
 	@State private var preview = ""
 	@State private var hasCopied = false
@@ -42,9 +41,7 @@ struct SolveTextSheet: View {
 			.scrollIndicators(.hidden)
 			.safeAreaInset(edge: .top, spacing: 0) { optionChips.padding(.top, Spacing.l).padding(.bottom, Spacing.s).background(Palette.canvas) }
 			.safeAreaInset(edge: .bottom, spacing: 0) { buttons }
-		} actions: {
-			IconButton("Close", systemImage: "xmark") { dismiss() }
-		}
+		} actions: {}
 		.task(id: options) {
 			hasCopied = false
 			preview = await Self.text(source, options, limit: Self.previewLimit)

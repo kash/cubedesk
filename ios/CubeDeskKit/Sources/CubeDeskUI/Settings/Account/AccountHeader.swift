@@ -8,17 +8,10 @@ struct AccountHeader: View {
 
 	var body: some View {
 		if let account = model.account.account {
-			VStack(alignment: .leading, spacing: Spacing.l) {
-				NavigationLink(value: SettingsRoute.account) { person(account) }
-					.buttonStyle(PressFadeStyle())
-				if model.sync.status == .loginExpired {
-					Text(expiredMessage)
-						.font(.subheadline)
-						.foregroundStyle(Palette.secondaryText)
-						.fixedSize(horizontal: false, vertical: true)
-					Button("Log in again") { open(.logIn) }.buttonStyle(.primary)
-				}
-			}
+			NavigationLink(value: SettingsRoute.account) { person(account) }
+				.buttonStyle(PressFadeStyle())
+		} else if let remembered = model.account.remembered {
+			RememberedAccount(account: remembered) { open(.logIn) }
 		} else {
 			AccountInvitation(solves: model.library.count(SolveFilter(fromTimerOnly: false)), open: open)
 		}
@@ -49,12 +42,6 @@ struct AccountHeader: View {
 		}
 		.contentShape(.rect)
 		.accessibilityElement(children: .combine)
-	}
-
-	private var expiredMessage: String {
-		let waiting = model.sync.pendingChanges
-		let changes = waiting == 0 ? "" : " \(SyncSummary.changes(waiting)) will sync as soon as you're back."
-		return "Everything on this iPhone is safe.\(changes)"
 	}
 }
 

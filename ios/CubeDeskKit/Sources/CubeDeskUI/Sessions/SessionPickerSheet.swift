@@ -30,21 +30,19 @@ struct SessionPickerSheet: View {
 			list
 		}
 		.presentationDetents([.medium, .large])
+		.presentationDragIndicator(.visible)
 		.presentationBackground(Palette.sheet)
 		.task(id: model.library.revision(SolveFilter())) { await store.refresh(from: model.library) }
 	}
 
 	private var header: some View {
 		ScreenHeader(title, trailing: {
-			HStack(spacing: Spacing.s) {
-				if canCreate {
-					Button { toggleNaming() } label: {
-						IconButtonLabel(systemImage: "plus", isOn: isNaming)
-					}
-					.buttonStyle(PressFadeStyle())
-					.accessibilityLabel("New session")
+			if canCreate {
+				Button { toggleNaming() } label: {
+					IconButtonLabel(systemImage: "plus", isOn: isNaming)
 				}
-				IconButton("Close", systemImage: "xmark") { dismiss() }
+				.buttonStyle(PressFadeStyle())
+				.accessibilityLabel("New session")
 			}
 		})
 		.padding(.horizontal, Spacing.margin)

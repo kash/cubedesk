@@ -8,7 +8,6 @@ public final class AppEnvironment {
 	public let account: AccountStore
 	public let sync: SyncEngine
 	public let smartDevices: SmartDeviceStore
-	public let timerBackground: TimerBackgroundStore
 
 	private let data: LocalData
 
@@ -22,7 +21,6 @@ public final class AppEnvironment {
 		library = data.library
 		sync = data.sync
 		smartDevices = data.smartDevices
-		timerBackground = data.timerBackground
 		account = data.account
 	}
 

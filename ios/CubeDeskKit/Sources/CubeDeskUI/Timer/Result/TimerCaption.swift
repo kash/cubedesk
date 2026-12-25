@@ -37,9 +37,14 @@ struct TimerCaption: View {
 			.accessibilityHint("Opens the solve")
 		} else if let deviceHint, model.latest.solve == nil {
 			line(deviceHint)
-		} else {
-			CurrentAverages(model: model)
+		} else if isNew {
+			line(model.settings.inspection ? "Tap to start inspection" : "Touch and hold to start")
 		}
+	}
+
+	private var isNew: Bool {
+		model.input == .touch && !model.usesKeypad && model.library.isLoaded
+			&& model.library.count(SolveFilter(fromTimerOnly: false)) == 0
 	}
 
 	private func line(_ text: String) -> some View {

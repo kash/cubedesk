@@ -6,16 +6,10 @@ struct TimerGroup: View {
 
 	var body: some View {
 		@Bindable var settings = model.settings
+		let devices = model.environment.smartDevices.devices.count
 		SettingsGroup("Timer") {
 			InputRow()
-			NavigationLink(value: SettingsRoute.holdTime) {
-				SettingRow("Hold time") {
-					Text(TimeFormat.duration(settings.freezeTime))
-						.settingValue()
-						.accessibilityLabel(HoldTime.spoken(settings.freezeTime))
-				}
-			}
-			.buttonStyle(PressFadeStyle())
+			SettingLink("Smart cubes and timers", value: devices > 0 ? CountText.number(devices) : "", route: .devices)
 			InspectionRows()
 			SettingRow("Decimal places") {
 				SegmentedControl(Array(0...3), selection: $settings.timerDecimalPoints, title: String.init)

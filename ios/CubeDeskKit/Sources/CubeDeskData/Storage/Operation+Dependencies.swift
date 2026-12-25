@@ -4,7 +4,6 @@ extension Operation {
 	private static let settings = "settings"
 	private static let eventTypes = "event types"
 	private static let smartDevices = "smart devices"
-	private static let timerBackground = "timer background"
 
 	var changedKeys: Set<String> {
 		switch self {
@@ -17,11 +16,10 @@ extension Operation {
 		case .renameSession(let id, _): ["name of \(id)"]
 		case .reorderSessions: [Self.sessionOrder]
 		case .deleteSession(let id), .mergeSession(let id, _): [id, "name of \(id)"]
-		case .updateSettings, .updateQuickStats, .resetSettings: [Self.settings]
+		case .updateSettings, .updateQuickStats: [Self.settings]
 		case .createEventType(let id, _, _), .deleteEventType(let id): [id, Self.eventTypes]
 		case .createSmartDevice(let id, _, _), .deleteSmartDevice(let id): [id, Self.smartDevices]
 		case .renameSmartDevice: [Self.smartDevices]
-		case .uploadTimerBackground, .deleteTimerBackground: [Self.timerBackground]
 		}
 	}
 

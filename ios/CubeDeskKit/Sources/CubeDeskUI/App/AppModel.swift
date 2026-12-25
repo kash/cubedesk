@@ -19,6 +19,7 @@ public final class AppModel {
 	var fadesTabBar = false
 	var ignoresTaps = false
 	var undoLift: CGFloat = 0
+	var accountStep: AccountStep?
 	public var statsFilter: SolveFilter?
 	public private(set) var isReady = false
 	public private(set) var startError: String?

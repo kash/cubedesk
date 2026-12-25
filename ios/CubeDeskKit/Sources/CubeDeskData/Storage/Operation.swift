@@ -19,21 +19,17 @@ enum Operation: Codable, Hashable, Sendable {
 
 	case updateSettings([String: SettingValue])
 	case updateQuickStats([QuickStatBlock])
-	case resetSettings
 	case createEventType(id: String, name: String, scramble: String)
 	case deleteEventType(id: String)
 
 	case createSmartDevice(id: String, name: String, deviceID: String)
 	case renameSmartDevice(id: String, name: String)
 	case deleteSmartDevice(id: String)
-
-	case uploadTimerBackground(fileName: String)
-	case deleteTimerBackground
 }
 
 extension Operation {
 	enum Kind: String {
-		case createSolve, updateSolve, deleteSolve, settings, quickStats, reorderSessions, timerBackground, other
+		case createSolve, updateSolve, deleteSolve, settings, quickStats, reorderSessions, other
 	}
 
 	var kind: Kind {
@@ -44,7 +40,6 @@ extension Operation {
 		case .updateSettings: .settings
 		case .updateQuickStats: .quickStats
 		case .reorderSessions: .reorderSessions
-		case .uploadTimerBackground, .deleteTimerBackground: .timerBackground
 		default: .other
 		}
 	}
@@ -70,7 +65,7 @@ extension Operation {
 
 	var isDeletion: Bool {
 		switch self {
-		case .deleteSolve, .deleteSolves, .deleteSession, .deleteEventType, .deleteSmartDevice, .deleteTimerBackground:
+		case .deleteSolve, .deleteSolves, .deleteSession, .deleteEventType, .deleteSmartDevice:
 			true
 		default:
 			false
@@ -114,8 +109,8 @@ extension Operation {
 			return .renameSmartDevice(id: current(id), name: name)
 		case .deleteSmartDevice(let id):
 			return .deleteSmartDevice(id: current(id))
-		case .deleteSolve, .setPenalty, .deleteSolves, .createSession, .updateQuickStats, .resetSettings,
-			.createEventType, .createSmartDevice, .uploadTimerBackground, .deleteTimerBackground:
+		case .deleteSolve, .setPenalty, .deleteSolves, .createSession, .updateQuickStats, .createEventType,
+			.createSmartDevice:
 			return self
 		}
 	}

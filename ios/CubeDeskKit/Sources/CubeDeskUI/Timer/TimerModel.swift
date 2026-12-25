@@ -7,6 +7,7 @@ import SwiftUI
 @Observable
 final class TimerModel {
 	private static let graceAfterSolve = Duration.milliseconds(400)
+	private static let swipeLength: CGFloat = 56
 	private static let smartEvents = Set(SmartPuzzle.allCases.map(\.eventType))
 
 	let app: AppModel
@@ -22,11 +23,14 @@ final class TimerModel {
 	var isNamingSession = false
 	private(set) var pressedAction: TimerAction?
 	private(set) var hasCopiedScramble = false
+	private(set) var scrambleSlide: CGFloat = 0
+	private(set) var scrambleStep = 0
 	var isOnScreen = false {
 		didSet { if isOnScreen != oldValue { followSettings() } }
 	}
 
 	@ObservationIgnored private var smartSolve: SmartSolve?
+	@ObservationIgnored private var copies = 0
 	private(set) var context: Context
 
 	struct Context: Equatable {
@@ -108,7 +112,6 @@ extension TimerModel {
 	private func connect() {
 		engine.rules = { [settings] in
 			TimerRules(
-				freezeTime: settings.freezeTime,
 				inspects: settings.inspection,
 				inspectionTime: settings.inspectionDelay,
 				startsAfterInspection: settings.inspectionAutoStart && settings.device.timerInput != .smartTimer
@@ -125,6 +128,8 @@ extension TimerModel {
 		}
 		touches.onPress = { [weak self] in self?.pressedAction = $0 }
 		touches.onTap = { [weak self] in self?.perform($0) }
+		touches.onSwipe = { [weak self] in self?.slideScramble(by: $0) }
+		touches.onSwipeEnded = { [weak self] in self?.finishSlidingScramble(at: $0) }
 		touches.onKeypad = { [weak self] key in
 			guard let self, usesKeypad, sheet == nil else { return false }
 			press(key)
@@ -272,6 +277,31 @@ extension TimerModel {
 		}
 	}
 
+	private func canStepScramble(_ distance: CGFloat) -> Bool {
+		distance < 0 ? isEnabled(.newScramble) : scramble.hasPrevious
+	}
+
+	private func slideScramble(by distance: CGFloat) {
+		scrambleSlide = canStepScramble(distance) ? distance : distance * 0.2
+	}
+
+	private func finishSlidingScramble(at distance: CGFloat) {
+		guard abs(distance) > Self.swipeLength, canStepScramble(distance) else {
+			withAnimation(Motion.snappy) { scrambleSlide = 0 }
+			return
+		}
+		Haptics.shared.select()
+		scrambleStep = distance < 0 ? -1 : 1
+		withAnimation(Motion.snappy) {
+			scrambleSlide = 0
+			if distance < 0 { scramble.advance() } else { scramble.goBack() }
+		}
+		Task {
+			try? await Task.sleep(for: .milliseconds(450))
+			scrambleStep = 0
+		}
+	}
+
 	private func ignoreTapsBriefly() {
 		app.ignoresTaps = true
 		Task {
@@ -283,10 +313,12 @@ extension TimerModel {
 	private func copyScramble() {
 		Haptics.shared.select()
 		UIPasteboard.general.string = scramble.text
+		copies += 1
+		let copy = copies
 		withAnimation(Motion.snappy) { hasCopiedScramble = true }
 		Task {
 			try? await Task.sleep(for: .seconds(1.4))
-			withAnimation(Motion.snappy) { hasCopiedScramble = false }
+			if copy == copies { withAnimation(Motion.fade) { hasCopiedScramble = false } }
 		}
 	}
 

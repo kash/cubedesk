@@ -9,10 +9,7 @@ struct ConsistencyModule: View {
 	var body: some View {
 		let days = model.library.statistics(model.filter).value?.dailyCounts(days: Self.days) ?? []
 		if days.contains(where: { $0.count > 0 }) {
-			Button { model.app.showStats(for: model.filter) } label: {
-				ModuleBars(bars: days.enumerated().map { bar(for: $1, at: $0) })
-			}
-			.buttonStyle(PressFadeStyle())
+			ModuleBars(bars: days.enumerated().map { bar(for: $1, at: $0) })
 		} else {
 			ModulePlaceholder(model: model, text: "No solves in the last two weeks")
 		}

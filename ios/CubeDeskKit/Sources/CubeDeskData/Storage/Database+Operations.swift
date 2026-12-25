@@ -60,8 +60,6 @@ extension Database {
 		case .updateQuickStats(let blocks):
 			let json = try JSONEncoder().encode(QuickStatsModule(blocks: blocks))
 			try saveSettings([SyncedSetting.quickStatsName: .text(String(decoding: json, as: UTF8.self))])
-		case .resetSettings:
-			try connection.run("DELETE FROM settings WHERE key != 'session_id'")
 		case .createEventType(let id, let name, let scramble):
 			try connection.run(
 				"INSERT OR REPLACE INTO event_types (id, name, scramble) VALUES (?, ?, ?)",
@@ -82,11 +80,6 @@ extension Database {
 		case .deleteSmartDevice(let id):
 			try connection.run("DELETE FROM smart_devices WHERE id = ?", .text(id))
 			try connection.run("UPDATE solves SET smart_device_id = NULL WHERE smart_device_id = ?", .text(id))
-		case .uploadTimerBackground(let fileName):
-			try setMetadata(.backgroundFile, fileName)
-		case .deleteTimerBackground:
-			try setMetadata(.backgroundFile, nil)
-			try setMetadata(.backgroundPath, nil)
 		}
 	}
 

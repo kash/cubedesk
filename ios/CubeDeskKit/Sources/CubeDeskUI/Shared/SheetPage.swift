@@ -22,6 +22,7 @@ struct SheetPage<Content: View, Actions: View>: View {
 		.overlay(alignment: .bottom) {
 			if model.undo.isOffered { UndoBar(count: 1, undo: model.undo.undo) }
 		}
+		.presentationDragIndicator(.visible)
 		.presentationBackground(Palette.canvas)
 	}
 }

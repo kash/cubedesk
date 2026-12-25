@@ -11,7 +11,6 @@ public final class SyncEngine {
 		case syncing
 		case downloading
 		case offline
-		case loginExpired
 		case banned
 		case failed(String)
 	}
@@ -27,7 +26,7 @@ public final class SyncEngine {
 		var receiveUser: @MainActor (RemoteUser) async -> Void
 		var finishPull: @MainActor () -> Void
 		var isTiming: @MainActor () -> Bool
-		var readTimerBackground: @MainActor (String) async -> Data?
+		var endLogin: @MainActor () -> Void
 	}
 
 	private static let pullInterval = Duration.seconds(10)
@@ -90,8 +89,8 @@ public final class SyncEngine {
 		await detach()
 		self.connection = connection
 		connection.store.onOperation = { [weak self] operation in self?.push(operation) }
-		status = connection.client.token == nil ? .loginExpired : .idle
-		if connection.client.token != nil { requestSync() }
+		status = .idle
+		requestSync()
 	}
 
 	func detach() async {
@@ -119,7 +118,7 @@ public final class SyncEngine {
 	private func push(_ operation: Operation) {
 		needsPush = true
 		switch operation {
-		case .updateSettings, .updateQuickStats, .resetSettings: start(after: 1)
+		case .updateSettings, .updateQuickStats: start(after: 1)
 		default: start()
 		}
 	}
@@ -153,7 +152,7 @@ public final class SyncEngine {
 			needsPush = false
 			needsPull = false
 			do {
-				if status != .downloading, status != .loginExpired { status = .syncing }
+				if status != .downloading { status = .syncing }
 				try await retryFailedChangesIfDue(connection)
 				try await push(connection)
 				if isPulling {
@@ -225,7 +224,8 @@ public final class SyncEngine {
 				start(after: Self.loginConfirmationDelay)
 				return
 			}
-			status = .loginExpired
+			hooks?.endLogin()
+			return
 		case .banned:
 			status = .banned
 			return

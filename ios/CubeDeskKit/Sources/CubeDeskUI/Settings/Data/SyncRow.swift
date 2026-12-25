@@ -18,5 +18,5 @@ struct SyncRow: View {
 		}
 	}
 
-	private var canSync: Bool { model.sync.status != .loginExpired && model.sync.status != .banned }
+	private var canSync: Bool { model.sync.status != .banned }
 }

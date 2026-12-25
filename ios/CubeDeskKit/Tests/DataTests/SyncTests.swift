@@ -158,6 +158,37 @@ struct SyncTests {
 		#expect(try await account.sessions().count == 1)
 	}
 
+	@Test func expiredLoginKeepsUnsentSolves() async throws {
+		let folder = URL.temporaryDirectory.appending(path: "cubedesk-\(UUID().uuidString)")
+		defer { try? FileManager.default.removeItem(at: folder) }
+		let environment = AppEnvironment(location: .directory(folder), client: server.client, tokens: MemoryTokenStore())
+		try await environment.start()
+		try await environment.account.logIn(email: "tester@cubedesk.test", password: "password")
+		await environment.sync.sync()
+
+		await server.set(rejectsLogin: true)
+		let solve = environment.library.save(
+			Solve(rawTime: 10, eventType: "333", scramble: "R U", sessionID: nil, startedAt: .now, endedAt: .now)
+		)
+		for _ in 0..<100 where environment.account.account != nil {
+			await environment.sync.sync()
+			try await Task.sleep(for: .milliseconds(50))
+		}
+		#expect(environment.account.account == nil)
+		#expect(environment.account.hasBeenLoggedOut)
+		#expect(environment.account.remembered?.username == "tester")
+		#expect(environment.library.solve(id: solve.id) == nil)
+
+		await server.set(rejectsLogin: false)
+		try await environment.account.logIn(email: "tester@cubedesk.test", password: "password")
+		for _ in 0..<3 {
+			await environment.sync.sync()
+			await environment.library.store?.flush()
+		}
+		#expect(await server.solveIDs.contains(solve.id))
+		#expect(environment.library.solve(id: solve.id) != nil)
+	}
+
 	@Test func incrementalIndexMatchesARebuild() {
 		var solves = SampleData.generate(solveCount: 400).solves
 		let filters = [SolveFilter(), SolveFilter(eventType: "333"), SolveFilter(sessionID: solves[0].sessionID)]

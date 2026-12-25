@@ -1,3 +1,4 @@
+import CubeDeskData
 import SwiftUI
 
 struct AccountSheet: View {
@@ -11,7 +12,7 @@ struct AccountSheet: View {
 	var body: some View {
 		AccountSheetContent(
 			flow: AccountSheetFlow(account: WelcomeAccount(store: model.account), step: step),
-			email: model.account.account?.email ?? ""
+			remembered: model.account.remembered
 		)
 	}
 }
@@ -19,14 +20,14 @@ struct AccountSheet: View {
 private struct AccountSheetContent: View {
 	@State private var flow: AccountSheetFlow
 	@State private var draft: AccountDraft
-	private let isReturning: Bool
+	private let remembered: Account?
 	@Environment(\.dismiss) private var dismiss
 
-	init(flow: AccountSheetFlow, email: String) {
-		isReturning = !email.isEmpty
+	init(flow: AccountSheetFlow, remembered: Account?) {
+		self.remembered = remembered
 		_flow = State(initialValue: flow)
 		let draft = AccountDraft()
-		draft.email = email
+		draft.email = remembered?.email ?? ""
 		_draft = State(initialValue: draft)
 	}
 
@@ -46,12 +47,12 @@ private struct AccountSheetContent: View {
 					IconButton("Back", systemImage: "chevron.left") { flow.goBack() }.transition(.opacity)
 				}
 				Spacer()
-				IconButton("Close", systemImage: "xmark") { dismiss() }
 			}
 			.frame(height: ControlHeight.compact)
 			.padding(.top, Spacing.m)
 		}
 		.interactiveDismissDisabled(flow.isBusy)
+		.presentationDragIndicator(.visible)
 		.preferredColorScheme(.dark)
 		.onChange(of: flow.isFinished) { dismiss() }
 	}
@@ -60,7 +61,7 @@ private struct AccountSheetContent: View {
 	private var form: some View {
 		switch flow.step {
 		case .options, .signUp: SignUpForm(director: flow, draft: draft).transition(.settle)
-		case .logIn: LogInForm(director: flow, draft: draft, startsAtPassword: isReturning).transition(.settle)
+		case .logIn: LogInForm(director: flow, draft: draft, remembered: remembered).transition(.settle)
 		case .resetEmail: ResetEmailForm(director: flow, draft: draft).transition(.settle)
 		case .resetCode: ResetCodeForm(director: flow, draft: draft).transition(.settle)
 		case .resetPassword: ResetPasswordForm(director: flow, draft: draft).transition(.settle)

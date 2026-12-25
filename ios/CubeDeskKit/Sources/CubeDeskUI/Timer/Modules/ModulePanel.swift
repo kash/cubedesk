@@ -2,47 +2,51 @@ import CubeDeskCore
 import SwiftUI
 
 struct ModulePanel: View {
+	private static let openKey = "timerPanelIsOpen"
+
 	let model: TimerModel
 	let contentHeight: CGFloat
-	@AppStorage("timerPanelIsOpen") private var isOpen = false
+	@State private var isOpen = UserDefaults.standard.bool(forKey: openKey)
 	@State private var drag: CGFloat = 0
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
-		VStack(spacing: Spacing.s) {
-			if isOpen {
-				HStack {
-					ModulePicker(model: model)
-					Spacer()
-					chevron("Hide panel", "chevron.down")
+		VStack(spacing: 0) {
+			HStack(spacing: 0) {
+				if isOpen {
+					ModulePicker(model: model).transition(.opacity)
+					Spacer(minLength: 0)
 				}
-				.padding(.leading, Spacing.margin)
-				.padding(.trailing, Spacing.margin - 10)
-				.background { Color.clear.contentShape(.rect).gesture(pull).accessibilityHidden(true) }
+				chevron
+			}
+			.frame(maxWidth: .infinity)
+			.padding(.leading, Spacing.margin - 10)
+			.padding(.trailing, Spacing.margin - 12)
+			.background { Color.clear.contentShape(.rect).gesture(pull).accessibilityHidden(true) }
+			if isOpen {
 				ModuleBox(model: model)
 					.frame(height: max(contentHeight - drag, 60))
 					.padding(.horizontal, Spacing.margin)
-					.transition(.opacity)
-			} else {
-				chevron("Show panel", "chevron.up")
-					.frame(maxWidth: .infinity)
-					.background { Color.clear.contentShape(.rect).gesture(pull).accessibilityHidden(true) }
+					.padding(.top, Spacing.xs)
+					.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
 			}
 		}
-		.padding(.bottom, Spacing.s)
+		.padding(.bottom, Spacing.m)
+		.onChange(of: isOpen) { UserDefaults.standard.set(isOpen, forKey: Self.openKey) }
 	}
 
-	private func chevron(_ title: String, _ symbol: String) -> some View {
+	private var chevron: some View {
 		Button { setOpen(!isOpen) } label: {
-			Image(systemName: symbol)
+			Image(systemName: "chevron.up")
 				.font(.system(size: 15, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
-				.frame(width: ControlHeight.compact, height: ControlHeight.compact)
-				.contentShape(.rect.inset(by: -8))
+				.rotationEffect(.degrees(isOpen ? 180 : 0))
+				.frame(width: ControlHeight.compact, height: ControlHeight.small)
+				.contentShape(.rect.inset(by: -6))
 		}
 		.buttonStyle(PressFadeStyle())
 		.simultaneousGesture(pull)
-		.accessibilityLabel(title)
+		.accessibilityLabel(isOpen ? "Hide panel" : "Show panel")
 	}
 
 	private var pull: some Gesture {
@@ -64,7 +68,7 @@ struct ModulePanel: View {
 			}
 	}
 
-	private var motion: Animation { reduceMotion ? Motion.fade : Motion.snappy }
+	private var motion: Animation { reduceMotion ? Motion.fade : Motion.panel }
 
 	private func setOpen(_ open: Bool) {
 		guard open != isOpen else { return }
@@ -77,8 +81,8 @@ struct ModuleColumn: View {
 	let model: TimerModel
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: Spacing.s) {
-			ModulePicker(model: model)
+		VStack(alignment: .leading, spacing: Spacing.xs) {
+			ModulePicker(model: model).padding(.leading, -10)
 			ModuleBox(model: model)
 		}
 	}
@@ -111,9 +115,15 @@ struct ModulePicker: View {
 				Button("Customize stats", systemImage: "slider.horizontal.3") { model.sheet = .customizeStats }
 			}
 		} label: {
-			PickerLabel(module.title)
+			Text(module.title)
+				.font(.system(.footnote, weight: .medium))
+				.foregroundStyle(Palette.secondaryText)
+				.lineLimit(1)
+				.padding(.horizontal, 10)
+				.frame(minHeight: ControlHeight.small)
+				.contentShape(.rect)
 		}
-		.buttonStyle(.outline)
+		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel("Panel, \(module.title)")
 	}
 }

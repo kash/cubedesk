@@ -12,11 +12,12 @@ final class LocalData {
 	let library: Library
 	let sync = SyncEngine()
 	let smartDevices = SmartDeviceStore()
-	let timerBackground = TimerBackgroundStore()
 	private(set) lazy var account = AccountStore(client: client, tokens: tokens) { [unowned self] account, isNew in
 		try await open(account, isNew: isNew)
 	} eraseData: { [unowned self] account in
 		try await erase(account)
+	} forget: { [unowned self] in
+		deviceState.update { $0.lastAccount = nil }
 	}
 
 	private let location: StorageLocation
@@ -46,12 +47,24 @@ final class LocalData {
 
 	func start() async throws {
 		guard store == nil else { return }
-		if let id = deviceState.value.accountID {
+		account.remember(deviceState.value.lastAccount)
+		if let id = deviceState.value.accountID, tokens.token(for: id) != nil {
 			let known = try await open(accountID: id).account
 			if account.account == nil { account.restore(known ?? Account(id: id, username: "", email: "")) }
 		} else {
+			account.hasBeenLoggedOut = deviceState.value.accountID != nil
 			tokens.removeAll()
 			try await open(accountID: nil)
+		}
+	}
+
+	private func endLogin(of accountID: String) {
+		Task {
+			while settings.isTiming { try? await Task.sleep(for: .milliseconds(100)) }
+			guard openAccountID == accountID, (try? await open(accountID: nil)) != nil else { return }
+			try? tokens.save(nil, for: accountID)
+			settings.update { $0.device.lockedScramble = nil }
+			account.endLogin()
 		}
 	}
 
@@ -93,12 +106,11 @@ final class LocalData {
 		do {
 			let database = try openDatabase(accountID: accountID)
 			let guest = accountID == nil ? nil : try await guestData()
-			let timerBackground = isNew ? copyTimerBackground(toAccount: accountID) : nil
 			await setAccountID(accountID)
 
 			let data =
 				if let guest {
-					try await database.merge(guest, includingSettings: isNew, timerBackground: timerBackground)
+					try await database.merge(guest, includingSettings: isNew)
 				} else {
 					try await database.storedData()
 				}
@@ -139,7 +151,6 @@ final class LocalData {
 		settings.onTimingEnded = { [weak self] in self?.applyDeferredResult() }
 		settings.attach(store, settings: data.settings, eventTypes: data.eventTypes)
 		smartDevices.attach(store, devices: data.smartDevices)
-		timerBackground.attach(store, directory: directory(accountID: accountID), fileName: data.timerBackground)
 		library.attach(store, sessions: data.sessions)
 		if let accountID {
 			await connect(store, accountID: accountID)
@@ -154,10 +165,10 @@ final class LocalData {
 		library.client = client
 		sync.hooks = SyncEngine.Hooks(
 			publish: { [weak self] result in self?.publish(result, from: store) },
-			receiveUser: { [weak self] user in await self?.receive(user, client) },
+			receiveUser: { [weak self] user in await self?.receive(user) },
 			finishPull: { [weak self] in self?.settleSelection() },
 			isTiming: { [weak self] in self?.settings.isTiming ?? false },
-			readTimerBackground: { [weak self] in await self?.timerBackground.imageData($0) }
+			endLogin: { [weak self] in self?.endLogin(of: accountID) }
 		)
 		await sync.attach(SyncEngine.Connection(accountID: accountID, client: client, store: store))
 	}
@@ -193,15 +204,16 @@ final class LocalData {
 		settings.ensureKnownEvent()
 	}
 
-	private func receive(_ user: RemoteUser, _ client: APIClient) async {
+	private func receive(_ user: RemoteUser) async {
 		guard user.id == openAccountID else { return }
 		let current = Account(user)
 		if account.account != current { account.restore(current) }
 		await save(current)
-		await timerBackground.integrate(serverPath: user.timer_background?.storage_path, client: client)
 	}
 
 	private func save(_ account: Account) async {
+		if deviceState.value.lastAccount != account { deviceState.update { $0.lastAccount = account } }
+		self.account.remember(account)
 		guard let json = try? JSONEncoder().encode(account) else { return }
 		_ = try? await store?.run { try await $0.setMetadata(.account, String(decoding: json, as: UTF8.self)) }
 	}
@@ -217,13 +229,6 @@ final class LocalData {
 		let data = try await database.guestData()
 		await database.close()
 		return data
-	}
-
-	private func copyTimerBackground(toAccount accountID: String?) -> String? {
-		guard let image = timerBackground.imageURL else { return nil }
-		let copy = directory(accountID: accountID).appending(path: "background-\(UUID().uuidString.lowercased()).jpg")
-		let isCopied = (try? FileManager.default.copyItem(at: image, to: copy)) != nil
-		return isCopied ? copy.lastPathComponent : nil
 	}
 
 	private func openDatabase(accountID: String?) throws -> Database {

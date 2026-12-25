@@ -42,7 +42,6 @@ struct SolveDetailSheet: View {
 			}
 		} actions: {
 			if let solve { actions(solve) }
-			IconButton("Close", systemImage: "xmark") { dismiss() }
 		}
 		.task(id: loads) {
 			let loaded = try? await model.library.details(for: solveID)

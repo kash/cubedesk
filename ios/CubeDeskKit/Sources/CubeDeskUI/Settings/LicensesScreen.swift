@@ -1,8 +1,8 @@
 import SwiftUI
 
-struct AcknowledgementsScreen: View {
+struct LicensesScreen: View {
 	var body: some View {
-		SettingsPage("Acknowledgements", subtitle: "CubeDesk stands on the work of these people.") {
+		SettingsPage("Licenses", subtitle: "Open source software and fonts in CubeDesk.") {
 			SettingsGroup("Software") { rows(Acknowledgement.software) }
 			SettingsGroup("Timer fonts") { rows(Acknowledgement.fonts) }
 				.padding(.top, Spacing.l)
@@ -12,7 +12,7 @@ struct AcknowledgementsScreen: View {
 	private func rows(_ items: [Acknowledgement]) -> some View {
 		ForEach(items) { item in
 			NavigationLink {
-				LicenseScreen(item: item)
+				LicenseText(item: item)
 			} label: {
 				SettingRow(item.name, detail: item.use.isEmpty ? nil : "\(item.author). \(item.use)")
 			}
@@ -21,7 +21,7 @@ struct AcknowledgementsScreen: View {
 	}
 }
 
-private struct LicenseScreen: View {
+private struct LicenseText: View {
 	let item: Acknowledgement
 
 	var body: some View {

@@ -52,11 +52,6 @@ public final class SettingsStore {
 		if new.quickStatBlocks != old.quickStatBlocks { store?.submit(.updateQuickStats(new.quickStatBlocks)) }
 	}
 
-	public func resetToDefaults() {
-		values.resetToDefaults()
-		store?.submit(.resetSettings)
-	}
-
 	public var eventTypes: [EventType] {
 		EventType.defaults + customEventTypes
 	}
@@ -111,7 +106,6 @@ public final class SettingsStore {
 			switch operation {
 			case .updateSettings(let changes): values.apply(changes)
 			case .updateQuickStats(let blocks): values.quickStatBlocks = blocks
-			case .resetSettings: values.resetToDefaults()
 			case .createEventType(let id, let name, let scramble):
 				customEventTypes.removeAll { $0.id == id }
 				customEventTypes.append(EventType(id: id, name: name, scramble: scramble))

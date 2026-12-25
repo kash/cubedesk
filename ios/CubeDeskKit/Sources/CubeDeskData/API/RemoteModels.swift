@@ -51,14 +51,9 @@ struct RemoteChanges: Decodable, Sendable {
 }
 
 struct RemoteUser: Decodable, Sendable {
-	struct TimerBackground: Decodable, Sendable {
-		let storage_path: String?
-	}
-
 	let id: String
 	let username: String?
 	let email: String
-	let timer_background: TimerBackground?
 }
 
 struct RemoteEventType: Decodable, Sendable {

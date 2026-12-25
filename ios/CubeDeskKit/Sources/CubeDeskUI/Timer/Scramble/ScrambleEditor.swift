@@ -43,7 +43,6 @@ struct ScrambleEditor: View {
 				dismiss()
 			}
 			.buttonStyle(.outline)
-			IconButton("Cancel", systemImage: "xmark") { dismiss() }
 		}
 		.onAppear { isFocused = true }
 	}

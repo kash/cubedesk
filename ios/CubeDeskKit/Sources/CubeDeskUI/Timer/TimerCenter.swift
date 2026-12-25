@@ -11,10 +11,14 @@ struct TimerCenter: View {
 				.padding(.horizontal, Spacing.margin)
 				.fadesWhileTiming(model)
 				.layoutPriority(1)
-			if !model.settings.focusMode {
-				ScrambleActions(model: model)
-					.padding(.top, Spacing.s)
+			if model.scramble.isLocked {
+				Image(systemName: "lock.fill")
+					.font(.system(size: 12, weight: .medium))
+					.foregroundStyle(Palette.tertiaryText)
+					.padding(.top, Spacing.m)
 					.fadesWhileTiming(model)
+					.transition(.opacity)
+					.accessibilityHidden(true)
 			}
 			if model.input != .touch {
 				DevicePanel(model: model)
@@ -22,7 +26,7 @@ struct TimerCenter: View {
 			}
 			TimeDisplay(model: model, maximumSize: layout.timeSize)
 				.frame(height: layout.timeHeight)
-				.padding(.top, model.settings.focusMode ? Spacing.xl : Spacing.xs)
+				.padding(.top, Spacing.xl)
 			ResultArea(model: model)
 			Spacer(minLength: 0)
 		}

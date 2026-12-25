@@ -81,8 +81,6 @@ extension SyncEngine {
 			try await client.mutate("setting.set", values.filter { $0.value != .null })
 		case .updateQuickStats(let blocks):
 			try await client.mutate("stats.updateModuleBlocks", ["blocks": blocks])
-		case .resetSettings:
-			try await client.mutate("setting.reset")
 		case .createEventType(let id, let name, let scramble):
 			let created: RemoteID = try await client.mutate("customEventType.create", ["name": name, "scramble": scramble])
 			return try await remap(id, to: created.id, entry, connection)
@@ -101,15 +99,6 @@ extension SyncEngine {
 			try await client.mutate("smartDevice.rename", ["id": id, "name": name])
 		case .deleteSmartDevice(let id):
 			try await client.mutate("smartDevice.delete", ["id": id])
-		case .uploadTimerBackground(let fileName):
-			if let data = await hooks?.readTimerBackground(fileName) {
-				let saved: RemoteUser.TimerBackground? = try await client.mutate(
-					"timerBackground.upload", ["fileName": fileName, "data": data.base64EncodedString()]
-				)
-				_ = try await connection.store.run { try await $0.setMetadata(.backgroundPath, saved?.storage_path) }
-			}
-		case .deleteTimerBackground:
-			try await client.mutate("timerBackground.delete")
 		}
 		_ = try await connection.store.run { try await $0.complete([entry]) }
 	}

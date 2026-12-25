@@ -2,7 +2,6 @@ import Foundation
 
 public struct AppSettings: Hashable, Sendable {
 	public var focusMode = false
-	public var freezeTime = 0.2
 	public var inspection = false
 	public var manualEntry = false
 	public var inspectionDelay = 15

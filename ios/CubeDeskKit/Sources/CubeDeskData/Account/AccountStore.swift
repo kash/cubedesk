@@ -19,22 +19,27 @@ public enum AccountError: LocalizedError, Equatable {
 @Observable
 public final class AccountStore {
 	public private(set) var account: Account?
+	public private(set) var remembered: Account?
+	public var hasBeenLoggedOut = false
 
 	@ObservationIgnored private let client: APIClient
 	@ObservationIgnored private let tokens: any SessionTokenStore
 	@ObservationIgnored private let openData: @MainActor (Account?, _ isNew: Bool) async throws -> Void
 	@ObservationIgnored private let eraseData: @MainActor (Account) async throws -> Void
+	@ObservationIgnored private let forget: @MainActor () -> Void
 
 	init(
 		client: APIClient,
 		tokens: any SessionTokenStore,
 		openData: @escaping @MainActor (Account?, _ isNew: Bool) async throws -> Void,
-		eraseData: @escaping @MainActor (Account) async throws -> Void
+		eraseData: @escaping @MainActor (Account) async throws -> Void,
+		forget: @escaping @MainActor () -> Void
 	) {
 		self.client = client
 		self.tokens = tokens
 		self.openData = openData
 		self.eraseData = eraseData
+		self.forget = forget
 	}
 
 	public var isGuest: Bool { account == nil }
@@ -64,6 +69,7 @@ public final class AccountStore {
 	public func deleteAccount() async throws {
 		try await authorizedClient().mutate("user.deleteAccount")
 		try await logOut()
+		forgetRemembered()
 	}
 
 	public func updateProfile(username: String, email: String) async throws {
@@ -102,8 +108,23 @@ public final class AccountStore {
 		)
 	}
 
+	public func forgetRemembered() {
+		remembered = nil
+		forget()
+	}
+
 	func restore(_ account: Account?) {
 		self.account = account
+	}
+
+	func remember(_ account: Account?) {
+		remembered = account
+	}
+
+	func endLogin() {
+		guard account != nil else { return }
+		account = nil
+		hasBeenLoggedOut = true
 	}
 
 	private func open(_ authentication: Authentication, isNew: Bool = false) async throws {
@@ -118,6 +139,7 @@ public final class AccountStore {
 			throw error
 		}
 		self.account = account
+		hasBeenLoggedOut = false
 	}
 
 	private func authorizedClient() throws -> APIClient {

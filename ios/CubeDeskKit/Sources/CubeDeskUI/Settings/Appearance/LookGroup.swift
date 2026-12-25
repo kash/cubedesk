@@ -18,7 +18,6 @@ struct LookGroup: View {
 				}
 			}
 			.buttonStyle(PressFadeStyle())
-			TimerBackgroundRow()
 		}
 	}
 }

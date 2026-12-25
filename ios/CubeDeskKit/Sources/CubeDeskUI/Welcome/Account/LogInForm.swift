@@ -1,3 +1,4 @@
+import CubeDeskData
 import SwiftUI
 
 struct LogInForm: View {
@@ -7,7 +8,8 @@ struct LogInForm: View {
 
 	let director: any AccountFlow
 	@Bindable var draft: AccountDraft
-	var startsAtPassword = false
+	var remembered: Account?
+	@State private var usesAnother = false
 	@State private var submission = AccountSubmission()
 	@FocusState private var focus: Field?
 
@@ -20,9 +22,13 @@ struct LogInForm: View {
 			error: submission.error?.message,
 			submit: submit
 		) {
-			WelcomeField(title: "Email", text: $draft.email, kind: .loginEmail, hasError: submission.error?.field == .email)
-				.focused($focus, equals: .email)
-				.onSubmit { focus = .password }
+			if let known {
+				RememberedAccount(account: known)
+			} else {
+				WelcomeField(title: "Email", text: $draft.email, kind: .loginEmail, hasError: submission.error?.field == .email)
+					.focused($focus, equals: .email)
+					.onSubmit { focus = .password }
+			}
 			WelcomeField(title: "Password", text: $draft.password, kind: .password, hasError: submission.error?.field == .password, submitLabel: .go)
 				.focused($focus, equals: .password)
 				.onSubmit(submit)
@@ -30,7 +36,11 @@ struct LogInForm: View {
 			HStack {
 				Button("Forgot password") { director.openStep(.resetEmail) }
 				Spacer()
-				Button("Create account") { director.openStep(.signUp) }
+				if known == nil {
+					Button("Create account") { director.openStep(.signUp) }
+				} else {
+					Button("Use another account", action: useAnother)
+				}
 			}
 			.buttonStyle(.quiet)
 			.padding(.horizontal, -Spacing.m)
@@ -38,12 +48,21 @@ struct LogInForm: View {
 		.onChange(of: [draft.email, draft.password]) { submission.clear() }
 		.task {
 			guard await director.waitForPanel() else { return }
-			focus = startsAtPassword ? .password : .email
+			focus = known == nil ? .email : .password
 		}
 		.onChange(of: focus) { if let focus { director.lookAtField(focus.rawValue) } }
 		.onChange(of: submission.error?.field) { _, field in
 			if field == .password { focus = .password }
 		}
+	}
+
+	private var known: Account? { usesAnother ? nil : remembered }
+
+	private func useAnother() {
+		withAnimation(Motion.snappy) { usesAnother = true }
+		draft.email = ""
+		draft.password = ""
+		focus = .email
 	}
 
 	private func submit() {

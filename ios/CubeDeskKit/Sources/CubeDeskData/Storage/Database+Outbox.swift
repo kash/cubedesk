@@ -41,7 +41,7 @@ extension Database {
 			} else {
 				try append(operation)
 			}
-		case .updateQuickStats, .reorderSessions, .uploadTimerBackground, .deleteTimerBackground:
+		case .updateQuickStats, .reorderSessions:
 			try connection.run("DELETE FROM outbox WHERE kind = ? AND attempts = 0", .text(operation.kind.rawValue))
 			try append(operation)
 		default:
@@ -122,10 +122,6 @@ extension Database {
 			}
 		}
 		return Set(try sessions().map(\.id)).union(removed)
-	}
-
-	func hasUnsentTimerBackground() throws -> Bool {
-		try !entries("WHERE kind = ?", .text(Operation.Kind.timerBackground.rawValue)).isEmpty
 	}
 
 	func setAside(_ entry: OutboxEntry, error: String) throws {

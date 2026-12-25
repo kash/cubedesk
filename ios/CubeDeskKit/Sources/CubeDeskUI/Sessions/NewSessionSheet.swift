@@ -14,6 +14,7 @@ struct NewSessionSheet: View {
 		ScrollView { form }
 			.scrollBounceBehavior(.basedOnSize)
 			.presentationDetents([.height(height)])
+			.presentationDragIndicator(.visible)
 			.presentationBackground(Palette.sheet)
 			.onAppear {
 				event = model.settings.currentEvent
@@ -26,7 +27,7 @@ struct NewSessionSheet: View {
 
 	private var form: some View {
 		VStack(alignment: .leading, spacing: 0) {
-			ScreenHeader("New session", trailing: { IconButton("Close", systemImage: "xmark") { dismiss() } })
+			ScreenHeader("New session")
 			FormField("Session name", text: $name)
 				.focused($isFocused)
 				.submitLabel(.done)

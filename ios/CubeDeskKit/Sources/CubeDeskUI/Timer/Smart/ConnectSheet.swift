@@ -3,7 +3,6 @@ import SwiftUI
 struct ConnectSheet<Hero: View, Content: View>: View {
 	@ViewBuilder let hero: Hero
 	@ViewBuilder let content: Content
-	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@State private var height: CGFloat = 440
 
@@ -23,11 +22,6 @@ struct ConnectSheet<Hero: View, Content: View>: View {
 		.defaultScrollAnchor(verticalSizeClass == .compact ? .center : .top, for: .alignment)
 		.scrollBounceBehavior(.basedOnSize)
 		.scrollDismissesKeyboard(.interactively)
-		.overlay(alignment: .topTrailing) {
-			IconButton("Close", systemImage: "xmark") { dismiss() }
-				.padding(.top, Spacing.xl)
-				.padding(.trailing, Spacing.margin)
-		}
 		.presentationDetents([.height(height)])
 		.presentationDragIndicator(.visible)
 		.presentationBackground(Palette.sheet)

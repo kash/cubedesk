@@ -62,6 +62,10 @@ final class TouchSurfaceView: UIView {
 		}
 	}
 
+	override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+		for touch in touches { router.moved(ObjectIdentifier(touch).hashValue, to: touch.location(in: nil)) }
+	}
+
 	override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
 		for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
 			router.ended(
