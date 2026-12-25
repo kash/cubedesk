@@ -37,6 +37,60 @@ export interface Turn {
 	threshold: number;
 }
 
+export interface TriangleFace {
+	color: string;
+	front: boolean;
+	net: [Point, Point, Point];
+	vertices: [Vec3, Vec3, Vec3];
+}
+
+function subTriangles(): [number, number, number][][] {
+	const triangles: [number, number, number][][] = [];
+	for (let i = 0; i <= 2; i++) {
+		for (let j = 0; j <= 2 - i; j++) {
+			const k = 2 - i - j;
+			triangles.push([
+				[i + 1, j, k],
+				[i, j + 1, k],
+				[i, j, k + 1],
+			]);
+		}
+	}
+	for (let i = 0; i <= 1; i++) {
+		for (let j = 0; j <= 1 - i; j++) {
+			const k = 1 - i - j;
+			triangles.push([
+				[i, j + 1, k + 1],
+				[i + 1, j, k + 1],
+				[i + 1, j + 1, k],
+			]);
+		}
+	}
+	return triangles;
+}
+
+export function buildTriangleStickers(face: TriangleFace, offset: Point): Sticker[] {
+	return subTriangles().map((triangle) => {
+		const polygon = triangle.map(([a, b, c]) => {
+			const x = (a * face.net[0][0] + b * face.net[1][0] + c * face.net[2][0]) / 3;
+			const y = (a * face.net[0][1] + b * face.net[1][1] + c * face.net[2][1]) / 3;
+			return [x + offset[0], y + offset[1]] as Point;
+		});
+
+		const weights = [0, 1, 2].map(
+			(n) => (triangle[0][n] + triangle[1][n] + triangle[2][n]) / 9,
+		);
+		const center = [0, 1, 2].map(
+			(axis) =>
+				weights[0] * face.vertices[0][axis] +
+				weights[1] * face.vertices[1][axis] +
+				weights[2] * face.vertices[2][axis],
+		) as Vec3;
+
+		return {center, polygon, color: face.color, front: face.front};
+	});
+}
+
 function dot(a: Vec3, b: Vec3): number {
 	return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
