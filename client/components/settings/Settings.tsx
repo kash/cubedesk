@@ -26,7 +26,8 @@ export default function Settings(props: Props) {
 				</PageTitle>
 				<div
 					className={cn('mt-5 w-full pb-24', {
-						'w-[calc((100cqw_+_min(100cqw,56rem))/2)]': page === 'appearance',
+						'ml-[calc((min(100cqw,56rem)_-_min(100cqw,80rem))/2)] w-[min(100cqw,80rem)]':
+							page === 'appearance',
 					})}
 				>
 					{children}
