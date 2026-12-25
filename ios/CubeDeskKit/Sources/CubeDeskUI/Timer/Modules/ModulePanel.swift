@@ -11,28 +11,26 @@ struct ModulePanel: View {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
-		ZStack(alignment: .bottomTrailing) {
-			VStack(spacing: Spacing.xs) {
+		VStack(spacing: 0) {
+			HStack(spacing: 0) {
 				if isOpen {
-					HStack(spacing: 0) {
-						ModulePicker()
-						Spacer(minLength: 0)
-						caret("chevron.down", "Hide panel")
-					}
-					.padding(.leading, ModuleBox.inset - ModulePicker.padding)
-					.background { handle }
-					.transition(.drift(y: 10))
-					ModuleBox(model: model)
-						.frame(height: max(contentHeight - drag, 60))
-						.transition(.drift(y: 10))
+					ModulePicker().transition(.opacity)
+					Spacer(minLength: 0)
+					caret("chevron.down", "Hide panel").transition(.drift(y: 8))
 				}
 			}
-			if !isOpen {
-				caret("chevron.up", "Show panel")
-					.frame(maxWidth: .infinity, alignment: .trailing)
-					.background { handle }
-					.transition(.drift(y: -10))
+			.frame(maxWidth: .infinity, minHeight: ControlHeight.small)
+			.padding(.leading, ModuleBox.inset - ModulePicker.padding)
+			.background { handle }
+			if isOpen {
+				ModuleBox(model: model)
+					.frame(height: max(contentHeight - drag, 60))
+					.padding(.top, Spacing.xs)
+					.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
 			}
+		}
+		.overlay(alignment: .bottom) {
+			if !isOpen { caret("chevron.up", "Show panel").transition(.drift(y: -8)) }
 		}
 		.padding(.horizontal, Spacing.margin)
 		.padding(.bottom, Spacing.m)
