@@ -71,6 +71,6 @@ xcodebuild -project CubeDesk.xcodeproj -scheme CubeDesk -destination 'generic/pl
 cd CubeDeskKit && xcodebuild test -scheme CubeDeskKit -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
 ```
 
-Debug builds read these launch environment variables (they're in the Xcode scheme, turned off): `CUBEDESK_SAMPLE_DATA=1`, `CUBEDESK_SKIP_WELCOME=1`, `CUBEDESK_SIMULATED_DEVICES=1`, `CUBEDESK_TAB=stats`, `CUBEDESK_API_URL=http://localhost:3000`.
+Debug builds read these launch environment variables (they're in the Xcode scheme, turned off): `CUBEDESK_SAMPLE_DATA=1`, `CUBEDESK_SKIP_WELCOME=1`, `CUBEDESK_SIMULATED_DEVICES=1`, `CUBEDESK_TAB=stats`, `CUBEDESK_MUTED=1`, `CUBEDESK_API_URL=http://localhost:3000`.
 
 Pushes to `main` that only touch `ios/` don't deploy the web app.

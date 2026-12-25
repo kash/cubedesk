@@ -1,4 +1,5 @@
 import AVFoundation
+import Foundation
 
 public actor SoundEffects {
 	public enum InspectionCall: String, Sendable {
@@ -20,9 +21,17 @@ public actor SoundEffects {
 	private var chimePlayer: AVAudioPlayer?
 	private var callPlayer: AVAudioPlayer?
 	private var lastTurn = -1
-	private var isEnabled = true
+	private var isEnabled = !isMutedForTesting
 
 	private init() {}
+
+	private static var isMutedForTesting: Bool {
+		#if DEBUG
+		ProcessInfo.processInfo.environment["CUBEDESK_MUTED"] == "1"
+		#else
+		false
+		#endif
+	}
 
 	public nonisolated func prepare() {
 		Task(priority: .userInitiated) { await load() }
