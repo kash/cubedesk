@@ -8,14 +8,11 @@ struct EventPage: View {
 	var body: some View {
 		StatsPageLayout {
 			TrendHero(trends: report.trends, single: report.single, scrubber: scrubber)
-			if usesTwoColumns { records.dims(while: scrubber) }
+			if usesTwoColumns { details.dims(while: scrubber) }
 		} trailing: {
 			Group {
 				AveragesSection(report: report)
-				if let histogram = report.histogram, histogram.total >= 10 {
-					SpreadSection(histogram: histogram, average: report.steadyAverage)
-				}
-				if !usesTwoColumns { records }
+				if !usesTwoColumns { details }
 				ActivitySection(years: report.years, habits: report.habits)
 				TotalsSection(habits: report.habits)
 			}
@@ -23,9 +20,10 @@ struct EventPage: View {
 		}
 	}
 
-	@ViewBuilder private var records: some View {
-		if report.records.count > 1 {
-			RecordsSection(records: report.records)
+	@ViewBuilder private var details: some View {
+		if let histogram = report.histogram, histogram.total >= 10 {
+			SpreadSection(histogram: histogram, average: report.steadyAverage)
 		}
+		if report.records.count > 1 { RecordsSection(records: report.records) }
 	}
 }

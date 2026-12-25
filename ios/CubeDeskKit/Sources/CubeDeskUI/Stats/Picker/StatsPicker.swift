@@ -29,24 +29,19 @@ struct StatsPicker: View {
 	}
 
 	var body: some View {
-		NavigationStack {
-			Group {
-				if solved.count > Self.searchThreshold {
-					list.searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
-				} else {
-					list
-				}
+		VStack(spacing: 0) {
+			ScreenHeader(title, trailing: { IconButton("Close", systemImage: "xmark") { dismiss() } })
+				.padding(.horizontal, Spacing.margin)
+				.padding(.top, Spacing.xl)
+			if solved.count > Self.searchThreshold {
+				SearchField(prompt: "Search \(title.lowercased())", text: $search)
+					.padding(.horizontal, Spacing.margin)
+					.padding(.bottom, Spacing.s)
 			}
-			.navigationTitle(title)
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("Close", systemImage: "xmark") { dismiss() }
-				}
-			}
+			list
 		}
 		.presentationDetents([.medium, .large])
-		.presentationDragIndicator(.visible)
+		.presentationBackground(Palette.sheet)
 		.task {
 			let (solves, key) = (solves, key)
 			counts = await Task.detached(priority: .userInitiated) {
@@ -66,7 +61,7 @@ struct StatsPicker: View {
 						.accessibilityAddTraits(option.id == selection ? .isSelected : [])
 				}
 			}
-			.padding(.horizontal, Spacing.margin - Spacing.l)
+			.padding(.horizontal, Spacing.margin - Spacing.m)
 			.padding(.bottom, Spacing.xl)
 		}
 	}
@@ -74,19 +69,22 @@ struct StatsPicker: View {
 	private func row(_ option: Option) -> some View {
 		HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
 			Text(option.name)
-				.font(.system(.body, weight: .semibold))
+				.font(.system(.body, weight: .medium))
 				.foregroundStyle(Palette.text)
 			Spacer(minLength: 0)
 			Text(count(of: option).map(CountText.number) ?? " ")
-				.numerals(24)
+				.font(.system(.subheadline))
+				.monospacedDigit()
 				.foregroundStyle(Palette.secondaryText)
 		}
 		.lineLimit(1)
-		.padding(.horizontal, Spacing.l)
-		.frame(minHeight: 56)
+		.padding(.horizontal, Spacing.m)
+		.frame(minHeight: 48)
 		.background {
 			if option.id == selection {
-				RoundedRectangle(cornerRadius: Radius.field, style: .continuous).fill(Palette.raised)
+				Color.clear
+					.background(Palette.surface, in: .rect(cornerRadius: Radius.tile, style: .continuous))
+					.outlined(radius: Radius.tile)
 			}
 		}
 		.contentShape(.rect)
@@ -94,8 +92,8 @@ struct StatsPicker: View {
 	}
 
 	private func count(of option: Option) -> Int? {
-		guard let id = option.id else { return solves.count }
-		return counts.map { $0[id] ?? 0 }
+		guard let counts else { return nil }
+		return option.id.map { counts[$0] ?? 0 } ?? counts.values.reduce(0, +)
 	}
 
 	private func choose(_ option: Option) {

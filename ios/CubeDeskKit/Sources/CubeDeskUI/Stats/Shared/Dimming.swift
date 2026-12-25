@@ -11,7 +11,7 @@ private struct DimsWhileScrubbing: ViewModifier {
 
 	func body(content: Content) -> some View {
 		content
-			.opacity(scrubber.isActive ? 0.25 : 1)
+			.opacity(scrubber.isActive ? 0.4 : 1)
 			.animation(Motion.fade, value: scrubber.isActive)
 	}
 }

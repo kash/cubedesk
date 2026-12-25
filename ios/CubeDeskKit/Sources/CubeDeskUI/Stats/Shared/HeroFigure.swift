@@ -1,34 +1,24 @@
 import SwiftUI
 
 struct HeroFigure<Caption: View>: View {
-	private static var size: CGFloat { 136 }
-
 	let value: String
-	var isWide = false
+	let name: String
 	@ViewBuilder let caption: Caption
 
 	var body: some View {
-		let layout = isWide
-			? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.m))
-			: AnyLayout(HStackLayout(alignment: .lastTextBaseline, spacing: 14))
-		layout {
-			Text(value)
-				.font(Numerals.font(size: Self.size))
-				.tracking(-2)
-				.foregroundStyle(Palette.text)
-				.contentTransition(.numericText())
+		VStack(alignment: .leading, spacing: 2) {
+			HeroNumeral(value)
 				.lineLimit(1)
-				.minimumScaleFactor(0.4)
-				.padding(.vertical, -Self.size * 0.14)
-				.padding(.leading, -Self.size * 0.035)
-				.layoutPriority(1)
-			VStack(alignment: .leading, spacing: 3) { caption }
-				.font(.system(.subheadline, weight: .medium))
+				.minimumScaleFactor(0.6)
+				.padding(.leading, -2)
+				.accessibilityLabel("\(name), \(value)")
+			HStack(spacing: Spacing.m) { caption }
+				.font(.system(.subheadline))
 				.foregroundStyle(Palette.secondaryText)
 				.lineLimit(1)
 				.minimumScaleFactor(0.8)
 		}
-		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility2)
 		.frame(maxWidth: .infinity, alignment: .leading)
 	}
 }

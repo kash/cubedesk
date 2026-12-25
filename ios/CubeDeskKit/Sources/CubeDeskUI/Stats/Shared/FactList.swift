@@ -15,29 +15,29 @@ struct FactList: View {
 	var body: some View {
 		VStack(spacing: 0) {
 			ForEach(facts) { fact in
+				if fact.id != facts.first?.id { Hairline() }
 				let layout = typeSize.isAccessibilitySize
 					? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-					: AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.m))
+					: AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.s))
 				layout {
 					Text(fact.label)
-						.font(.system(.body, weight: .medium))
-						.foregroundStyle(Palette.text)
+						.foregroundStyle(Palette.secondaryText)
 						.frame(maxWidth: .infinity, alignment: .leading)
 					if let detail = fact.detail {
-						Text(detail)
-							.font(.system(.subheadline, weight: .medium))
-							.foregroundStyle(Palette.secondaryText)
+						Text(detail).foregroundStyle(Palette.secondaryText)
 					}
 					Text(fact.value)
-						.numerals(24)
+						.fontWeight(.medium)
 						.foregroundStyle(Palette.text)
 						.contentTransition(.numericText())
 				}
+				.font(.system(.subheadline))
+				.monospacedDigit()
 				.lineLimit(1)
 				.minimumScaleFactor(0.7)
-				.frame(minHeight: 52)
+				.padding(.vertical, Spacing.s)
+				.frame(minHeight: 46)
 				.accessibilityElement(children: .combine)
-				if fact.id != facts.last?.id { Hairline() }
 			}
 		}
 	}

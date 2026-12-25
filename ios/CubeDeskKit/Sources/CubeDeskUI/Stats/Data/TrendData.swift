@@ -37,7 +37,7 @@ struct TrendData: Sendable {
 
 	var isSparse: Bool { solveCount <= Self.fewSolves }
 
-	var dotSize: Double { isSparse ? 6 : solveCount <= 120 ? 4 : 2.6 }
+	var dotSize: Double { isSparse ? 5 : solveCount <= 120 ? 3.5 : 2.4 }
 
 	var series: [StatSeries] { StatSeries.allCases.filter { lines[$0] != nil } }
 

@@ -24,16 +24,17 @@ public struct SegmentedControl<Value: Hashable>: View {
 						.foregroundStyle(isSelected ? Palette.onAccent : Palette.secondaryText)
 						.padding(.horizontal, Spacing.s)
 						.frame(maxWidth: .infinity, minHeight: 32)
-						.background {
-							if isSelected {
-								RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.white).matchedGeometryEffect(id: "thumb", in: namespace)
-							}
-						}
+						.matchedGeometryEffect(id: option, in: namespace)
 						.contentShape(.rect.inset(by: -4))
 				}
 				.buttonStyle(.plain)
 				.accessibilityAddTraits(isSelected ? .isSelected : [])
 			}
+		}
+		.background {
+			RoundedRectangle(cornerRadius: 7, style: .continuous)
+				.fill(Palette.white)
+				.matchedGeometryEffect(id: selection, in: namespace, isSource: false)
 		}
 		.padding(3)
 		.outlined()

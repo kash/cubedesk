@@ -13,12 +13,12 @@ struct SpreadSection: View {
 
 	var body: some View {
 		if let stop {
-			StatsSection("Spread") {
+			StatsSection("Distribution") {
 				VStack(alignment: .leading, spacing: Spacing.l) {
 					share(at: histogram.stops[stop])
-					VStack(spacing: Spacing.s) {
-						SpreadPlot(histogram: histogram, average: average, stop: stop, onMove: move)
-							.frame(height: 160)
+					VStack(spacing: Spacing.xs) {
+						SpreadPlot(histogram: histogram, stop: stop, onMove: move)
+							.frame(height: 120)
 						SpreadAxis(histogram: histogram, stop: stop)
 					}
 				}
@@ -33,22 +33,20 @@ struct SpreadSection: View {
 	}
 
 	private func share(at stop: TimeHistogram.Stop) -> some View {
-		HStack(alignment: .firstTextBaseline, spacing: 10) {
+		HStack(alignment: .firstTextBaseline, spacing: 7) {
 			Text(percent(stop))
-				.numerals(52, relativeTo: .largeTitle)
+				.numerals(24)
 				.foregroundStyle(Palette.text)
 				.contentTransition(.numericText(value: Double(stop.countUnder)))
 			Text("under \(time(stop))")
-				.font(.system(.body, weight: .semibold).monospacedDigit())
-				.foregroundStyle(Palette.text)
 			Spacer(minLength: 0)
 			Text(CountText.solves(stop.countUnder))
-				.font(.system(.subheadline, weight: .medium).monospacedDigit())
-				.foregroundStyle(Palette.secondaryText)
 		}
+		.font(.system(.subheadline))
+		.monospacedDigit()
+		.foregroundStyle(Palette.secondaryText)
 		.lineLimit(1)
 		.minimumScaleFactor(0.6)
-		.dynamicTypeSize(...DynamicTypeSize.accessibility2)
 	}
 
 	private func percent(_ stop: TimeHistogram.Stop) -> String {

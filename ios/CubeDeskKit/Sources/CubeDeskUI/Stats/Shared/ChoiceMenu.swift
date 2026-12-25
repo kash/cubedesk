@@ -13,26 +13,18 @@ struct ChoiceMenu<Value: Hashable>: View {
 					ForEach(options, id: \.self) { Text(name($0)).tag($0) }
 				}
 			} label: {
-				HStack(spacing: 5) {
-					label
-					Image(systemName: "chevron.down")
-						.font(.system(size: 9, weight: .heavy))
-						.foregroundStyle(Palette.tertiaryText)
-				}
-				.contentShape(.rect.inset(by: -14))
+				PickerLabel(name(selection)).contentShape(.rect.inset(by: -14))
 			}
 			.buttonStyle(PressFadeStyle())
+			.font(.system(.subheadline))
+			.foregroundStyle(Palette.secondaryText)
 			.accessibilityLabel(title)
 			.accessibilityValue(name(selection))
 		} else {
-			label
+			Text(name(selection))
+				.font(.system(.subheadline))
+				.foregroundStyle(Palette.secondaryText)
+				.lineLimit(1)
 		}
-	}
-
-	private var label: some View {
-		Text(name(selection))
-			.font(.system(.subheadline, weight: .medium))
-			.foregroundStyle(Palette.secondaryText)
-			.lineLimit(1)
 	}
 }

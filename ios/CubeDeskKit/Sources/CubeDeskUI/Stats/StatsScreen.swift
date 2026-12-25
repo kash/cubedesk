@@ -29,7 +29,7 @@ struct StatsScreen: View {
 				page(filter)
 					.frame(maxWidth: .infinity, alignment: .topLeading)
 					.padding(.horizontal, Spacing.margin)
-					.padding(.top, usesTwoColumns ? 0 : Spacing.xl)
+					.padding(.top, Spacing.l)
 					.padding(.bottom, Spacing.xxl)
 			}
 			.scrollPosition($scroll)
@@ -66,11 +66,10 @@ struct StatsScreen: View {
 		if isEmpty {
 			ScreenHeader("Stats")
 		} else {
-			ScreenHeader(
-				filter.eventType.flatMap { model.settings.event(id: $0)?.name } ?? "All events",
-				subtitle: filter.sessionID.flatMap { model.library.session(id: $0)?.name } ?? "All sessions",
-				titleHint: "Changes the event",
-				onTitle: { sheet = .events }, onSubtitle: { sheet = .sessions }
+			StatsHeader(
+				event: filter.eventType.flatMap { model.settings.event(id: $0)?.name } ?? "All events",
+				session: filter.sessionID.flatMap { model.library.session(id: $0)?.displayName } ?? "All sessions",
+				onEvent: { sheet = .events }, onSession: { sheet = .sessions }
 			)
 		}
 	}
@@ -122,15 +121,15 @@ struct StatsScreen: View {
 			StatsPicker(
 				title: "Events",
 				options: [.init(id: nil, name: "All events")] + model.settings.eventTypes.map { .init(id: $0.id, name: $0.name) },
-				selection: filter.eventType, solves: model.library.solves(SolveFilter(sessionID: filter.sessionID)),
-				key: { $0.eventType }
+				selection: filter.eventType, solves: model.library.solves(),
+				key: { [id = filter.sessionID] in id == nil || $0.sessionID == id ? $0.eventType : nil }
 			) { show(StatsScope(SolveFilter(eventType: $0, sessionID: filter.sessionID))) }
 		case .sessions:
 			StatsPicker(
 				title: "Sessions",
-				options: [.init(id: nil, name: "All sessions")] + model.library.sessions.map { .init(id: $0.id, name: $0.name) },
-				selection: filter.sessionID, solves: model.library.solves(SolveFilter(eventType: filter.eventType)),
-				key: { $0.sessionID }
+				options: [.init(id: nil, name: "All sessions")] + model.library.sessions.map { .init(id: $0.id, name: $0.displayName) },
+				selection: filter.sessionID, solves: model.library.solves(),
+				key: { [id = filter.eventType] in id == nil || $0.eventType == id ? $0.sessionID : nil }
 			) { show(StatsScope(SolveFilter(eventType: filter.eventType, sessionID: $0))) }
 		case .records(let records): RecordsSheet(records: records)
 		case .solve(let id): SolveDetailSheet(solveID: id)

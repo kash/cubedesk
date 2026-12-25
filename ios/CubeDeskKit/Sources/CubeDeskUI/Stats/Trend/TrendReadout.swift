@@ -14,31 +14,33 @@ struct TrendReadout: View {
 	var body: some View {
 		let moment = moment
 		let time = (moment ?? data.moments.last)?.times[series]
-		HeroFigure(value: TimeFormat.string(time), isWide: data.timeRange.upperBound >= 60) {
+		HeroFigure(value: TimeFormat.string(time), name: series.title) {
 			ZStack(alignment: .leading) {
-				ChoiceMenu(
-					title: "Line", options: data.series, selection: Binding { series } set: { onSelect($0) }, name: \.title
-				)
+				HStack(spacing: Spacing.m) {
+					ChoiceMenu(
+						title: "Line", options: data.series, selection: Binding { series } set: { onSelect($0) }, name: \.title
+					)
+					change
+				}
 				.opacity(moment == nil ? 1 : 0)
-				if let moment { Text("Solve \(CountText.number(moment.solveNumber))").foregroundStyle(Palette.text) }
-			}
-			ZStack(alignment: .leading) {
-				change.opacity(moment == nil ? 1 : 0)
-				if let date = moment?.date { Text(StatsDate.moment(date)) }
+				if let moment {
+					HStack(spacing: Spacing.m) {
+						Text("Solve \(CountText.number(moment.solveNumber))").foregroundStyle(Palette.text)
+						if let date = moment.date { Text(StatsDate.moment(date)) }
+					}
+				}
 			}
 		}
 		.transaction { if scrubber.isActive { $0.animation = nil } }
 	}
 
 	@ViewBuilder private var change: some View {
-		if let change = data.lines[series]?.change {
-			let amount = TimeFormat.string(abs(change))
-			Text(change < -0.005 ? "\(amount) faster" : change > 0.005 ? "\(amount) slower" : "No change")
-				.fontWeight(.semibold)
-				.foregroundStyle(change < -0.005 ? Palette.green : Palette.secondaryText)
+		let change = data.lines[series]?.change ?? 0
+		let amount = TimeFormat.string(abs(change))
+		if amount != TimeFormat.string(0) {
+			Text(change < 0 ? "\(amount) faster" : "\(amount) slower")
+				.foregroundStyle(change < 0 ? Palette.green : Palette.secondaryText)
 				.contentTransition(.numericText())
-		} else {
-			Text(" ")
 		}
 	}
 }

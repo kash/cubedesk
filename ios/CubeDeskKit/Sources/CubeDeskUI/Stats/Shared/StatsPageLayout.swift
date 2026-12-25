@@ -7,7 +7,7 @@ struct StatsPageLayout<Leading: View, Trailing: View>: View {
 
 	var body: some View {
 		if usesTwoColumns {
-			HStack(alignment: .top, spacing: Spacing.xxl) {
+			HStack(alignment: .top, spacing: Spacing.xl) {
 				column { leading }
 				column { trailing }
 			}
@@ -20,7 +20,7 @@ struct StatsPageLayout<Leading: View, Trailing: View>: View {
 	}
 
 	private func column(@ViewBuilder _ content: () -> some View) -> some View {
-		VStack(alignment: .leading, spacing: 52, content: content)
+		VStack(alignment: .leading, spacing: Spacing.l, content: content)
 			.frame(maxWidth: .infinity, alignment: .topLeading)
 	}
 }

@@ -8,7 +8,7 @@ struct StatRecord: Identifiable, Hashable, Sendable {
 		var label: String {
 			switch self {
 			case .single: "Single"
-			case .average(let count): CountText.number(count)
+			case .average(let count): "ao\(count)"
 			}
 		}
 

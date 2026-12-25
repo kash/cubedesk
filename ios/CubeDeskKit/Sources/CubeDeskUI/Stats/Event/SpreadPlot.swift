@@ -3,24 +3,19 @@ import SwiftUI
 
 struct SpreadPlot: View {
 	let histogram: TimeHistogram
-	let average: Double?
 	let stop: Int
 	let onMove: (Int) -> Void
 
 	var body: some View {
 		GeometryReader { geometry in
+			let columns = SpreadColumns(counts: histogram.counts)
 			ZStack(alignment: .topLeading) {
-				columns.fill(Palette.white.opacity(0.22))
-				columns.fill(Palette.white)
+				columns.fill(Palette.chart.opacity(0.35))
+				columns
+					.fill(Palette.chart)
 					.mask(alignment: .leading) {
 						Rectangle().frame(width: edge(of: histogram.stops[stop], in: geometry.size.width))
 					}
-				if let average {
-					AverageMarker(time: average)
-						.position(
-							x: histogram.position(of: average) / Double(histogram.counts.count) * geometry.size.width, y: 12
-						)
-				}
 			}
 			.contentShape(.rect)
 			.gesture(ScrubGesture(
@@ -29,10 +24,6 @@ struct SpreadPlot: View {
 				onEnd: {}
 			))
 		}
-	}
-
-	private var columns: some Shape {
-		SpreadColumns(counts: histogram.counts, headroom: average == nil ? 0 : AverageMarker.height)
 	}
 
 	private func edge(of stop: TimeHistogram.Stop, in width: CGFloat) -> CGFloat {
@@ -48,41 +39,23 @@ struct SpreadPlot: View {
 
 private struct SpreadColumns: Shape {
 	let counts: [Int]
-	let headroom: CGFloat
 
 	func path(in rect: CGRect) -> Path {
 		let slot = rect.width / CGFloat(max(counts.count, 1))
-		let width = max(slot * 0.55, 1.5)
+		let width = min(slot - max(1.5, slot * 0.2), 40)
+		let corner = min(width * 0.3, 4)
 		let highest = CGFloat(max(counts.max() ?? 1, 1))
 		return Path { path in
 			for (index, count) in counts.enumerated() where count > 0 {
-				let height = max((rect.height - headroom) * CGFloat(count) / highest, width)
-				path.addRoundedRect(
-					in: CGRect(
-						x: (CGFloat(index) + 0.5) * slot - width / 2, y: rect.height - height, width: width, height: height
-					),
-					cornerSize: CGSize(width: width / 2, height: width / 2)
+				let height = max(rect.height * CGFloat(count) / highest, 2)
+				let bar = CGRect(
+					x: (CGFloat(index) + 0.5) * slot - width / 2, y: rect.height - height, width: width, height: height
+				)
+				path.addPath(
+					UnevenRoundedRectangle(topLeadingRadius: corner, topTrailingRadius: corner).path(in: bar)
 				)
 			}
 		}
-	}
-}
-
-private struct AverageMarker: View {
-	static let height: CGFloat = 30
-
-	let time: Double
-
-	var body: some View {
-		VStack(spacing: 3) {
-			HStack(alignment: .firstTextBaseline, spacing: 4) {
-				Text("Now").font(.system(size: 13, weight: .medium))
-				Text(TimeFormat.string(time)).font(Numerals.font(size: 16))
-			}
-			.fixedSize()
-			Circle().frame(width: 5, height: 5)
-		}
-		.foregroundStyle(Palette.secondaryText)
 	}
 }
 
@@ -96,8 +69,10 @@ struct SpreadAxis: View {
 			ForEach(Array(histogram.stops.enumerated()), id: \.element.time) { index, stop in
 				if index % interval == self.stop % interval {
 					Text(TimeFormat.string(stop.time, decimals: TimeScale.decimals(for: histogram.stopStep)))
-						.font(Numerals.font(size: 15))
-						.foregroundStyle(index == self.stop ? Palette.text : Palette.tertiaryText)
+						.font(.caption2)
+						.monospacedDigit()
+						.foregroundStyle(index == self.stop ? Palette.text : Palette.secondaryText)
+						.fixedSize()
 						.position(
 							x: geometry.size.width * CGFloat(stop.column) / CGFloat(histogram.counts.count),
 							y: geometry.size.height / 2
@@ -105,6 +80,7 @@ struct SpreadAxis: View {
 				}
 			}
 		}
-		.frame(height: 18)
+		.frame(height: 16)
+		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 	}
 }

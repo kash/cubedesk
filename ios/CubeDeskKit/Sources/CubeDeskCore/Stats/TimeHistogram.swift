@@ -24,7 +24,7 @@ public struct TimeHistogram: Hashable, Sendable {
 }
 
 extension SolveStatistics {
-	public func timeHistogram(maximumColumns: Int = 76, maximumStops: Int = 14) -> TimeHistogram? {
+	public func timeHistogram(maximumColumns: Int = 40, maximumStops: Int = 14) -> TimeHistogram? {
 		let times = sortedTimes[sortedTimes.firstIndex(sortedAbove: 0)...]
 		guard let fastest = times.first, let slowest = times.last else { return nil }
 		let middle = (low: times[quantile: 0.25], high: times[quantile: 0.75])

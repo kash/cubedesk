@@ -84,6 +84,24 @@ struct StatsGoldenTests {
 	}
 
 	@Test(arguments: golden.histories.indices)
+	func histogramMatchesACount(index: Int) throws {
+		let statistics = SolveStatistics(
+			solvesNewestFirst: Self.golden.histories[index].solves.reversed(), filter: SolveFilter(eventType: "333")
+		)
+		let times = Self.golden.histories[index].solves
+			.filter { statistics.filter.matches($0) && !$0.dnf && $0.time > 0 }.map(\.time)
+		guard let histogram = statistics.timeHistogram() else {
+			#expect(times.isEmpty)
+			return
+		}
+		#expect(histogram.total == times.count && histogram.counts.reduce(0, +) == times.count)
+		for stop in histogram.stops {
+			#expect(stop.countUnder == times.count { $0 < stop.time })
+			#expect(stop.countUnder == histogram.counts.prefix(stop.column).reduce(0, +))
+		}
+	}
+
+	@Test(arguments: golden.histories.indices)
 	func editsMatchARebuild(index: Int) {
 		var solves = Self.golden.histories[index].solves
 		var statistics = SolveStatistics(

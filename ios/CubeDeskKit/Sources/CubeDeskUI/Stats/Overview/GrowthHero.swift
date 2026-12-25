@@ -12,10 +12,11 @@ struct GrowthHero: View {
 			GrowthReadout(report: report, scrubber: scrubber)
 			if let growth = report.growth {
 				plot(growth)
-					.frame(height: usesTwoColumns ? 130 : 170)
-					.padding(.top, Spacing.xl)
+					.frame(height: usesTwoColumns ? 120 : 150)
+					.padding(.top, Spacing.l)
 					.padding(.leading, -bleed.leading)
-					.padding(.trailing, 5)
+					.padding(.trailing, 4)
+					.padding(.bottom, Spacing.l)
 			}
 		}
 		.onChange(of: report.habits.solveCount) { scrubber.clear() }
@@ -51,8 +52,8 @@ private struct GrowthReadout: View {
 			report.growth.flatMap { $0.moments.indices.contains(index) ? $0.moments[index] : nil }
 		}
 		let count = moment?.solveCount ?? report.habits.solveCount
-		HeroFigure(value: CountText.number(count), isWide: report.habits.solveCount >= 10_000) {
-			Text(count == 1 ? "solve" : "solves")
+		HeroFigure(value: CountText.number(count), name: "Solves") {
+			Text(count == 1 ? "Solve" : "Solves")
 			if let moment {
 				Text("by \(StatsDate.day(moment.date))").foregroundStyle(Palette.text)
 			} else {

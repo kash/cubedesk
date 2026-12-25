@@ -2,7 +2,7 @@ import CubeDeskCore
 import SwiftUI
 
 struct ActivityWall: View {
-	private static let opacities = [0.08, 0.28, 0.46, 0.7, 1]
+	private static let opacities = [0, 0.25, 0.45, 0.7, 1]
 
 	let year: ActivityYear
 	let rows: Int
@@ -38,7 +38,7 @@ struct ActivityWall: View {
 			let cell = grid.frame(ofDay: index)
 			context.fill(
 				Path(roundedRect: cell, cornerRadius: cell.width * 0.24),
-				with: .color(Palette.white.opacity(Self.opacities[level]))
+				with: .color(level == 0 ? Palette.surface : Palette.chart.opacity(Self.opacities[level]))
 			)
 		}
 		if let selected = scrubber.index, year.levels.indices.contains(selected) {
@@ -51,7 +51,7 @@ struct ActivityWall: View {
 			let next = year.months.indices.contains(index + 1) ? year.months[index + 1].firstWeek : year.weekCount
 			if index == 0, next - month.firstWeek < 3 { continue }
 			let label = Text(month.start.formatted(.dateTime.month(.abbreviated)))
-				.font(.system(size: 12, weight: .medium))
+				.font(.system(size: 11))
 				.foregroundStyle(Palette.secondaryText)
 			context.draw(label, at: grid.labelPosition(ofWeek: month.firstWeek), anchor: .topLeading)
 		}

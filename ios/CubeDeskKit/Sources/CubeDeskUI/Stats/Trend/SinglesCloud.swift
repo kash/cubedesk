@@ -4,44 +4,37 @@ struct SinglesCloud: View {
 	let data: TrendData
 
 	var body: some View {
-		Canvas { context, size in
-			let place = { (point: CGPoint) in CGPoint(x: point.x * size.width, y: (1 - point.y) * size.height) }
+		ZStack {
 			if data.isSparse {
-				var trace = Path()
-				trace.addLines(data.singles.map(place))
-				context.stroke(
-					trace, with: .color(Palette.white.opacity(0.26)), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round)
-				)
+				SolveTrace(points: data.singles).stroke(Palette.white.opacity(0.18), lineWidth: 1)
 			}
-			var dots = Path()
-			for solve in data.singles { dots.addEllipse(in: circle(at: place(solve), diameter: data.dotSize)) }
-			context.fill(dots, with: .color(Palette.white.opacity(data.isSparse ? 0.55 : 0.34)))
+			SolveDots(points: data.singles, diameter: data.dotSize)
+				.fill(Palette.white.opacity(data.isSparse ? 0.4 : 0.22))
+			SolveDots(points: data.records, diameter: max(data.dotSize + 1.5, 5)).fill(Palette.best)
 		}
-		.padding(-4)
-		.padding(4)
-	}
-
-	private func circle(at center: CGPoint, diameter: CGFloat) -> CGRect {
-		CGRect(x: center.x - diameter / 2, y: center.y - diameter / 2, width: diameter, height: diameter)
 	}
 }
 
-struct RecordMarks: View {
-	let data: TrendData
+private struct SolveTrace: Shape {
+	let points: [CGPoint]
 
-	var body: some View {
-		GeometryReader { geometry in
-			let diameter = data.dotSize + 3
-			Path { path in
-				for record in data.records {
-					path.addEllipse(in: CGRect(
-						x: record.x * geometry.size.width - diameter / 2,
-						y: (1 - record.y) * geometry.size.height - diameter / 2, width: diameter, height: diameter
-					))
-				}
+	func path(in rect: CGRect) -> Path {
+		Path { $0.addLines(points.map { CGPoint(x: $0.x * rect.width, y: (1 - $0.y) * rect.height) }) }
+	}
+}
+
+private struct SolveDots: Shape {
+	let points: [CGPoint]
+	let diameter: CGFloat
+
+	func path(in rect: CGRect) -> Path {
+		Path { path in
+			for point in points {
+				path.addEllipse(in: CGRect(
+					x: point.x * rect.width - diameter / 2, y: (1 - point.y) * rect.height - diameter / 2,
+					width: diameter, height: diameter
+				))
 			}
-			.fill(Palette.best)
 		}
-		.allowsHitTesting(false)
 	}
 }
