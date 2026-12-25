@@ -5,33 +5,35 @@ import SwiftUI
 @MainActor
 @Observable
 final class LatestSolve {
-	private static let undoWindow: Duration = .seconds(7)
+	private struct Record {
+		let kind: PersonalBest
+		let time: Double
+		let eventType: String
+	}
 
-	private(set) var deleted: Solve?
-	private(set) var record: PersonalBest?
 	private(set) var confettiBursts = 0
 	var solveToDelete: String?
 
-	private let library: Library
-	private let settings: SettingsStore
+	private let app: AppModel
 	private var saved: Solve?
 	private var isSaved = false
-	private var previousAverage: Double?
-	@ObservationIgnored private var undoTimer: Task<Void, Never>?
+	private var best: Record?
 
-	init(library: Library, settings: SettingsStore) {
-		self.library = library
-		self.settings = settings
+	init(app: AppModel) {
+		self.app = app
 	}
+
+	private var library: Library { app.library }
+	private var settings: SettingsStore { app.settings }
 
 	var solve: Solve? {
 		guard let saved else { return nil }
 		return isSaved ? library.solve(id: saved.id) : saved
 	}
 
-	var delta: Double? {
-		guard let solve, !solve.dnf, let previousAverage, previousAverage > 0 else { return nil }
-		return solve.time - previousAverage
+	var record: PersonalBest? {
+		guard let best, let solve, solve.time == best.time, solve.eventType == best.eventType else { return nil }
+		return best.kind
 	}
 
 	func show(_ solve: Solve) {
@@ -46,28 +48,23 @@ final class LatestSolve {
 	func forget() {
 		saved = nil
 		isSaved = false
-		record = nil
-		previousAverage = nil
-		dismissUndo()
+		best = nil
 	}
 
 	private func save(_ solve: Solve) {
 		let everything = library.statistics(SolveFilter(eventType: solve.eventType))
 		let personalBest = library.isLoaded && everything.isUpToDate ? everything.value?.personalBest(with: solve) : nil
-		let filter = SolveFilter(eventType: solve.eventType, sessionID: solve.sessionID)
-		let average = library.statistics(filter).value?.currentAverage(of: 5)?.time
 		let isLatest = saved?.id == solve.id
 		let stored = library.save(solve)
 		guard isLatest else { return }
 		saved = stored
 		isSaved = true
-		previousAverage = average
 		announce(stored, personalBest)
-		if let personalBest { celebrate(personalBest) }
+		if let personalBest { celebrate(personalBest, stored) }
 	}
 
-	private func celebrate(_ personalBest: PersonalBest) {
-		withAnimation(Motion.smooth) { record = personalBest }
+	private func celebrate(_ personalBest: PersonalBest, _ solve: Solve) {
+		withAnimation(Motion.smooth) { best = Record(kind: personalBest, time: solve.time, eventType: solve.eventType) }
 		Haptics.shared.celebrate()
 		if settings.pbConfetti { confettiBursts += 1 }
 	}
@@ -77,54 +74,21 @@ final class LatestSolve {
 		let message = personalBest.map { "\(time). \($0.title(eventName: settings.currentEvent.name))" } ?? time
 		AccessibilityNotification.Announcement(message).post()
 	}
-}
 
-extension LatestSolve {
 	func toggle(_ penalty: Solve.Penalty, on solve: Solve) {
-		let isLatest = solve.id == saved?.id
-		if isLatest, !isSaved { return }
+		if solve.id == saved?.id, !isSaved { return }
 		Haptics.shared.select()
 		withAnimation(Motion.snappy) {
-			if isLatest { record = nil }
 			library.setPenalty(solve.penalty == penalty ? .none : penalty, forSolve: solve.id)
 		}
 	}
 
 	func requestDelete(_ solve: Solve) {
+		if solve.id == saved?.id, !isSaved { return }
 		if settings.confirmDeleteSolve { solveToDelete = solve.id } else { delete(solve.id) }
 	}
 
 	func delete(_ id: String) {
-		guard id == saved?.id else { return library.deleteSolve(id) }
-		guard var deleted = saved, isSaved, let solve else { return }
-		deleted.setFlags(dnf: solve.dnf, plusTwo: solve.plusTwo)
-		deleted.notes = solve.notes ?? deleted.notes
-		library.deleteSolve(id)
-		withAnimation(Motion.snappy) {
-			forget()
-			self.deleted = deleted
-		}
-		undoTimer = Task {
-			try? await Task.sleep(for: Self.undoWindow)
-			if !Task.isCancelled { withAnimation(Motion.smooth) { self.deleted = nil } }
-		}
-	}
-
-	func undoDelete() {
-		guard var solve = deleted else { return }
-		solve.id = UUID().uuidString.lowercased()
-		let restored = library.save(solve)
-		withAnimation(Motion.snappy) {
-			dismissUndo()
-			saved = restored
-			isSaved = true
-		}
-		Haptics.shared.select()
-	}
-
-	private func dismissUndo() {
-		undoTimer?.cancel()
-		undoTimer = nil
-		deleted = nil
+		app.undo.delete(id)
 	}
 }

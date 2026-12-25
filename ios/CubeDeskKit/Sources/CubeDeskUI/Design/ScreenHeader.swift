@@ -3,51 +3,27 @@ import SwiftUI
 public struct ScreenHeader<Trailing: View>: View {
 	private let title: String
 	private let subtitle: String?
-	private let titleHint: String?
-	private let onTitle: (() -> Void)?
-	private let onSubtitle: (() -> Void)?
 	private let trailing: Trailing
 
-	public init(
-		_ title: String, subtitle: String? = nil, titleHint: String? = nil,
-		onTitle: (() -> Void)? = nil, onSubtitle: (() -> Void)? = nil,
-		@ViewBuilder trailing: () -> Trailing = { EmptyView() }
-	) {
+	public init(_ title: String, subtitle: String? = nil, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
 		self.title = title
 		self.subtitle = subtitle
-		self.titleHint = titleHint
-		self.onTitle = onTitle
-		self.onSubtitle = onSubtitle
 		self.trailing = trailing()
 	}
 
 	public var body: some View {
 		HStack(alignment: .top, spacing: Spacing.s) {
 			VStack(alignment: .leading, spacing: 0) {
-				line(action: onTitle, reach: EdgeInsets(top: 12, leading: 12, bottom: 0, trailing: 12)) {
-					HStack(spacing: 7) {
-						Text(title)
-							.font(.system(size: 28, weight: .semibold))
-							.tracking(-0.5)
-							.foregroundStyle(Palette.text)
-							.contentTransition(.opacity)
-						if onTitle != nil {
-							Image(systemName: "chevron.down")
-								.font(.system(size: 13, weight: .medium))
-								.foregroundStyle(Palette.tertiaryText)
-								.padding(.top, 3)
-						}
-					}
-				}
-				.accessibilityAddTraits(.isHeader)
-				.accessibilityHint(titleHint ?? "")
+				Text(title)
+					.font(.system(size: 28, weight: .semibold))
+					.tracking(-0.5)
+					.foregroundStyle(Palette.text)
+					.contentTransition(.opacity)
+					.accessibilityAddTraits(.isHeader)
 				if let subtitle {
-					line(action: onSubtitle, reach: EdgeInsets(top: 0, leading: 12, bottom: 14, trailing: 24)) {
-						Text(subtitle)
-							.font(.system(size: 15, weight: .regular))
-							.foregroundStyle(Palette.secondaryText)
-							.contentTransition(.numericText())
-					}
+					Text(subtitle)
+						.font(.system(size: 15))
+						.foregroundStyle(Palette.secondaryText)
 				}
 			}
 			.lineLimit(1)
@@ -57,27 +33,6 @@ public struct ScreenHeader<Trailing: View>: View {
 		}
 		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 		.frame(minHeight: ControlHeight.header, alignment: .top)
-	}
-
-	@ViewBuilder
-	private func line(action: (() -> Void)?, reach: EdgeInsets, @ViewBuilder label: () -> some View) -> some View {
-		if let action {
-			Button(action: action) { label().contentShape(HitArea(reach: reach)) }
-				.buttonStyle(PressFadeStyle())
-		} else {
-			label()
-		}
-	}
-}
-
-private struct HitArea: Shape {
-	let reach: EdgeInsets
-
-	func path(in rect: CGRect) -> Path {
-		Path(CGRect(
-			x: rect.minX - reach.leading, y: rect.minY - reach.top,
-			width: rect.width + reach.leading + reach.trailing, height: rect.height + reach.top + reach.bottom
-		))
 	}
 }
 

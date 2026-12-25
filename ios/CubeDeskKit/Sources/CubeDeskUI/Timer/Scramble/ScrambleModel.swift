@@ -28,6 +28,7 @@ final class ScrambleModel {
 	var generatesScrambles: Bool { typeID != "none" }
 
 	func load(typeID: String) {
+		if isLocked, !self.typeID.isEmpty, self.typeID != typeID { toggleLock() }
 		self.typeID = typeID
 		earlier = []
 		later = []

@@ -9,12 +9,6 @@ public enum APIError: Error, Equatable, Sendable {
 	case rejected(code: String, message: String)
 	case serverFailure(message: String)
 
-	public var isConnectionProblem: Bool {
-		switch self {
-		case .offline, .interrupted, .unavailable: true
-		default: false
-		}
-	}
 }
 
 extension APIError: LocalizedError {

@@ -129,12 +129,18 @@ struct StatsScreen: View {
 				title: "Sessions",
 				options: [.init(id: nil, name: "All sessions")] + model.library.sessions.map { .init(id: $0.id, name: $0.displayName) },
 				selection: filter.sessionID, solves: model.library.solves(),
-				key: { [id = filter.eventType] in id == nil || $0.eventType == id ? $0.sessionID : nil }
-			) { show(StatsScope(SolveFilter(eventType: filter.eventType, sessionID: $0))) }
+				key: { $0.sessionID }
+			) { show(StatsScope(SolveFilter(eventType: event(filter.eventType, in: $0), sessionID: $0))) }
 		case .records(let records): RecordsSheet(records: records)
 		case .solve(let id): SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves): AverageDetailSheet(title: title, time: time, solves: solves)
 		}
+	}
+
+	private func event(_ event: String?, in session: String?) -> String? {
+		guard let event, let session else { return event }
+		let events = model.library.eventTypes(inSession: session)
+		return events.contains(event) ? event : events.first
 	}
 
 	private func actions(for filter: SolveFilter) -> StatsActions {

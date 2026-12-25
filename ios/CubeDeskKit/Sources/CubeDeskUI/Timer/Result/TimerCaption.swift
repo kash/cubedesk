@@ -27,8 +27,8 @@ struct TimerCaption: View {
 
 	@ViewBuilder
 	private var idle: some View {
-		if model.latest.deleted != nil {
-			line("Solve deleted")
+		if model.usesKeypad, model.keypad.isInvalid {
+			line("Seconds only go up to 59")
 		} else if model.usesKeypad, let solve = model.latest.solve {
 			Button { model.sheet = .solve(solve.id) } label: {
 				line("Saved \(TimeFormat.string(solve.time, decimals: model.decimals))").contentShape(.rect.inset(by: -10))

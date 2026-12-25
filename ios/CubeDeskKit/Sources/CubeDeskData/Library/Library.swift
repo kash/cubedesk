@@ -22,6 +22,7 @@ public final class Library {
 	@ObservationIgnored private(set) var store: LocalStore?
 	@ObservationIgnored let settings: SettingsStore
 	@ObservationIgnored private var index = SolveIndex()
+	@ObservationIgnored private var hiddenSolves: [String: Solve] = [:]
 	@ObservationIgnored private var reloads = 0
 	@ObservationIgnored private lazy var statisticsStore = StatisticsStore { [unowned self] in index.solves($0) }
 	@ObservationIgnored private var sessionEventTypes: [String: (revision: Int, eventTypes: [String])] = [:]
@@ -60,7 +61,7 @@ public final class Library {
 
 	public var eventsSolved: [EventCount] {
 		_ = revision
-		return index.completedCounts
+		return index.countsByEvent
 			.filter { $0.value > 0 }
 			.map { EventCount(eventType: $0.key, count: $0.value) }
 			.sorted { ($0.count, $1.eventType) > ($1.count, $0.eventType) }
@@ -112,6 +113,7 @@ public final class Library {
 	func attach(_ store: LocalStore, sessions: [Session]) {
 		self.store = store
 		self.sessions = sessions
+		hiddenSolves = [:]
 		isLoaded = false
 		replaceIndex(with: SolveIndex())
 
@@ -139,6 +141,7 @@ public final class Library {
 			changes += removed.compactMap { id in
 				index.solve(id: id).map { SolveIndex.Change(old: $0, new: nil) }
 			}
+			for id in removed { hiddenSolves[id] = nil }
 			apply(changes)
 			reapplyUnwritten()
 		case .everything:
@@ -223,6 +226,25 @@ public final class Library {
 
 	private func reapplyUnwritten() {
 		for operation in store?.unwrittenOperations ?? [] { apply(operation) }
+		for id in hiddenSolves.keys { hideSolve(id) }
+	}
+
+	public func hideSolve(_ id: String) {
+		guard let solve = index.solve(id: id) else { return }
+		hiddenSolves[id] = solve
+		apply([SolveIndex.Change(old: solve, new: nil)])
+	}
+
+	public func showHiddenSolves() {
+		let solves = hiddenSolves.values.filter { index.solve(id: $0.id) == nil }
+		hiddenSolves = [:]
+		apply(solves.map { SolveIndex.Change(old: nil, new: $0) })
+	}
+
+	public func deleteHiddenSolves() {
+		let ids = Array(hiddenSolves.keys)
+		hiddenSolves = [:]
+		for id in ids { perform(.deleteSolve(id: id)) }
 	}
 }
 

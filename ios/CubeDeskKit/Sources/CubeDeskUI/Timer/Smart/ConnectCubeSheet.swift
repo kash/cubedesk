@@ -4,6 +4,7 @@ import SwiftUI
 struct ConnectCubeSheet: View {
 	let cube: SmartCubeController
 	@State private var stage = CubeStage()
+	@State private var isBeckoning = true
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -56,6 +57,7 @@ struct ConnectCubeSheet: View {
 	}
 
 	private func begin() {
+		isBeckoning = true
 		stage.isDrifting = !reduceMotion
 		if manager.phase == .reconnecting { manager.disconnect(forget: false) }
 		if manager.phase == .disconnected { manager.startScanning() }
@@ -63,6 +65,10 @@ struct ConnectCubeSheet: View {
 	}
 
 	private func end() {
+		isBeckoning = false
+		_ = stage.dropPendingTurns()
+		stage.finishTurns()
+		stage.isDrifting = false
 		manager.stopScanning()
 		switch manager.phase {
 		case .connected: break
@@ -72,7 +78,7 @@ struct ConnectCubeSheet: View {
 	}
 
 	private func beckon() {
-		guard !reduceMotion, manager.phase == .disconnected else { return }
+		guard isBeckoning, !reduceMotion, manager.phase == .disconnected else { return }
 		let turns = LayerTurn.sequence("R U R' U'", size: 3)
 		let loop = Array(repeating: turns, count: 6).flatMap(\.self)
 		stage.perform(loop, durations: loop.map { _ in 0.55 }) { beckon() }

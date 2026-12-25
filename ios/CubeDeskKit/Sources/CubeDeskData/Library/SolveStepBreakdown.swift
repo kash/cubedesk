@@ -33,24 +33,10 @@ public struct SolveStepBreakdown: Sendable {
 		Self.turnsPerSecond(turns: turnCount, time: executionTime)
 	}
 
-	public func shareOfRecognition(_ step: SolveStep) -> Double {
-		recognitionTime > 0 ? (step.recognitionTime ?? 0) / recognitionTime : 0
-	}
-
-	public func shareOfTotal(_ time: Double?) -> Double {
-		let total = executionTime + recognitionTime
-		return total > 0 ? (time ?? 0) / total : 0
-	}
-
 	public static func turnsPerSecond(turns: Int, time: Double, decimals: Int = 1) -> Double? {
 		guard time > 0 else { return nil }
 		let scale = pow(10, Double(decimals))
 		return (Double(turns) / time * scale).rounded(.down) / scale
-	}
-
-	public static func recognitionPercent(_ step: SolveStep, solveTime: Double) -> Double? {
-		guard solveTime > 0 else { return nil }
-		return ((step.recognitionTime ?? 0) / solveTime * 10_000).rounded(.down) / 100
 	}
 
 	public static func title(for stepName: String) -> String {

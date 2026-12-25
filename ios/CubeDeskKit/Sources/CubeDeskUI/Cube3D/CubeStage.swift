@@ -153,12 +153,6 @@ public extension CubeStage {
 		wake()
 	}
 
-	func setPalette(_ palette: CubePalette) {
-		self.palette = palette
-		material.diffuse.contents = SwatchImage.make(palette.swatches)
-		wake()
-	}
-
 	func place(in frame: CGRect, animated: Bool = true, response: Float = 0.7, damping: Float = 0.86) {
 		self.frame = frame
 		let isFirst = viewport == .zero || placement.edge.value == 0

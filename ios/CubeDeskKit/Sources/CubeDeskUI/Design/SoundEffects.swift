@@ -21,7 +21,7 @@ public actor SoundEffects {
 	private var chimePlayer: AVAudioPlayer?
 	private var callPlayer: AVAudioPlayer?
 	private var lastTurn = -1
-	private var isEnabled = !isMutedForTesting
+	private let isEnabled = !isMutedForTesting
 
 	private init() {}
 
@@ -35,10 +35,6 @@ public actor SoundEffects {
 
 	public nonisolated func prepare() {
 		Task(priority: .userInitiated) { await load() }
-	}
-
-	public nonisolated func setEnabled(_ isEnabled: Bool) {
-		Task { await updateEnabled(isEnabled) }
 	}
 
 	public nonisolated func turn(volume: Float = 0.6, pitch: Float = 1) {
@@ -59,10 +55,6 @@ public actor SoundEffects {
 
 	private func pauseEngine() {
 		engine.pause()
-	}
-
-	private func updateEnabled(_ isEnabled: Bool) {
-		self.isEnabled = isEnabled
 	}
 
 	private func load() {

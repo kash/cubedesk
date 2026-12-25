@@ -9,7 +9,6 @@ struct SolveDetailSheet: View {
 	}
 
 	let solveID: String
-	var onDelete: ((String) -> Void)?
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -205,6 +204,6 @@ struct SolveDetailSheet: View {
 
 	private func delete() {
 		dismiss()
-		if let onDelete { onDelete(solveID) } else { model.library.deleteSolve(solveID) }
+		model.undo.delete(solveID)
 	}
 }

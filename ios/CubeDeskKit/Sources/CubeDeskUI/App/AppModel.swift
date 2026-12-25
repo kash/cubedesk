@@ -17,10 +17,12 @@ public final class AppModel {
 	public let smartTimers: SmartTimerManager
 	public var tab = AppTab.timer
 	var fadesTabBar = false
+	var ignoresTaps = false
 	public var statsFilter: SolveFilter?
 	public private(set) var isReady = false
 	public private(set) var startError: String?
 
+	@ObservationIgnored private(set) lazy var undo = SolveUndo(library: library)
 	@ObservationIgnored public let scrambles = ScrambleProvider.shared
 	@ObservationIgnored private var isStarting = false
 
@@ -57,7 +59,4 @@ public final class AppModel {
 		tab = .stats
 	}
 
-	func skipStart() {
-		isReady = true
-	}
 }

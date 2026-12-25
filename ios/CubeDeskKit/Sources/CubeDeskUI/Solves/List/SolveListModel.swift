@@ -155,15 +155,21 @@ final class SolveListModel {
 		}
 	}
 
-	func requestDelete(_ id: String, settings: SettingsStore, library: Library) {
-		if settings.confirmDeleteSolve { solveToDelete = id } else { delete([id], in: library) }
+	func requestDelete(_ id: String, from model: AppModel) {
+		if model.settings.confirmDeleteSolve { solveToDelete = id } else { delete(id, from: model) }
 	}
 
-	func deleteSelection(in library: Library) {
-		changeSelection { [self] in delete($0, in: library) }
+	func delete(_ id: String, from model: AppModel) {
+		finishDeletion(in: model.library)
+		model.undo.delete(id)
 	}
 
-	func delete(_ ids: [String], in library: Library) {
+	func deleteSelection(from model: AppModel) {
+		model.undo.finish()
+		changeSelection { [self] in delete($0, in: model.library) }
+	}
+
+	private func delete(_ ids: [String], in library: Library) {
 		finishDeletion(in: library)
 		hiddenIDs.formUnion(ids)
 		hiddenRevision += 1
@@ -186,11 +192,7 @@ final class SolveListModel {
 		guard let deletion else { return }
 		undoTimer?.cancel()
 		withAnimation(Motion.snappy) { self.deletion = nil }
-		if let id = deletion.ids.first, deletion.ids.count == 1 {
-			library.deleteSolve(id)
-		} else {
-			library.deleteSolves(deletion.ids)
-		}
+		library.deleteSolves(deletion.ids)
 	}
 
 	private func changeSelection(_ change: @escaping @MainActor ([String]) -> Void) {

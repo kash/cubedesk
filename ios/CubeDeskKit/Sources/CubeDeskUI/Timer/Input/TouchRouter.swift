@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 final class TouchRouter {
 	private static let tapLimit = 0.24
-	private static let graceAfterStop = 0.35
+	private static let slip: CGFloat = 32
 
 	var holdRegion = CGRect.zero
 	var controls: [TimerAction: CGRect] = [:]
@@ -18,7 +18,6 @@ final class TouchRouter {
 	private var touches: Set<Int> = []
 	private var pressed: (touch: Int, action: TimerAction)?
 	private var delayedPress: Task<Void, Never>?
-	private var stoppedAt: TimerMoment?
 
 	init(engine: TimerEngine) {
 		self.engine = engine
@@ -28,8 +27,7 @@ final class TouchRouter {
 		let isFirst = touches.isEmpty
 		touches.insert(touch)
 		if engine.isSolving { return stop(at: moment) }
-		let isSettled = stoppedAt.map { moment.seconds(since: $0) > Self.graceAfterStop } ?? true
-		if isFirst, isSettled, acceptsTaps(), let action = controls.first(where: { $0.value.contains(point) })?.key {
+		if isFirst, acceptsTaps(), let action = controls.first(where: { $0.value.contains(point) })?.key {
 			return press(action, with: touch, at: point, moment: moment)
 		}
 		guard acceptsHolds(), holdRegion.contains(point) else { return }
@@ -55,12 +53,13 @@ final class TouchRouter {
 		onPress(nil)
 	}
 
-	func ended(_ touch: Int, at moment: TimerMoment) {
+	func ended(_ touch: Int, at point: CGPoint, moment: TimerMoment) {
 		guard touches.remove(touch) != nil else { return }
 		if let pressed, pressed.touch == touch {
+			let frame = controls[pressed.action]?.insetBy(dx: -Self.slip, dy: -Self.slip)
 			releaseControl()
-			onTap(pressed.action)
-		} else {
+			if frame?.contains(point) == true { onTap(pressed.action) }
+		} else if engine.grip != .holding || touches.isEmpty {
 			engine.release(at: moment)
 		}
 		if touches.isEmpty { engine.liftedEverything() }
@@ -101,8 +100,6 @@ final class TouchRouter {
 	}
 
 	private func stop(at moment: TimerMoment) {
-		guard engine.stopsOnTouch else { return }
-		stoppedAt = moment
-		engine.press(at: moment)
+		if engine.stopsOnTouch { engine.press(at: moment) }
 	}
 }

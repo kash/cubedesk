@@ -11,8 +11,6 @@ public struct EventBreakdown: Sendable {
 	public let entries: [Entry]
 	public let total: Int
 
-	public var mostSolved: EventType? { entries.first?.event }
-
 	public init(solvesNewestFirst solves: [Solve], events: [EventType]) {
 		var positions: [String: Int] = [:]
 		var counts: [(eventType: String, count: Int, best: Solve)] = []

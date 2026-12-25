@@ -25,6 +25,7 @@ extension Library {
 	}
 
 	public func deleteSession(_ id: String) {
+		deleteHiddenSolves()
 		let id = resolved(id)
 		if currentSession?.id == id {
 			if let next = sessions.first(where: { $0.id != id }) {
@@ -37,6 +38,7 @@ extension Library {
 	}
 
 	public func mergeSession(_ id: String, into targetID: String) {
+		deleteHiddenSolves()
 		let id = resolved(id)
 		let targetID = resolved(targetID)
 		guard id != targetID, session(id: targetID) != nil else { return }

@@ -4,7 +4,6 @@ struct ScrambleLines: View {
 	private static let smallest: CGFloat = 10
 	private static let step: CGFloat = 0.94
 	private static let widthPerCharacter: CGFloat = 0.6
-	private static let minxRow: CGFloat = 46.5
 	private static let longestRow: CGFloat = 43
 
 	let tokens: [ScrambleToken]

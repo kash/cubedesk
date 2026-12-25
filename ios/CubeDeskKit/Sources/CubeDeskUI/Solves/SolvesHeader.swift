@@ -33,7 +33,6 @@ struct SolvesHeader: View {
 			}
 			.menuStyle(.button)
 			.accessibilityLabel("Event, \(list.query.eventType.map(eventName) ?? "all events")")
-			.layoutPriority(1)
 		}
 		Spacer(minLength: 0)
 		SolveFilterMenu(list: list)

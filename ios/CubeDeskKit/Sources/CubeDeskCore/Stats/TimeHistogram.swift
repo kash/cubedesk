@@ -12,8 +12,6 @@ public struct TimeHistogram: Hashable, Sendable {
 	public let stopStep: Double
 	public let total: Int
 
-	public var largestCount: Int { counts.max() ?? 0 }
-
 	public func position(of time: Double) -> Double {
 		min(max((time - low) / step, 0), Double(counts.count))
 	}

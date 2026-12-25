@@ -72,6 +72,7 @@ private struct HistoryRow: View {
 			Text(title)
 				.fontWeight(.medium)
 				.foregroundStyle(isOn ? tint : Palette.tertiaryText)
+				.padding(.horizontal, 6)
 				.frame(minWidth: 40, minHeight: ControlHeight.compact)
 				.contentShape(.rect)
 		}

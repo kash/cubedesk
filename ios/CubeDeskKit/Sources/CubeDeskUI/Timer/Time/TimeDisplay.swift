@@ -56,7 +56,8 @@ struct TimeDisplay: View {
 		case nil: break
 		}
 		if model.usesKeypad { return keypadColor }
-		return !model.engine.isSolving && model.latest.solve?.dnf == true ? Palette.danger : Palette.text
+		let showsDNF = !model.engine.isSolving && !model.settings.zeroOutTimeAfterSolve && model.latest.solve?.dnf == true
+		return showsDNF ? Palette.danger : Palette.text
 	}
 
 	private var keypadColor: Color {

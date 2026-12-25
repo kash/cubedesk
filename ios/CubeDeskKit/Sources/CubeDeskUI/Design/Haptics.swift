@@ -5,8 +5,6 @@ import UIKit
 public final class Haptics {
 	public static let shared = Haptics()
 
-	public var isEnabled = true
-
 	private let isSupported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
 	private var engine: CHHapticEngine?
 	private var holdPlayer: (any CHHapticAdvancedPatternPlayer)?
@@ -93,23 +91,20 @@ public final class Haptics {
 	}
 
 	public func select() {
-		guard isEnabled else { return }
 		selectionGenerator.selectionChanged()
 		selectionGenerator.prepare()
 	}
 
 	public func succeed() {
-		guard isEnabled else { return }
 		noticeGenerator.notificationOccurred(.success)
 	}
 
 	public func fail() {
-		guard isEnabled else { return }
 		noticeGenerator.notificationOccurred(.error)
 	}
 
 	private var runningEngine: CHHapticEngine? {
-		guard isEnabled, isSupported else { return nil }
+		guard isSupported else { return nil }
 		if engine == nil { prepare() }
 		return engine
 	}

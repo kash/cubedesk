@@ -30,11 +30,11 @@ struct SolveListView<Header: View>: View {
 		.sheet(item: $list.sheet, content: sheet)
 		.alert("Delete this solve?", isPresented: confirmsDelete, presenting: list.solveToDelete) { id in
 			Button("Cancel", role: .cancel) {}
-			Button("Delete", role: .destructive) { list.delete([id], in: model.library) }
+			Button("Delete", role: .destructive) { list.delete(id, from: model) }
 		}
 		.alert("Delete \(CountText.solves(list.selectedCount))?", isPresented: $list.confirmsBulkDelete) {
 			Button("Cancel", role: .cancel) {}
-			Button("Delete", role: .destructive) { list.deleteSelection(in: model.library) }
+			Button("Delete", role: .destructive) { list.deleteSelection(from: model) }
 		}
 	}
 
@@ -48,7 +48,7 @@ struct SolveListView<Header: View>: View {
 			setPenalty: { list.setPenalty($1, for: .solve($0.id), in: model.library) },
 			move: { list.sheet = .session(.solve($0.id)) },
 			changeEvent: { list.sheet = .event(.solve($0.id)) },
-			delete: { list.requestDelete($0.id, settings: model.settings, library: model.library) },
+			delete: { list.requestDelete($0.id, from: model) },
 			select: { solve in
 				withAnimation(Motion.snappy) { list.isSelecting = true }
 				list.selection.set(solve.id, isSelected: true)
@@ -59,7 +59,7 @@ struct SolveListView<Header: View>: View {
 	@ViewBuilder private func sheet(_ sheet: SolveListModel.Sheet) -> some View {
 		switch sheet {
 		case .solve(let id):
-			SolveDetailSheet(solveID: id) { list.delete([$0], in: model.library) }
+			SolveDetailSheet(solveID: id)
 		case .session(let target):
 			SessionPickerSheet(selection: session(of: target), makesNewCurrent: false, title: "Move to session") { session in
 				list.move(target, to: session, in: model.library)

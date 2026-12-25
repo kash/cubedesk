@@ -6,6 +6,7 @@ import SwiftUI
 @MainActor
 @Observable
 final class TimerModel {
+	private static let graceAfterSolve = Duration.milliseconds(400)
 	private static let smartEvents = Set(SmartPuzzle.allCases.map(\.eventType))
 
 	let app: AppModel
@@ -47,7 +48,7 @@ final class TimerModel {
 		self.app = app
 		context = Context(app.settings)
 		scramble = ScrambleModel(settings: app.settings, provider: app.scrambles)
-		latest = LatestSolve(library: app.library, settings: app.settings)
+		latest = LatestSolve(app: app)
 		cube = SmartCubeController(manager: app.smartCubes, devices: app.environment.smartDevices)
 		smartTimer = SmartTimerController(manager: app.smartTimers, engine: engine)
 		touches = TouchRouter(engine: engine)
@@ -120,7 +121,7 @@ extension TimerModel {
 		}
 		touches.acceptsTaps = { [weak self] in
 			guard let self else { return false }
-			return showsChrome && sheet == nil && !isNamingSession
+			return showsChrome && !app.ignoresTaps && sheet == nil && !isNamingSession
 		}
 		touches.onPress = { [weak self] in self?.pressedAction = $0 }
 		touches.onTap = { [weak self] in self?.perform($0) }
@@ -157,6 +158,7 @@ extension TimerModel {
 			beginAttempt()
 		case .finished(let timed):
 			settings.isTiming = false
+			ignoreTapsBriefly()
 			Haptics.shared.stop()
 			finish(timed)
 			followSettings(keepsSolve: true)
@@ -247,7 +249,6 @@ extension TimerModel {
 	func isEnabled(_ action: TimerAction) -> Bool {
 		switch action {
 		case .plusTwo, .dnf, .delete: latest.solve != nil
-		case .undo: latest.deleted != nil
 		case .editScramble: input != .smartCube && !scramble.isLocked
 		case .lockScramble, .copyScramble: !scramble.text.isEmpty
 		case .newScramble: !scramble.isLocked && scramble.generatesScrambles
@@ -260,7 +261,6 @@ extension TimerModel {
 		case .plusTwo: if let solve = latest.solve { latest.toggle(.plusTwo, on: solve) }
 		case .dnf: if let solve = latest.solve { latest.toggle(.dnf, on: solve) }
 		case .delete: if let solve = latest.solve { latest.requestDelete(solve) }
-		case .undo: latest.undoDelete()
 		case .editScramble: sheet = .editScramble
 		case .lockScramble:
 			Haptics.shared.select()
@@ -269,6 +269,14 @@ extension TimerModel {
 		case .newScramble:
 			Haptics.shared.select()
 			scramble.advance()
+		}
+	}
+
+	private func ignoreTapsBriefly() {
+		app.ignoresTaps = true
+		Task {
+			try? await Task.sleep(for: Self.graceAfterSolve)
+			app.ignoresTaps = false
 		}
 	}
 

@@ -10,6 +10,7 @@ struct ScrambleText: View {
 		ZStack {
 			if model.input == .smartCube, model.cube.isConnected {
 				SmartScramble(model: model, largest: largest)
+					.frame(minHeight: largest * 2.9)
 			} else if scramble.text.isEmpty {
 				Text(scramble.isGenerating ? "Scrambling" : "No scramble")
 					.font(.system(.body, weight: .medium))
@@ -19,13 +20,13 @@ struct ScrambleText: View {
 				ScrambleLines(tokens: ScrambleToken.tokens(scramble.text), typeID: scramble.typeID, font: model.font, largest: largest)
 					.id(scramble.text)
 					.transition(.opacity)
+					.accessibilityElement(children: .ignore)
+					.accessibilityLabel(
+						"Scramble\(scramble.isLocked ? ", locked" : ""), \(ScrambleToken.speech(scramble.text))"
+					)
+					.accessibilityIdentifier("scramble")
 			}
 		}
 		.animation(Motion.fade, value: scramble.text)
-		.accessibilityElement(children: .combine)
-		.accessibilityLabel(
-			"Scramble\(scramble.isLocked ? ", locked" : ""), \(ScrambleToken.speech(scramble.text))"
-		)
-		.accessibilityIdentifier("scramble")
 	}
 }

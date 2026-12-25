@@ -18,7 +18,11 @@ struct SmartScramble: View {
 			case .ready: message("Ready to start", Palette.green)
 			case .solveCube: message("Too many wrong turns. Solve your cube to continue", Palette.red)
 			case .undo(let turns): undo(turns.map(\.notation))
-			case .steps(let steps): lines(Self.tokens(steps))
+			case .steps(let steps):
+				lines(Self.tokens(steps))
+					.accessibilityElement(children: .ignore)
+					.accessibilityLabel("Scramble, \(Self.speech(steps))")
+					.accessibilityIdentifier("scramble")
 			}
 		}
 	}
@@ -34,6 +38,8 @@ struct SmartScramble: View {
 				.foregroundStyle(Palette.secondaryText)
 			lines(turns.map { ScrambleToken(text: $0, emphasis: .wrong) })
 		}
+		.accessibilityElement(children: .ignore)
+		.accessibilityLabel("Undo \(ScrambleToken.speech(turns.joined(separator: " ")))")
 	}
 
 	private func message(_ text: String, _ color: Color) -> some View {
@@ -54,6 +60,10 @@ struct SmartScramble: View {
 			}
 			.buttonStyle(.outline)
 		}
+	}
+
+	private static func speech(_ steps: [SmartScrambleProgress.Step]) -> String {
+		ScrambleToken.speech(steps.filter { $0.status != .done }.map(\.turn).joined(separator: " "))
 	}
 
 	private static func tokens(_ steps: [SmartScrambleProgress.Step]) -> [ScrambleToken] {

@@ -17,7 +17,7 @@ struct SolveIndex: Sendable {
 
 	private var solvesByID: [String: Solve]
 	private var lists: [SolveFilter: List]
-	private(set) var completedCounts: [String: Int] = [:]
+	private(set) var countsByEvent: [String: Int] = [:]
 	private(set) var revision = 0
 
 	init(_ solves: [Solve] = [], preparing filters: [SolveFilter] = []) {
@@ -95,8 +95,8 @@ struct SolveIndex: Sendable {
 	}
 
 	private mutating func count(_ solve: Solve, _ change: Int) {
-		guard !solve.dnf, solve.fromTimer, solve.time > 0 else { return }
-		completedCounts[solve.eventType, default: 0] += change
+		guard solve.fromTimer else { return }
+		countsByEvent[solve.eventType, default: 0] += change
 	}
 }
 

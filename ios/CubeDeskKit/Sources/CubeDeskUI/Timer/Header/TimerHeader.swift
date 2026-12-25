@@ -20,7 +20,6 @@ struct TimerHeader: View {
 				Button { model.sheet = .events } label: { PickerLabel(model.event.name) }
 					.accessibilityLabel("Event, \(model.event.name)")
 					.accessibilityHint("Changes the event")
-					.layoutPriority(1)
 				Spacer(minLength: 0)
 				TimerAttention(model: model)
 				TimerMenu(model: model)
