@@ -6,7 +6,7 @@ struct LandscapeTimer: View {
 
 	var body: some View {
 		VStack(spacing: 0) {
-			TimerHeader(model: model)
+			TimerHeader(model: model, showsModes: true)
 				.padding(.top, Spacing.s)
 			HStack(spacing: Spacing.xl) {
 				TimerCenter(model: model, layout: layout)
@@ -19,9 +19,11 @@ struct LandscapeTimer: View {
 						.frame(width: layout.panelWidth)
 						.fadesWhileTiming(model)
 						.padding(.vertical, Spacing.s)
+						.transition(.drift(x: Motion.focusTravel))
 				}
 			}
 		}
 		.padding(.horizontal, Spacing.s)
+		.animation(Motion.focus, value: model.settings.focusMode)
 	}
 }

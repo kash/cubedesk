@@ -5,6 +5,7 @@ struct MainTabs: View {
 	@Environment(AppModel.self) private var model
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@Environment(\.scenePhase) private var scenePhase
+	@State private var statsFeed = StatsFeed()
 
 	var body: some View {
 		@Bindable var model = model
@@ -13,7 +14,7 @@ struct MainTabs: View {
 		TabView(selection: $model.tab) {
 			Tab(value: AppTab.timer) { TimerScreen().modifier(TabPage(barHeight: isFocused ? 0 : height)) }
 			Tab(value: AppTab.solves) { SolvesScreen().modifier(TabPage(barHeight: height)) }
-			Tab(value: AppTab.stats) { StatsScreen().modifier(TabPage(barHeight: height)) }
+			Tab(value: AppTab.stats) { StatsScreen(feed: statsFeed).modifier(TabPage(barHeight: height)) }
 			Tab(value: AppTab.settings) { SettingsScreen().modifier(TabPage(barHeight: height)) }
 		}
 		.overlay(alignment: .bottom) {
@@ -42,7 +43,7 @@ struct MainTabs: View {
 					.allowsHitTesting(!model.fadesTabBar && !model.ignoresTaps)
 					.accessibilityHidden(model.fadesTabBar)
 					.animation(model.fadesTabBar ? .easeOut(duration: 0.16) : Motion.smooth, value: model.fadesTabBar)
-					.transition(.opacity)
+					.transition(.drift(y: Motion.focusTravel))
 			}
 		}
 		.overlay(alignment: isCompact ? .top : .bottom) {
@@ -54,6 +55,12 @@ struct MainTabs: View {
 			}
 		}
 		.onChange(of: scenePhase) { if scenePhase == .background { model.undo.finish() } }
+		.task(id: model.library.isLoaded) {
+			if !model.library.isLoaded { statsFeed.reset() }
+			try? await Task.sleep(for: .milliseconds(500))
+			if Task.isCancelled { return }
+			await statsFeed.prepare(model.library.eventsSolved.map(\.eventType), of: model)
+		}
 		.sheet(item: $model.accountStep) { AccountSheet(step: $0) }
 		.alert("You've been logged out", isPresented: $account.hasBeenLoggedOut) {
 			Button("Log in") { model.accountStep = .logIn }
@@ -63,7 +70,7 @@ struct MainTabs: View {
 		}
 		.background { TabsAccessibility(isHidden: !isVisible) }
 		.ignoresSafeArea(.keyboard, edges: .bottom)
-		.animation(Motion.smooth, value: isFocused)
+		.animation(Motion.focus, value: isFocused)
 	}
 
 	private var isCompact: Bool { verticalSizeClass == .compact }

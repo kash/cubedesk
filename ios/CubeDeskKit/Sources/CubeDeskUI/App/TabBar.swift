@@ -25,6 +25,7 @@ struct TabBar: View {
 			}
 		}
 		.padding(4)
+		.animation(Motion.snappy, value: selection)
 		.modifier(TabBarSurface(isSolid: reduceTransparency))
 		.frame(height: isCompact ? Self.compactHeight : Self.regularHeight, alignment: .top)
 		.accessibilityElement(children: .contain)
@@ -51,7 +52,7 @@ struct TabBar: View {
 	private func select(_ tab: AppTab) {
 		guard tab != selection else { return }
 		Haptics.shared.select()
-		withAnimation(Motion.snappy) { selection = tab }
+		selection = tab
 	}
 }
 

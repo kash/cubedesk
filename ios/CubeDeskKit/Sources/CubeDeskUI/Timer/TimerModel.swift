@@ -333,6 +333,14 @@ extension TimerModel {
 		}
 	}
 
+	func setFocusMode(_ isOn: Bool, after delay: Duration = .zero) {
+		Task {
+			if delay > .zero { try? await Task.sleep(for: delay) }
+			Haptics.shared.select()
+			withAnimation(Motion.focus) { settings.update { $0.focusMode = isOn } }
+		}
+	}
+
 	func createSession(named name: String) {
 		library.createSession(name: name, eventType: context.eventType)
 	}

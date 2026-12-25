@@ -11,7 +11,7 @@ struct StatsScreen: View {
 	@Environment(AppModel.self) private var model
 	@Environment(\.verticalSizeClass) private var height
 	@Environment(\.dynamicTypeSize) private var typeSize
-	@State private var feed = StatsFeed()
+	let feed: StatsFeed
 	@State private var scope = StatsScope()
 	@State private var sheet: StatsSheet?
 	@State private var scrubber = Scrubber()
@@ -47,11 +47,6 @@ struct StatsScreen: View {
 		.task(id: Following(filter: filter, isShown: model.tab == .stats)) {
 			if model.tab == .stats { await feed.follow(filter, of: model) }
 		}
-		.task(id: model.library.isLoaded) {
-			try? await Task.sleep(for: .milliseconds(500))
-			if Task.isCancelled { return }
-			await feed.prepare(model.library.eventsSolved.map(\.eventType), of: model)
-		}
 		.onChange(of: model.statsFilter, initial: true) { _, filter in
 			guard let filter else { return }
 			model.statsFilter = nil
@@ -59,7 +54,6 @@ struct StatsScreen: View {
 			scroll.scrollTo(edge: .top)
 		}
 		.onChange(of: model.settings.eventType) { scope = StatsScope() }
-		.onChange(of: model.library.isLoaded) { _, isLoaded in if !isLoaded { feed.reset() } }
 	}
 
 	@ViewBuilder private func header(_ filter: SolveFilter) -> some View {

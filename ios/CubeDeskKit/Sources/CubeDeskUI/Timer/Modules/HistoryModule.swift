@@ -18,7 +18,7 @@ struct HistoryModule: View {
 						HistoryRow(model: model, solve: solve, number: total - index)
 					}
 				}
-				.padding(.vertical, Spacing.s)
+				.padding(.vertical, Spacing.xs)
 			}
 			.scrollIndicators(.hidden)
 		}
@@ -26,6 +26,8 @@ struct HistoryModule: View {
 }
 
 private struct HistoryRow: View {
+	private static let height: CGFloat = 30
+
 	let model: TimerModel
 	let solve: Solve
 	let number: Int
@@ -38,7 +40,7 @@ private struct HistoryRow: View {
 					if typeSize < .accessibility1 {
 						Text("\(number).")
 							.foregroundStyle(Palette.tertiaryText)
-							.frame(minWidth: 44, alignment: .leading)
+							.frame(minWidth: 40, alignment: .leading)
 					}
 					Text(TimeFormat.string(solve.time, decimals: model.decimals))
 						.fontWeight(.semibold)
@@ -53,22 +55,22 @@ private struct HistoryRow: View {
 			penalty("DNF", isOn: solve.dnf, tint: Palette.red, .dnf)
 			Button { model.latest.requestDelete(solve) } label: {
 				Image(systemName: "xmark")
-					.font(.system(size: 12, weight: .medium))
+					.font(.system(size: 11, weight: .medium))
 					.foregroundStyle(Palette.tertiaryText)
-					.frame(width: 36, height: ControlHeight.compact)
+					.frame(width: 34, height: Self.height)
 					.contentShape(.rect)
 			}
 			.buttonStyle(PressFadeStyle())
 			.accessibilityLabel("Delete solve")
 		}
-		.font(.system(.subheadline))
+		.font(.system(.footnote))
 		.monospacedDigit()
 		.lineLimit(1)
 		.minimumScaleFactor(0.7)
 		.dynamicTypeSize(...DynamicTypeSize.accessibility2)
 		.padding(.leading, Spacing.l)
 		.padding(.trailing, Spacing.s)
-		.frame(minHeight: ControlHeight.compact)
+		.frame(minHeight: Self.height)
 		.contextMenu { SolveMenu(model: model, solve: solve) }
 	}
 
@@ -78,7 +80,7 @@ private struct HistoryRow: View {
 				.fontWeight(.medium)
 				.foregroundStyle(isOn ? tint : Palette.tertiaryText)
 				.padding(.horizontal, 6)
-				.frame(minWidth: 40, minHeight: ControlHeight.compact)
+				.frame(minWidth: 38, minHeight: Self.height)
 				.contentShape(.rect)
 		}
 		.buttonStyle(PressFadeStyle())

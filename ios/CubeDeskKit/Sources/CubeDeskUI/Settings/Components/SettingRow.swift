@@ -43,12 +43,12 @@ struct SettingLink: View {
 extension View {
 	func settingRow() -> some View {
 		padding(.vertical, Spacing.m)
-			.frame(minHeight: 54)
+			.frame(minHeight: 50)
 			.contentShape(.rect)
 	}
 
 	func settingValue() -> some View {
-		font(.callout.monospacedDigit())
+		font(.subheadline.monospacedDigit())
 			.foregroundStyle(Palette.secondaryText)
 			.multilineTextAlignment(.trailing)
 			.contentTransition(.numericText())

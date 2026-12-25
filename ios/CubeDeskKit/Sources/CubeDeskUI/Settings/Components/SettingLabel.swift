@@ -12,7 +12,7 @@ struct SettingLabel: View {
 	var body: some View {
 		VStack(alignment: .leading, spacing: 2) {
 			Text(title)
-				.font(.system(.callout, weight: .medium))
+				.font(.subheadline)
 				.foregroundStyle(Palette.text)
 			if let detail {
 				Text(detail)

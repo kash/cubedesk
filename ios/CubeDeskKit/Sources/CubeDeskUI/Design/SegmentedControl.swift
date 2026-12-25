@@ -24,22 +24,20 @@ public struct SegmentedControl<Value: Hashable>: View {
 						.foregroundStyle(isSelected ? Palette.onAccent : Palette.secondaryText)
 						.padding(.horizontal, Spacing.s)
 						.frame(maxWidth: .infinity, minHeight: 32)
-						.matchedGeometryEffect(id: option, in: namespace)
+						.background {
+							if isSelected {
+								Capsule().fill(Palette.white).matchedGeometryEffect(id: "selection", in: namespace)
+							}
+						}
 						.contentShape(.rect.inset(by: -4))
 				}
 				.buttonStyle(.plain)
 				.accessibilityAddTraits(isSelected ? .isSelected : [])
 			}
 		}
-		.background {
-			if options.contains(selection) {
-				RoundedRectangle(cornerRadius: 7, style: .continuous)
-					.fill(Palette.white)
-					.matchedGeometryEffect(id: selection, in: namespace, isSource: false)
-			}
-		}
 		.padding(3)
-		.outlined()
+		.overlay { Capsule().strokeBorder(Palette.border, lineWidth: 1) }
+		.contentShape(.capsule)
 		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 	}
 

@@ -22,10 +22,10 @@ struct PortraitTimer: View {
 			} else if !model.settings.focusMode {
 				ModulePanel(model: model, contentHeight: layout.panelHeight)
 					.fadesWhileTiming(model)
-					.transition(.opacity)
+					.transition(.drift(y: Motion.focusTravel))
 			}
 		}
-		.animation(Motion.smooth, value: model.settings.focusMode)
+		.animation(Motion.focus, value: model.settings.focusMode)
 		.animation(Motion.smooth, value: model.usesKeypad)
 	}
 }

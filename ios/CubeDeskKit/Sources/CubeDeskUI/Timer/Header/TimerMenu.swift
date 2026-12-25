@@ -6,7 +6,10 @@ struct TimerMenu: View {
 
 	var body: some View {
 		Menu {
-			Toggle("Focus mode", systemImage: "viewfinder", isOn: setting(\.focusMode))
+			Toggle(
+				"Focus mode", systemImage: "viewfinder",
+				isOn: Binding { model.settings.focusMode } set: { model.setFocusMode($0, after: .seconds(0.24)) }
+			)
 			Toggle("Inspection", systemImage: "eye", isOn: setting(\.inspection))
 			Toggle("Manual entry", systemImage: "keyboard", isOn: setting(\.manualEntry))
 				.disabled(model.input != .touch)

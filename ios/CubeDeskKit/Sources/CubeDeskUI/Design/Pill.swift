@@ -23,7 +23,8 @@ public struct Pill: View {
 		.lineLimit(1)
 		.padding(.horizontal, 13)
 		.frame(minHeight: ControlHeight.small)
-		.background(isSelected ? Palette.white : .clear, in: .rect(cornerRadius: Radius.control, style: .continuous))
-		.outlined(color: isSelected ? .clear : Palette.border)
+		.background(isSelected ? Palette.white : .clear, in: .capsule)
+		.overlay { Capsule().strokeBorder(isSelected ? .clear : Palette.border, lineWidth: 1) }
+		.contentShape(.capsule)
 	}
 }

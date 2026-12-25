@@ -81,8 +81,8 @@ struct ModuleColumn: View {
 	let model: TimerModel
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: Spacing.xs) {
-			ModulePicker(model: model).padding(.leading, -10)
+		VStack(alignment: .trailing, spacing: Spacing.xs) {
+			ModulePicker(model: model).padding(.trailing, -4)
 			ModuleBox(model: model)
 		}
 	}
