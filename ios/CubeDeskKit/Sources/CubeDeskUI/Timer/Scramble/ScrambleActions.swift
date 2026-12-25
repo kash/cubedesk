@@ -18,6 +18,9 @@ struct ScrambleActions: View {
 				hasCopied ? "Copied" : "Copy scramble", hasCopied ? "checkmark" : "doc.on.doc",
 				isEnabled: !scramble.text.isEmpty, run: copy
 			)
+			action("Show scrambled puzzle", "cube", isEnabled: ScramblePuzzle.supports(scramble.typeID)) {
+				model.sheet = .previewScramble
+			}
 			action("Edit scramble", "pencil", isEnabled: !isSmart && !scramble.isLocked) { model.sheet = .editScramble }
 			action(
 				scramble.isLocked ? "Unlock scramble" : "Lock scramble", scramble.isLocked ? "lock.fill" : "lock",
@@ -39,7 +42,7 @@ struct ScrambleActions: View {
 				.font(.callout.weight(.medium))
 				.foregroundStyle(Palette.text)
 				.contentTransition(.symbolEffect(.replace))
-				.frame(width: 52, height: ControlHeight.compact)
+				.frame(width: 50, height: ControlHeight.compact)
 				.contentShape(.rect)
 				.opacity(isEnabled ? 1 : 0.3)
 		}

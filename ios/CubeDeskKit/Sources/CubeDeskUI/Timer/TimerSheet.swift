@@ -4,6 +4,7 @@ enum TimerSheet: Identifiable {
 	case events
 	case sessions
 	case editScramble
+	case previewScramble
 	case solve(String)
 	case average(title: String, time: Double, solves: [Solve])
 	case customizeStats
@@ -16,6 +17,7 @@ enum TimerSheet: Identifiable {
 		case .events: "events"
 		case .sessions: "sessions"
 		case .editScramble: "editScramble"
+		case .previewScramble: "previewScramble"
 		case .solve(let id): id
 		case .average(let title, _, _): title
 		case .customizeStats: "customizeStats"

@@ -4,15 +4,17 @@ import SwiftUI
 struct TimeDisplay: View {
 	let model: TimerModel
 	let maximumSize: CGFloat
+	var renderScale: CGFloat = 1
 
 	var body: some View {
-		TimeStrip(content: content, font: model.font, color: color, maximumSize: maximumSize)
-			.allowsHitTesting(false)
-			.accessibilityElement()
-			.accessibilityLabel(label)
-			.accessibilityAddTraits(.updatesFrequently)
-			.accessibilityAction { activate() }
-			.accessibilityIdentifier("time")
+		TimeStrip(
+			content: content, font: model.font, color: color, maximumSize: maximumSize, renderScale: renderScale
+		)
+		.accessibilityElement()
+		.accessibilityLabel(label)
+		.accessibilityAddTraits(.updatesFrequently)
+		.accessibilityAction { activate() }
+		.accessibilityIdentifier("time")
 	}
 
 	private var content: TimeStrip.Content {
@@ -24,36 +26,26 @@ struct TimeDisplay: View {
 	}
 
 	private var text: String {
-		if let stage = model.engine.inspection { return stage.text }
 		if model.usesKeypad { return model.keypad.preview(decimals: model.decimals) }
-		let time = model.settings.zeroOutTimeAfterSolve ? 0 : model.latest.solve?.time ?? 0
+		let isAboutToStart = model.floodGrip == .ready
+		let time = model.settings.zeroOutTimeAfterSolve || isAboutToStart ? 0 : model.latest.solve?.time ?? 0
 		return TimeFormat.string(time, decimals: model.decimals)
 	}
 
 	private var color: Color {
-		switch model.engine.grip {
-		case .holding: return Palette.waiting
-		case .ready: return Palette.ready
-		case .released: break
-		}
-		switch model.engine.inspection {
-		case .counting: return Palette.secondaryText
-		case .plusTwo: return Palette.waiting
-		case .dnf: return Palette.danger
-		case nil: break
-		}
+		if model.floodGrip == .ready || model.latest.celebration != nil { return Palette.onAccent }
 		if model.usesKeypad { return keypadColor }
 		return !model.engine.isSolving && model.latest.solve?.dnf == true ? Palette.danger : Palette.text
 	}
 
 	private var keypadColor: Color {
 		if model.keypad.isInvalid { return Palette.danger }
-		return model.keypad.text.isEmpty && !model.keypad.dnf ? Palette.tertiaryText : Palette.text
+		return model.keypad.text.isEmpty && !model.keypad.dnf ? Palette.white.opacity(0.22) : Palette.text
 	}
 
 	private var label: String {
 		if model.engine.isSolving { return "Timing" }
-		if model.engine.isInspecting { return "Inspection" }
+		if model.engine.isInspecting { return "Inspection, \(model.engine.inspection?.text ?? "")" }
 		return "Time, \(text)"
 	}
 

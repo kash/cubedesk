@@ -7,7 +7,7 @@ public struct PrimaryButtonStyle: ButtonStyle {
 
 	public func makeBody(configuration: Configuration) -> some View {
 		configuration.label
-			.font(.body.weight(.semibold))
+			.font(.system(.body, weight: .semibold))
 			.foregroundStyle(Palette.onAccent)
 			.multilineTextAlignment(.center)
 			.padding(.horizontal, Spacing.xl)
@@ -15,8 +15,8 @@ public struct PrimaryButtonStyle: ButtonStyle {
 			.frame(maxWidth: .infinity, minHeight: ControlHeight.regular)
 			.background(Palette.white, in: .capsule)
 			.contentShape(.capsule)
-			.opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.35)
-			.scaleEffect(configuration.isPressed ? 0.975 : 1)
+			.opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.3)
+			.scaleEffect(configuration.isPressed ? 0.97 : 1)
 			.animation(Motion.press, value: configuration.isPressed)
 			.animation(Motion.fade, value: isEnabled)
 	}
@@ -29,7 +29,7 @@ public struct SecondaryButtonStyle: ButtonStyle {
 
 	public func makeBody(configuration: Configuration) -> some View {
 		configuration.label
-			.font(.body.weight(.semibold))
+			.font(.system(.body, weight: .semibold))
 			.foregroundStyle(Palette.text)
 			.multilineTextAlignment(.center)
 			.padding(.horizontal, Spacing.xl)
@@ -37,8 +37,8 @@ public struct SecondaryButtonStyle: ButtonStyle {
 			.frame(maxWidth: .infinity, minHeight: ControlHeight.regular)
 			.background(configuration.isPressed ? Palette.pressed : Palette.raised, in: .capsule)
 			.contentShape(.capsule)
-			.opacity(isEnabled ? 1 : 0.35)
-			.scaleEffect(configuration.isPressed ? 0.975 : 1)
+			.opacity(isEnabled ? 1 : 0.3)
+			.scaleEffect(configuration.isPressed ? 0.97 : 1)
 			.animation(Motion.press, value: configuration.isPressed)
 			.animation(Motion.fade, value: isEnabled)
 	}
@@ -51,13 +51,37 @@ public struct QuietButtonStyle: ButtonStyle {
 
 	public func makeBody(configuration: Configuration) -> some View {
 		configuration.label
-			.font(.subheadline.weight(.medium))
+			.font(.system(.subheadline, weight: .semibold))
 			.foregroundStyle(configuration.isPressed ? Palette.text : Palette.secondaryText)
 			.padding(.horizontal, Spacing.m)
 			.frame(minWidth: ControlHeight.compact, minHeight: ControlHeight.compact)
 			.contentShape(.rect)
-			.opacity(isEnabled ? 1 : 0.35)
+			.opacity(isEnabled ? 1 : 0.3)
 			.animation(Motion.press, value: configuration.isPressed)
+	}
+}
+
+public struct ToggleButtonStyle: ButtonStyle {
+	private let isOn: Bool
+	private let tint: Color
+
+	public init(isOn: Bool, tint: Color = Palette.white) {
+		self.isOn = isOn
+		self.tint = tint
+	}
+
+	public func makeBody(configuration: Configuration) -> some View {
+		configuration.label
+			.font(.system(.body, weight: .semibold))
+			.lineLimit(1)
+			.minimumScaleFactor(0.6)
+			.foregroundStyle(isOn ? Palette.onAccent : Palette.text)
+			.frame(maxWidth: .infinity, minHeight: ControlHeight.regular)
+			.background(isOn ? tint : configuration.isPressed ? Palette.pressed : Palette.raised, in: .capsule)
+			.contentShape(.capsule)
+			.scaleEffect(configuration.isPressed ? 0.96 : 1)
+			.animation(Motion.press, value: configuration.isPressed)
+			.animation(Motion.snappy, value: isOn)
 	}
 }
 

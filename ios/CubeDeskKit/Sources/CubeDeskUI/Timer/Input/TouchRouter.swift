@@ -8,7 +8,9 @@ final class TouchRouter {
 	var holdRegion = CGRect.zero
 	var scrambleRegion: CGRect?
 	var acceptsHolds: () -> Bool = { true }
+	var onTouch: () -> Void = {}
 	var onScrambleTap: () -> Void = {}
+	private(set) var lastPoint: CGPoint?
 	var onKeypad: (KeypadKey) -> Bool = { _ in false }
 
 	private let engine: TimerEngine
@@ -23,6 +25,8 @@ final class TouchRouter {
 	func began(_ touch: Int, at point: CGPoint, moment: TimerMoment) {
 		let wasEmpty = touches.isEmpty
 		touches.insert(touch)
+		lastPoint = point
+		onTouch()
 		if engine.isSolving { return stop(at: moment) }
 		guard acceptsHolds(), holdRegion.contains(point) else { return }
 		guard wasEmpty, !engine.isInspecting, scrambleRegion?.contains(point) == true else {

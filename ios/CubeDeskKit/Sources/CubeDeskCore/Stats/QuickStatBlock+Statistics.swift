@@ -11,10 +11,9 @@ extension QuickStatBlock {
 		}
 	}
 
-	public static let averageCountPresets = [5, 10, 12, 25, 50, 100, 250, 500, 1000]
+	public static let averageCountPresets = [3, 5, 10, 12, 25, 50, 100, 250, 500, 1000]
 	public static let averageCountRange = 3...10_000
-	public static let gridColumns = 4
-	public static let maximumBlocks = gridColumns * gridColumns
+	public static let maximumBlocks = 8
 
 	public func value(in statistics: SolveStatistics) -> Value? {
 		switch (statType, sortBy) {
@@ -34,12 +33,9 @@ extension QuickStatBlock {
 	}
 
 	public var shortLabel: String {
-		var parts: [String] = []
-		if session { parts.append("ses.") }
-		if statType == .average { parts.append(averageCount > 0 ? "ao\(averageCount)" : "avg") }
-		if sortBy == .best { parts.append("pb") }
-		if sortBy == .worst { parts.append("worst") }
-		return parts.joined(separator: " ")
+		if statType == .single { return sortBy == .worst ? "worst" : "best" }
+		let name = averageCount == 0 ? "mean" : averageCount == 3 ? "mo3" : "ao\(averageCount)"
+		return sortBy == .current ? name : "\(sortBy.rawValue) \(name)"
 	}
 
 	public func description(eventName: String? = nil) -> String {
@@ -49,7 +45,7 @@ extension QuickStatBlock {
 		if statType == .single {
 			parts.append("solve")
 		} else {
-			parts.append(averageCount > 0 ? "average of \(averageCount)" : "average")
+			parts.append(averageCount == 0 ? "average" : "\(averageCount == 3 ? "mean" : "average") of \(averageCount)")
 		}
 		return parts.joined(separator: " ")
 	}

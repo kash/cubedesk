@@ -1,11 +1,18 @@
 import SwiftUI
 
 public extension View {
-	func cardSurface(padding: CGFloat = Spacing.l, radius: CGFloat = Radius.card) -> some View {
-		self
-			.padding(padding)
-			.frame(maxWidth: .infinity, alignment: .leading)
-			.background(Palette.surface, in: .rect(cornerRadius: radius, style: .continuous))
+	func panel(_ shape: some InsettableShape = .rect(cornerRadius: Radius.card, style: .continuous)) -> some View {
+		background {
+			shape.fill(Palette.surface)
+				.overlay {
+					shape.strokeBorder(
+						LinearGradient(
+							colors: [.white.opacity(0.14), .white.opacity(0.02)], startPoint: .top, endPoint: .bottom
+						),
+						lineWidth: 0.75
+					)
+				}
+		}
 	}
 
 	func glass(in shape: some Shape = .capsule, isInteractive: Bool = false) -> some View {

@@ -3,46 +3,40 @@ import SwiftUI
 
 struct ResultArea: View {
 	let model: TimerModel
-	var isWide = false
+	let layout: TimerLayout
 
 	var body: some View {
-		let layout = isWide ? AnyLayout(HStackLayout(spacing: Spacing.l)) : AnyLayout(VStackLayout(spacing: Spacing.xs))
-		layout {
+		VStack(spacing: 0) {
 			TimerCaption(model: model)
-				.frame(height: 28)
+				.frame(height: layout.captionHeight)
+				.padding(.top, Spacing.s)
 			actions
-				.frame(height: isWide && !hasActions ? 0 : ControlHeight.compact)
+				.frame(height: hasActions ? max(layout.actionsHeight - Spacing.l, 0) : 0)
+				.frame(maxWidth: 420)
+				.padding(.top, hasActions ? Spacing.l : 0)
+				.padding(.horizontal, Spacing.margin)
 		}
-		.frame(maxHeight: .infinity, alignment: .top)
-		.animation(model.showsChrome ? Motion.smooth : .easeOut(duration: 0.16), value: model.showsChrome)
+		.fadesWhileTiming(model)
+	}
+
+	private var hasActions: Bool {
+		layout.actionsHeight > 0 && (model.latest.deleted != nil || model.latest.solve != nil)
 	}
 
 	@ViewBuilder
 	private var actions: some View {
-		if showsCancel {
-			Button("Cancel") { model.engine.cancel() }
-				.buttonStyle(.quiet)
-				.transition(.opacity)
-		} else if model.showsChrome {
-			if model.latest.deleted != nil {
-				Button("Undo", systemImage: "arrow.uturn.backward", action: model.latest.undoDelete)
-					.buttonStyle(ResultButtonStyle(tint: Palette.text))
-					.transition(.opacity)
-			} else if let solve = model.latest.solve, model.usesKeypad {
-				EnteredSolve(model: model, solve: solve)
-					.transition(.opacity)
-			} else if let solve = model.latest.solve {
-				SolveActions(model: model, solve: solve)
-					.transition(.opacity)
+		if layout.actionsHeight > 0 {
+			ZStack {
+				if model.latest.deleted != nil {
+					Button("Undo", systemImage: "arrow.uturn.backward", action: model.latest.undoDelete)
+						.buttonStyle(.secondary)
+						.frame(maxWidth: 200)
+						.transition(.opacity)
+				} else if let solve = model.latest.solve {
+					SolveActions(model: model, solve: solve)
+						.transition(.opacity)
+				}
 			}
 		}
-	}
-
-	private var hasActions: Bool {
-		showsCancel || model.latest.deleted != nil || model.latest.solve != nil
-	}
-
-	private var showsCancel: Bool {
-		model.engine.isInspecting || (model.engine.isSolving && model.input != .touch)
 	}
 }

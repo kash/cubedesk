@@ -10,7 +10,9 @@ struct TimerMenu: View {
 			Toggle("Inspection", systemImage: "eye", isOn: setting(\.inspection))
 			Toggle("Manual entry", systemImage: "keyboard", isOn: setting(\.manualEntry))
 				.disabled(model.input != .touch)
+			Menu("Scramble", systemImage: "shuffle") { ScrambleMenu(model: model) }
 			Button("New session", systemImage: "plus") { model.isNamingSession = true }
+			Button("Choose stats", systemImage: "number") { model.sheet = .customizeStats }
 			Section("Timer input") {
 				input("Touch", "hand.tap", .touch)
 				input("Smart cube", "cube", .smartCube).disabled(!model.supportsSmartCube)
@@ -20,12 +22,9 @@ struct TimerMenu: View {
 				Button("Manage smart cubes", systemImage: "slider.horizontal.3") { model.sheet = .manageCubes }
 			}
 		} label: {
-			Image(systemName: "ellipsis")
-				.font(.body.weight(.semibold))
-				.foregroundStyle(Palette.text)
-				.frame(width: ControlHeight.compact, height: ControlHeight.compact)
-				.contentShape(.rect)
+			IconButtonLabel(systemImage: "ellipsis")
 		}
+		.buttonStyle(.plain)
 		.accessibilityLabel("Timer options")
 	}
 

@@ -19,7 +19,7 @@ public struct CubePalette: Hashable, Sendable {
 	}
 
 	public static let standard = CubePalette(
-		up: 0xFFFFFF, right: 0xFF4343, front: 0x43FF43, down: 0xFFFF49, left: 0xFF9826, back: 0x246BFD
+		up: 0xF7F7F5, right: 0xE8303A, front: 0x12C566, down: 0xFFD60A, left: 0xFF7A1A, back: 0x1F62F0
 	)
 
 	public subscript(face: CubeFace) -> UInt32 {

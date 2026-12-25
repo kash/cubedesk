@@ -26,10 +26,8 @@ public struct AppSettings: Hashable, Sendable {
 public struct DeviceSettings: Hashable, Sendable, Codable {
 	public var timerInput = TimerInput.touch
 	public var timerLayout = TimerLayout.portrait
-	public var timerFont = "Roboto Mono"
-	public var timerModules = TimerModule.defaults
-	public var mainAverage = "pb"
-	public var averages = ["avg", "worst", "ao5", "ao5pb", "ao10", "ao50"]
+	public var timerFont = "CubeDesk"
+	public var timerStats = QuickStatBlock.timerDefaults
 	public var lockedScramble: String?
 
 	public init() {}
@@ -40,9 +38,7 @@ public struct DeviceSettings: Hashable, Sendable, Codable {
 		timerInput = (try? container.decode(TimerInput.self, forKey: .timerInput)) ?? defaults.timerInput
 		timerLayout = (try? container.decode(TimerLayout.self, forKey: .timerLayout)) ?? defaults.timerLayout
 		timerFont = (try? container.decode(String.self, forKey: .timerFont)) ?? defaults.timerFont
-		timerModules = (try? container.decode([TimerModule].self, forKey: .timerModules)) ?? defaults.timerModules
-		mainAverage = (try? container.decode(String.self, forKey: .mainAverage)) ?? defaults.mainAverage
-		averages = (try? container.decode([String].self, forKey: .averages)) ?? defaults.averages
+		timerStats = (try? container.decode([QuickStatBlock].self, forKey: .timerStats)) ?? defaults.timerStats
 		lockedScramble = try? container.decodeIfPresent(String.self, forKey: .lockedScramble)
 	}
 
@@ -54,20 +50,5 @@ public struct DeviceSettings: Hashable, Sendable, Codable {
 
 	public enum TimerLayout: String, Hashable, Sendable, Codable, CaseIterable {
 		case portrait, landscape
-	}
-
-	public enum TimerModule: String, Hashable, Sendable, Codable, CaseIterable {
-		case history
-		case stats
-		case scramble
-		case lastSolve = "last_solve"
-		case timeDistribution = "time_distro"
-		case consistency
-		case solveGraph = "solve_graph"
-		case none
-
-		public static let defaults: [TimerModule] = [
-			.history, .stats, .scramble, .lastSolve, .timeDistribution, .consistency, .solveGraph,
-		]
 	}
 }

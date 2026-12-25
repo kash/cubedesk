@@ -35,6 +35,8 @@ struct TimerSheets: ViewModifier {
 			SessionPickerSheet(selection: model.settings.sessionID) { model.library.switchSession(to: $0.id) }
 		case .editScramble:
 			ScrambleEditor(model: model)
+		case .previewScramble:
+			ScramblePreviewSheet(model: model)
 		case .solve(let id):
 			SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves):

@@ -18,11 +18,11 @@ public struct Pill: View {
 			}
 			Text(title)
 		}
-		.font(.subheadline.weight(.medium))
+		.font(.system(.subheadline, weight: .semibold))
 		.foregroundStyle(isSelected ? Palette.onAccent : Palette.text)
 		.lineLimit(1)
-		.padding(.horizontal, 14)
-		.frame(minHeight: 36)
+		.padding(.horizontal, 15)
+		.frame(minHeight: 38)
 		.background(isSelected ? Palette.white : Palette.raised, in: .capsule)
 	}
 }

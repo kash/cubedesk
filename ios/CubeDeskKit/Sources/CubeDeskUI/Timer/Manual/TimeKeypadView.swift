@@ -2,53 +2,55 @@ import CubeDeskCore
 import SwiftUI
 
 struct TimeKeypadView: View {
-	private static let spacing: CGFloat = 8
-
 	let model: TimerModel
 
 	var body: some View {
-		HStack(spacing: Self.spacing) {
-			VStack(spacing: Self.spacing) {
+		VStack(spacing: Spacing.s) {
+			VStack(spacing: 0) {
 				row(1...3)
 				row(4...6)
 				row(7...9)
-				HStack(spacing: Self.spacing) {
+				HStack(spacing: 0) {
 					key(.plusTwo, "+2", isOn: model.keypad.plusTwo, tint: Palette.orange, label: "Plus two")
 					digit(0)
 					key(.dnf, "DNF", isOn: model.keypad.dnf, tint: Palette.red, label: "Did not finish")
 				}
 			}
-			.frame(maxWidth: .infinity)
-			VStack(spacing: Self.spacing) {
-				KeypadButton(label: "Delete digit", style: .plain) { model.press(.delete) } content: {
-					Image(systemName: "delete.left").font(.title3)
+			HStack(spacing: Spacing.s) {
+				KeypadButton(label: "Delete digit", style: .quiet) { model.press(.delete) } content: {
+					Image(systemName: "delete.left").font(.system(size: 20, weight: .semibold))
 				}
+				.frame(width: 96)
 				KeypadButton(label: "Save time", style: .primary) { model.press(.save) } content: {
-					Image(systemName: "checkmark").font(.title2.weight(.semibold))
+					Text("Save").font(.system(.body, weight: .semibold))
 				}
-				.opacity(model.keypad.entry == nil ? 0.35 : 1)
+				.opacity(model.keypad.entry == nil ? 0.3 : 1)
 				.animation(Motion.press, value: model.keypad.entry == nil)
 			}
-			.frame(width: 84)
+			.frame(height: ControlHeight.regular)
 		}
-		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 	}
 
 	private func row(_ digits: ClosedRange<Int>) -> some View {
-		HStack(spacing: Self.spacing) {
+		HStack(spacing: 0) {
 			ForEach(digits, id: \.self) { digit($0) }
 		}
 	}
 
 	private func digit(_ digit: Int) -> some View {
 		KeypadButton(label: "\(digit)", style: .plain) { model.press(.digit(digit)) } content: {
-			Text("\(digit)").font(model.font.font(size: 26, weight: .medium, relativeTo: .title2))
+			Text("\(digit)").numerals(38, relativeTo: .largeTitle)
 		}
 	}
 
 	private func key(_ key: KeypadKey, _ title: String, isOn: Bool, tint: Color, label: String) -> some View {
-		KeypadButton(label: label, style: isOn ? .tinted(tint) : .quiet) { model.press(key) } content: {
-			Text(title).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.5)
+		KeypadButton(label: label, style: isOn ? .tinted(tint) : .plain) { model.press(key) } content: {
+			Text(title)
+				.font(.system(.body, weight: .semibold))
+				.foregroundStyle(isOn ? tint : Palette.secondaryText)
+				.lineLimit(1)
+				.minimumScaleFactor(0.5)
 		}
 		.accessibilityAddTraits(isOn ? .isSelected : [])
 	}

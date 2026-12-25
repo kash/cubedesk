@@ -6,7 +6,7 @@ import Observation
 import SwiftUI
 
 public enum AppTab: String, Hashable, CaseIterable, Sendable {
-	case timer, solves, sessions, stats, settings
+	case timer, solves, stats, settings
 }
 
 @MainActor
@@ -16,6 +16,7 @@ public final class AppModel {
 	public let smartCubes: SmartCubeManager
 	public let smartTimers: SmartTimerManager
 	public var tab = AppTab.timer
+	public var statsFilter: SolveFilter?
 	public private(set) var isReady = false
 	public private(set) var startError: String?
 
@@ -48,6 +49,11 @@ public final class AppModel {
 		} catch {
 			startError = error.localizedDescription
 		}
+	}
+
+	func showStats(for filter: SolveFilter) {
+		statsFilter = filter
+		tab = .stats
 	}
 
 	func skipStart() {

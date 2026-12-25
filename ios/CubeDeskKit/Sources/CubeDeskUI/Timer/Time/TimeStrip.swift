@@ -11,12 +11,18 @@ struct TimeStrip: UIViewRepresentable {
 	let font: TimerFont
 	let color: Color
 	var maximumSize: CGFloat = 104
+	var template = TimeStrip.shortestTime
+	var renderScale: CGFloat = 1
+
+	static let shortestTime = "00.00"
 
 	func makeUIView(context: Context) -> TimeStripView {
 		TimeStripView()
 	}
 
 	func updateUIView(_ view: TimeStripView, context: Context) {
+		view.shortestTemplate = template
+		view.renderScale = renderScale
 		view.update(content: content, font: font, tint: color, maximumSize: maximumSize)
 	}
 
@@ -26,10 +32,10 @@ struct TimeStrip: UIViewRepresentable {
 }
 
 final class TimeStripView: UIView {
-	private static let shortestTemplate = "00.00"
-
+	var shortestTemplate = TimeStrip.shortestTime
+	var renderScale: CGFloat = 1
 	private var content = TimeStrip.Content.text("")
-	private var timerFont = TimerFont.robotoMono
+	private var timerFont = TimerFont.cubeDesk
 	private var tint = Color.white
 	private var color = UIColor.white
 	private var maximumSize: CGFloat = 104
@@ -144,8 +150,8 @@ final class TimeStripView: UIView {
 
 	private func fit(_ text: String) -> Bool {
 		let digits = String(text.map { $0.isNumber ? "0" : $0 })
-		let isShort = digits.count <= Self.shortestTemplate.count && digits.allSatisfy { !$0.isLetter }
-		let template = isShort ? Self.shortestTemplate : digits
+		let isShort = digits.count <= shortestTemplate.count && digits.allSatisfy { !$0.isLetter }
+		let template = isShort ? shortestTemplate : digits
 		if template == self.template, templateBounds == bounds.size, glyphs != nil { return false }
 		self.template = template
 		templateBounds = bounds.size
@@ -155,7 +161,7 @@ final class TimeStripView: UIView {
 		let heightLimit = bounds.height / max(probe.font.capHeight * 1.08, 1) * 100
 		let size = min(maximumSize, widthLimit, heightLimit).rounded(.down)
 		if let glyphs, glyphs.font.pointSize == size { return true }
-		glyphs = DigitGlyphs(font: timerFont.uiFont(size: max(size, 12)), scale: traitCollection.displayScale)
+		glyphs = DigitGlyphs(font: timerFont.uiFont(size: max(size, 12)), scale: traitCollection.displayScale * renderScale)
 		return true
 	}
 }

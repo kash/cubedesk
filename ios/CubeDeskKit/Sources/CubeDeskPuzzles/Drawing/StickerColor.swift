@@ -14,12 +14,12 @@ public enum StickerColor: String, CaseIterable, Hashable, Sendable {
 
 	public var hex: UInt32 {
 		switch self {
-		case .white: 0xffffff
-		case .yellow: 0xffff49
-		case .green: 0x43ff43
-		case .blue: 0x246bfd
-		case .red: 0xff4343
-		case .orange: 0xff9826
+		case .white: 0xf7f7f5
+		case .yellow: 0xffd60a
+		case .green: 0x12c566
+		case .blue: 0x1f62f0
+		case .red: 0xe8303a
+		case .orange: 0xff7a1a
 		case .darkGreen: 0x0e9f45
 		case .lightBlue: 0x6fd3ff
 		case .purple: 0xa34dff

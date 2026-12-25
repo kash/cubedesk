@@ -69,7 +69,13 @@ final class TimerModel {
 
 	var usesKeypad: Bool { context.manualEntry && input == .touch }
 
-	var showsChrome: Bool { !engine.isActive && engine.grip != .ready }
+	var showsChrome: Bool { !engine.isActive && engine.grip != .ready && latest.celebration == nil }
+
+	var floodGrip: TimerEngine.Grip {
+		settings.inspection && !engine.isInspecting && input != .smartTimer ? .released : engine.grip
+	}
+
+	var showsSmartCancel: Bool { engine.isSolving && input != .touch }
 }
 
 extension TimerModel {
@@ -115,6 +121,7 @@ extension TimerModel {
 			guard let self else { return false }
 			return input == .touch && !usesKeypad && sheet == nil && !isNamingSession
 		}
+		touches.onTouch = { [weak self] in self?.latest.endCelebration() }
 		touches.onScrambleTap = { [weak self] in
 			withAnimation(Motion.snappy) { self?.showsScrambleActions.toggle() }
 		}
