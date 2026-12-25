@@ -24,7 +24,11 @@ struct TimerMenu: View {
 				Button("Manage smart cubes", systemImage: "slider.horizontal.3") { model.sheet = .manageCubes }
 			}
 		} label: {
-			IconButtonLabel(systemImage: "chevron.down")
+			Image(systemName: "chevron.down")
+				.font(.system(.footnote, weight: .medium))
+				.foregroundStyle(Palette.secondaryText)
+				.frame(width: ControlHeight.small, height: ControlHeight.small)
+				.contentShape(.rect.inset(by: -4))
 		}
 		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel("Timer options")
