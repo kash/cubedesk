@@ -8,7 +8,7 @@ struct MainTabs: View {
 
 	var body: some View {
 		@Bindable var model = model
-		let height = verticalSizeClass == .compact ? TabBar.compactHeight : TabBar.regularHeight
+		let height = isCompact ? TabBar.compactHeight : TabBar.regularHeight
 		TabView(selection: $model.tab) {
 			Tab(value: AppTab.timer) { TimerScreen().modifier(TabPage(barHeight: isFocused ? 0 : height)) }
 			Tab(value: AppTab.solves) { SolvesScreen().modifier(TabPage(barHeight: height)) }
@@ -16,7 +16,7 @@ struct MainTabs: View {
 			Tab(value: AppTab.settings) { SettingsScreen().modifier(TabPage(barHeight: height)) }
 		}
 		.overlay(alignment: .bottom) {
-			if isVisible, !(isFocused && model.tab == .timer) {
+			if isVisible, !hidesBar {
 				TabBar(selection: $model.tab, needsAttention: model.sync.status == .loginExpired)
 					.opacity(model.fadesTabBar ? 0 : 1)
 					.allowsHitTesting(!model.fadesTabBar && !model.ignoresTaps)
@@ -25,12 +25,12 @@ struct MainTabs: View {
 					.transition(.opacity)
 			}
 		}
-		.overlay(alignment: .bottom) {
+		.overlay(alignment: isCompact ? .top : .bottom) {
 			if model.undo.isOffered {
-				UndoBar(count: 1, undo: model.undo.undo)
-					.padding(.bottom, isFocused && model.tab == .timer ? 0 : height)
+				UndoBar(count: 1, isCompact: isCompact, undo: model.undo.undo)
+					.padding(.bottom, isCompact ? 0 : (hidesBar ? 0 : height) + (model.tab == .timer ? model.undoLift : 0))
 					.opacity(model.fadesTabBar ? 0 : 1)
-					.allowsHitTesting(!model.fadesTabBar)
+					.allowsHitTesting(!model.fadesTabBar && !model.ignoresTaps)
 			}
 		}
 		.onChange(of: scenePhase) { if scenePhase == .background { model.undo.finish() } }
@@ -38,6 +38,10 @@ struct MainTabs: View {
 		.ignoresSafeArea(.keyboard, edges: .bottom)
 		.animation(Motion.smooth, value: isFocused)
 	}
+
+	private var isCompact: Bool { verticalSizeClass == .compact }
+
+	private var hidesBar: Bool { isFocused && model.tab == .timer }
 
 	private var isFocused: Bool { model.settings.focusMode }
 }

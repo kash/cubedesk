@@ -22,14 +22,12 @@ struct TimerControl<Label: View>: View {
 			.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place($0) }
 			.onAppear { if frame != .zero { place(frame) } }
 			.onDisappear { model.touches.controls[action] = nil }
-			.accessibilityRepresentation {
-				Button { model.perform(action) } label: {
-					Color.clear.frame(width: frame.width, height: frame.height).contentShape(.rect)
-				}
-				.accessibilityLabel(title)
-					.disabled(!isEnabled)
-					.accessibilityAddTraits(isSelected ? .isSelected : [])
-			}
+			.contentShape(.accessibility, .rect)
+			.accessibilityElement(children: .ignore)
+			.accessibilityLabel(title)
+			.accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+			.accessibilityAction { model.perform(action) }
+			.disabled(!isEnabled)
 	}
 
 	private func place(_ frame: CGRect) {

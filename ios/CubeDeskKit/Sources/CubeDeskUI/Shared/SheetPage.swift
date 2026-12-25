@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SheetPage<Content: View, Actions: View>: View {
+	@Environment(AppModel.self) private var model
 	private let title: String
 	private let content: Content
 	private let actions: Actions
@@ -17,6 +18,9 @@ struct SheetPage<Content: View, Actions: View>: View {
 				ScreenHeader(title, trailing: { HStack(spacing: Spacing.s) { actions } })
 					.padding(.top, Spacing.m)
 			}
+		}
+		.overlay(alignment: .bottom) {
+			if model.undo.isOffered { UndoBar(count: 1, undo: model.undo.undo) }
 		}
 		.presentationBackground(Palette.canvas)
 	}

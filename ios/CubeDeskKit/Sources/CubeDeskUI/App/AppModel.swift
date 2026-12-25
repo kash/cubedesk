@@ -18,6 +18,7 @@ public final class AppModel {
 	public var tab = AppTab.timer
 	var fadesTabBar = false
 	var ignoresTaps = false
+	var undoLift: CGFloat = 0
 	public var statsFilter: SolveFilter?
 	public private(set) var isReady = false
 	public private(set) var startError: String?

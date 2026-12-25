@@ -17,12 +17,12 @@ public final class Library {
 	public private(set) var sessions: [Session] = []
 	public private(set) var isLoaded = false
 	public private(set) var revision = 0
+	private var hiddenSolves: [String: Solve] = [:]
 
 	@ObservationIgnored var client: APIClient?
 	@ObservationIgnored private(set) var store: LocalStore?
 	@ObservationIgnored let settings: SettingsStore
 	@ObservationIgnored private var index = SolveIndex()
-	@ObservationIgnored private var hiddenSolves: [String: Solve] = [:]
 	@ObservationIgnored private var reloads = 0
 	@ObservationIgnored private lazy var statisticsStore = StatisticsStore { [unowned self] in index.solves($0) }
 	@ObservationIgnored private var sessionEventTypes: [String: (revision: Int, eventTypes: [String])] = [:]
@@ -228,6 +228,8 @@ public final class Library {
 		for operation in store?.unwrittenOperations ?? [] { apply(operation) }
 		for id in hiddenSolves.keys { hideSolve(id) }
 	}
+
+	public var hasHiddenSolves: Bool { !hiddenSolves.isEmpty }
 
 	public func hideSolve(_ id: String) {
 		guard let solve = index.solve(id: id) else { return }

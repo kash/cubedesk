@@ -7,6 +7,9 @@ struct PortraitTimer: View {
 	var body: some View {
 		VStack(spacing: 0) {
 			TimerHeader(model: model)
+				.onChange(of: model.usesKeypad, initial: true) {
+					model.app.undoLift = model.usesKeypad ? layout.keypadHeight + Spacing.s : 0
+				}
 				.padding(.horizontal, Spacing.margin)
 				.padding(.top, Spacing.s)
 			TimerCenter(model: model, layout: layout)

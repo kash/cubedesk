@@ -29,14 +29,17 @@ private struct HistoryRow: View {
 	let model: TimerModel
 	let solve: Solve
 	let number: Int
+	@Environment(\.dynamicTypeSize) private var typeSize
 
 	var body: some View {
 		HStack(spacing: 0) {
 			Button { model.sheet = .solve(solve.id) } label: {
 				HStack(spacing: Spacing.m) {
-					Text("\(number).")
-						.foregroundStyle(Palette.tertiaryText)
-						.frame(minWidth: 44, alignment: .leading)
+					if typeSize < .accessibility1 {
+						Text("\(number).")
+							.foregroundStyle(Palette.tertiaryText)
+							.frame(minWidth: 44, alignment: .leading)
+					}
 					Text(TimeFormat.string(solve.time, decimals: model.decimals))
 						.fontWeight(.semibold)
 						.foregroundStyle(solve.dnf ? Palette.red : Palette.text)
@@ -61,6 +64,8 @@ private struct HistoryRow: View {
 		.font(.system(.subheadline))
 		.monospacedDigit()
 		.lineLimit(1)
+		.minimumScaleFactor(0.7)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility2)
 		.padding(.leading, Spacing.l)
 		.padding(.trailing, Spacing.s)
 		.frame(minHeight: ControlHeight.compact)

@@ -6,10 +6,10 @@ import SwiftUI
 final class SolveUndo {
 	private static let window = Duration.seconds(5)
 
-	private(set) var isOffered = false
-
 	private let library: Library
 	@ObservationIgnored private var timer: Task<Void, Never>?
+
+	var isOffered: Bool { library.hasHiddenSolves }
 
 	init(library: Library) {
 		self.library = library
@@ -17,10 +17,7 @@ final class SolveUndo {
 
 	func delete(_ id: String) {
 		finish()
-		withAnimation(Motion.snappy) {
-			library.hideSolve(id)
-			isOffered = true
-		}
+		withAnimation(Motion.snappy) { library.hideSolve(id) }
 		timer = Task { [weak self] in
 			try? await Task.sleep(for: Self.window)
 			if !Task.isCancelled { self?.finish() }
@@ -30,16 +27,12 @@ final class SolveUndo {
 	func undo() {
 		timer?.cancel()
 		Haptics.shared.select()
-		withAnimation(Motion.snappy) {
-			library.showHiddenSolves()
-			isOffered = false
-		}
+		withAnimation(Motion.snappy) { library.showHiddenSolves() }
 	}
 
 	func finish() {
 		timer?.cancel()
 		guard isOffered else { return }
-		library.deleteHiddenSolves()
-		withAnimation(Motion.snappy) { isOffered = false }
+		withAnimation(Motion.snappy) { library.deleteHiddenSolves() }
 	}
 }

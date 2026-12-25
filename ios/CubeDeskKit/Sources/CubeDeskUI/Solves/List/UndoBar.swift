@@ -3,6 +3,7 @@ import SwiftUI
 
 struct UndoBar: View {
 	let count: Int
+	var isCompact = false
 	let undo: () -> Void
 
 	var body: some View {
@@ -19,10 +20,10 @@ struct UndoBar: View {
 		.padding(.vertical, 7)
 		.background(Palette.sheet, in: .rect(cornerRadius: Radius.card, style: .continuous))
 		.outlined(radius: Radius.card)
-		.frame(maxWidth: 420)
+		.frame(maxWidth: isCompact ? 250 : 420)
 		.padding(.horizontal, Spacing.margin)
-		.padding(.bottom, Spacing.m)
-		.transition(.move(edge: .bottom).combined(with: .opacity))
+		.padding(.vertical, isCompact ? Spacing.xs : Spacing.m)
+		.transition(.opacity)
 		.accessibilityElement(children: .contain)
 	}
 }
