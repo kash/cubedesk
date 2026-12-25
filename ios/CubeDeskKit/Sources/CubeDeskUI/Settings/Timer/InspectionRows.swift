@@ -19,7 +19,7 @@ struct InspectionRows: View {
 			SettingToggle("Call out 8 and 12 seconds", isOn: $settings.playInspectionSound)
 				.transition(.opacity)
 			SettingToggle(
-				"Start when time runs out", detail: "The timer starts 2 seconds late and the solve counts as a DNF.",
+				"Start when time runs out", detail: "Starts the timer 2 seconds later. That solve counts as a DNF.",
 				isOn: $settings.inspectionAutoStart
 			)
 			.transition(.opacity)

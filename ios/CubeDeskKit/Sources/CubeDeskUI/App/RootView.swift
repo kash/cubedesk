@@ -24,6 +24,7 @@ public struct RootView: View {
 			Palette.canvas.ignoresSafeArea()
 			if model.isReady {
 				MainTabs(isVisible: isTimerVisible)
+					.transition(.opacity)
 					.environment(\.isTimerCovered, showsWelcome)
 					.opacity(isTimerVisible ? 1 : 0)
 					.allowsHitTesting(isTimerVisible)
@@ -35,6 +36,7 @@ public struct RootView: View {
 				StartFailure(message: error) { await model.start() }
 			}
 		}
+		.animation(.easeOut(duration: 0.2), value: model.isReady)
 		.environment(model)
 		.preferredColorScheme(.dark)
 		.task { await model.start() }

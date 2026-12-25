@@ -55,7 +55,7 @@ struct NewEventTypeSheet: View {
 	}
 
 	private static let scrambles =
-		[EventType(id: "none", name: "No scrambles", scramble: "none")]
+		[EventType(id: "none", name: "None", scramble: "none")]
 			+ ScrambleType.all.filter { $0.id != "none" }.map { EventType(id: $0.id, name: $0.name, scramble: $0.id) }
 
 	private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }

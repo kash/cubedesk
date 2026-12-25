@@ -52,14 +52,17 @@ final class ConfettiView: UIView {
 			let emitter = CAEmitterLayer()
 			emitter.emitterPosition = CGPoint(x: bounds.width * origin.x, y: bounds.height * origin.y)
 			emitter.emitterShape = .point
-			emitter.birthRate = amount
+			emitter.birthRate = 0
 			emitter.beginTime = CACurrentMediaTime()
 			emitter.emitterCells = Self.colors.map(Self.cell)
 			layer.addSublayer(emitter)
+			let puff = CABasicAnimation(keyPath: #keyPath(CAEmitterLayer.birthRate))
+			puff.fromValue = amount
+			puff.toValue = amount
+			puff.duration = 0.14
+			emitter.add(puff, forKey: "puff")
 			Task {
-				try? await Task.sleep(for: .milliseconds(140))
-				emitter.birthRate = 0
-				try? await Task.sleep(for: .seconds(Self.lifetime + 0.6))
+				try? await Task.sleep(for: .seconds(Self.lifetime + 1))
 				emitter.removeFromSuperlayer()
 			}
 		}

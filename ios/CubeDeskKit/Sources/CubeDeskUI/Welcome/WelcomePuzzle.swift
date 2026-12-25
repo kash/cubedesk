@@ -11,7 +11,7 @@ struct WelcomePuzzle: View {
 				.opacity(director.showsCube ? director.cubeOpacity : 0)
 			ZStack {
 				if !director.showsCube, director.beat != .leaving {
-					PuzzleIconView(id: director.event.scramble, look: .solved)
+					PuzzleIconView(id: director.event.scramble, look: director.event.scramble == "none" ? .plain : .solved)
 						.frame(width: frame.width * 0.6, height: frame.width * 0.6)
 						.id(director.event.id)
 						.transition(.opacity)

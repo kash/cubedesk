@@ -37,7 +37,7 @@ struct WelcomeOverlay: View {
 			ScrollView {
 				content()
 					.padding(.horizontal, Spacing.margin)
-					.padding(.top, Spacing.xxl)
+					.padding(.top, proxy.size.height < 320 ? Spacing.l : Spacing.xxl)
 					.padding(.bottom, Spacing.s)
 					.frame(maxWidth: 480)
 					.frame(maxWidth: .infinity, minHeight: proxy.size.height)
