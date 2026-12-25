@@ -3,6 +3,7 @@ import {initSocket} from '@/server/match/init';
 import {exposeResourcesForSearchEngines} from '@/server/middlewares/search_engines';
 import {mapPathToPage} from '@/server/router';
 import {initCronJobs} from '@/server/services/cron';
+import {initDiscordBot} from '@/server/services/discord_bot';
 import {reportError} from '@/server/services/errors';
 import {initLogger, logger} from '@/server/services/logger';
 import {initRedisClient} from '@/server/services/redis';
@@ -181,6 +182,7 @@ function createServer() {
 		await initRedisClient();
 		initCronJobs();
 		initSocket(server);
+		void initDiscordBot();
 	} catch (e) {
 		logger.error('Could not initiate critical service', {
 			error: e,
