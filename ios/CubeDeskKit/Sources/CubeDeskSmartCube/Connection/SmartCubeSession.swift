@@ -12,6 +12,7 @@ actor SmartCubeSession {
 
 	nonisolated let events: AsyncStream<Event>
 	nonisolated let services: Set<String>
+	nonisolated let isTimer: Bool
 
 	private let connection: any BluetoothConnection
 	private let eventContinuation: AsyncStream<Event>.Continuation
@@ -27,6 +28,7 @@ actor SmartCubeSession {
 	init(_ connection: any BluetoothConnection) {
 		self.connection = connection
 		services = connection.table.services
+		isTimer = GanTimerProtocol.matches(connection.table)
 		(events, eventContinuation) = AsyncStream.makeStream()
 		(operations, operationContinuation) = AsyncStream.makeStream()
 	}

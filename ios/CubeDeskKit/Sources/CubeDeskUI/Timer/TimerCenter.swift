@@ -15,7 +15,7 @@ struct TimerCenter: View {
 			)
 			let deviceHeight = min(max(available - scrambleHeight, 0), device.upperBound)
 			VStack(spacing: 0) {
-				ScrambleArea(model: model, isCompact: layout.isLandscape)
+				ScrambleArea(model: model, layout: layout)
 					.frame(height: scrambleHeight)
 					.fadesWhileTiming(model)
 				if usesDevice {
@@ -27,7 +27,7 @@ struct TimerCenter: View {
 				ResultArea(model: model, isWide: layout.isLandscape)
 					.frame(height: layout.resultHeight)
 			}
-			.padding(.horizontal, TimerLayout.margin)
+			.padding(.horizontal, layout.centerMargin)
 			.frame(width: proxy.size.width, height: proxy.size.height)
 		}
 		.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.touches.holdRegion = $0 }

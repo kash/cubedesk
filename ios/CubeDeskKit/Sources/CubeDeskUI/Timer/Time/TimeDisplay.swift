@@ -58,10 +58,12 @@ struct TimeDisplay: View {
 	}
 
 	private func activate() {
-		guard model.touches.acceptsHolds() else { return }
 		if model.engine.isSolving {
-			model.engine.finish()
-		} else if model.settings.inspection, !model.engine.isInspecting {
+			if model.engine.stopsOnTouch { model.engine.finish() }
+			return
+		}
+		guard model.touches.acceptsHolds() else { return }
+		if model.settings.inspection, !model.engine.isInspecting {
 			model.engine.startInspection()
 		} else {
 			model.engine.start()

@@ -26,7 +26,7 @@ struct TimerLayout: Equatable {
 	private var isLong: Bool { Self.longScrambles.contains(scrambleType) }
 
 	var modulesHeight: CGFloat {
-		if input == .smartCube || (input == .smartTimer && isShort) { return min(max(size.height * 0.26, 150), 200) }
+		if showsDeviceInCenter, input == .smartCube || isShort { return min(max(size.height * 0.26, 150), 200) }
 		if isLong { return min(max(size.height * 0.3, 150), 240) }
 		return min(max(size.height * 0.34, 190), 270)
 	}
@@ -44,15 +44,21 @@ struct TimerLayout: Equatable {
 	}
 
 	var showsDeviceInCenter: Bool {
-		input == .smartTimer || (input == .smartCube && !isLandscape)
+		input != .touch && !isLandscape && !isLong
 	}
+
+	var showsDeviceAside: Bool { input != .touch && !showsDeviceInCenter }
+
+	var tucksScrambleActions: Bool { isLandscape && isLong }
+
+	var centerMargin: CGFloat { tucksScrambleActions ? Spacing.s : Self.margin }
 
 	var timeSize: CGFloat {
 		if isLandscape {
-			return min(size.height * (isLong || showsDeviceInCenter ? 0.24 : 0.36), 124)
+			return min(size.height * (isLong ? 0.24 : 0.36), 124)
 		}
 		if input == .smartCube { return 88 }
-		return isShort && (isLong || input == .smartTimer) ? 76 : 104
+		return isShort && (isLong || showsDeviceInCenter) ? 76 : 104
 	}
 
 	func scrambleHeight(in available: CGFloat, textScale: CGFloat) -> CGFloat {

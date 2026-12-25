@@ -120,15 +120,21 @@ public final class SmartTimerManager {
 		do {
 			try Task.checkCancellation()
 			phase = .connecting
-			guard connection.table.notifyingCharacteristics.contains(GanTimerProtocol.state) else {
-				throw SmartDeviceError.notATimer
-			}
+			guard GanTimerProtocol.matches(connection.table) else { throw mismatch(device, connection.table) }
 			try await connection.perform(.subscribe(GanTimerProtocol.state))
 			return connection
 		} catch {
 			await connection.close()
 			throw error
 		}
+	}
+
+	private func mismatch(_ device: SmartDeviceStore.Device, _ table: GATTTable) -> SmartDeviceError {
+		let family = SmartCubeFamily(name: device.name)
+		let resolution = family.flatMap {
+			SmartCubeDriverResolution(family: $0, name: device.name, services: table.services)
+		}
+		return resolution == nil ? .notATimer : .cubeInsteadOfTimer
 	}
 
 	private func connected(_ device: SmartDeviceStore.Device) {

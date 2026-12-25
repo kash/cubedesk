@@ -57,7 +57,7 @@ struct TimerHeader: View {
 	private var modes: some View {
 		HStack(spacing: Spacing.s) {
 			if model.settings.inspection { mode("eye", "Inspection is on") }
-			if model.settings.manualEntry { mode("keyboard", "Manual entry is on") }
+			if model.context.manualEntry { mode("keyboard", "Manual entry is on") }
 		}
 		.padding(.trailing, Spacing.xs)
 	}

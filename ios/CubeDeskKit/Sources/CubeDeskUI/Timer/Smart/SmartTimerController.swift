@@ -35,12 +35,16 @@ final class SmartTimerController {
 		case .handsOn: engine.show(.holding)
 		case .handsOff: engine.show(.released)
 		case .ready: engine.show(.ready)
-		case .running: engine.start(at: TimerMoment(date: date))
+		case .running: engine.start(at: TimerMoment(date: date), stopsOnTouch: false)
 		case .stopped(let milliseconds):
 			engine.finish(at: TimerMoment(date: date), time: milliseconds > 0 ? Double(milliseconds) / 1000 : nil)
 		case .reset: reset()
-		case .disconnected: engine.cancel()
+		case .disconnected: loseTimer()
 		}
+	}
+
+	private func loseTimer() {
+		if engine.isSolving { engine.stopsOnTouch = true } else { engine.cancel() }
 	}
 
 	private func reset() {

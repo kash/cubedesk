@@ -55,7 +55,7 @@ struct TimerAttention: View {
 			)
 		case .banned:
 			return Notice(
-				symbol: "person.crop.circle.badge.exclamationmark", title: "Your account is suspended",
+				symbol: "person.crop.circle.badge.exclamationmark", title: "This account is banned",
 				message: "Your solves are saved on this iPhone but won't sync.", color: Palette.waiting
 			)
 		case .failed(let message):

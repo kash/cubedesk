@@ -11,6 +11,7 @@ struct KeypadButton<Content: View>: View {
 	let action: () -> Void
 	@ViewBuilder let content: Content
 	@State private var isPressed = false
+	@GestureState private var isTouched = false
 
 	var body: some View {
 		content
@@ -21,6 +22,7 @@ struct KeypadButton<Content: View>: View {
 			.scaleEffect(isPressed ? 0.96 : 1)
 			.animation(isPressed ? nil : Motion.press, value: isPressed)
 			.gesture(press)
+			.onChange(of: isTouched) { if !isTouched { isPressed = false } }
 			.accessibilityElement()
 			.accessibilityLabel(label)
 			.accessibilityAddTraits(.isButton)
@@ -29,6 +31,7 @@ struct KeypadButton<Content: View>: View {
 
 	private var press: some Gesture {
 		DragGesture(minimumDistance: 0)
+			.updating($isTouched) { _, isTouched, _ in isTouched = true }
 			.onChanged { _ in
 				guard !isPressed else { return }
 				isPressed = true

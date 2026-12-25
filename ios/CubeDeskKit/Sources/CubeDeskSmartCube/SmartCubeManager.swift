@@ -106,6 +106,12 @@ public final class SmartCubeManager {
 		phase = .disconnected
 	}
 
+	public func forget(deviceID: String) {
+		let isCurrent = cube?.deviceID == deviceID
+		let isLast = store.lastDevice(.cube).map { identifier(for: $0.id) == deviceID } ?? false
+		if isCurrent || isLast { disconnect() }
+	}
+
 	public func submitMACAddress(_ address: MACAddress) {
 		addressResponse.resolve(.submit(address))
 	}
@@ -135,6 +141,7 @@ public final class SmartCubeManager {
 	private func start(_ target: Target, waitsForDevice: Bool) {
 		clear()
 		error = nil
+		state = .solved
 		phase = waitsForDevice ? .reconnecting : .connecting
 		scanner.observeAvailability()
 		loop.start(
@@ -213,6 +220,7 @@ public final class SmartCubeManager {
 				return (session, state)
 			case .untracked(let driver):
 				await session.begin(driver)
+				if waitsForDevice { return (session, state) }
 				try await confirmSolved(session)
 				return (session, .solved)
 			case .encrypted(let makeDriver):
@@ -222,7 +230,7 @@ public final class SmartCubeManager {
 					return (session, state)
 				}
 			case nil:
-				throw SmartDeviceError.unsupportedCube
+				throw session.isTimer ? SmartDeviceError.timerInsteadOfCube : .unsupportedCube
 			}
 		} catch {
 			await session.close()
@@ -332,9 +340,7 @@ public final class SmartCubeManager {
 			name: target.name,
 			brand: target.family.brand(name: target.name),
 			puzzle: target.family.puzzle(name: target.name),
-			deviceID: target.family.usesMACAddress
-				? store.address(for: target.id)?.description ?? target.id.uuidString
-				: target.id.uuidString
+			deviceID: identifier(for: target.id)
 		)
 		self.session = session
 		self.cube = cube
@@ -343,6 +349,10 @@ public final class SmartCubeManager {
 		store.setLastDevice(SmartDeviceStore.Device(id: target.id, name: target.name), kind: .cube)
 		Task { await session.activate() }
 		onEvent?(.connected(cube, state))
+	}
+
+	private func identifier(for id: UUID) -> String {
+		store.address(for: id)?.description ?? id.uuidString
 	}
 
 	private func handle(_ event: SmartCubeSession.Event) {

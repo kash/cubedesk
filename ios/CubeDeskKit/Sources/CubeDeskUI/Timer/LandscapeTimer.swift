@@ -15,8 +15,14 @@ struct LandscapeTimer: View {
 				TimeKeypadView(model: model)
 					.frame(width: layout.modulesWidth)
 					.padding(.vertical, Spacing.m)
-			} else if !model.settings.focusMode {
-				ModulePager(model: model, showsDevice: model.input == .smartCube)
+			} else if model.settings.focusMode {
+				if layout.showsDeviceAside {
+					DevicePanel(model: model)
+						.frame(width: layout.modulesWidth)
+						.padding(.vertical, Spacing.m)
+				}
+			} else {
+				ModulePager(model: model, showsDevice: layout.showsDeviceAside)
 					.frame(width: layout.modulesWidth)
 					.padding(.vertical, Spacing.s)
 			}

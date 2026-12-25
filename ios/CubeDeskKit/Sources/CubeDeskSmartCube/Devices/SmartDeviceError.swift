@@ -6,6 +6,8 @@ public enum SmartDeviceError: Error, Equatable, Sendable {
 	case unreadableState
 	case wrongMACAddress
 	case notATimer
+	case timerInsteadOfCube
+	case cubeInsteadOfTimer
 	case cubeConnectionFailed
 	case timerConnectionFailed
 
@@ -17,7 +19,11 @@ public enum SmartDeviceError: Error, Equatable, Sendable {
 		case .wrongMACAddress:
 			"Couldn't read your cube's state. Double-check the MAC address you entered."
 		case .notATimer:
-			"This doesn't look like a GAN Smart Timer. Pick the timer in the device list, not a cube."
+			"This doesn't look like a GAN Smart Timer."
+		case .timerInsteadOfCube:
+			"That's a smart timer, not a cube. To use it, set the timer input to Smart timer."
+		case .cubeInsteadOfTimer:
+			"That's a smart cube, not a timer. To use it, set the timer input to Smart cube."
 		case .cubeConnectionFailed: "Couldn't connect to your smart cube"
 		case .timerConnectionFailed: "Couldn't connect to your smart timer"
 		}

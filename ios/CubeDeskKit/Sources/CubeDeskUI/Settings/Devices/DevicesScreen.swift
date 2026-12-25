@@ -77,7 +77,7 @@ struct DevicesScreen: View {
 	}
 
 	private func remove(_ device: SmartDevice) {
-		if model.smartCubes.cube?.deviceID == device.deviceID { model.smartCubes.disconnect() }
+		model.smartCubes.forget(deviceID: device.deviceID)
 		withAnimation { store.delete(device.id) }
 	}
 }

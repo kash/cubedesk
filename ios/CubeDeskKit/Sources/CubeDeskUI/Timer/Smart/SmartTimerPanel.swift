@@ -12,7 +12,7 @@ struct SmartTimerPanel: View {
 				.frame(maxWidth: 230, maxHeight: 54)
 				.opacity(manager.phase == .connected ? 1 : 0.2)
 				.animation(Motion.smooth, value: manager.phase)
-				.overlay { if needsConnecting { connect } }
+				.overlay { if needsConnecting { connect.fadesWhileTiming(model) } }
 			status
 				.frame(minHeight: 32)
 				.fadesWhileTiming(model)

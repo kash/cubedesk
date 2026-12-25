@@ -28,7 +28,7 @@ struct QuickStatValues {
 
 	private func statistics(for block: QuickStatBlock) -> LiveStatistics {
 		let filter = SolveFilter(
-			eventType: model.settings.eventType, sessionID: block.session ? model.settings.sessionID : nil
+			eventType: model.filter.eventType, sessionID: block.session ? model.filter.sessionID : nil
 		)
 		let counts = Set(model.settings.quickStatBlocks.map(\.averageCount).filter { $0 >= 3 })
 		return model.library.statistics(filter, averages: counts)

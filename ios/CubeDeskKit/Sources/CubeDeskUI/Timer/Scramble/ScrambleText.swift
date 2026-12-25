@@ -1,10 +1,7 @@
 import SwiftUI
 
 struct ScrambleText: View {
-	private static let sizes: [CGFloat] = [1, 0.94, 0.88, 0.82, 0.76, 0.7, 0.65, 0.6, 0.57, 0.54, 0.51, 0.48, 0.44]
-
 	let model: TimerModel
-	@ScaledMetric(relativeTo: .title2) private var baseSize: CGFloat = 25
 
 	private var displayedText: String {
 		ScrambleFormat.display(
@@ -15,15 +12,13 @@ struct ScrambleText: View {
 	var body: some View {
 		ZStack {
 			if !model.scramble.text.isEmpty {
-				ScrambleFit(sizes: Self.sizes.map { min(baseSize, 44) * $0 }) { size in
-					Text(displayedText)
-						.font(model.font.font(size: size))
-						.lineSpacing(size * (size > 18 ? 0.28 : 0.18))
-				}
+				ScrambleFit(text: Text(displayedText), font: model.font)
+					.id(model.scramble.text)
 			} else {
 				Text(model.scramble.isGenerating ? "Scrambling" : "No scramble")
 					.font(.body)
 					.foregroundStyle(Palette.tertiaryText)
+					.allowsHitTesting(false)
 			}
 		}
 		.multilineTextAlignment(.center)

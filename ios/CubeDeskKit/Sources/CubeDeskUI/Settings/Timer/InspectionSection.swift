@@ -17,7 +17,9 @@ struct InspectionSection: View {
 				.sensoryFeedback(.selection, trigger: settings.inspectionDelay)
 				SettingToggle("Play sound", detail: "Hear a call at 8 and 12 seconds.", isOn: $settings.playInspectionSound)
 				SettingToggle(
-					"Auto start", detail: "Start the timer when inspection runs out.", isOn: $settings.inspectionAutoStart
+					"Auto start",
+					detail: "Starts the timer 2 seconds after inspection runs out. That solve counts as a DNF.",
+					isOn: $settings.inspectionAutoStart
 				)
 			}
 		}

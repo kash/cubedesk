@@ -23,7 +23,7 @@ struct SmartCubePanel: View {
 			}
 			.aspectRatio(1, contentMode: .fit)
 			.frame(maxHeight: .infinity)
-			.overlay { if !cube.isConnected { connect } }
+			.overlay { if !cube.isConnected { connect.fadesWhileTiming(model) } }
 			status
 				.frame(height: 32)
 				.fadesWhileTiming(model)
@@ -41,13 +41,19 @@ struct SmartCubePanel: View {
 	@ViewBuilder
 	private var connect: some View {
 		switch manager.phase {
-		case .connecting, .needsMACAddress, .needsSolvedConfirmation:
+		case .connecting:
 			ProgressView().controlSize(.large)
+		case .needsMACAddress, .needsSolvedConfirmation:
+			openSheet("Finish connecting")
 		default:
-			Button("Connect") { model.sheet = .connectCube }
-				.buttonStyle(.secondary)
-				.fixedSize()
+			openSheet("Connect")
 		}
+	}
+
+	private func openSheet(_ title: String) -> some View {
+		Button(title) { model.sheet = .connectCube }
+			.buttonStyle(.secondary)
+			.fixedSize()
 	}
 
 	@ViewBuilder
@@ -60,6 +66,10 @@ struct SmartCubePanel: View {
 			caption("Turn your cube to reconnect")
 		case .connecting:
 			caption("Connecting")
+		case .needsMACAddress:
+			caption("Your cube needs its MAC address")
+		case .needsSolvedConfirmation:
+			caption("Check that your cube is solved")
 		default:
 			caption(manager.error?.message ?? "No smart cube connected")
 		}

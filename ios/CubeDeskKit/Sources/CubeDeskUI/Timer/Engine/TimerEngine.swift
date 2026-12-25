@@ -30,6 +30,7 @@ final class TimerEngine {
 	private(set) var phase = Phase.idle
 	private(set) var grip = Grip.released
 	private(set) var inspection: InspectionStage?
+	var stopsOnTouch = true
 
 	@ObservationIgnored var rules: () -> TimerRules = { TimerRules() }
 	@ObservationIgnored var onEvent: ((Event) -> Void)?
@@ -105,8 +106,9 @@ final class TimerEngine {
 		if grip == .ready { onEvent?(.ready) }
 	}
 
-	func start(at moment: TimerMoment = .now, penalty: Solve.Penalty? = nil) {
+	func start(at moment: TimerMoment = .now, penalty: Solve.Penalty? = nil, stopsOnTouch: Bool = true) {
 		guard !isSolving else { return }
+		self.stopsOnTouch = stopsOnTouch
 		self.penalty = penalty ?? inspectionPenalty(at: moment)
 		endInspection()
 		cancelPress()
@@ -157,11 +159,6 @@ final class TimerEngine {
 		penalty = .none
 		phase = .idle
 		onEvent?(.cancelled(wasSolving: wasSolving))
-	}
-
-	func reset() {
-		guard !isActive else { return }
-		phase = .idle
 	}
 
 	private func becomeReady() {

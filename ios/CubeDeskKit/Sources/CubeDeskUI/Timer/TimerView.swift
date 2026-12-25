@@ -34,7 +34,7 @@ struct TimerView: View {
 		.statusBarHidden(model.engine.isActive)
 		.persistentSystemOverlays(model.engine.isActive ? .hidden : .automatic)
 		.defersSystemGestures(on: model.engine.isActive ? .all : [])
-		.onChange(of: model.context, initial: true) { model.followSettings() }
+		.onChange(of: TimerModel.Context(model.settings), initial: true) { model.followSettings() }
 		.onChange(of: model.scramble.text) { model.followScramble() }
 		.onChange(of: keepsAwake, initial: true) { UIApplication.shared.isIdleTimerDisabled = keepsAwake }
 		.onChange(of: scenePhase) {

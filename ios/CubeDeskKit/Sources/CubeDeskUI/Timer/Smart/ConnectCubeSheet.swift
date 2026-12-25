@@ -60,7 +60,7 @@ struct ConnectCubeSheet: View {
 							"Hold it close to your iPhone",
 							"Close other apps that may be connected to it",
 						],
-						connect: manager.connect
+						connect: cube.connect
 					)
 				}
 			}

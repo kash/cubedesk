@@ -83,7 +83,7 @@ final class TouchRouter {
 	}
 
 	private func stop(at moment: TimerMoment) {
-		if acceptsHolds() { engine.press(at: moment) }
+		if engine.stopsOnTouch { engine.press(at: moment) }
 	}
 
 	private func forgetScrambleTouch() {

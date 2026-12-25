@@ -48,7 +48,7 @@ struct TimeKeypadView: View {
 
 	private func key(_ key: KeypadKey, _ title: String, isOn: Bool, tint: Color, label: String) -> some View {
 		KeypadButton(label: label, style: isOn ? .tinted(tint) : .quiet) { model.press(key) } content: {
-			Text(title).font(.body.weight(.semibold))
+			Text(title).font(.body.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.5)
 		}
 		.accessibilityAddTraits(isOn ? .isSelected : [])
 	}

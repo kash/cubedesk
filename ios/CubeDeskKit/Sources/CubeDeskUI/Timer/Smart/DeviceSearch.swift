@@ -55,24 +55,33 @@ struct DeviceSearch: View {
 
 private struct DeviceSearchRow: View {
 	let device: DiscoveredDevice
+	@Environment(\.dynamicTypeSize) private var typeSize
 
 	var body: some View {
-		HStack(spacing: Spacing.m) {
+		let layout = typeSize.isAccessibilitySize
+			? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.s))
+			: AnyLayout(HStackLayout(spacing: Spacing.m))
+		layout {
 			VStack(alignment: .leading, spacing: 2) {
 				Text(device.name).font(.body.weight(.medium)).foregroundStyle(Palette.text)
 				Text(device.brand).font(.subheadline).foregroundStyle(Palette.secondaryText)
 			}
-			.lineLimit(1)
-			Spacer()
-			Image(systemName: "cellularbars", variableValue: strength)
-				.foregroundStyle(Palette.secondaryText)
-				.accessibilityLabel(strength > 0.6 ? "Strong signal" : "Weak signal")
-			Text("Connect").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			HStack(spacing: Spacing.m) { signal }
 		}
 		.padding(.horizontal, Spacing.l)
+		.padding(.vertical, Spacing.m)
 		.frame(minHeight: 64)
 		.contentShape(.rect)
 		.accessibilityElement(children: .combine)
+	}
+
+	@ViewBuilder
+	private var signal: some View {
+		Image(systemName: "cellularbars", variableValue: strength)
+			.foregroundStyle(Palette.secondaryText)
+			.accessibilityLabel(strength > 0.6 ? "Strong signal" : "Weak signal")
+		Text("Connect").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
 	}
 
 	private var strength: Double {

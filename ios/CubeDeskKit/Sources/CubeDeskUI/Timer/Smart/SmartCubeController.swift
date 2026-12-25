@@ -15,8 +15,10 @@ final class SmartCubeController {
 	private(set) var isActive = false
 
 	@ObservationIgnored var onOutcome: ((SmartSolveTracker.Outcome) -> Void)?
-	@ObservationIgnored var onPuzzle: ((SmartPuzzle) -> Void)?
+	@ObservationIgnored var onPuzzleChosen: ((SmartPuzzle) -> Void)?
+	@ObservationIgnored var onLinkChanged: ((Bool) -> Void)?
 	@ObservationIgnored private let devices: SmartDeviceStore
+	@ObservationIgnored private var isChoosing = false
 
 	init(manager: SmartCubeManager, devices: SmartDeviceStore) {
 		self.manager = manager
@@ -34,7 +36,13 @@ final class SmartCubeController {
 		reconnect()
 	}
 
+	func connect(to device: DiscoveredDevice) {
+		isChoosing = true
+		manager.connect(to: device)
+	}
+
 	func reconnect() {
+		isChoosing = false
 		manager.knownCubes = devices.devices.map { KnownSmartCube(name: $0.originalName, deviceID: $0.deviceID) }
 		manager.reconnectToLastCube()
 	}
@@ -64,7 +72,9 @@ final class SmartCubeController {
 			stage.setSize(cube.puzzle == .cube2x2 ? 2 : 3, animated: false)
 			stage.setState(facelets: Self.facelets(of: state, puzzle: cube.puzzle))
 			let outcome = tracker.cubeConnected(state: state, puzzle: cube.puzzle)
-			onPuzzle?(cube.puzzle)
+			if isChoosing { onPuzzleChosen?(cube.puzzle) }
+			isChoosing = false
+			if tracker.isSolving { onLinkChanged?(true) }
 			if let outcome { onOutcome?(outcome) }
 		case .turns(let turns):
 			for turn in turns { stage.enqueue(turn.turn) }
@@ -74,6 +84,7 @@ final class SmartCubeController {
 			stage.resetToSolved()
 		case .disconnected:
 			stage.follow(nil)
+			if tracker.isSolving { onLinkChanged?(false) }
 		}
 	}
 

@@ -4,10 +4,7 @@ import CubeDeskSmartCube
 import SwiftUI
 
 struct SmartScramble: View {
-	private static let sizes: [CGFloat] = [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52]
-
 	let model: TimerModel
-	@ScaledMetric(relativeTo: .title2) private var baseSize: CGFloat = 25
 
 	private var tracker: SmartSolveTracker { model.cube.tracker }
 
@@ -27,14 +24,9 @@ struct SmartScramble: View {
 	}
 
 	private func moves(_ text: Text) -> some View {
-		ScrambleFit(sizes: Self.sizes.map { min(baseSize, 44) * $0 }) { size in
-			text
-				.font(model.font.font(size: size))
-				.lineSpacing(size * 0.28)
-		}
-		.multilineTextAlignment(.center)
-		.allowsHitTesting(false)
-		.accessibilityIdentifier("scramble")
+		ScrambleFit(text: text, font: model.font)
+			.multilineTextAlignment(.center)
+			.accessibilityIdentifier("scramble")
 	}
 
 	private func undo(_ turns: [CubeTurn]) -> some View {

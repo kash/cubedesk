@@ -9,6 +9,8 @@ struct TimerCaption: View {
 		ZStack {
 			if model.engine.isInspecting {
 				hint("Hold to start")
+			} else if hasLostDevice {
+				hint("Lost your \(model.input == .smartCube ? "cube" : "timer"). Tap anywhere to stop")
 			} else if model.showsChrome {
 				idle
 			}
@@ -33,6 +35,10 @@ struct TimerCaption: View {
 		} else {
 			CurrentAverages(model: model)
 		}
+	}
+
+	private var hasLostDevice: Bool {
+		model.engine.isSolving && model.engine.stopsOnTouch && model.input != .touch
 	}
 
 	private func hint(_ text: String) -> some View {

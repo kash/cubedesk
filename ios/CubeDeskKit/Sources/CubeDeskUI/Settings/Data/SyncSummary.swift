@@ -23,7 +23,7 @@ struct SyncSummary: Equatable {
 			isWorking = true
 		case .idle where sync.failedChanges > 0:
 			title = "\(Self.changes(sync.failedChanges)) couldn't sync"
-			detail = "Safe on this phone. We'll try again next time you open the app."
+			detail = "Safe on this phone. We'll keep trying."
 		case .idle:
 			title = waiting == 0 ? "Up to date" : "\(Self.changes(waiting)) waiting to sync"
 			detail = sync.lastSyncedAt.map { "Synced \(DateText.relative($0, to: max($0, now)))" }

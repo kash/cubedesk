@@ -29,6 +29,7 @@ public struct SmartSolveTracker: Sendable {
 
 	private var scrambleTokens: [String]
 	private var solveScramble = ""
+	private var missedTurns = false
 
 	public init(
 		scramble: String = "",
@@ -55,11 +56,16 @@ public struct SmartSolveTracker: Sendable {
 		)
 	}
 
-	public mutating func cubeConnected(state: CubeState, puzzle: SmartPuzzle) -> Outcome? {
+	public mutating func cubeConnected(state: CubeState, puzzle: SmartPuzzle, at date: Date = .now) -> Outcome? {
 		guard puzzle != self.puzzle || !puzzle.isSameState(state, self.state) else { return nil }
-		let wasSolving = isSolving
+		let isSamePuzzle = puzzle == self.puzzle
 		self.state = state
 		self.puzzle = puzzle
+		if isSamePuzzle, case .solving(let startedAt, let inspectionTime) = phase {
+			missedTurns = true
+			return puzzle.isSolved(state) ? finish(startedAt, at: date, inspectionTime: inspectionTime) : nil
+		}
+		let wasSolving = isSolving
 		restartScramble()
 		return wasSolving ? .cancelled : nil
 	}
@@ -92,6 +98,7 @@ public struct SmartSolveTracker: Sendable {
 				outcomes.append(.started(at: turn.completedAt, inspectionTime: inspectionTime))
 			case .scrambling where matchesScramble:
 				solveScramble = scramble
+				missedTurns = false
 				turns = []
 				phase = .ready(since: turn.completedAt)
 			case .needsSolve, .scrambling, .solving:
@@ -109,22 +116,23 @@ public struct SmartSolveTracker: Sendable {
 		case .ready:
 			break
 		case .solving(let startedAt, let inspectionTime):
-			outcomes.append(
-				.finished(
-					SmartSolve(
-						scramble: solveScramble,
-						startedAt: startedAt,
-						endedAt: turn.completedAt,
-						inspectionTime: inspectionTime,
-						turnCount: turns.count,
-						encodedTurns: SmartTurnCoding.encode(turns)
-					)
-				)
-			)
-			turns = []
-			phase = .scrambling
+			outcomes.append(finish(startedAt, at: turn.completedAt, inspectionTime: inspectionTime))
 		}
 		return outcomes
+	}
+
+	private mutating func finish(_ startedAt: Date, at endedAt: Date, inspectionTime: Double) -> Outcome {
+		let solve = SmartSolve(
+			scramble: solveScramble,
+			startedAt: startedAt,
+			endedAt: endedAt,
+			inspectionTime: inspectionTime,
+			turnCount: missedTurns ? nil : turns.count,
+			encodedTurns: missedTurns ? nil : SmartTurnCoding.encode(turns)
+		)
+		turns = []
+		phase = .scrambling
+		return .finished(solve)
 	}
 
 	private var matchesScramble: Bool {

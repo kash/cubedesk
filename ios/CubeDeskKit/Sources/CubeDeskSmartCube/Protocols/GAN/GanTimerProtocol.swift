@@ -4,6 +4,10 @@ enum GanTimerProtocol {
 	static let state = GATTCharacteristic(service: service, id: GATTCharacteristic.fullID("fff5"))
 	static let namePrefixes = ["GAN", "Gan", "gan"]
 
+	static func matches(_ table: GATTTable) -> Bool {
+		table.notifyingCharacteristics.contains(state)
+	}
+
 	static func parse(_ data: [UInt8]) -> SmartTimerEvent? {
 		guard data.count >= 4, data[0] == 0xFE, Int(data[1]) == data.count - 2 else { return nil }
 		switch data[3] {

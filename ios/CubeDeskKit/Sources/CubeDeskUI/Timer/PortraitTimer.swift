@@ -16,8 +16,14 @@ struct PortraitTimer: View {
 					.padding(.horizontal, Spacing.l)
 					.padding(.bottom, Spacing.m)
 					.transition(.opacity)
-			} else if !model.settings.focusMode {
-				ModulePager(model: model, showsDevice: false)
+			} else if model.settings.focusMode {
+				if layout.showsDeviceAside {
+					DevicePanel(model: model)
+						.frame(height: TimerLayout.deviceRange.lowerBound)
+						.padding(.bottom, Spacing.xl)
+				}
+			} else {
+				ModulePager(model: model, showsDevice: layout.showsDeviceAside)
 					.frame(height: layout.modulesHeight)
 					.padding(.bottom, Spacing.s)
 					.transition(.opacity)

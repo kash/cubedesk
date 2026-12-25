@@ -25,16 +25,26 @@ final class TimerModel {
 	}
 
 	@ObservationIgnored private var smartSolve: SmartSolve?
-	@ObservationIgnored private var loadedContext: Context?
+	private(set) var context: Context
 
 	struct Context: Equatable {
-		var eventType: String
-		var sessionID: String?
-		var input: DeviceSettings.TimerInput
+		let eventType: String
+		let sessionID: String?
+		let input: DeviceSettings.TimerInput
+		let manualEntry: Bool
+
+		@MainActor
+		init(_ settings: SettingsStore) {
+			eventType = settings.eventType
+			sessionID = settings.sessionID
+			input = settings.device.timerInput
+			manualEntry = settings.manualEntry
+		}
 	}
 
 	init(app: AppModel) {
 		self.app = app
+		context = Context(app.settings)
 		scramble = ScrambleModel(settings: app.settings, provider: app.scrambles)
 		latest = LatestSolve(library: app.library, settings: app.settings)
 		cube = SmartCubeController(manager: app.smartCubes, devices: app.environment.smartDevices)
@@ -45,39 +55,34 @@ final class TimerModel {
 
 	var settings: SettingsStore { app.settings }
 	var library: Library { app.library }
-	var event: EventType { settings.currentEvent }
+	var event: EventType { settings.event(id: context.eventType) ?? settings.currentEvent }
 	var decimals: Int { settings.timerDecimalPoints }
 	var font: TimerFont { TimerFont(family: settings.device.timerFont) }
 
-	var filter: SolveFilter { SolveFilter(eventType: settings.eventType, sessionID: settings.sessionID) }
+	var filter: SolveFilter { SolveFilter(eventType: context.eventType, sessionID: context.sessionID) }
 
-	var supportsSmartCube: Bool { Self.smartEvents.contains(settings.eventType) }
+	var supportsSmartCube: Bool { Self.smartEvents.contains(context.eventType) }
 
 	var input: DeviceSettings.TimerInput {
-		let input = settings.device.timerInput
-		return input == .smartCube && !supportsSmartCube ? .touch : input
+		context.input == .smartCube && !supportsSmartCube ? .touch : context.input
 	}
 
-	var context: Context {
-		Context(eventType: settings.eventType, sessionID: settings.sessionID, input: settings.device.timerInput)
-	}
-
-	var usesKeypad: Bool { settings.manualEntry && input == .touch }
+	var usesKeypad: Bool { context.manualEntry && input == .touch }
 
 	var showsChrome: Bool { !engine.isActive && engine.grip != .ready }
 }
 
 extension TimerModel {
-	func followSettings() {
-		let context = context
-		if loadedContext?.eventType != context.eventType || loadedContext?.sessionID != context.sessionID {
-			if engine.isActive { engine.cancel() }
-			latest.forget()
+	func followSettings(keepsSolve: Bool = false) {
+		if engine.isActive { return }
+		let previous = context
+		context = Context(settings)
+		if scramble.typeID.isEmpty || previous.eventType != context.eventType || previous.sessionID != context.sessionID {
+			if !keepsSolve { latest.forget() }
 			scramble.load(typeID: event.scramble)
 			_ = library.statistics(SolveFilter(eventType: context.eventType))
 			_ = library.statistics(filter)
 		}
-		loadedContext = context
 		if context.input == .smartCube { cube.activate() } else { cube.deactivate() }
 		if context.input == .smartTimer { smartTimer.activate() } else { smartTimer.deactivate() }
 		followScramble()
@@ -86,7 +91,7 @@ extension TimerModel {
 	func followScramble() {
 		cube.follow(
 			scramble: scramble.text,
-			eventType: settings.eventType,
+			eventType: context.eventType,
 			startsWithTurns: isOnScreen && input == .smartCube
 		)
 	}
@@ -118,10 +123,11 @@ extension TimerModel {
 			press(key)
 			return true
 		}
-		cube.onPuzzle = { [weak self] puzzle in
+		cube.onPuzzleChosen = { [weak self] puzzle in
 			self?.settings.update { $0.eventType = puzzle.eventType }
 			self?.followSettings()
 		}
+		cube.onLinkChanged = { [engine] isLinked in engine.stopsOnTouch = !isLinked }
 		cube.onOutcome = { [weak self] in self?.handle($0) }
 		smartTimer.inspects = { [settings] in settings.inspection }
 		smartTimer.isShowingTime = { [weak self] in self?.latest.solve != nil }
@@ -147,17 +153,19 @@ extension TimerModel {
 			settings.isTiming = false
 			Haptics.shared.stop()
 			finish(timed)
+			followSettings(keepsSolve: true)
 		case .cancelled(let wasSolving):
 			settings.isTiming = false
 			cube.cancelSolve()
 			if wasSolving, input != .smartTimer { scramble.advance() }
+			followSettings()
 		}
 	}
 
 	private func handle(_ outcome: SmartSolveTracker.Outcome) {
 		switch outcome {
 		case .started(let date, _):
-			engine.start(at: TimerMoment(date: date))
+			engine.start(at: TimerMoment(date: date), stopsOnTouch: false)
 		case .finished(let solve):
 			smartSolve = solve
 			engine.finish(at: TimerMoment(date: solve.endedAt), time: solve.rawTime)
@@ -176,11 +184,12 @@ extension TimerModel {
 
 extension TimerModel {
 	private func finish(_ timed: TimedSolve) {
+		if smartSolve == nil { cube.cancelSolve() }
 		var solve = Solve(
 			rawTime: timed.time,
-			eventType: settings.eventType,
+			eventType: context.eventType,
 			scramble: smartSolve?.scramble ?? scramble.text,
-			sessionID: settings.sessionID,
+			sessionID: context.sessionID,
 			startedAt: smartSolve?.startedAt ?? timed.startedAt,
 			endedAt: smartSolve?.endedAt ?? timed.endedAt,
 			isSmartCube: smartSolve != nil,
@@ -212,9 +221,9 @@ extension TimerModel {
 		let now = Date.now
 		var solve = Solve(
 			rawTime: entry.seconds,
-			eventType: settings.eventType,
+			eventType: context.eventType,
 			scramble: scramble.text,
-			sessionID: settings.sessionID,
+			sessionID: context.sessionID,
 			startedAt: now.addingTimeInterval(-entry.seconds),
 			endedAt: now
 		)
@@ -242,6 +251,6 @@ extension TimerModel {
 	}
 
 	func createSession(named name: String) {
-		library.createSession(name: name, eventType: settings.eventType)
+		library.createSession(name: name, eventType: context.eventType)
 	}
 }

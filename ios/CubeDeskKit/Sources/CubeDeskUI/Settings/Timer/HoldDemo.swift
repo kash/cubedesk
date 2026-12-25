@@ -12,6 +12,7 @@ struct HoldDemo: View {
 	let font: TimerFont
 	@State private var phase = Phase.resting
 	@State private var isPressed = false
+	@GestureState private var isTouched = false
 	@State private var hold: Task<Void, Never>?
 	@ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 84
 
@@ -32,7 +33,8 @@ struct HoldDemo: View {
 		.padding(Spacing.l)
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
 		.contentShape(.rect)
-		.gesture(DragGesture(minimumDistance: 0).onChanged { _ in press() }.onEnded { _ in release() })
+		.gesture(touch)
+		.onChange(of: isTouched) { if !isTouched { cancelPress() } }
 		.animation(Motion.press, value: phase)
 		.accessibilityElement(children: .combine)
 		.accessibilityLabel("Practice timer")
@@ -40,6 +42,13 @@ struct HoldDemo: View {
 		.accessibilityAddTraits(.allowsDirectInteraction)
 		.onAppear { Haptics.shared.prepare() }
 		.onDisappear(perform: reset)
+	}
+
+	private var touch: some Gesture {
+		DragGesture(minimumDistance: 0)
+			.updating($isTouched) { _, isTouched, _ in isTouched = true }
+			.onChanged { _ in press() }
+			.onEnded { _ in release() }
 	}
 
 	private var isRunning: Bool {
@@ -90,21 +99,23 @@ struct HoldDemo: View {
 	}
 
 	private func release() {
-		isPressed = false
-		hold?.cancel()
-		Haptics.shared.cancelHold()
-		if phase == .ready {
+		let isReady = phase == .ready
+		cancelPress()
+		if isReady {
 			phase = .running(since: .now)
 			Haptics.shared.start()
-		} else if phase == .holding {
-			phase = .resting
 		}
 	}
 
-	private func reset() {
+	private func cancelPress() {
+		isPressed = false
 		hold?.cancel()
 		Haptics.shared.cancelHold()
-		isPressed = false
+		if phase == .holding || phase == .ready { phase = .resting }
+	}
+
+	private func reset() {
+		cancelPress()
 		phase = .resting
 	}
 }

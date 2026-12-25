@@ -4,17 +4,34 @@ import SwiftUI
 
 struct ScrambleArea: View {
 	let model: TimerModel
-	var isCompact = false
+	let layout: TimerLayout
 
 	var body: some View {
-		VStack(spacing: 0) {
-			content
-				.frame(maxWidth: .infinity, maxHeight: .infinity)
-				.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
-					model.touches.scrambleRegion = $0
+		if layout.tucksScrambleActions {
+			scramble
+				.padding(.horizontal, Spacing.xl)
+				.overlay(alignment: model.showsScrambleActions ? .bottom : .bottomTrailing) {
+					if !model.settings.focusMode { footer }
 				}
-			if model.settings.focusMode { Color.clear.frame(height: Spacing.xl) } else { footer }
+				.padding(.bottom, Spacing.s)
+		} else {
+			VStack(spacing: 0) {
+				scramble
+				if model.settings.focusMode {
+					Color.clear.frame(height: Spacing.xl)
+				} else {
+					footer.padding(.bottom, layout.isLandscape ? 0 : Spacing.m)
+				}
+			}
 		}
+	}
+
+	private var scramble: some View {
+		content
+			.frame(maxWidth: .infinity, maxHeight: .infinity)
+			.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
+				model.touches.scrambleRegion = $0
+			}
 	}
 
 	@ViewBuilder
@@ -23,7 +40,6 @@ struct ScrambleArea: View {
 			SmartScramble(model: model)
 		} else {
 			ScrambleText(model: model)
-				.allowsHitTesting(false)
 		}
 	}
 
@@ -39,7 +55,7 @@ struct ScrambleArea: View {
 					Image(systemName: model.scramble.isLocked ? "lock.fill" : "ellipsis")
 						.font(.footnote.weight(.semibold))
 						.foregroundStyle(model.scramble.isLocked ? Palette.secondaryText : Palette.tertiaryText)
-						.frame(width: 60, height: 30)
+						.frame(width: layout.tucksScrambleActions ? 30 : 60, height: 30)
 						.contentShape(.rect.inset(by: -7))
 				}
 				.buttonStyle(.plain)
@@ -49,7 +65,6 @@ struct ScrambleArea: View {
 		}
 		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 		.frame(height: 30)
-		.padding(.bottom, isCompact ? 0 : Spacing.m)
 		.zIndex(1)
 	}
 }
