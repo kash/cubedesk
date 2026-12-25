@@ -1,10 +1,12 @@
 import {
 	applyPermutation,
 	buildClockwisePermutation,
+	buildTriangleStickers,
 	buildVisual,
 	Point,
 	PuzzleVisual,
 	Sticker,
+	TriangleFace,
 	Turn,
 	Vec3,
 } from '@/util/scramble/visual/geometry';
@@ -19,12 +21,7 @@ const VERTICES: Record<string, Vec3> = {
 	B: [0, -1 / 3, (-2 * Math.sqrt(2)) / 3],
 };
 
-const FACES: {
-	color: string;
-	front: boolean;
-	net: [Point, Point, Point];
-	vertices: [Vec3, Vec3, Vec3];
-}[] = [
+const FACES: TriangleFace[] = [
 	{
 		color: 'G',
 		front: true,
@@ -69,31 +66,6 @@ const FACES: {
 
 const FRONT_CENTROID: Point = [1, (2 * H) / 3];
 
-function subTriangles(): [number, number, number][][] {
-	const triangles: [number, number, number][][] = [];
-	for (let i = 0; i <= 2; i++) {
-		for (let j = 0; j <= 2 - i; j++) {
-			const k = 2 - i - j;
-			triangles.push([
-				[i + 1, j, k],
-				[i, j + 1, k],
-				[i, j, k + 1],
-			]);
-		}
-	}
-	for (let i = 0; i <= 1; i++) {
-		for (let j = 0; j <= 1 - i; j++) {
-			const k = 1 - i - j;
-			triangles.push([
-				[i, j + 1, k + 1],
-				[i + 1, j, k + 1],
-				[i + 1, j + 1, k],
-			]);
-		}
-	}
-	return triangles;
-}
-
 function buildStickers(): Sticker[] {
 	const stickers: Sticker[] = [];
 
@@ -107,25 +79,7 @@ function buildStickers(): Sticker[] {
 		const len = Math.hypot(dx, dy) || 1;
 		const offset: Point = face.front ? [0, 0] : [(dx / len) * GAP, (dy / len) * GAP];
 
-		for (const triangle of subTriangles()) {
-			const polygon = triangle.map(([a, b, c]) => {
-				const x = (a * face.net[0][0] + b * face.net[1][0] + c * face.net[2][0]) / 3;
-				const y = (a * face.net[0][1] + b * face.net[1][1] + c * face.net[2][1]) / 3;
-				return [x + offset[0], y + offset[1]] as Point;
-			});
-
-			const weights = [0, 1, 2].map(
-				(n) => (triangle[0][n] + triangle[1][n] + triangle[2][n]) / 9,
-			);
-			const center = [0, 1, 2].map(
-				(axis) =>
-					weights[0] * face.vertices[0][axis] +
-					weights[1] * face.vertices[1][axis] +
-					weights[2] * face.vertices[2][axis],
-			) as Vec3;
-
-			stickers.push({center, polygon, color: face.color, front: face.front});
-		}
+		stickers.push(...buildTriangleStickers(face, offset));
 	}
 
 	return stickers;

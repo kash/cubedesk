@@ -33,6 +33,7 @@ const EVENTS = [
 	'sq1',
 	'clock',
 	'minx',
+	'fto',
 ];
 const SOLVED_333 = cubeFacelets(applyCubeMoves(3, ''));
 
@@ -60,7 +61,7 @@ describe('generateScramble', () => {
 
 	it('returns nothing for an unknown event', () => {
 		expect(generateScramble('toString')).toBe('');
-		expect(generateScramble('fto')).toBe('');
+		expect(generateScramble('redi')).toBe('');
 	});
 });
 
