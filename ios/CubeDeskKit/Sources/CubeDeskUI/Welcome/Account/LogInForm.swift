@@ -32,18 +32,21 @@ struct LogInForm: View {
 			WelcomeField(title: "Password", text: $draft.password, kind: .password, hasError: submission.error?.field == .password, submitLabel: .go)
 				.focused($focus, equals: .password)
 				.onSubmit(submit)
-		} footer: {
-			HStack {
-				Button("Forgot password") { director.openStep(.resetEmail) }
-				Spacer()
-				if known == nil {
-					Button("Create account") { director.openStep(.signUp) }
-				} else {
-					Button("Use another account", action: useAnother)
-				}
+			Button { director.openStep(.resetEmail) } label: {
+				Text("Forgot password?")
+					.font(.system(.footnote, weight: .medium))
+					.foregroundStyle(Palette.secondaryText)
+					.frame(minHeight: 28)
+					.contentShape(.rect.inset(by: -8))
 			}
-			.buttonStyle(.quiet)
-			.padding(.horizontal, -Spacing.m)
+			.buttonStyle(PressFadeStyle())
+			.frame(maxWidth: .infinity, alignment: .trailing)
+		} footer: {
+			if known == nil {
+				Button("Create account") { director.openStep(.signUp) }.buttonStyle(.quiet)
+			} else {
+				Button("Use another account", action: useAnother).buttonStyle(.quiet)
+			}
 		}
 		.onChange(of: [draft.email, draft.password]) { submission.clear() }
 		.task {

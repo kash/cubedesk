@@ -36,7 +36,7 @@ public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 		return .custom(name, fixedSize: size).monospacedDigit()
 	}
 
-	func uiFont(size: CGFloat, weight: Weight = .medium) -> UIFont {
+	func uiFont(size: CGFloat, weight: Weight = .regular) -> UIFont {
 		Self.registerAll()
 		return postScriptName(for: weight).flatMap { UIFont(name: $0, size: size) }
 			?? .monospacedDigitSystemFont(ofSize: size, weight: weight == .medium ? .medium : .regular)

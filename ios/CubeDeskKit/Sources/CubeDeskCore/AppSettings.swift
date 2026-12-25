@@ -27,7 +27,6 @@ public struct DeviceSettings: Hashable, Sendable, Codable {
 	public var timerLayout = TimerLayout.portrait
 	public var timerFont = "Roboto Mono"
 	public var timerModules = TimerModule.defaults
-	public var lockedScramble: String?
 
 	public init() {}
 
@@ -38,7 +37,6 @@ public struct DeviceSettings: Hashable, Sendable, Codable {
 		timerLayout = (try? container.decode(TimerLayout.self, forKey: .timerLayout)) ?? defaults.timerLayout
 		timerFont = (try? container.decode(String.self, forKey: .timerFont)) ?? defaults.timerFont
 		timerModules = (try? container.decode([TimerModule].self, forKey: .timerModules)) ?? defaults.timerModules
-		lockedScramble = try? container.decodeIfPresent(String.self, forKey: .lockedScramble)
 	}
 
 	public enum TimerInput: String, Hashable, Sendable, Codable, CaseIterable {

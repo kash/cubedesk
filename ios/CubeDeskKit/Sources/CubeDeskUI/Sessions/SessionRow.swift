@@ -2,7 +2,7 @@ import CubeDeskCore
 import SwiftUI
 
 struct SessionRow: View {
-	static let outset: CGFloat = 14
+	static let outset: CGFloat = 12
 
 	let name: String
 	let summary: String
@@ -28,7 +28,7 @@ struct SessionRow: View {
 		.padding(.horizontal, Self.outset)
 		.padding(.vertical, Spacing.m)
 		.frame(minHeight: 68)
-		.background { if isCurrent { Color.clear.panel() } }
+		.chosen(isCurrent, radius: Radius.card)
 		.overlay(alignment: .bottom) { if hasLine { Hairline().padding(.horizontal, Self.outset) } }
 		.padding(.horizontal, Spacing.margin - Self.outset)
 		.contentShape(.rect)

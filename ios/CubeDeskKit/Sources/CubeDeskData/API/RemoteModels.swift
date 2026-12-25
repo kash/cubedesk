@@ -51,9 +51,18 @@ struct RemoteChanges: Decodable, Sendable {
 }
 
 struct RemoteUser: Decodable, Sendable {
+	struct Profile: Decodable, Sendable {
+		let pfp_image: Image?
+	}
+
+	struct Image: Decodable, Sendable {
+		let storage_path: String?
+	}
+
 	let id: String
 	let username: String?
 	let email: String
+	let profile: Profile?
 }
 
 struct RemoteEventType: Decodable, Sendable {

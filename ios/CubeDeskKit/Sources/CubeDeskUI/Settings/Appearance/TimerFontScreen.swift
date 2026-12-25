@@ -34,7 +34,7 @@ private struct TimerFontRow: View {
 	var body: some View {
 		AdaptiveRow {
 			Text(TimeFormat.string(12.3456, decimals: decimals))
-				.font(font.font(size: 36, weight: .medium, relativeTo: .title))
+				.font(font.font(size: 36, relativeTo: .title))
 				.foregroundStyle(isSelected ? Palette.text : Palette.secondaryText)
 				.lineLimit(1)
 				.minimumScaleFactor(0.5)

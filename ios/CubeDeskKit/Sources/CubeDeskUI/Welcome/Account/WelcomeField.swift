@@ -23,6 +23,7 @@ struct WelcomeField: View {
 			.multilineTextAlignment(.leading)
 			.padding(.horizontal, Spacing.l)
 			.frame(minHeight: ControlHeight.regular)
+			.background(Palette.canvas, in: .rect(cornerRadius: Radius.field, style: .continuous))
 			.outlined(radius: Radius.field, color: border)
 			.onTapGesture { isFocused = true }
 			.animation(Motion.fade, value: isFocused)

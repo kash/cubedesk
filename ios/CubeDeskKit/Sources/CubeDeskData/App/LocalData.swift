@@ -63,7 +63,6 @@ final class LocalData {
 			while settings.isTiming { try? await Task.sleep(for: .milliseconds(100)) }
 			guard openAccountID == accountID, (try? await open(accountID: nil)) != nil else { return }
 			try? tokens.save(nil, for: accountID)
-			settings.update { $0.device.lockedScramble = nil }
 			account.endLogin()
 		}
 	}
@@ -133,7 +132,6 @@ final class LocalData {
 
 	private func erase(_ account: Account) async throws {
 		try await open(accountID: nil)
-		settings.update { $0.device.lockedScramble = nil }
 		try? removeDirectory(accountID: account.id)
 	}
 

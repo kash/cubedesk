@@ -4,7 +4,7 @@ import SwiftUI
 
 struct SolveDetailSheet: View {
 	private enum Sheet: Identifiable {
-		case event, session, scramble, text
+		case event, session, text
 		var id: Self { self }
 	}
 
@@ -88,10 +88,6 @@ struct SolveDetailSheet: View {
 			case .session:
 				SessionPickerSheet(selection: solve.sessionID, makesNewCurrent: false, title: "Move to session") { session in
 					model.library.updateSolve(solveID) { $0.sessionID = session.id }
-				}
-			case .scramble:
-				ScrambleEditor(scramble: solve.scramble, typeID: scrambleType(solve), font: font) { scramble in
-					model.library.updateSolve(solveID) { $0.scramble = scramble }
 				}
 			case .text:
 				SolveTextSheet(title: "Solve", solves: [solve])
@@ -182,7 +178,6 @@ struct SolveDetailSheet: View {
 		Menu {
 			Button("Copy scramble", systemImage: "doc.on.doc") { UIPasteboard.general.string = solve.scramble }
 				.disabled(solve.scramble.isEmpty)
-			Button("Edit scramble", systemImage: "pencil") { sheet = .scramble }
 			Button("Delete solve", systemImage: "trash", role: .destructive) {
 				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { delete() }
 			}

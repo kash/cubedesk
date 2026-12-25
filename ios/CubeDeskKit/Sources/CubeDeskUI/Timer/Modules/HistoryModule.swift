@@ -18,7 +18,7 @@ struct HistoryModule: View {
 						HistoryRow(model: model, solve: solve, number: total - index)
 					}
 				}
-				.padding(.vertical, Spacing.xs)
+				.padding(.vertical, Spacing.s)
 			}
 			.scrollIndicators(.hidden)
 		}
@@ -68,8 +68,8 @@ private struct HistoryRow: View {
 		.lineLimit(1)
 		.minimumScaleFactor(0.7)
 		.dynamicTypeSize(...DynamicTypeSize.accessibility2)
-		.padding(.leading, Spacing.l)
-		.padding(.trailing, Spacing.s)
+		.padding(.leading, ModuleBox.inset)
+		.padding(.trailing, Spacing.s + 2)
 		.frame(minHeight: Self.height)
 		.contextMenu { SolveMenu(model: model, solve: solve) }
 	}

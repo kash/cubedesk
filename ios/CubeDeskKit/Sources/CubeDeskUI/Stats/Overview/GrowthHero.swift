@@ -5,7 +5,6 @@ struct GrowthHero: View {
 	let report: OverviewReport
 	let scrubber: Scrubber
 	@Environment(\.usesTwoColumns) private var usesTwoColumns
-	@Environment(\.chartBleed) private var bleed
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 0) {
@@ -14,7 +13,6 @@ struct GrowthHero: View {
 				plot(growth)
 					.frame(height: usesTwoColumns ? 120 : 150)
 					.padding(.top, Spacing.l)
-					.padding(.leading, -bleed.leading)
 					.padding(.trailing, 4)
 					.padding(.bottom, Spacing.l)
 			}

@@ -32,15 +32,25 @@ private struct AccountSheetContent: View {
 	}
 
 	var body: some View {
-		ScrollView {
-			ZStack(alignment: .top) { form }
-				.frame(maxWidth: 480)
-				.frame(maxWidth: .infinity)
-				.padding(.horizontal, Spacing.margin)
-				.padding(.vertical, Spacing.s)
+		GeometryReader { proxy in
+			ScrollView {
+				VStack(spacing: Spacing.xl + Spacing.s) {
+					Lockup()
+						.fill(Palette.text)
+						.aspectRatio(Lockup.aspectRatio, contentMode: .fit)
+						.frame(height: 22)
+						.accessibilityLabel("CubeDesk")
+					ZStack(alignment: .top) { form }
+				}
+				.frame(maxWidth: 420)
+				.padding(.horizontal, Spacing.xl + Spacing.xs)
+				.padding(.bottom, ControlHeight.compact)
+				.frame(maxWidth: .infinity, minHeight: proxy.size.height)
+			}
+			.scrollBounceBehavior(.basedOnSize)
+			.scrollDismissesKeyboard(.interactively)
 		}
-		.scrollBounceBehavior(.basedOnSize)
-		.scrollDismissesKeyboard(.interactively)
+		.background { DotField() }
 		.screenHeader {
 			HStack {
 				if flow.canGoBack {

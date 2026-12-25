@@ -8,6 +8,7 @@ public enum Spacing {
 	public static let xl: CGFloat = 24
 	public static let xxl: CGFloat = 40
 	public static let margin: CGFloat = 20
+	public static let sheetMargin: CGFloat = 24
 }
 
 public enum Radius {

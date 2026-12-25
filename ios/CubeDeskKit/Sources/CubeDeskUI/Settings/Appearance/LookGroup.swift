@@ -11,7 +11,7 @@ struct LookGroup: View {
 			NavigationLink(value: SettingsRoute.timerFont) {
 				SettingRow("Timer font") {
 					Text(TimeFormat.string(12.3456, decimals: model.settings.timerDecimalPoints))
-						.font(font.font(size: 17, weight: .medium, relativeTo: .callout))
+						.font(font.font(size: 17, relativeTo: .callout))
 						.foregroundStyle(Palette.secondaryText)
 						.lineLimit(1)
 						.accessibilityLabel(font.name)

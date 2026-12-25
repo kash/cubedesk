@@ -11,15 +11,6 @@ struct TimerCenter: View {
 				.padding(.horizontal, Spacing.margin)
 				.fadesWhileTiming(model)
 				.layoutPriority(1)
-			if model.scramble.isLocked {
-				Image(systemName: "lock.fill")
-					.font(.system(size: 12, weight: .medium))
-					.foregroundStyle(Palette.tertiaryText)
-					.padding(.top, Spacing.m)
-					.fadesWhileTiming(model)
-					.transition(.opacity)
-					.accessibilityHidden(true)
-			}
 			if model.input != .touch {
 				DevicePanel(model: model)
 					.frame(height: layout.deviceHeight)

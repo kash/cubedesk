@@ -11,12 +11,7 @@ struct TimerGroup: View {
 			InputRow()
 			SettingLink("Smart cubes and timers", value: devices > 0 ? CountText.number(devices) : "", route: .devices)
 			InspectionRows()
-			SettingRow("Decimal places") {
-				SegmentedControl(Array(0...3), selection: $settings.timerDecimalPoints, title: String.init)
-					.frame(maxWidth: 184)
-					.accessibilityElement(children: .contain)
-					.accessibilityLabel("Decimal places")
-			}
+			DecimalsRow()
 		}
 		SettingsGroup("Solving") {
 			SettingToggle("Hide the time while solving", isOn: $settings.hideTimeWhenSolving)

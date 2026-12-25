@@ -2,7 +2,7 @@ import SwiftUI
 
 enum TimerAction: Hashable {
 	case plusTwo, dnf, delete
-	case editScramble, lockScramble, copyScramble, newScramble
+	case copyScramble, newScramble
 }
 
 struct TimerControl<Label: View>: View {

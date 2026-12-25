@@ -13,18 +13,8 @@ struct TimerMenu: View {
 			Toggle("Inspection", systemImage: "eye", isOn: setting(\.inspection))
 			Toggle("Manual entry", systemImage: "keyboard", isOn: setting(\.manualEntry))
 				.disabled(model.input != .touch)
-			Button("New session", systemImage: "plus") { model.isNamingSession = true }
-			Section("Scramble") {
-				Toggle(
-					"Lock scramble", systemImage: "lock",
-					isOn: Binding { model.scramble.isLocked } set: { _ in model.perform(.lockScramble) }
-				)
-				.disabled(!model.isEnabled(.lockScramble))
-				Button("Edit scramble", systemImage: "pencil") { model.perform(.editScramble) }
-					.disabled(!model.isEnabled(.editScramble))
-				Button("Previous scramble", systemImage: "arrow.uturn.backward", action: model.scramble.goBack)
-					.disabled(!model.scramble.hasPrevious)
-			}
+			Button("Previous scramble", systemImage: "arrow.uturn.backward", action: model.scramble.goBack)
+				.disabled(!model.scramble.hasPrevious)
 			Section("Timer input") {
 				input("Touch", "hand.tap", .touch)
 				input("Smart cube", "cube", .smartCube).disabled(!model.supportsSmartCube)
@@ -34,7 +24,7 @@ struct TimerMenu: View {
 				Button("Manage smart cubes", systemImage: "slider.horizontal.3") { model.sheet = .manageCubes }
 			}
 		} label: {
-			IconButtonLabel(systemImage: "ellipsis")
+			IconButtonLabel(systemImage: "chevron.down")
 		}
 		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel("Timer options")

@@ -81,13 +81,7 @@ struct StatsPicker: View {
 		.lineLimit(1)
 		.padding(.horizontal, Spacing.m)
 		.frame(minHeight: 48)
-		.background {
-			if option.id == selection {
-				Color.clear
-					.background(Palette.surface, in: .rect(cornerRadius: Radius.tile, style: .continuous))
-					.outlined(radius: Radius.tile)
-			}
-		}
+		.chosen(option.id == selection)
 		.contentShape(.rect)
 		.accessibilityElement(children: .combine)
 	}

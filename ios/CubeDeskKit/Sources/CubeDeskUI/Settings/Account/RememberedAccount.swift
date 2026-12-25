@@ -24,7 +24,7 @@ struct RememberedAccount: View {
 
 	private var row: some View {
 		HStack(spacing: Spacing.m) {
-			Monogram(name: account.username)
+			Avatar(account: account)
 			VStack(alignment: .leading, spacing: 1) {
 				Text(account.username)
 					.font(.system(.body, weight: .semibold))

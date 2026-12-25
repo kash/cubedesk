@@ -6,7 +6,7 @@ struct LandscapeTimer: View {
 
 	var body: some View {
 		VStack(spacing: 0) {
-			TimerHeader(model: model, showsModes: true)
+			TimerHeader(model: model)
 				.padding(.top, Spacing.s)
 			HStack(spacing: Spacing.xl) {
 				TimerCenter(model: model, layout: layout)

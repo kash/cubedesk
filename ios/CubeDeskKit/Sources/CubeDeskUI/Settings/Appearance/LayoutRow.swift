@@ -3,13 +3,16 @@ import SwiftUI
 
 struct LayoutRow: View {
 	static let scrollID = "layout"
+	private static let pause = Duration.seconds(1.3)
+
 	@Environment(AppModel.self) private var model
+	@State private var chosen: DeviceSettings.TimerLayout?
 
 	var body: some View {
 		VStack(spacing: Spacing.l) {
 			SettingLabel("Layout").frame(maxWidth: .infinity, alignment: .leading)
 			PhoneIllustration(
-				isLandscape: selection == .landscape,
+				isLandscape: shown == .landscape,
 				time: TimeFormat.string(12.3456, decimals: model.settings.timerDecimalPoints),
 				font: TimerFont(family: model.settings.device.timerFont)
 			)
@@ -20,12 +23,19 @@ struct LayoutRow: View {
 			}
 		}
 		.settingRow()
+		.task(id: chosen) {
+			guard let chosen else { return }
+			try? await Task.sleep(for: Self.pause)
+			if Task.isCancelled { return }
+			withAnimation(Motion.smooth) { model.settings.device.timerLayout = chosen }
+			self.chosen = nil
+		}
 	}
 
-	private var selection: DeviceSettings.TimerLayout { model.settings.device.timerLayout }
+	private var shown: DeviceSettings.TimerLayout { chosen ?? model.settings.device.timerLayout }
 
 	private func choice(_ layout: DeviceSettings.TimerLayout, title: String) -> some View {
-		let isSelected = layout == selection
+		let isSelected = layout == shown
 		let isLandscape = layout == .landscape
 		return Button { choose(layout) } label: {
 			RoundedRectangle(cornerRadius: 3.5, style: .continuous)
@@ -41,8 +51,8 @@ struct LayoutRow: View {
 	}
 
 	private func choose(_ layout: DeviceSettings.TimerLayout) {
-		if layout == selection { return }
+		if layout == shown { return }
 		Haptics.shared.select()
-		withAnimation(Motion.smooth) { model.settings.device.timerLayout = layout }
+		withAnimation(Motion.smooth) { chosen = layout == model.settings.device.timerLayout ? nil : layout }
 	}
 }

@@ -16,7 +16,6 @@ struct StatsScreen: View {
 	@State private var sheet: StatsSheet?
 	@State private var scrubber = Scrubber()
 	@State private var scroll = ScrollPosition(edge: .top)
-	@State private var safeArea = EdgeInsets()
 
 	private var isEmpty: Bool { model.library.isLoaded && model.library.count() == 0 }
 
@@ -37,11 +36,7 @@ struct StatsScreen: View {
 			.overlay { emptyState(filter) }
 			.screenHeader { header(filter).dims(while: scrubber) }
 		}
-		.onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
 		.environment(\.usesTwoColumns, usesTwoColumns)
-		.environment(\.chartBleed, EdgeInsets(
-			top: 0, leading: Spacing.margin + safeArea.leading, bottom: 0, trailing: Spacing.margin
-		))
 		.environment(\.statsActions, actions(for: filter))
 		.sheet(item: $sheet) { sheet(for: $0, filter: filter) }
 		.task(id: Following(filter: filter, isShown: model.tab == .stats)) {
@@ -62,8 +57,10 @@ struct StatsScreen: View {
 		} else {
 			StatsHeader(
 				event: filter.eventType.flatMap { model.settings.event(id: $0)?.name } ?? "All events",
-				session: filter.sessionID.flatMap { model.library.session(id: $0)?.displayName } ?? "All sessions",
-				onEvent: { sheet = .events }, onSession: { sheet = .sessions }
+				session: filter.sessionID,
+				sessions: model.library.sessions.map { .init(id: $0.id, name: $0.displayName) },
+				onEvent: { sheet = .events },
+				onSession: { show(StatsScope(SolveFilter(eventType: event(filter.eventType, in: $0), sessionID: $0))) }
 			)
 		}
 	}
@@ -118,13 +115,6 @@ struct StatsScreen: View {
 				selection: filter.eventType, solves: model.library.solves(),
 				key: { [id = filter.sessionID] in id == nil || $0.sessionID == id ? $0.eventType : nil }
 			) { show(StatsScope(SolveFilter(eventType: $0, sessionID: filter.sessionID))) }
-		case .sessions:
-			StatsPicker(
-				title: "Sessions",
-				options: [.init(id: nil, name: "All sessions")] + model.library.sessions.map { .init(id: $0.id, name: $0.displayName) },
-				selection: filter.sessionID, solves: model.library.solves(),
-				key: { $0.sessionID }
-			) { show(StatsScope(SolveFilter(eventType: event(filter.eventType, in: $0), sessionID: $0))) }
 		case .records(let records): RecordsSheet(records: records)
 		case .solve(let id): SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves): AverageDetailSheet(title: title, time: time, solves: solves)

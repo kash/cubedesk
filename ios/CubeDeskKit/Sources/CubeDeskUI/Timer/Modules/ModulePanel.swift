@@ -11,42 +11,49 @@ struct ModulePanel: View {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	var body: some View {
-		VStack(spacing: 0) {
-			HStack(spacing: 0) {
+		ZStack(alignment: .bottomTrailing) {
+			VStack(spacing: Spacing.xs) {
 				if isOpen {
-					ModulePicker(model: model).transition(.opacity)
-					Spacer(minLength: 0)
+					HStack(spacing: 0) {
+						ModulePicker()
+						Spacer(minLength: 0)
+						caret("chevron.down", "Hide panel")
+					}
+					.padding(.leading, ModuleBox.inset - ModulePicker.padding)
+					.background { handle }
+					.transition(.drift(y: 10))
+					ModuleBox(model: model)
+						.frame(height: max(contentHeight - drag, 60))
+						.transition(.drift(y: 10))
 				}
-				chevron
 			}
-			.frame(maxWidth: .infinity)
-			.padding(.leading, Spacing.margin - 10)
-			.padding(.trailing, Spacing.margin - 12)
-			.background { Color.clear.contentShape(.rect).gesture(pull).accessibilityHidden(true) }
-			if isOpen {
-				ModuleBox(model: model)
-					.frame(height: max(contentHeight - drag, 60))
-					.padding(.horizontal, Spacing.margin)
-					.padding(.top, Spacing.xs)
-					.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+			if !isOpen {
+				caret("chevron.up", "Show panel")
+					.frame(maxWidth: .infinity, alignment: .trailing)
+					.background { handle }
+					.transition(.drift(y: -10))
 			}
 		}
+		.padding(.horizontal, Spacing.margin)
 		.padding(.bottom, Spacing.m)
 		.onChange(of: isOpen) { UserDefaults.standard.set(isOpen, forKey: Self.openKey) }
 	}
 
-	private var chevron: some View {
+	private var handle: some View {
+		Color.clear.contentShape(.rect).gesture(pull).accessibilityHidden(true)
+	}
+
+	private func caret(_ symbol: String, _ label: String) -> some View {
 		Button { setOpen(!isOpen) } label: {
-			Image(systemName: "chevron.up")
-				.font(.system(size: 15, weight: .medium))
+			Image(systemName: symbol)
+				.font(.system(.footnote, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
-				.rotationEffect(.degrees(isOpen ? 180 : 0))
 				.frame(width: ControlHeight.compact, height: ControlHeight.small)
 				.contentShape(.rect.inset(by: -6))
 		}
 		.buttonStyle(PressFadeStyle())
 		.simultaneousGesture(pull)
-		.accessibilityLabel(isOpen ? "Hide panel" : "Show panel")
+		.accessibilityLabel(label)
 	}
 
 	private var pull: some Gesture {
@@ -82,13 +89,16 @@ struct ModuleColumn: View {
 
 	var body: some View {
 		VStack(alignment: .trailing, spacing: Spacing.xs) {
-			ModulePicker(model: model).padding(.trailing, -4)
+			ModulePicker().padding(.trailing, ModuleBox.inset - ModulePicker.padding)
 			ModuleBox(model: model)
 		}
 	}
 }
 
 struct ModuleBox: View {
+	static let inset: CGFloat = 18
+	private static let radius: CGFloat = 24
+
 	let model: TimerModel
 	@AppStorage("timerModule") private var module = DeviceSettings.TimerModule.history
 
@@ -97,13 +107,14 @@ struct ModuleBox: View {
 			.id(module)
 			.transition(.opacity)
 			.frame(maxWidth: .infinity, maxHeight: .infinity)
-			.panel()
-			.clipShape(.rect(cornerRadius: Radius.card, style: .continuous))
+			.panel(radius: Self.radius)
+			.clipShape(.rect(cornerRadius: Self.radius, style: .continuous))
 	}
 }
 
 struct ModulePicker: View {
-	let model: TimerModel
+	static let padding: CGFloat = 10
+
 	@AppStorage("timerModule") private var module = DeviceSettings.TimerModule.history
 
 	var body: some View {
@@ -111,15 +122,12 @@ struct ModulePicker: View {
 			Picker("Show", selection: $module.animation(Motion.fade)) {
 				ForEach(DeviceSettings.TimerModule.defaults, id: \.self) { Text($0.title).tag($0) }
 			}
-			if module == .stats {
-				Button("Customize stats", systemImage: "slider.horizontal.3") { model.sheet = .customizeStats }
-			}
 		} label: {
 			Text(module.title)
 				.font(.system(.footnote, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
 				.lineLimit(1)
-				.padding(.horizontal, 10)
+				.padding(.horizontal, Self.padding)
 				.frame(minHeight: ControlHeight.small)
 				.contentShape(.rect)
 		}

@@ -8,12 +8,12 @@ struct ModulePage: View {
 	var body: some View {
 		switch module {
 		case .history: HistoryModule(model: model)
-		case .stats: StatsModule(model: model).padding(Spacing.l)
-		case .scramble: ScrambleModule(model: model).padding(Spacing.l)
-		case .lastSolve: LastSolveModule(model: model).padding(Spacing.l)
-		case .timeDistribution: DistributionModule(model: model).padding(Spacing.l)
-		case .consistency: ConsistencyModule(model: model).padding(Spacing.l)
-		case .solveGraph: GraphModule(model: model).padding(Spacing.l)
+		case .stats: StatsModule(model: model).padding(ModuleBox.inset)
+		case .scramble: ScrambleModule(model: model).padding(ModuleBox.inset)
+		case .lastSolve: LastSolveModule(model: model).padding(ModuleBox.inset)
+		case .timeDistribution: DistributionModule(model: model).padding(ModuleBox.inset)
+		case .consistency: ConsistencyModule(model: model).padding(ModuleBox.inset)
+		case .solveGraph: GraphModule(model: model).padding(ModuleBox.inset)
 		case .none: EmptyView()
 		}
 	}

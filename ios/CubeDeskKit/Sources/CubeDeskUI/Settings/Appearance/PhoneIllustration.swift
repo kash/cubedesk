@@ -58,7 +58,7 @@ struct PhoneIllustration: View {
 			bar(46, 0.6)
 			bar(34, 0.6)
 			Text(time)
-				.font(font.font(size: 19, weight: .medium))
+				.font(font.font(size: 19))
 				.foregroundStyle(Palette.text)
 				.contentTransition(.numericText())
 				.lineLimit(1)

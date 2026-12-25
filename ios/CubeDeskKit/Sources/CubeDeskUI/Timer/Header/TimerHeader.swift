@@ -3,7 +3,6 @@ import SwiftUI
 
 struct TimerHeader: View {
 	let model: TimerModel
-	var showsModes = false
 
 	var body: some View {
 		ZStack(alignment: .trailing) {
@@ -15,21 +14,21 @@ struct TimerHeader: View {
 				.accessibilityLabel("Leave focus mode")
 				.transition(.opacity)
 			} else {
-				HStack(spacing: Spacing.s) {
-					Button { model.sheet = .sessions } label: {
-						PickerLabel(model.library.currentSession?.name ?? "Session")
+				HStack(spacing: 0) {
+					Button { model.sheet = .events } label: {
+						EventIcon(event: model.event, size: 26)
+							.frame(width: 36, height: ControlHeight.small, alignment: .leading)
+							.contentShape(.rect.inset(by: -4))
 					}
-					.accessibilityLabel("Session, \(model.library.currentSession?.name ?? "none")")
-					.accessibilityHint("Changes the session")
-					Button { model.sheet = .events } label: { PickerLabel(model.event.name) }
-						.accessibilityLabel("Event, \(model.event.name)")
-						.accessibilityHint("Changes the event")
-					Spacer(minLength: 0)
-					if showsModes { TimerModes(model: model) }
+					.buttonStyle(PressFadeStyle())
+					.accessibilityLabel("Event, \(model.event.name)")
+					.accessibilityHint("Changes the event")
+					TimerSessionMenu(model: model)
+					Spacer(minLength: Spacing.s)
+					TimerModes(model: model)
 					TimerAttention(model: model)
 					TimerMenu(model: model)
 				}
-				.buttonStyle(.outline)
 				.transition(.opacity)
 			}
 		}

@@ -10,15 +10,15 @@ struct EventPickerSheet: View {
 	var body: some View {
 		VStack(spacing: 0) {
 			ScreenHeader("Events")
-				.padding(.horizontal, Spacing.margin)
-				.padding(.top, Spacing.xl)
+				.padding(.horizontal, Spacing.sheetMargin)
+				.padding(.top, Spacing.xl + Spacing.xs)
 			ScrollView {
 				EventGrid(events: events, selection: selection, choose: choose)
-					.padding(.horizontal, Spacing.margin - EventCell.outset)
+					.padding(.horizontal, Spacing.sheetMargin - EventCell.outset)
 					.padding(.bottom, Spacing.xl)
 			}
 		}
-		.presentationDetents([.medium, .large])
+		.presentationDetents([.fraction(0.68), .large])
 		.presentationDragIndicator(.visible)
 		.presentationBackground(Palette.sheet)
 	}

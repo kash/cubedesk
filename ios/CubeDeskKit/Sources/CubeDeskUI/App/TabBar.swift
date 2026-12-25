@@ -6,7 +6,6 @@ struct TabBar: View {
 
 	@Binding var selection: AppTab
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
-	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 	@Namespace private var namespace
 
 	var body: some View {
@@ -26,7 +25,8 @@ struct TabBar: View {
 		}
 		.padding(4)
 		.animation(Motion.snappy, value: selection)
-		.modifier(TabBarSurface(isSolid: reduceTransparency))
+		.background(Palette.card, in: .capsule)
+		.overlay { Capsule().strokeBorder(Palette.line, lineWidth: 1).allowsHitTesting(false) }
 		.frame(height: isCompact ? Self.compactHeight : Self.regularHeight, alignment: .top)
 		.accessibilityElement(children: .contain)
 		.accessibilityAddTraits(.isTabBar)
@@ -53,29 +53,6 @@ struct TabBar: View {
 		guard tab != selection else { return }
 		Haptics.shared.select()
 		selection = tab
-	}
-}
-
-private struct TabBarSurface: ViewModifier {
-	let isSolid: Bool
-
-	func body(content: Content) -> some View {
-		if isSolid {
-			content
-				.background(Palette.card, in: .capsule)
-				.overlay { Capsule().strokeBorder(Palette.line, lineWidth: 1) }
-		} else if #available(iOS 26, *) {
-			content.glassEffect(.regular, in: .capsule)
-		} else {
-			content
-				.background {
-					ZStack {
-						Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
-						Capsule().fill(Color.black.opacity(0.6))
-					}
-				}
-				.overlay { Capsule().strokeBorder(Palette.line, lineWidth: 1) }
-		}
 	}
 }
 

@@ -31,18 +31,10 @@ struct TimerSheets: ViewModifier {
 			EventPickerSheet(selection: model.settings.eventType) { event in
 				model.settings.update { $0.eventType = event.id }
 			}
-		case .sessions:
-			SessionPickerSheet(selection: model.settings.sessionID) { model.library.switchSession(to: $0.id) }
-		case .editScramble:
-			ScrambleEditor(
-				scramble: model.scramble.text, typeID: model.scramble.typeID, font: model.font, save: model.scramble.edit
-			)
 		case .solve(let id):
 			SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves):
 			AverageDetailSheet(title: title, time: time, solves: solves)
-		case .customizeStats:
-			CustomizeStatsSheet(model: model)
 		case .connectCube:
 			ConnectCubeSheet(cube: model.cube)
 		case .connectTimer:

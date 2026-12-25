@@ -28,13 +28,14 @@ struct SettingsScreen: View {
 	private var groups: some View {
 		let layout = isWide
 			? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xxl))
-			: AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xxl))
+			: AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xl))
 		return layout {
-			VStack(alignment: .leading, spacing: Spacing.xxl) {
+			SettingsSections {
 				AccountHeader { model.accountStep = $0 }
 				TimerGroup()
 			}
-			VStack(alignment: .leading, spacing: Spacing.xxl) {
+			if !isWide { Hairline() }
+			SettingsSections {
 				LookGroup()
 				AboutGroup()
 				SettingsColophon()

@@ -21,9 +21,7 @@ struct ScrambleText: View {
 					.id(scramble.text)
 					.transition(change)
 					.accessibilityElement(children: .ignore)
-					.accessibilityLabel(
-						"Scramble\(scramble.isLocked ? ", locked" : ""), \(ScrambleToken.speech(scramble.text))"
-					)
+					.accessibilityLabel("Scramble, \(ScrambleToken.speech(scramble.text))")
 					.accessibilityHint("Copies the scramble")
 					.accessibilityAddTraits(.isButton)
 					.accessibilityAction { model.perform(.copyScramble) }

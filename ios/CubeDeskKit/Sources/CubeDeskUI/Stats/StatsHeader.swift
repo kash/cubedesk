@@ -2,15 +2,25 @@ import SwiftUI
 
 struct StatsHeader: View {
 	let event: String
-	let session: String
+	let session: String?
+	let sessions: [StatsPicker.Option]
 	let onEvent: () -> Void
-	let onSession: () -> Void
+	let onSession: (String?) -> Void
 
 	var body: some View {
+		let name = sessions.first { $0.id == session }?.name ?? "All sessions"
 		HStack(spacing: Spacing.s) {
-			Button(action: onSession) { PickerLabel(session) }
-				.accessibilityLabel("Session, \(session)")
-				.accessibilityHint("Changes the session")
+			Menu {
+				Picker("Session", selection: Binding { session } set: { onSession($0) }) {
+					Text("All sessions").tag(String?.none)
+					ForEach(sessions) { Text($0.name).tag($0.id) }
+				}
+			} label: {
+				PickerLabel(name)
+			}
+			.menuStyle(.button)
+			.accessibilityLabel("Session, \(name)")
+			.accessibilityHint("Changes the session")
 			Button(action: onEvent) { PickerLabel(event) }
 				.accessibilityLabel("Event, \(event)")
 				.accessibilityHint("Changes the event")

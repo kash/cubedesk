@@ -51,7 +51,7 @@ final class TimerModel {
 	init(app: AppModel) {
 		self.app = app
 		context = Context(app.settings)
-		scramble = ScrambleModel(settings: app.settings, provider: app.scrambles)
+		scramble = ScrambleModel(provider: app.scrambles)
 		latest = LatestSolve(app: app)
 		cube = SmartCubeController(manager: app.smartCubes, devices: app.environment.smartDevices)
 		smartTimer = SmartTimerController(manager: app.smartTimers, engine: engine)
@@ -254,9 +254,8 @@ extension TimerModel {
 	func isEnabled(_ action: TimerAction) -> Bool {
 		switch action {
 		case .plusTwo, .dnf, .delete: latest.solve != nil
-		case .editScramble: input != .smartCube && !scramble.isLocked
-		case .lockScramble, .copyScramble: !scramble.text.isEmpty
-		case .newScramble: !scramble.isLocked && scramble.generatesScrambles
+		case .copyScramble: !scramble.text.isEmpty
+		case .newScramble: scramble.generatesScrambles
 		}
 	}
 
@@ -266,10 +265,6 @@ extension TimerModel {
 		case .plusTwo: if let solve = latest.solve { latest.toggle(.plusTwo, on: solve) }
 		case .dnf: if let solve = latest.solve { latest.toggle(.dnf, on: solve) }
 		case .delete: if let solve = latest.solve { latest.requestDelete(solve) }
-		case .editScramble: sheet = .editScramble
-		case .lockScramble:
-			Haptics.shared.select()
-			withAnimation(Motion.snappy) { scramble.toggleLock() }
 		case .copyScramble: copyScramble()
 		case .newScramble:
 			Haptics.shared.select()

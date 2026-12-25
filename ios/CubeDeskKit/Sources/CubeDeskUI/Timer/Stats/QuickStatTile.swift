@@ -7,10 +7,9 @@ struct QuickStatTile: View {
 
 	var body: some View {
 		GeometryReader { proxy in
-			let isCompact = proxy.size.height < 58
 			VStack(alignment: .leading, spacing: 0) {
 				Text(block.shortLabel.isEmpty ? "single" : block.shortLabel)
-					.font(.system(size: isCompact ? 11 : 13, weight: .medium))
+					.font(.system(size: 12, weight: .medium))
 					.foregroundStyle(Palette.secondaryText)
 				Text(value)
 					.font(Numerals.font(size: valueSize(in: proxy.size)))
@@ -19,11 +18,11 @@ struct QuickStatTile: View {
 					.contentTransition(.numericText())
 			}
 			.lineLimit(1)
-			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 		}
 	}
 
 	private func valueSize(in size: CGSize) -> CGFloat {
-		min(max(size.height * 0.4, 15), size.width * 0.24, 34)
+		min(max(size.height * (size.height < 58 ? 0.4 : 0.46), 15), size.width * 0.3, 46)
 	}
 }

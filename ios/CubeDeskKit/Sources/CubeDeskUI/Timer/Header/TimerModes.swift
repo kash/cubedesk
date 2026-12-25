@@ -11,7 +11,7 @@ struct TimerModes: View {
 			if model.input == .smartCube { mode("cube", "Smart cube is on") }
 			if model.input == .smartTimer { mode("timer", "Smart timer is on") }
 		}
-		.padding(.trailing, Spacing.xs)
+		.padding(.trailing, Spacing.s)
 		.animation(Motion.fade, value: model.settings.inspection)
 		.animation(Motion.fade, value: model.usesKeypad)
 		.animation(Motion.fade, value: model.input)

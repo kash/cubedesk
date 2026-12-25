@@ -10,7 +10,6 @@ struct TrendHero: View {
 	@State private var chosenRange: TrendRange?
 	@State private var chosenSeries: StatSeries?
 	@Environment(\.usesTwoColumns) private var usesTwoColumns
-	@Environment(\.chartBleed) private var bleed
 
 	private var ranges: [TrendRange] { TrendRange.allCases.filter { trends[$0] != nil } }
 
@@ -36,7 +35,6 @@ struct TrendHero: View {
 				.padding(.bottom, Spacing.l)
 				TrendPlot(data: data, series: series, scrubber: scrubber)
 					.frame(height: usesTwoColumns ? 118 : 220)
-					.padding(.leading, data.isSparse ? 4 : -bleed.leading)
 					.padding(.trailing, TrendScale.labelWidth)
 					.accessibilityElement(children: .ignore)
 					.accessibilityLabel("Solve times, \(data.range.title.lowercased())")

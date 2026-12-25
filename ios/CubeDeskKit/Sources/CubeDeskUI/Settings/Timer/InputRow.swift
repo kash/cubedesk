@@ -42,11 +42,9 @@ private struct InputChoice: View {
 		let shape = RoundedRectangle(cornerRadius: Radius.card, style: .continuous)
 		Button(action: action) {
 			VStack(spacing: Spacing.s) {
-				Image(systemName: input.symbol)
-					.font(.system(size: 21, weight: .regular))
-					.symbolVariant(isSelected ? .fill : .none)
+				InputIcon(input: input)
 					.foregroundStyle(isSelected ? input.tint : Palette.secondaryText)
-					.frame(height: 26)
+					.frame(width: 32, height: 32)
 				Text(input.title)
 					.font(.system(.footnote, weight: isSelected ? .medium : .regular))
 					.foregroundStyle(isSelected ? Palette.text : Palette.secondaryText)
@@ -54,7 +52,7 @@ private struct InputChoice: View {
 					.minimumScaleFactor(0.8)
 			}
 			.padding(.horizontal, Spacing.xs)
-			.frame(maxWidth: .infinity, minHeight: 78)
+			.frame(maxWidth: .infinity, minHeight: 84)
 			.background(isSelected ? input.tint.opacity(0.1) : .clear, in: shape)
 			.overlay { shape.strokeBorder(isSelected ? input.tint.opacity(0.5) : Palette.line, lineWidth: 1) }
 			.contentShape(shape)
@@ -71,14 +69,6 @@ extension DeviceSettings.TimerInput {
 		case .touch: "Touch"
 		case .smartCube: "Smart cube"
 		case .smartTimer: "Smart timer"
-		}
-	}
-
-	fileprivate var symbol: String {
-		switch self {
-		case .touch: "hand.tap"
-		case .smartCube: "cube"
-		case .smartTimer: "timer"
 		}
 	}
 

@@ -2,7 +2,6 @@ import CubeDeskCore
 
 enum StatsSheet: Identifiable {
 	case events
-	case sessions
 	case records([PersonalRecord])
 	case solve(id: String)
 	case average(title: String, time: Double, solves: [Solve])
@@ -10,7 +9,6 @@ enum StatsSheet: Identifiable {
 	var id: String {
 		switch self {
 		case .events: "events"
-		case .sessions: "sessions"
 		case .records: "records"
 		case .solve(let id): id
 		case .average(let title, _, _): title

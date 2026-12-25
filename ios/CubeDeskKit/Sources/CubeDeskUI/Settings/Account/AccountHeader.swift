@@ -19,8 +19,8 @@ struct AccountHeader: View {
 
 	private func person(_ account: Account) -> some View {
 		HStack(spacing: Spacing.m) {
-			Monogram(name: account.username)
-			VStack(alignment: .leading, spacing: 1) {
+			Avatar(account: account)
+			VStack(alignment: .leading, spacing: 2) {
 				Text(account.username)
 					.font(.system(.body, weight: .semibold))
 					.foregroundStyle(Palette.text)
@@ -29,7 +29,7 @@ struct AccountHeader: View {
 				TimelineView(.periodic(from: .now, by: 20)) { context in
 					let summary = SyncSummary(model.sync, now: context.date)
 					Text(summary.line)
-						.font(.subheadline)
+						.font(.footnote)
 						.foregroundStyle(summary.needsAttention ? Palette.waiting : Palette.secondaryText)
 						.contentTransition(.opacity)
 						.animation(Motion.fade, value: summary)

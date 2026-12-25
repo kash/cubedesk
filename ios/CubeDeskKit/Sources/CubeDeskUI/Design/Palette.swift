@@ -2,7 +2,7 @@ import SwiftUI
 
 public enum Palette {
 	public static let canvas = Color.black
-	public static let sheet = Color(hex: 0x0E0E0F)
+	public static let sheet = Color(hex: 0x151517)
 	public static let card = Color(hex: 0x0B0B0C)
 	public static let surface = Color.white.opacity(0.06)
 	public static let raised = Color.white.opacity(0.1)

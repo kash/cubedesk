@@ -1,5 +1,4 @@
 import CubeDeskCore
-import CubeDeskData
 import CubeDeskPuzzles
 import Observation
 
@@ -10,7 +9,6 @@ final class ScrambleModel {
 	private(set) var typeID = ""
 	private(set) var isGenerating = false
 
-	private let settings: SettingsStore
 	@ObservationIgnored private let provider: ScrambleProvider
 	private var earlier: [String] = []
 	@ObservationIgnored private var later: [String] = []
@@ -18,29 +16,21 @@ final class ScrambleModel {
 
 	private static let rememberedCount = 20
 
-	init(settings: SettingsStore, provider: ScrambleProvider) {
-		self.settings = settings
+	init(provider: ScrambleProvider) {
 		self.provider = provider
 	}
 
-	var isLocked: Bool { settings.device.lockedScramble != nil }
-	var hasPrevious: Bool { !earlier.isEmpty && !isLocked }
+	var hasPrevious: Bool { !earlier.isEmpty }
 	var generatesScrambles: Bool { typeID != "none" }
 
 	func load(typeID: String) {
-		if isLocked, !self.typeID.isEmpty, self.typeID != typeID { toggleLock() }
 		self.typeID = typeID
 		earlier = []
 		later = []
-		if let locked = settings.device.lockedScramble {
-			replace(with: locked)
-		} else {
-			generate()
-		}
+		generate()
 	}
 
 	func advance() {
-		guard !isLocked else { return }
 		if !text.isEmpty {
 			earlier.append(text)
 			if earlier.count > Self.rememberedCount { earlier.removeFirst() }
@@ -49,20 +39,9 @@ final class ScrambleModel {
 	}
 
 	func goBack() {
-		guard !isLocked, let previous = earlier.popLast() else { return }
+		guard let previous = earlier.popLast() else { return }
 		if !text.isEmpty { later.append(text) }
 		replace(with: previous)
-	}
-
-	func toggleLock() {
-		if !isLocked, text.isEmpty { return }
-		let locked = isLocked ? nil : text
-		settings.update { $0.device.lockedScramble = locked }
-	}
-
-	func edit(_ newText: String) {
-		guard !isLocked else { return }
-		replace(with: newText)
 	}
 
 	private func replace(with newText: String) {

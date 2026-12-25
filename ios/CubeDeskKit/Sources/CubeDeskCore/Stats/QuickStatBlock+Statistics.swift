@@ -11,10 +11,7 @@ extension QuickStatBlock {
 		}
 	}
 
-	public static let averageCountPresets = [3, 5, 10, 12, 25, 50, 100, 250, 500, 1000]
-	public static let averageCountRange = 3...10_000
 	public static let gridColumns = 4
-	public static let maximumBlocks = gridColumns * gridColumns
 
 	public func value(in statistics: SolveStatistics) -> Value? {
 		switch (statType, sortBy) {
