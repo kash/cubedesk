@@ -72,7 +72,6 @@ const defaultSettings = {
 	require_period_in_manual_time_entry: false,
 	event_type: '333',
 	timer_decimal_points: 2,
-	beta_tester: false,
 	use_space_with_smart_cube: false,
 	inspection_auto_start: false,
 	stats_module_json: null,

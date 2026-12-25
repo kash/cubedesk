@@ -59,6 +59,7 @@ export default defineConfig(({command, isSsrBuild}) => {
 
 	return {
 		appType: 'custom',
+		server: {watch: {ignored: [path.resolve(rootDir, 'ios/**')]}},
 		base: command === 'serve' ? '/' : withTrailingSlash(distBase),
 		build: {
 			copyPublicDir: false,

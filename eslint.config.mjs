@@ -15,7 +15,7 @@ export default [
 	...tseslint.configs.recommended,
 	prettier,
 	{
-		ignores: ['*.config.*',  '**/generated/'],
+		ignores: ['*.config.*',  '**/generated/', 'ios/'],
 	},
 	{
 		languageOptions: {
