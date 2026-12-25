@@ -18,8 +18,7 @@ struct ModulePanel: View {
 				}
 				.padding(.leading, Spacing.margin)
 				.padding(.trailing, Spacing.margin - 10)
-				.contentShape(.rect)
-				.gesture(pull)
+				.background { Color.clear.contentShape(.rect).gesture(pull).accessibilityHidden(true) }
 				ModuleBox(model: model)
 					.frame(height: max(contentHeight - drag, 60))
 					.padding(.horizontal, Spacing.margin)
@@ -27,8 +26,7 @@ struct ModulePanel: View {
 			} else {
 				chevron("Show panel", "chevron.up")
 					.frame(maxWidth: .infinity)
-					.contentShape(.rect)
-					.gesture(pull)
+					.background { Color.clear.contentShape(.rect).gesture(pull).accessibilityHidden(true) }
 			}
 		}
 		.padding(.bottom, Spacing.s)
@@ -43,6 +41,7 @@ struct ModulePanel: View {
 				.contentShape(.rect.inset(by: -8))
 		}
 		.buttonStyle(PressFadeStyle())
+		.simultaneousGesture(pull)
 		.accessibilityLabel(title)
 	}
 
