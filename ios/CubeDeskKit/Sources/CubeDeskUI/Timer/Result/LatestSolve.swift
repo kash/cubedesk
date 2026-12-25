@@ -52,8 +52,8 @@ final class LatestSolve {
 	}
 
 	private func save(_ solve: Solve) {
-		let everything = library.statistics(SolveFilter(eventType: solve.eventType)).value
-		let personalBest = library.isLoaded ? everything?.personalBest(with: solve) : nil
+		let everything = library.statistics(SolveFilter(eventType: solve.eventType))
+		let personalBest = library.isLoaded && everything.isUpToDate ? everything.value?.personalBest(with: solve) : nil
 		let filter = SolveFilter(eventType: solve.eventType, sessionID: solve.sessionID)
 		let average = library.statistics(filter).value?.currentAverage(of: 5)?.time
 		let isLatest = saved?.id == solve.id

@@ -11,16 +11,20 @@ public final class LiveStatistics {
 	@ObservationIgnored var generation = 0
 	@ObservationIgnored var lastUse = 0
 	@ObservationIgnored var isStale = false
+	@ObservationIgnored var changesDuringRebuild: [SolveIndex.Change]?
 
 	init(filter: SolveFilter, averageCounts: Set<Int>) {
 		self.filter = filter
 		self.averageCounts = averageCounts
 	}
+
+	public var isUpToDate: Bool { value != nil && changesDuringRebuild == nil && !isStale }
 }
 
 @MainActor
 final class StatisticsStore {
 	private static let capacity = 12
+	private static let incrementalLimit = 50
 	private static let defaultAverages: Set<Int> = [5, 12, 100]
 
 	private var entries: [SolveFilter: LiveStatistics] = [:]
@@ -36,7 +40,7 @@ final class StatisticsStore {
 		let entry = entries[filter] ?? add(filter)
 		entry.lastUse = uses
 		let missing = averages.subtracting(entry.averageCounts)
-		if !missing.isEmpty || entry.isStale || (entry.value == nil && entry.generation == 0) {
+		if !missing.isEmpty || entry.isStale || entry.generation == 0 {
 			entry.averageCounts.formUnion(missing)
 			rebuild(entry)
 		}
@@ -48,8 +52,12 @@ final class StatisticsStore {
 			let relevant = changes.filter { change in
 				change.old.map(entry.filter.matches) == true || change.new.map(entry.filter.matches) == true
 			}
-			if relevant.isEmpty { continue }
-			if entry.value == nil || entry.isStale || relevant.count > 50 || !entry.update(with: relevant) {
+			if relevant.isEmpty || entry.isStale { continue }
+			if relevant.count > Self.incrementalLimit {
+				rebuild(entry)
+			} else if entry.changesDuringRebuild != nil {
+				entry.changesDuringRebuild?.append(contentsOf: relevant)
+			} else if !entry.update(with: relevant) {
 				rebuild(entry)
 			}
 		}
@@ -73,6 +81,7 @@ final class StatisticsStore {
 	private func rebuild(_ entry: LiveStatistics) {
 		entry.generation += 1
 		entry.isStale = false
+		entry.changesDuringRebuild = []
 		let generation = entry.generation
 		let filter = entry.filter
 		let counts = entry.averageCounts
@@ -81,7 +90,10 @@ final class StatisticsStore {
 			let value = await Self.build(solves, filter: filter, averageCounts: counts)
 			guard entry.generation == generation else { return }
 			let retired = entry.value
+			let changes = entry.changesDuringRebuild ?? []
+			entry.changesDuringRebuild = nil
 			entry.value = value
+			if !entry.update(with: changes) { rebuild(entry) }
 			Task.detached(priority: .utility) { _ = retired }
 		}
 	}
@@ -99,7 +111,6 @@ extension LiveStatistics {
 	fileprivate func update(with changes: [SolveIndex.Change]) -> Bool {
 		guard var statistics = value else { return false }
 		value = nil
-		generation += 1
 		for change in changes {
 			let isApplied =
 				switch (change.old, change.new) {
