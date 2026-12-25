@@ -3,12 +3,11 @@ import SwiftUI
 
 struct ResultArea: View {
 	let model: TimerModel
-	let showsRecord: Bool
 
 	var body: some View {
 		VStack(spacing: 0) {
 			ZStack {
-				if showsRecord, model.latest.record != nil {
+				if model.latest.record != nil {
 					RecordBadge(model: model)
 				} else {
 					TimerCaption(model: model)
