@@ -44,6 +44,7 @@ struct SettingsScreen: View {
 		case .eventTypes: EventTypesScreen()
 		case .timerFont: TimerFontScreen()
 		case .importExport: ImportExportScreen()
+		case .acknowledgements: AcknowledgementsScreen()
 		}
 	}
 }

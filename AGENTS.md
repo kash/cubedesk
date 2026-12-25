@@ -48,3 +48,29 @@ Do not open a computer-use browser session, record the screen, or send that reco
 - Path aliases: `@/server/*`, `@/shared/*`, `@/client/shared/*`, `@/types/*`, `@/generated/*`, and `@/*` → `client/*`.
 - Styling: Tailwind v4 via `cn()` (`client/util/cn.ts`). Docs pages live in `client/components/docs/pages/` and are registered in `client/components/docs/doc-pages.ts`.
 - Scripts: `scripts/dev-setup.sh` (environment), `scripts/seed-dev*.ts` (seed data).
+
+## iOS app
+
+`ios/` holds the native iPhone app (Swift 6, SwiftUI, iOS 18+). `ios/CubeDesk.xcodeproj` is a thin app target; all code is in the `ios/CubeDeskKit` package:
+
+- `CubeDeskCore`: models, stats and time formatting. Numbers must match `client/db/solves/stats` and `client/util/time.ts`.
+- `CubeDeskPuzzles`: scrambles, cube state and scramble drawings.
+- `CubeDeskSmartCube`: Bluetooth drivers ported from `client/util/{gan,moyu,qiyi,smart-cube}`, plus simulated devices for debug builds.
+- `CubeDeskData`: tRPC client, SQLite, offline outbox and sync, accounts, settings.
+- `CubeDeskUI`: every screen. `Design/` has the colors, buttons, fonts, haptics and sounds to reuse.
+
+Rules:
+
+- Phones keep old versions of the app for months, so changes to procedures the app calls must stay backwards compatible.
+- When stats, scrambles, solve steps or smart cube protocols change on the web, change them here too, and the other way around.
+- No third-party packages. No work on the main thread that grows with the number of solves.
+
+```sh
+cd ios
+xcodebuild -project CubeDesk.xcodeproj -scheme CubeDesk -destination 'generic/platform=iOS Simulator' build
+cd CubeDeskKit && xcodebuild test -scheme CubeDeskKit -destination 'platform=iOS Simulator,name=iPhone 18 Pro'
+```
+
+Debug builds read these launch environment variables (they're in the Xcode scheme, turned off): `CUBEDESK_SAMPLE_DATA=1`, `CUBEDESK_SKIP_WELCOME=1`, `CUBEDESK_SIMULATED_DEVICES=1`, `CUBEDESK_TAB=stats`, `CUBEDESK_API_URL=http://localhost:3000`.
+
+Pushes to `main` that only touch `ios/` don't deploy the web app.

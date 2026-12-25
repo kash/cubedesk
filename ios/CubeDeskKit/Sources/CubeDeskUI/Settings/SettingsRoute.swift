@@ -3,4 +3,5 @@ enum SettingsRoute: Hashable {
 	case freezeTime, eventTypes
 	case timerFont
 	case importExport
+	case acknowledgements
 }

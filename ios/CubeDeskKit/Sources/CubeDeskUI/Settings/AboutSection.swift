@@ -14,6 +14,7 @@ struct AboutSection: View {
 			link("Email us", to: Self.email)
 			link("Terms", to: Self.terms)
 			link("Privacy", to: Self.privacy)
+			NavigationLink(value: SettingsRoute.acknowledgements) { SettingLabel("Acknowledgements") }
 		}
 		Section {
 			VStack(spacing: Spacing.s) {
