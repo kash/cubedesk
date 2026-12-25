@@ -11,6 +11,7 @@ import HeaderControl from '@/components/timer/header-control/HeaderControl';
 import {initTimer} from '@/components/timer/helpers/init';
 import {listenForPbEvents} from '@/components/timer/helpers/pb';
 import {stopAllTimers} from '@/components/timer/helpers/timers';
+import {useBottomLayoutFits} from '@/components/timer/helpers/useBottomLayoutFits';
 import {
 	smartCubeSelected,
 	smartTimerSelected,
@@ -25,7 +26,6 @@ import {RootState} from '@/reducers/reducers';
 import {Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
-import {useWindowListener} from '@/util/hooks/useListener';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
 import {getStorageURL} from '@/util/storage';
@@ -91,9 +91,12 @@ export default function Timer(props: TimerProps) {
 	const manualEntry = useSettings('manual_entry');
 	let timerLayout = props.timerLayout || useSettings('timer_layout');
 
-	const [heightSmall, setHeightSmall] = useState(false);
+	const bottomLayout = useBottomLayoutFits(
+		timerLayout === 'bottom' && !mobileMode && !focusMode && !loading && !timerStore.timeStartedAt,
+		timerStore.scramble,
+	);
 
-	if (timerLayout === 'bottom' && heightSmall && !mobileMode) {
+	if (timerLayout === 'bottom' && !bottomLayout.fits && !mobileMode) {
 		timerLayout = 'right';
 	}
 
@@ -145,13 +148,11 @@ export default function Timer(props: TimerProps) {
 
 	// Event listeners for single and AVG PBs
 	listenForPbEvents(context);
-	useWindowListener('resize', windowResize);
 
 	// Initiating timer stuff
 	useEffect(() => {
 		toggleHtmlOverflow('hidden');
 		initTimer(dispatch, context);
-		windowResize();
 
 		setLoading(false);
 
@@ -170,14 +171,6 @@ export default function Timer(props: TimerProps) {
 
 		if (html) {
 			html.style.overflow = value;
-		}
-	}
-
-	function windowResize() {
-		if (window.innerHeight <= 780 && !heightSmall) {
-			setHeightSmall(true);
-		} else if (window.innerHeight > 780 && heightSmall) {
-			setHeightSmall(false);
 		}
 	}
 
@@ -221,8 +214,8 @@ export default function Timer(props: TimerProps) {
 	});
 
 	const timeBar = (
-		<div data-timer-main className={mainClass}>
-			<div className={mainCenterClass}>
+		<div ref={bottomLayout.mainRef} data-timer-main className={mainClass}>
+			<div ref={bottomLayout.contentRef} className={mainCenterClass}>
 				<TimerScramble />
 				<div className={mainTimeClass}>
 					<TimeDisplay />
@@ -278,6 +271,7 @@ export default function Timer(props: TimerProps) {
 					<KeyWatcher>
 						<HeaderControl />
 						<div
+							ref={bottomLayout.gridRef}
 							className={clsx(
 								'z-10 box-border grid h-[calc(100vh_-_55px)] w-full gap-[15px]',
 								context.focusMode && !mobileMode
