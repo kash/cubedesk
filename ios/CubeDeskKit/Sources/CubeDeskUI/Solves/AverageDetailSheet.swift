@@ -2,11 +2,6 @@ import CubeDeskCore
 import SwiftUI
 
 struct AverageDetailSheet: View {
-	private struct Summary: Sendable {
-		let time: Double
-		let breakdown: AverageBreakdown
-	}
-
 	private enum Sheet: Identifiable {
 		case solve(String), text
 
@@ -25,33 +20,43 @@ struct AverageDetailSheet: View {
 	let solves: [Solve]
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
-	@State private var summary: Summary?
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
+	@State private var summary: AverageSummary?
 	@State private var sheet: Sheet?
+	@State private var isTimeHidden = false
 
 	var body: some View {
 		NavigationStack {
 			ScrollView {
-				LazyVStack(alignment: .leading, spacing: 0) {
-					heading
-					let shown = summary?.breakdown.solves ?? solves
-					ForEach(shown.indices, id: \.self) { index in
-						Button {
-							sheet = .solve(shown[index].id)
-						} label: {
-							row(shown[index], number: shown.count - index)
-						}
-						.buttonStyle(.plain)
-						Divider().overlay(Palette.line)
+				if verticalSizeClass == .compact {
+					HStack(alignment: .top, spacing: Spacing.xxl) {
+						heading.frame(width: 300)
+						rows
 					}
+					.padding(.horizontal, Spacing.margin)
+				} else {
+					heading.padding(.horizontal, Spacing.margin)
+					rows.padding(.horizontal, Spacing.margin).padding(.top, Spacing.l)
 				}
-				.padding(.horizontal, Spacing.xl)
-				.padding(.bottom, Spacing.xxl)
 			}
-			.background(Palette.canvas)
+			.softTopEdge()
+			.contentMargins(.bottom, Spacing.xxl, for: .scrollContent)
+			.onScrollGeometryChange(for: Bool.self) {
+				$0.contentOffset.y + $0.contentInsets.top > 130
+			} action: { _, isHidden in
+				withAnimation(Motion.fade) { isTimeHidden = isHidden }
+			}
+			.background { Backdrop() }
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
 					Button("Close", systemImage: "xmark") { dismiss() }
+				}
+				ToolbarItem(placement: .principal) {
+					Text(timeText)
+						.font(Numerals.font(size: 28))
+						.opacity(isTimeHidden ? 1 : 0)
+						.accessibilityHidden(!isTimeHidden)
 				}
 				ToolbarItem(placement: .primaryAction) {
 					Button("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
@@ -61,91 +66,60 @@ struct AverageDetailSheet: View {
 				switch sheet {
 				case .solve(let id): SolveDetailSheet(solveID: id)
 				case .text:
-					SolveTextSheet(
-						title: title, time: currentTime, solves: summary?.breakdown.solves ?? solves,
-						droppedIDs: droppedIDs
-					)
+					SolveTextSheet(title: title, time: currentTime, solves: shown, droppedIDs: summary?.droppedIDs ?? [])
 				}
 			}
 		}
-		.presentationDragIndicator(.visible)
+		.presentationBackground(Palette.canvas)
 		.task(id: model.library.revision) {
 			let current = solves.count > Self.refreshLimit
 				? solves : solves.map { model.library.solve(id: $0.id) ?? $0 }
-			let updated = await Self.summary(current, original: solves, time: time)
-			if !Task.isCancelled { withAnimation(Motion.snappy) { summary = updated } }
+			let updated = await AverageSummary.make(current, original: solves, time: time)
+			if !Task.isCancelled { withAnimation(summary == nil ? nil : Motion.snappy) { summary = updated } }
 		}
 	}
 
 	private var heading: some View {
-		VStack(spacing: Spacing.xs) {
+		VStack(alignment: .leading, spacing: 0) {
+			HeroNumeral(timeText, color: currentTime < 0 ? Palette.danger : Palette.text)
 			Text(title)
-				.font(.headline)
-				.foregroundStyle(Palette.secondaryText)
-				.multilineTextAlignment(.center)
-			Text(TimeFormat.string(currentTime, decimals: decimals))
-				.font(font.font(size: 64, relativeTo: .largeTitle))
-				.lineLimit(1)
-				.minimumScaleFactor(0.3)
-				.foregroundStyle(currentTime < 0 ? Palette.danger : Palette.text)
-				.contentTransition(.numericText())
-			if let date = solves.first?.startedAt {
-				Text(DateText.full(date))
-					.font(.subheadline)
+				.font(.system(size: 20, weight: .bold))
+				.foregroundStyle(Palette.text)
+				.padding(.top, Spacing.l)
+			if let date = shown.first?.startedAt {
+				Text("\(DayText.title(date)) at \(DayText.time(date))")
+					.font(.system(.subheadline, weight: .medium))
 					.foregroundStyle(Palette.secondaryText)
+					.padding(.top, 2)
 			}
+			Trace(times: summary?.trace ?? [], style: summary?.isSampled == true ? Self.sampledTrace : Self.trace)
+				.frame(height: 72)
+				.padding(.top, Spacing.xl)
 		}
-		.frame(maxWidth: .infinity)
-		.padding(.top, Spacing.s)
-		.padding(.bottom, Spacing.xl)
+		.padding(.top, Spacing.l)
 	}
 
-	private func row(_ solve: Solve, number: Int) -> some View {
-		let isDropped = droppedIDs.contains(solve.id)
-		let time = TimeFormat.string(solve.time, decimals: decimals) + (solve.penalty == .plusTwo ? "+" : "")
-		return VStack(alignment: .leading, spacing: Spacing.xs) {
-			HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-				Text(isDropped ? "(\(time))" : time)
-					.font(font.font(size: 21, weight: .medium, relativeTo: .title3))
-					.foregroundStyle(isDropped ? Palette.tertiaryText : solve.dnf ? Palette.danger : Palette.text)
-				Spacer()
-				Text(CountText.number(number))
-					.font(.footnote.monospacedDigit())
-					.foregroundStyle(Palette.tertiaryText)
-					.accessibilityHidden(true)
-			}
-			if !solve.scramble.isEmpty {
-				Text(solve.scramble)
-					.font(.footnote.monospaced())
-					.foregroundStyle(Palette.secondaryText)
-					.multilineTextAlignment(.leading)
+	private static let trace = Trace.Style(lineWidth: 2, dotSize: 6, headSize: 10, fades: false)
+	private static let sampledTrace = Trace.Style(dotSize: 0, headSize: 9, fades: false)
+
+	private var rows: some View {
+		LazyVStack(alignment: .leading, spacing: 0) {
+			ForEach(shown.indices, id: \.self) { index in
+				let solve = shown[index]
+				Button {
+					Haptics.shared.select()
+					sheet = .solve(solve.id)
+				} label: {
+					AverageSolveRow(solve: solve, isDropped: summary?.droppedIDs.contains(solve.id) == true, decimals: decimals)
+				}
+				.buttonStyle(PressFadeStyle())
+				if index < shown.count - 1 { Hairline() }
 			}
 		}
-		.frame(maxWidth: .infinity, alignment: .leading)
-		.padding(.vertical, Spacing.m)
-		.contentShape(.rect)
-		.accessibilityElement(children: .combine)
-		.accessibilityHint(isDropped ? "Not counted in the average" : "")
 	}
 
+	private var shown: [Solve] { summary?.solves ?? solves }
 	private var currentTime: Double { summary?.time ?? time }
-
-	private var droppedIDs: Set<String> {
-		guard let breakdown = summary?.breakdown else { return [] }
-		return breakdown.droppedBestIDs.union(breakdown.droppedWorstIDs)
-	}
-
+	private var timeText: String { TimeFormat.string(currentTime, decimals: decimals) }
 	private var decimals: Int { model.settings.timerDecimalPoints }
-
-	private var font: TimerFont { TimerFont(family: model.settings.device.timerFont) }
-
-	private nonisolated static func summary(_ solves: [Solve], original: [Solve], time: Double) async -> Summary {
-		await Task.detached(priority: .userInitiated) {
-			let hasChanged = zip(solves, original).contains { $0.time != $1.time }
-			let filter = SolveFilter(fromTimerOnly: false)
-			let average = hasChanged
-				? SolveStatistics(solvesNewestFirst: solves, filter: filter).overallAverage?.time : nil
-			return Summary(time: average ?? time, breakdown: AverageBreakdown(solves: solves))
-		}.value
-	}
 }

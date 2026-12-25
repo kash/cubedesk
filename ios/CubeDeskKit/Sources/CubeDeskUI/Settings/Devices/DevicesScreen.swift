@@ -4,6 +4,7 @@ import SwiftUI
 
 struct DevicesScreen: View {
 	@Environment(AppModel.self) private var model
+	@Environment(\.dismiss) private var dismiss
 	@State private var deviceToRename: SmartDevice?
 	@State private var deviceToRemove: SmartDevice?
 	@State private var name = ""
@@ -11,9 +12,11 @@ struct DevicesScreen: View {
 	private var store: SmartDeviceStore { model.environment.smartDevices }
 
 	var body: some View {
-		List {
-			if !store.devices.isEmpty {
-				SettingsSection {
+		SettingsPage("Smart cubes and timers", subtitle: isEmpty ? "Choose one as your input, then connect it on the timer." : nil) {
+			if isEmpty {
+				Button("Go to the timer", action: goToTimer).buttonStyle(.secondary)
+			} else {
+				SettingsGroup {
 					ForEach(store.devices) { device in
 						DeviceRow(
 							name: device.name, detail: details(device), isConnected: isConnected(device),
@@ -24,20 +27,16 @@ struct DevicesScreen: View {
 							remove: { deviceToRemove = device }
 						)
 					}
-				}
-			}
-			if let timer = model.smartTimers.timerName {
-				SettingsSection {
-					DeviceRow(
-						name: timer, detail: "Smart timer", isConnected: true, rename: nil,
-						remove: { model.smartTimers.disconnect() }
-					)
+					if let timer = model.smartTimers.timerName {
+						DeviceRow(
+							name: timer, detail: "Smart timer", isConnected: true, rename: nil,
+							remove: { model.smartTimers.disconnect() }
+						)
+					}
 				}
 			}
 		}
-		.settingsList()
-		.overlay { if isEmpty { empty } }
-		.inlineTitle("Smart cubes and timers")
+		.animation(Motion.snappy, value: store.devices)
 		.alert("Rename", isPresented: $deviceToRename.isPresent(), presenting: deviceToRename) { device in
 			TextField("Name", text: $name)
 			Button("Save") { store.rename(device.id, to: name) }
@@ -55,16 +54,9 @@ struct DevicesScreen: View {
 
 	private var isEmpty: Bool { store.devices.isEmpty && model.smartTimers.timerName == nil }
 
-	private var empty: some View {
-		ContentUnavailableView {
-			Label("Nothing connected yet", systemImage: "cube")
-		} description: {
-			Text("Pick a smart cube or timer as your timer input, then connect it on the timer.")
-		} actions: {
-			Button("Go to the timer") { model.tab = .timer }
-				.buttonStyle(.secondary)
-				.fixedSize()
-		}
+	private func goToTimer() {
+		dismiss()
+		model.tab = .timer
 	}
 
 	private func details(_ device: SmartDevice) -> String {
@@ -78,6 +70,6 @@ struct DevicesScreen: View {
 
 	private func remove(_ device: SmartDevice) {
 		model.smartCubes.forget(deviceID: device.deviceID)
-		withAnimation { store.delete(device.id) }
+		store.delete(device.id)
 	}
 }

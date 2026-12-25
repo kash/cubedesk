@@ -1,0 +1,30 @@
+import SwiftUI
+
+struct ScrambleText: View {
+	let model: TimerModel
+	let largest: CGFloat
+
+	private var scramble: ScrambleModel { model.scramble }
+
+	var body: some View {
+		ZStack {
+			if model.input == .smartCube, model.cube.isConnected {
+				SmartScramble(model: model, largest: largest)
+			} else if scramble.text.isEmpty {
+				Text(scramble.isGenerating ? "Scrambling" : "No scramble")
+					.font(.system(.body, weight: .medium))
+					.foregroundStyle(Palette.tertiaryText)
+			} else {
+				ScrambleLines(tokens: ScrambleToken.tokens(scramble.text), typeID: scramble.typeID, font: model.font, largest: largest)
+					.id(scramble.text)
+					.transition(.opacity)
+			}
+		}
+		.animation(Motion.fade, value: scramble.text)
+		.accessibilityElement(children: .combine)
+		.accessibilityLabel(
+			"Scramble\(scramble.isLocked ? ", locked" : ""), \(ScrambleToken.speech(scramble.text))"
+		)
+		.accessibilityIdentifier("scramble")
+	}
+}

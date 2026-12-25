@@ -15,35 +15,30 @@ struct FactList: View {
 	var body: some View {
 		VStack(spacing: 0) {
 			ForEach(facts) { fact in
-				let layout =
-					typeSize.isAccessibilitySize
+				let layout = typeSize.isAccessibilitySize
 					? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
 					: AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.m))
 				layout {
 					Text(fact.label)
-						.foregroundStyle(Palette.secondaryText)
+						.font(.system(.body, weight: .medium))
+						.foregroundStyle(Palette.text)
 						.frame(maxWidth: .infinity, alignment: .leading)
-					HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-						if let detail = fact.detail {
-							Text(detail).foregroundStyle(Palette.tertiaryText)
-						}
-						Text(fact.value)
-							.foregroundStyle(Palette.text)
-							.contentTransition(.numericText())
+					if let detail = fact.detail {
+						Text(detail)
+							.font(.system(.subheadline, weight: .medium))
+							.foregroundStyle(Palette.secondaryText)
 					}
-					.monospacedDigit()
+					Text(fact.value)
+						.numerals(24)
+						.foregroundStyle(Palette.text)
+						.contentTransition(.numericText())
 				}
-				.font(.body)
-				.padding(.vertical, Spacing.m)
+				.lineLimit(1)
+				.minimumScaleFactor(0.7)
+				.frame(minHeight: 52)
 				.accessibilityElement(children: .combine)
 				if fact.id != facts.last?.id { Hairline() }
 			}
 		}
-	}
-}
-
-struct Hairline: View {
-	var body: some View {
-		Rectangle().fill(Palette.line).frame(height: 0.5)
 	}
 }

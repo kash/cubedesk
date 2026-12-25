@@ -52,8 +52,7 @@ struct SmartCubePanel: View {
 
 	private func openSheet(_ title: String) -> some View {
 		Button(title) { model.sheet = .connectCube }
-			.buttonStyle(.secondary)
-			.fixedSize()
+			.buttonStyle(.outline)
 	}
 
 	@ViewBuilder

@@ -10,15 +10,18 @@ struct SettingLabel: View {
 	}
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 3) {
-			Text(title).foregroundStyle(Palette.text)
+		VStack(alignment: .leading, spacing: 2) {
+			Text(title)
+				.font(.system(.body, weight: .medium))
+				.foregroundStyle(Palette.text)
 			if let detail {
 				Text(detail)
-					.font(.footnote)
+					.font(.subheadline)
 					.foregroundStyle(Palette.secondaryText)
+					.contentTransition(.opacity)
 			}
 		}
+		.multilineTextAlignment(.leading)
 		.fixedSize(horizontal: false, vertical: true)
-		.padding(.vertical, detail == nil ? 0 : 2)
 	}
 }

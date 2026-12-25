@@ -7,38 +7,44 @@ struct NewSessionSheet: View {
 	@State private var name = ""
 	@State private var event = EventType.defaults[0]
 	@State private var isPickingEvent = false
+	@State private var height: CGFloat = 300
 	@FocusState private var isFocused: Bool
 
 	var body: some View {
-		NavigationStack {
-			ScrollView {
-				VStack(spacing: Spacing.l) {
-					TextField("Session name", text: $name)
-						.font(.title3)
-						.focused($isFocused)
-						.submitLabel(.done)
-						.onSubmit(create)
-						.padding(.horizontal, Spacing.l)
-						.frame(minHeight: ControlHeight.regular)
-						.background(Palette.raised, in: .rect(cornerRadius: Radius.field, style: .continuous))
-					DetailRow(label: "Event", value: event.name) { isPickingEvent = true }
-					Button("Create session", action: create)
-						.buttonStyle(.primary)
-						.disabled(trimmedName.isEmpty)
-						.padding(.top, Spacing.s)
+		VStack(alignment: .leading, spacing: 0) {
+			ScreenHeader("New session", trailing: { IconButton("Close", systemImage: "xmark") { dismiss() } })
+			TextField("Session name", text: $name, prompt: Text("Name").foregroundStyle(Palette.tertiaryText))
+				.font(.system(size: 28, weight: .semibold))
+				.tracking(-0.4)
+				.foregroundStyle(Palette.text)
+				.focused($isFocused)
+				.submitLabel(.done)
+				.onSubmit(create)
+				.frame(minHeight: 64)
+			Rectangle().fill(Palette.line).frame(height: 1)
+			Button { isPickingEvent = true } label: {
+				HStack {
+					Text("Event").foregroundStyle(Palette.text)
+					Spacer(minLength: Spacing.l)
+					Text(event.name).foregroundStyle(Palette.secondaryText).lineLimit(1)
 				}
-				.padding(.horizontal, Spacing.xl)
-				.padding(.top, Spacing.s)
+				.font(.system(.body, weight: .medium))
+				.frame(minHeight: 60)
+				.contentShape(.rect)
 			}
-			.navigationTitle("New session")
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("Close", systemImage: "xmark") { dismiss() }
-				}
-			}
+			.buttonStyle(PressFadeStyle())
+			Button("Create session", action: create)
+				.buttonStyle(.primary)
+				.disabled(trimmedName.isEmpty)
+				.padding(.top, Spacing.m)
 		}
-		.presentationDetents([.height(320), .large])
+		.padding(.horizontal, Spacing.margin)
+		.padding(.top, Spacing.xl)
+		.padding(.bottom, Spacing.l)
+		.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+		.frame(maxHeight: .infinity, alignment: .top)
+		.presentationDetents([.height(height)])
+		.presentationBackground(Palette.sheet)
 		.onAppear {
 			event = model.settings.currentEvent
 			isFocused = true
@@ -54,7 +60,7 @@ struct NewSessionSheet: View {
 
 	private func create() {
 		if trimmedName.isEmpty { return }
-		withAnimation { _ = model.library.createSession(name: trimmedName, eventType: event.id) }
+		withAnimation(Motion.snappy) { _ = model.library.createSession(name: trimmedName, eventType: event.id) }
 		dismiss()
 	}
 }

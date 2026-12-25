@@ -12,10 +12,15 @@ struct NotesField: View {
 
 	var body: some View {
 		TextField("Add a note", text: $text, axis: .vertical)
-			.font(.body)
+			.font(.system(.body, weight: .medium))
 			.foregroundStyle(Palette.text)
 			.focused($isFocused)
-			.frame(minHeight: ControlHeight.compact)
+			.padding(.horizontal, Spacing.l)
+			.padding(.vertical, Spacing.m + 2)
+			.frame(minHeight: ControlHeight.regular)
+			.background(Palette.surface, in: .rect(cornerRadius: Radius.field, style: .continuous))
+			.contentShape(.rect)
+			.onTapGesture { isFocused = true }
 			.accessibilityLabel("Notes")
 			.onChange(of: solve.notes ?? savedNotes ?? "", initial: true) { _, notes in
 				if text == lastSaved { text = notes }

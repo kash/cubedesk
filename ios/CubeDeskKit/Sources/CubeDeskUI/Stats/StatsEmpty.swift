@@ -1,18 +1,24 @@
 import SwiftUI
 
 struct StatsEmpty: View {
-	let onStart: () -> Void
+	let message: String
+	let action: String
+	let onAction: () -> Void
 
 	var body: some View {
 		VStack(spacing: Spacing.xl) {
-			Text("Your stats start with your first solve.")
-				.font(.title3)
+			Trace(times: Array(repeating: 1, count: 24), style: Trace.Style(dotSize: 0, headSize: 11))
+				.frame(height: 24)
+				.padding(.trailing, Spacing.margin)
+			Text(message)
+				.font(.system(.body, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
 				.multilineTextAlignment(.center)
-			Button("Go to the timer", action: onStart)
+				.padding(.horizontal, Spacing.xxl)
+			Button(action, action: onAction)
 				.buttonStyle(.secondary)
 				.fixedSize()
 		}
-		.padding(Spacing.xl)
+		.frame(maxWidth: .infinity, maxHeight: .infinity)
 	}
 }

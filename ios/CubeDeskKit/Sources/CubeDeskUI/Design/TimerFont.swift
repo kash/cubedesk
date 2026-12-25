@@ -2,7 +2,6 @@ import CoreText
 import SwiftUI
 
 public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
-	case cubeDesk = "CubeDesk"
 	case robotoMono = "Roboto Mono"
 	case firaSans = "Fira Sans"
 	case firaMono = "Fira Mono"
@@ -18,16 +17,13 @@ public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 	}
 
 	public init(family: String) {
-		self = TimerFont(rawValue: family) ?? .cubeDesk
+		self = TimerFont(rawValue: family) ?? .robotoMono
 	}
 
 	public var id: String { rawValue }
 	public var name: String { rawValue }
 
 	public func font(size: CGFloat, weight: Weight = .regular, relativeTo style: Font.TextStyle? = nil) -> Font {
-		if self == .cubeDesk {
-			return Numerals.font(size: style.map { UIFontMetrics(forTextStyle: $0.uiKit).scaledValue(for: size) } ?? size)
-		}
 		Self.registerAll()
 		guard let name = postScriptName(for: weight) else {
 			let systemWeight: Font.Weight = weight == .medium ? .medium : .regular
@@ -41,7 +37,6 @@ public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 	}
 
 	func uiFont(size: CGFloat, weight: Weight = .medium) -> UIFont {
-		if self == .cubeDesk { return Numerals.uiFont(size: size) }
 		Self.registerAll()
 		return postScriptName(for: weight).flatMap { UIFont(name: $0, size: size) }
 			?? .monospacedDigitSystemFont(ofSize: size, weight: weight == .medium ? .medium : .regular)
@@ -49,7 +44,7 @@ public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 
 	private func postScriptName(for weight: Weight) -> String? {
 		switch self {
-		case .cubeDesk, .sanFrancisco: nil
+		case .sanFrancisco: nil
 		case .spaceMono: "SpaceMono-Regular"
 		default: rawValue.replacing(" ", with: "") + (weight == .medium ? "-Medium" : "-Regular")
 		}
@@ -65,23 +60,5 @@ public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 
 	public static func registerAll() {
 		registration
-	}
-}
-
-private extension Font.TextStyle {
-	var uiKit: UIFont.TextStyle {
-		switch self {
-		case .largeTitle: .largeTitle
-		case .title: .title1
-		case .title2: .title2
-		case .title3: .title3
-		case .headline: .headline
-		case .subheadline: .subheadline
-		case .callout: .callout
-		case .footnote: .footnote
-		case .caption: .caption1
-		case .caption2: .caption2
-		default: .body
-		}
 	}
 }

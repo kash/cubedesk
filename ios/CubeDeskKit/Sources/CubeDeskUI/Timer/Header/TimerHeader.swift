@@ -5,42 +5,30 @@ struct TimerHeader: View {
 	let model: TimerModel
 
 	var body: some View {
-		HStack(alignment: .top, spacing: Spacing.m) {
-			TimerTitles(model: model)
-				.opacity(model.settings.focusMode ? 0 : 1)
-				.allowsHitTesting(!model.settings.focusMode)
-			TimerHeaderButtons(model: model)
-		}
-		.frame(height: ControlHeight.header, alignment: .top)
-		.fadesWhileTiming(model)
-	}
-}
-
-struct TimerTitles: View {
-	let model: TimerModel
-
-	var body: some View {
-		ScreenHeader(
-			model.event.name, subtitle: model.library.currentSession?.name ?? "Session",
-			titleHint: "Changes the event",
-			onTitle: { model.sheet = .events }, onSubtitle: { model.sheet = .sessions }
-		)
-	}
-}
-
-struct TimerHeaderButtons: View {
-	let model: TimerModel
-
-	var body: some View {
-		HStack(spacing: Spacing.xs) {
-			TimerAttention(model: model)
+		HStack(spacing: Spacing.s) {
 			if model.settings.focusMode {
+				Spacer()
 				IconButton("Leave focus mode", systemImage: "arrow.down.right.and.arrow.up.left") {
 					withAnimation(Motion.smooth) { model.settings.update { $0.focusMode = false } }
 				}
 			} else {
+				Button { model.sheet = .sessions } label: {
+					PickerLabel(model.library.currentSession?.name ?? "Session")
+				}
+				.accessibilityLabel("Session, \(model.library.currentSession?.name ?? "none")")
+				.accessibilityHint("Changes the session")
+				Button { model.sheet = .events } label: { PickerLabel(model.event.name) }
+					.accessibilityLabel("Event, \(model.event.name)")
+					.accessibilityHint("Changes the event")
+					.layoutPriority(1)
+				Spacer(minLength: 0)
+				TimerAttention(model: model)
 				TimerMenu(model: model)
 			}
 		}
+		.buttonStyle(.outline)
+		.frame(height: ControlHeight.compact)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+		.fadesWhileTiming(model)
 	}
 }

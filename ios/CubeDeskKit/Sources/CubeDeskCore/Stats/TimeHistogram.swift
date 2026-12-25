@@ -1,58 +1,58 @@
 public struct TimeHistogram: Hashable, Sendable {
-	public let buckets: [TimeBucket]
+	public struct Stop: Hashable, Sendable {
+		public let time: Double
+		public let column: Int
+		public let countUnder: Int
+	}
+
+	public let low: Double
+	public let step: Double
+	public let counts: [Int]
+	public let stops: [Stop]
+	public let stopStep: Double
 	public let total: Int
-	public let isOpenBelow: Bool
-	public let isOpenAbove: Bool
 
-	public var largest: TimeBucket? { buckets.max { $0.count < $1.count } }
+	public var largestCount: Int { counts.max() ?? 0 }
 
-	public func countUnder(_ time: Double) -> Int {
-		buckets.lazy.filter { $0.high <= time }.reduce(0) { $0 + $1.count }
+	public func position(of time: Double) -> Double {
+		min(max((time - low) / step, 0), Double(counts.count))
+	}
+
+	public func stop(notAbove time: Double) -> Int? {
+		stops.lastIndex { $0.time <= time } ?? stops.indices.first
 	}
 }
 
 extension SolveStatistics {
-	public func timeHistogram(maximumColumns: Int = 16) -> TimeHistogram {
+	public func timeHistogram(maximumColumns: Int = 76, maximumStops: Int = 14) -> TimeHistogram? {
 		let times = sortedTimes[sortedTimes.firstIndex(sortedAbove: 0)...]
-		guard let fastest = times.first, let slowest = times.last else {
-			return TimeHistogram(buckets: [], total: 0, isOpenBelow: false, isOpenAbove: false)
-		}
+		guard let fastest = times.first, let slowest = times.last else { return nil }
 		let middle = (low: times[quantile: 0.25], high: times[quantile: 0.75])
 		let reach = max(3 * (middle.high - middle.low), middle.high * 0.1)
-		let common = (
-			low: max(times[quantile: 0.01], middle.low - reach),
-			high: min(times[quantile: 0.97], middle.high + reach)
-		)
-		let step = TimeScale.step(for: common.high - common.low, maximumCount: maximumColumns - 3)
-		let position = { (time: Double) in Int((min(time, 1e12) / step).rounded(.down)) }
-		var first = position(common.low)
-		var last = position(common.high)
-		let extremes = (first: position(fastest), last: position(slowest))
-		let isOpenBelow = extremes.first < first - 1
-		let isOpenAbove = extremes.last > last + 1
-		first = isOpenBelow ? first - 1 : extremes.first
-		last = isOpenAbove ? last + 1 : extremes.last
+		let low = max(fastest, min(times[quantile: 0.01], middle.low) - reach / 3)
+		let high = min(slowest, max(times[quantile: 0.97], middle.high) + reach / 3)
+		let step = TimeScale.step(for: high - low, maximumCount: maximumColumns - 2)
+		let position = { (time: Double) in (min(time, 1e12) / step + 1e-9).rounded(.down) }
+		let edge = { (index: Double) in (index * step * 100).rounded() / 100 }
+		let first = position(low)
+		let last = position(high)
 
-		let decimals = TimeScale.decimals(for: step)
-		var start = times.startIndex
-		let buckets = (first...last).enumerated().map { index, position in
-			let low = Double(position) * step
-			let high = Double(position + 1) * step
-			let isTail = isOpenAbove && position == last
-			let end = isTail ? times.endIndex : max(start, times.firstIndex(sortedNotBelow: high))
-			defer { start = end }
-			let label =
-				if isTail {
-					"\(TimeFormat.string(low, decimals: decimals)) or more"
-				} else if isOpenBelow, position == first {
-					"Under \(TimeFormat.string(high, decimals: decimals))"
-				} else {
-					"\(TimeFormat.string(low, decimals: decimals)) to \(TimeFormat.string(high, decimals: decimals))"
-				}
-			return TimeBucket(index: index, low: low, high: high, count: end - start, label: label)
+		var ends: [Int] = [times.startIndex]
+		for index in stride(from: first + 1, through: last, by: 1) {
+			ends.append(times.firstIndex(sortedNotBelow: edge(index)))
+		}
+		ends.append(times.endIndex)
+
+		let stopStep = TimeScale.step(for: high - low, maximumCount: maximumStops, multipleOf: step)
+		let stops = stride(from: 1, to: ends.count - 1, by: 1).compactMap { column -> TimeHistogram.Stop? in
+			let time = edge(first + Double(column))
+			let ratio = time / stopStep
+			guard abs(ratio - ratio.rounded()) < 1e-6 else { return nil }
+			return TimeHistogram.Stop(time: time, column: column, countUnder: ends[column] - times.startIndex)
 		}
 		return TimeHistogram(
-			buckets: buckets, total: times.count, isOpenBelow: isOpenBelow, isOpenAbove: isOpenAbove
+			low: edge(first), step: step, counts: zip(ends.dropFirst(), ends).map { $0 - $1 }, stops: stops,
+			stopStep: stopStep, total: times.count
 		)
 	}
 }

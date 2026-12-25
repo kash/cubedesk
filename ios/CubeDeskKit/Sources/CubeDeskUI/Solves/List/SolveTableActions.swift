@@ -8,4 +8,5 @@ struct SolveTableActions {
 	var changeEvent: (Solve) -> Void
 	var delete: (Solve) -> Void
 	var select: (Solve) -> Void
+	var showStats: () -> Void
 }

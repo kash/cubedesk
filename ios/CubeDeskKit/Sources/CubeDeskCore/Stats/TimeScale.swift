@@ -10,6 +10,12 @@ public enum TimeScale {
 		return (span / count / day).rounded(.up) * day
 	}
 
+	static func step(for span: Double, maximumCount: Int, multipleOf unit: Double) -> Double {
+		let count = Double(max(maximumCount, 1))
+		let divides = { (step: Double) in abs((step / unit).rounded() - step / unit) < 1e-6 }
+		return steps.first { span / $0 <= count && divides($0) } ?? max((span / count / unit).rounded(.up), 1) * unit
+	}
+
 	public static func ticks(from low: Double, to high: Double, maximumCount: Int) -> [Double] {
 		let step = step(for: high - low, maximumCount: maximumCount)
 		return Array(stride(from: (low / step).rounded(.up) * step, through: high, by: step))

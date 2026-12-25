@@ -1,23 +1,21 @@
 import CubeDeskCore
 
-struct PersonalRecords: Sendable {
-	private(set) var solveIDs: Set<String> = []
+struct PersonalRecords: Equatable, Sendable {
+	private(set) var standing: Set<String> = []
+	private(set) var beaten: Set<String> = []
 
 	init(solvesNewestFirst solves: [Solve] = []) {
-		var best: [String: Double] = [:]
+		var best: [String: (time: Double, id: String, isFirst: Bool)] = [:]
 		for solve in solves.reversed() where !solve.dnf && solve.time > 0 {
 			guard let record = best[solve.eventType] else {
-				best[solve.eventType] = solve.time
+				best[solve.eventType] = (solve.time, solve.id, true)
 				continue
 			}
-			if solve.time < record {
-				best[solve.eventType] = solve.time
-				solveIDs.insert(solve.id)
+			if solve.time < record.time {
+				if !record.isFirst { beaten.insert(record.id) }
+				best[solve.eventType] = (solve.time, solve.id, false)
 			}
 		}
-	}
-
-	func contains(_ solve: Solve) -> Bool {
-		solveIDs.contains(solve.id)
+		standing = Set(best.values.lazy.filter { !$0.isFirst }.map(\.id))
 	}
 }

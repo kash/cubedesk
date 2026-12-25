@@ -2,11 +2,11 @@ import CubeDeskPuzzles
 import SceneKit
 
 enum CubeletMesh {
-	static let cubeletSize: Float = 0.985
-	static let cornerRadius: Float = 0.085
-	static let stickerSize: Float = 0.83
-	static let stickerRadius: Float = 0.15
-	static let stickerHeight: Float = 0.012
+	static let cubeletSize: Float = 0.988
+	static let cornerRadius: Float = 0.062
+	static let stickerSize: Float = 0.892
+	static let stickerRadius: Float = 0.118
+	static let stickerHeight: Float = 0.016
 
 	static func appendBody(to mesh: inout MeshBuilder, segments: Int) {
 		let half = cubeletSize / 2
@@ -49,12 +49,12 @@ enum CubeletMesh {
 		let half = stickerSize / 2
 		let surface = cubeletSize / 2
 		let rings: [(inset: Float, height: Float, tilt: Float)] = [
-			(0, 0, 1.6),
-			(0.006, stickerHeight * 0.7, 0.7),
-			(0.02, stickerHeight, 0.11),
-			(0.06, stickerHeight + 0.001, 0.055),
-			(0.12, stickerHeight + 0.002, 0.03),
-			(0.2, stickerHeight + 0.002, 0.012),
+			(0, -0.004, 6),
+			(0.0015, stickerHeight * 0.45, 2.4),
+			(0.006, stickerHeight * 0.8, 1),
+			(0.013, stickerHeight * 0.96, 0.4),
+			(0.024, stickerHeight, 0.05),
+			(0.05, stickerHeight, 0),
 		]
 
 		let base = mesh.nextIndex
@@ -73,7 +73,7 @@ enum CubeletMesh {
 			}
 		}
 		let center = mesh.nextIndex
-		mesh.addVertex(normal * (surface + stickerHeight + 0.003), normal: normal, swatch: swatch)
+		mesh.addVertex(normal * (surface + stickerHeight), normal: normal, swatch: swatch)
 
 		for ring in 0..<UInt16(rings.count - 1) {
 			for index in 0..<ringSize {

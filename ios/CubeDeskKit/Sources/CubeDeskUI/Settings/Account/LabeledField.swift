@@ -8,12 +8,12 @@ struct LabeledField: View {
 	var submitLabel = SubmitLabel.next
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 6) {
+		VStack(alignment: .leading, spacing: Spacing.s) {
 			Text(title)
-				.font(.subheadline)
+				.font(.system(.subheadline, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
 				.accessibilityHidden(true)
-			WelcomeField(title: title, text: $text, kind: kind, hasError: hasError, submitLabel: submitLabel)
+			WelcomeField(title: title, text: $text, kind: kind, hasError: hasError, submitLabel: submitLabel, showsTitle: false)
 		}
 	}
 }

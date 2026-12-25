@@ -13,7 +13,8 @@ struct SettingToggle: View {
 
 	var body: some View {
 		Toggle(isOn: $isOn) { SettingLabel(title, detail: detail) }
-			.tint(Palette.green.opacity(0.75))
+			.tint(Palette.green)
+			.settingRow()
 			.sensoryFeedback(.selection, trigger: isOn)
 	}
 }

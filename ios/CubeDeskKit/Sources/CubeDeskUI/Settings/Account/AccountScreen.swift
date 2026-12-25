@@ -5,41 +5,34 @@ struct AccountScreen: View {
 	@State private var logOut = LogOutRequest()
 
 	var body: some View {
-		List {
-			SettingsSection {
-				NavigationLink(value: SettingsRoute.profile) {
-					SettingLabel("Username and email", detail: identity)
-				}
-				NavigationLink(value: SettingsRoute.password) { SettingLabel("Change password") }
+		SettingsPage(model.account.account?.username ?? "Account", subtitle: model.account.account?.email) {
+			SettingsGroup {
+				SyncRow()
+				DownloadAgainRow()
+				SettingLink("Username and email", route: .profile)
+				SettingLink("Password", route: .password)
 			}
-			SettingsSection {
+			VStack(spacing: Spacing.s) {
 				Button { logOut.prepare(model.sync) } label: {
-					HStack {
-						SettingLabel("Log out")
-						Spacer()
+					ZStack {
+						Text("Log out").opacity(logOut.isBusy ? 0 : 1)
 						if logOut.isBusy { ProgressView() }
 					}
 				}
-				.disabled(logOut.isBusy)
-			}
-			SettingsSection {
+				.buttonStyle(.secondary)
+				.allowsHitTesting(!logOut.isBusy)
 				NavigationLink(value: SettingsRoute.deleteAccount) {
 					Text("Delete account").foregroundStyle(Palette.danger)
 				}
+				.buttonStyle(.quiet)
 			}
+			.padding(.top, Spacing.l)
 		}
-		.settingsList()
-		.inlineTitle("Account")
 		.alert(logOut.title, isPresented: $logOut.isAsking) {
 			Button(logOut.unsent == 0 ? "Log out" : "Log out anyway", role: .destructive) { logOut.confirm(model.account) }
 			Button("Cancel", role: .cancel) {}
 		} message: {
 			Text(logOut.message)
 		}
-	}
-
-	private var identity: String {
-		guard let account = model.account.account else { return "" }
-		return "\(account.username)\n\(account.email)"
 	}
 }

@@ -61,28 +61,12 @@ final class SolveListModel {
 	@ObservationIgnored private var recordsRevision: Int?
 	@ObservationIgnored private var undoTimer: Task<Void, Never>?
 
-	private(set) var startingQuery: SolveQuery
-
 	init(query: SolveQuery = SolveQuery()) {
 		self.query = query
-		startingQuery = query
 	}
 
-	var isFiltering: Bool {
-		var unsorted = query
-		unsorted.order = startingQuery.order
-		return unsorted != startingQuery
-	}
-
-	func start(with query: SolveQuery) {
-		startingQuery = query
-		self.query = query
-	}
-
-	func clearFilters() {
-		let order = query.order
-		query = startingQuery
-		query.order = order
+	func show(session: String?) {
+		if query.sessionID != session { query = SolveQuery(sessionID: session) }
 	}
 
 	var selectedCount: Int {
@@ -117,7 +101,7 @@ final class SolveListModel {
 		let found = await Self.records(solves)
 		if Task.isCancelled { return }
 		recordsRevision = revision
-		if found.solveIDs != records.solveIDs { records = found }
+		if found != records { records = found }
 	}
 
 	func setPenalty(_ penalty: Solve.Penalty, for target: Target, in library: Library) {

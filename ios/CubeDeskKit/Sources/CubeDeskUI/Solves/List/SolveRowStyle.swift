@@ -4,44 +4,39 @@ import Foundation
 
 struct SolveRowStyle: Equatable {
 	var decimals: Int
-	var font: TimerFont
 	var eventNames: [String: String]
 	var sessionNames: [String: String]
-	var records: Set<String>
-	var isGroupedByDay = true
+	var records: PersonalRecords
 
 	@MainActor
 	init(library: Library, settings: SettingsStore, query: SolveQuery, records: PersonalRecords) {
 		decimals = settings.timerDecimalPoints
-		font = TimerFont(family: settings.device.timerFont)
-		eventNames = query.eventType == nil
-			? Dictionary(settings.eventTypes.map { ($0.id, $0.name) }) { first, _ in first } : [:]
+		eventNames = Dictionary(settings.eventTypes.map { ($0.id, $0.name) }) { first, _ in first }
 		sessionNames = query.sessionID == nil
 			? Dictionary(library.sessions.map { ($0.id, $0.name) }) { first, _ in first } : [:]
-		self.records = records.solveIDs
-		isGroupedByDay = query.order.isByDate
+		self.records = records
 	}
-
-	var showsDetails: Bool { !eventNames.isEmpty || !sessionNames.isEmpty }
 
 	func time(_ solve: Solve) -> String {
 		TimeFormat.string(solve.time, decimals: decimals)
 	}
 
-	func details(_ solve: Solve) -> String {
-		[
-			eventNames.isEmpty ? nil : eventNames[solve.eventType] ?? "Deleted event",
-			solve.sessionID.flatMap { sessionNames[$0] },
-		]
-		.compactMap(\.self)
-		.joined(separator: " · ")
+	func rawTime(_ solve: Solve) -> String {
+		TimeFormat.string(solve.rawTime, decimals: decimals)
 	}
 
-	func date(_ solve: Solve, now: Date = .now) -> String {
-		guard let date = solve.startedAt else { return "" }
-		if isGroupedByDay, !Calendar.current.isDate(date, inSameDayAs: now) {
-			return date.formatted(date: .omitted, time: .shortened)
-		}
-		return DateText.relative(date, to: now)
+	func event(_ solve: Solve) -> String {
+		eventNames[solve.eventType] ?? "Deleted event"
+	}
+
+	func details(_ solve: Solve) -> String {
+		[
+			solve.startedAt.map { "\(DayText.title($0)), \(DayText.time($0))" },
+			event(solve),
+			solve.sessionID.flatMap { sessionNames[$0] },
+			solve.isSmartCube ? "Smart cube" : nil,
+		]
+		.compactMap(\.self)
+		.joined(separator: "\n")
 	}
 }

@@ -5,40 +5,40 @@ import SwiftUI
 struct SmartSolveSection: View {
 	let solve: Solve
 	let details: SolveDetails
+	let decimals: Int
+	let showReplay: () -> Void
 	let retry: () -> Void
 	@Environment(AppModel.self) private var model
-	@Environment(\.dynamicTypeSize) private var typeSize
 	@State private var replay: SolveReplay?
 
 	var body: some View {
-		let breakdown = SolveStepBreakdown(steps: details.steps)
-		let steps = replay?.recording.steps(breakdown) ?? []
-		VStack(alignment: .leading, spacing: Spacing.xl) {
+		let phases = SolvePhase.phases(
+			SolveStepBreakdown(steps: details.steps), turnTimes: replay?.recording.times ?? []
+		)
+		VStack(alignment: .leading, spacing: Spacing.xxl) {
 			if let replay {
-				ReplayView(replay: replay, steps: steps, decimals: decimals, font: font)
+				ReplayView(replay: replay, phases: phases, decimals: decimals)
 			}
-			figures(breakdown)
-			if !details.steps.isEmpty {
-				DetailSection("Steps") {
-					StepTable(breakdown: breakdown, decimals: decimals, font: font) { step in
-						guard let start = steps.first(where: { $0.id == step.id })?.start else { return }
+			DetailSection("Reconstruction") {
+				Text(summary(phases))
+					.font(.system(.subheadline, weight: .medium))
+					.monospacedDigit()
+					.foregroundStyle(Palette.secondaryText)
+				if !phases.isEmpty {
+					Reconstruction(phases: phases, replay: replay, decimals: decimals) { phase in
 						replay?.pause()
-						replay?.seek(to: start)
+						replay?.seek(to: phase.start)
+						showReplay()
 					}
+				} else if hasSteps, details.shareURL == nil {
+					missingSteps
 				}
-			} else if hasSteps, details.shareURL == nil {
-				missingSteps
 			}
 			if let solution = replay?.recording.solution {
 				DetailSection(title: "Solution") {
 					CopyButton(text: solution, label: "Copy solution")
 				} content: {
-					Text(solution)
-						.font(.callout.monospaced())
-						.foregroundStyle(Palette.text)
-						.lineSpacing(6)
-						.textSelection(.enabled)
-						.fixedSize(horizontal: false, vertical: true)
+					MovesGrid(moves: solution, fontSize: 20)
 				}
 			}
 		}
@@ -50,39 +50,33 @@ struct SmartSolveSection: View {
 		}
 	}
 
-	private var decimals: Int { model.settings.timerDecimalPoints }
-
-	private var font: TimerFont { TimerFont(family: model.settings.device.timerFont) }
-
 	private var hasSteps: Bool { solve.eventType.hasPrefix("333") }
 
-	private func figures(_ breakdown: SolveStepBreakdown) -> some View {
+	private func summary(_ phases: [SolvePhase]) -> String {
 		let turnCount = details.smartTurnCount ?? replay?.recording.turns.count ?? 0
-		let speed = SolveStepBreakdown.turnsPerSecond(turns: turnCount, time: solve.rawTime)
-		let layout = typeSize.isAccessibilitySize
-			? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.m))
-			: AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.m))
-		return layout {
-			Figure(label: "Turns", value: CountText.number(turnCount), font: font)
-			Figure(label: "Turns per second", value: speed?.formatted(.number.precision(.fractionLength(1))) ?? "-", font: font)
-			if !details.steps.isEmpty {
-				Figure(label: "Looking", value: TimeFormat.duration(breakdown.recognitionTime, decimals: decimals), font: font)
-			}
+		var text = "\(CountText.number(turnCount)) turns"
+		if let speed = SolveStepBreakdown.turnsPerSecond(turns: turnCount, time: solve.rawTime) {
+			text += ", \(speed.formatted(.number.precision(.fractionLength(1)))) per second"
 		}
+		guard !phases.isEmpty else { return text }
+		let looking = TimeFormat.string(phases.reduce(0) { $0 + $1.lookingTime }, decimals: decimals)
+		let turning = TimeFormat.string(phases.reduce(0) { $0 + $1.turningTime }, decimals: decimals)
+		return "\(looking) looking, \(turning) turning\n\(text)"
 	}
 
 	@ViewBuilder private var missingSteps: some View {
 		if model.account.isGuest {
 			Text("Log in to see the time for each step of your smart cube solves.")
-				.font(.subheadline)
+				.font(.system(.subheadline, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
 		} else {
-			HStack {
-				Text("The step breakdown needs a connection.")
-					.font(.subheadline)
+			VStack(alignment: .leading, spacing: Spacing.m) {
+				Text("The time for each step needs a connection.")
+					.font(.system(.subheadline, weight: .medium))
 					.foregroundStyle(Palette.secondaryText)
-				Spacer()
-				Button("Try again", action: retry).buttonStyle(.quiet)
+				Button("Try again", action: retry)
+					.buttonStyle(.secondary)
+					.fixedSize()
 			}
 		}
 	}

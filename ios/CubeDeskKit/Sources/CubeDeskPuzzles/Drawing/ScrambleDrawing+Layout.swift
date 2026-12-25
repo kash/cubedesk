@@ -24,7 +24,7 @@ extension ScrambleDrawing {
 		self.cornerRadius = cornerRadius
 	}
 
-	private static func inset(_ points: [CGPoint], by distance: CGFloat) -> [CGPoint] {
+	static func inset(_ points: [CGPoint], by distance: CGFloat) -> [CGPoint] {
 		let ends = points.dropFirst() + points.prefix(1)
 		let area = zip(points, ends).reduce(0) { $0 + $1.0.x * $1.1.y - $1.1.x * $1.0.y }
 		let side: CGFloat = area > 0 ? 1 : -1

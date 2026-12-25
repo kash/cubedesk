@@ -5,10 +5,12 @@ import SwiftUI
 @Observable
 final class Scrubber {
 	private(set) var index: Int?
+	private(set) var isActive = false
 
 	func move(to index: Int?) {
 		if index == self.index { return }
 		self.index = index
+		if isActive != (index != nil) { isActive = index != nil }
 		if index != nil { Haptics.shared.select() }
 	}
 
@@ -17,7 +19,7 @@ final class Scrubber {
 	}
 
 	func clear() {
-		index = nil
+		move(to: nil)
 	}
 }
 

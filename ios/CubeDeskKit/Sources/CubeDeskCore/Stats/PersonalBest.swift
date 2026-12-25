@@ -1,11 +1,11 @@
 public enum PersonalBest: Hashable, Sendable {
 	case single, average, singleAndAverage
 
-	public var title: String {
+	public func title(eventName: String) -> String {
 		switch self {
-		case .single: "New best single"
-		case .average: "New best average of 5"
-		case .singleAndAverage: "New best single and average"
+		case .single: "New \(eventName) single PB"
+		case .average: "New \(eventName) average of 5 PB"
+		case .singleAndAverage: "New \(eventName) single and average PB"
 		}
 	}
 }

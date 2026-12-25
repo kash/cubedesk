@@ -18,11 +18,11 @@ struct TimeKeypadView: View {
 			}
 			HStack(spacing: Spacing.s) {
 				KeypadButton(label: "Delete digit", style: .quiet) { model.press(.delete) } content: {
-					Image(systemName: "delete.left").font(.system(size: 20, weight: .semibold))
+					Image(systemName: "delete.left").font(.system(size: 18, weight: .medium))
 				}
 				.frame(width: 96)
 				KeypadButton(label: "Save time", style: .primary) { model.press(.save) } content: {
-					Text("Save").font(.system(.body, weight: .semibold))
+					Text("Save").font(.system(.body, weight: .medium))
 				}
 				.opacity(model.keypad.entry == nil ? 0.3 : 1)
 				.animation(Motion.press, value: model.keypad.entry == nil)
@@ -40,14 +40,14 @@ struct TimeKeypadView: View {
 
 	private func digit(_ digit: Int) -> some View {
 		KeypadButton(label: "\(digit)", style: .plain) { model.press(.digit(digit)) } content: {
-			Text("\(digit)").numerals(38, relativeTo: .largeTitle)
+			Text("\(digit)").numerals(24, weight: .regular, relativeTo: .title)
 		}
 	}
 
 	private func key(_ key: KeypadKey, _ title: String, isOn: Bool, tint: Color, label: String) -> some View {
 		KeypadButton(label: label, style: isOn ? .tinted(tint) : .plain) { model.press(key) } content: {
 			Text(title)
-				.font(.system(.body, weight: .semibold))
+				.font(.system(.body, weight: .medium))
 				.foregroundStyle(isOn ? tint : Palette.secondaryText)
 				.lineLimit(1)
 				.minimumScaleFactor(0.5)

@@ -17,7 +17,7 @@ struct KeypadButton<Content: View>: View {
 		content
 			.foregroundStyle(foreground)
 			.frame(maxWidth: .infinity, maxHeight: .infinity)
-			.background(background, in: .capsule)
+			.background(background, in: .rect(cornerRadius: Radius.field, style: .continuous))
 			.contentShape(.rect.inset(by: -4))
 			.scaleEffect(isPressed ? 0.96 : 1)
 			.animation(isPressed ? nil : Motion.press, value: isPressed)
@@ -53,7 +53,7 @@ struct KeypadButton<Content: View>: View {
 	private var background: Color {
 		switch style {
 		case .plain: isPressed ? Palette.pressed : .clear
-		case .quiet: isPressed ? Palette.pressed : Palette.raised
+		case .quiet: isPressed ? Palette.pressed : Palette.surface
 		case .primary: isPressed ? Palette.secondaryText : Palette.white
 		case .tinted(let color): color.opacity(0.18)
 		}

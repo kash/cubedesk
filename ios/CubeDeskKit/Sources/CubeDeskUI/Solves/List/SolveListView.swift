@@ -1,12 +1,10 @@
 import CubeDeskCore
 import SwiftUI
 
-struct SolveListView<Header: View, MenuItems: View>: View {
+struct SolveListView<Header: View>: View {
 	@Bindable var list: SolveListModel
-	let title: String
-	let textTitle: String
+	let showStats: () -> Void
 	@ViewBuilder let header: Header
-	@ViewBuilder let menuItems: MenuItems
 	@Environment(AppModel.self) private var model
 	@Environment(\.scenePhase) private var scenePhase
 
@@ -20,13 +18,8 @@ struct SolveListView<Header: View, MenuItems: View>: View {
 			selection: $list.selection,
 			actions: actions
 		) {
-			VStack(spacing: 0) {
-				header
-				if let contents = list.contents, contents.solves.isEmpty { emptyMessage }
-			}
+			header
 		}
-		.ignoresSafeArea()
-		.navigationTitle(list.isSelecting ? selectionTitle : title)
 		.overlay(alignment: .bottom) {
 			if let deletion = list.deletion {
 				UndoBar(count: deletion.ids.count) { list.undoDelete() }
@@ -40,9 +33,6 @@ struct SolveListView<Header: View, MenuItems: View>: View {
 		.onChange(of: scenePhase) {
 			if scenePhase == .background { list.finishDeletion(in: model.library) }
 		}
-		.toolbar { toolbar }
-		.toolbar(list.isSelecting ? .hidden : .automatic, for: .tabBar)
-		.navigationBarBackButtonHidden(list.isSelecting)
 		.sheet(item: $list.sheet, content: sheet)
 		.alert("Delete this solve?", isPresented: confirmsDelete, presenting: list.solveToDelete) { id in
 			Button("Cancel", role: .cancel) {}
@@ -52,33 +42,6 @@ struct SolveListView<Header: View, MenuItems: View>: View {
 			Button("Cancel", role: .cancel) {}
 			Button("Delete", role: .destructive) { list.deleteSelection(in: model.library) }
 		}
-	}
-
-	private var selectionTitle: String {
-		list.selectedCount == 0 ? "Select solves" : "\(CountText.number(list.selectedCount)) selected"
-	}
-
-	private var emptyMessage: some View {
-		VStack(spacing: Spacing.l) {
-			Text(list.isFiltering ? "No solves match" : "No solves here yet")
-				.foregroundStyle(Palette.secondaryText)
-			if list.isFiltering {
-				Button("Clear filters") { withAnimation(Motion.snappy) { list.clearFilters() } }
-					.buttonStyle(.secondary)
-					.fixedSize()
-			} else {
-				Button("Start timing") {
-					if let id = list.startingQuery.sessionID, model.library.currentSession?.id != id {
-						model.library.switchSession(to: id)
-					}
-					model.tab = .timer
-				}
-				.buttonStyle(.primary)
-				.fixedSize()
-			}
-		}
-		.frame(maxWidth: .infinity)
-		.padding(.vertical, Spacing.xxl)
 	}
 
 	private var confirmsDelete: Binding<Bool> {
@@ -95,41 +58,9 @@ struct SolveListView<Header: View, MenuItems: View>: View {
 			select: { solve in
 				withAnimation(Motion.snappy) { list.isSelecting = true }
 				list.selection.set(solve.id, isSelected: true)
-			}
+			},
+			showStats: showStats
 		)
-	}
-
-	@ToolbarContentBuilder private var toolbar: some ToolbarContent {
-		if list.isSelecting {
-			ToolbarItem(placement: .topBarLeading) {
-				let isEverySelected = list.selectedCount == list.contents?.solves.count
-				Button(isEverySelected ? "Select none" : "Select all") {
-					if isEverySelected { list.selection.clear() } else { list.selection.selectEverything() }
-				}
-			}
-			ToolbarItem(placement: .confirmationAction) {
-				Button("Done") { withAnimation(Motion.snappy) { list.isSelecting = false } }
-			}
-			SolveBulkActions(list: list, model: model)
-		} else {
-			ToolbarItem(placement: .primaryAction) {
-				SolveFilterMenu(query: $list.query)
-			}
-			ToolbarItem(placement: .primaryAction) {
-				Menu("More", systemImage: "ellipsis") {
-					Group {
-						Button("Select", systemImage: "checkmark.circle") {
-							withAnimation(Motion.snappy) { list.isSelecting = true }
-						}
-						Button("View as text", systemImage: "text.alignleft") {
-							list.sheet = .text(title: textTitle, solves: list.contents?.solves ?? [])
-						}
-					}
-					.disabled(list.contents?.solves.isEmpty != false)
-					menuItems
-				}
-			}
-		}
 	}
 
 	@ViewBuilder private func sheet(_ sheet: SolveListModel.Sheet) -> some View {

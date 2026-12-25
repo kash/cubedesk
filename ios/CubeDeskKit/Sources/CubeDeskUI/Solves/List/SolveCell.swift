@@ -8,38 +8,32 @@ final class SolveCell: UITableViewCell {
 	private enum Color {
 		static let text = UIColor(Palette.text)
 		static let secondary = UIColor(Palette.secondaryText)
-		static let tertiary = UIColor(Palette.tertiaryText)
 		static let danger = UIColor(Palette.danger)
 		static let penalty = UIColor(Palette.orange)
-		static let record = UIColor(Palette.green)
-		static let selected = UIColor(Palette.surface)
+		static let best = UIColor(Palette.best)
+		static let lit = UIColor(Palette.surface)
 	}
 
+	let trace = SolveTraceView()
+	private let light = UIView()
+	private let words = UIView()
 	private let timeLabel = UILabel()
 	private let noteLabel = UILabel()
-	private let recordLabel = UILabel()
-	private let detailLabel = UILabel()
 	private let dateLabel = UILabel()
-	private let cubeIcon = UIImageView(image: UIImage(systemName: "cube"))
 	private var metrics: SolveRowMetrics?
 
 	override init(style: CellStyle, reuseIdentifier: String?) {
 		super.init(style: style, reuseIdentifier: reuseIdentifier)
-		backgroundColor = .clear
-		let background = UIView()
-		background.backgroundColor = Color.selected
-		selectedBackgroundView = background
-		multipleSelectionBackgroundView = background
-		tintColor = Color.tertiary
-		detailLabel.textColor = Color.secondary
-		dateLabel.textColor = Color.tertiary
-		recordLabel.textColor = Color.record
-		recordLabel.text = "PB"
-		cubeIcon.tintColor = Color.tertiary
-		cubeIcon.contentMode = .scaleAspectFit
-		for view in [timeLabel, noteLabel, recordLabel, detailLabel, dateLabel, cubeIcon] {
-			contentView.addSubview(view)
-		}
+		backgroundConfiguration = .clear()
+		tintColor = .white
+		light.backgroundColor = Color.lit
+		light.layer.cornerCurve = .continuous
+		light.layer.cornerRadius = 16
+		light.alpha = 0
+		dateLabel.textColor = Color.secondary
+		dateLabel.textAlignment = .right
+		for view in [light, trace, words] { contentView.addSubview(view) }
+		for view in [timeLabel, noteLabel, dateLabel] { words.addSubview(view) }
 		isAccessibilityElement = true
 	}
 
@@ -47,108 +41,103 @@ final class SolveCell: UITableViewCell {
 		nil
 	}
 
-	func configure(_ solve: Solve, style: SolveRowStyle, metrics: SolveRowMetrics) {
+	func configure(
+		_ solve: Solve, style: SolveRowStyle, showsEvent: Bool, shape: SolveTraceView.Shape, isNewest: Bool,
+		metrics: SolveRowMetrics
+	) {
 		if metrics != self.metrics {
 			self.metrics = metrics
 			timeLabel.font = metrics.timeFont
 			noteLabel.font = metrics.noteFont
-			recordLabel.font = metrics.noteFont
-			detailLabel.font = metrics.detailFont
-			dateLabel.font = metrics.detailFont
-			cubeIcon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(font: metrics.detailFont, scale: .small)
+			dateLabel.font = metrics.noteFont
 		}
+		let isBest = style.records.standing.contains(solve.id)
 		timeLabel.text = style.time(solve)
-		timeLabel.textColor = solve.dnf ? Color.danger : Color.text
-		switch solve.penalty {
-		case .none: noteLabel.text = nil
-		case .plusTwo:
-			noteLabel.text = "+2"
-			noteLabel.textColor = Color.penalty
-		case .dnf:
-			noteLabel.text = TimeFormat.string(solve.rawTime, decimals: style.decimals)
-			noteLabel.textColor = Color.tertiary
-		}
-		recordLabel.isHidden = !style.records.contains(solve.id)
-		detailLabel.text = style.showsDetails ? style.details(solve) : nil
-		dateLabel.text = style.date(solve)
-		cubeIcon.isHidden = !solve.isSmartCube
-		accessibilityLabel = accessibilityText(solve)
+		timeLabel.textColor = solve.dnf ? Color.danger : isBest ? Color.best : Color.text
+		noteLabel.attributedText = note(solve, style: style, isBest: isBest, showsEvent: showsEvent)
+		dateLabel.text = metrics.dateEdge == nil ? nil : solve.startedAt.map(DayText.title)
+		trace.show(shape, dot: isBest ? .best : isNewest ? .newest : .plain)
+		accessibilityLabel = [
+			timeLabel.text, noteLabel.text, showsEvent ? nil : style.event(solve), solve.startedAt.map(DayText.time),
+		]
+		.compactMap(\.self)
+		.joined(separator: ", ")
 		setNeedsLayout()
+	}
+
+	func setWordsAlpha(_ alpha: CGFloat) {
+		if words.alpha != alpha { words.alpha = alpha }
+	}
+
+	override func setHighlighted(_ highlighted: Bool, animated: Bool) {
+		super.setHighlighted(highlighted, animated: animated)
+		updateLight(animated: animated)
+	}
+
+	override func setSelected(_ selected: Bool, animated: Bool) {
+		super.setSelected(selected, animated: animated)
+		updateLight(animated: animated)
 	}
 
 	override func layoutSubviews() {
 		super.layoutSubviews()
 		guard let metrics else { return }
-		let bounds = contentView.bounds
-		let left = isEditing ? Spacing.s : Spacing.l
-		let right = bounds.width - Spacing.l
-		var y = SolveRowMetrics.padding
-
-		let dateSize = dateLabel.intrinsicContentSize
-		let firstLineEnd = metrics.isStacked ? right : right - dateSize.width - Spacing.m
-		let baseline = y + metrics.timeFont.ascender
-		var x = left
-		let noteWidth = noteLabel.text == nil ? 0 : noteLabel.intrinsicContentSize.width + Spacing.s
-		let recordWidth = recordLabel.isHidden ? 0 : recordLabel.intrinsicContentSize.width + Spacing.s
-		let timeWidth = min(timeLabel.intrinsicContentSize.width, max(0, firstLineEnd - left - noteWidth - recordWidth))
-		timeLabel.frame = CGRect(x: x, y: y, width: timeWidth, height: metrics.timeFont.lineHeight)
-		x += timeWidth + Spacing.s
-		for label in [noteLabel, recordLabel] where !label.isHidden && label.text != nil {
-			let width = label.intrinsicContentSize.width
-			label.frame = CGRect(
-				x: x, y: baseline - metrics.noteFont.ascender, width: width, height: metrics.noteFont.lineHeight
-			)
-			x += width + Spacing.s
-		}
-		y += metrics.timeFont.lineHeight + SolveRowMetrics.lineSpacing
-
-		let iconSize = cubeIcon.isHidden ? .zero : cubeIcon.intrinsicContentSize
-		if metrics.isStacked {
-			if metrics.showsDetails {
-				detailLabel.frame = CGRect(x: left, y: y, width: right - left, height: metrics.detailFont.lineHeight)
-				y += metrics.detailFont.lineHeight + SolveRowMetrics.lineSpacing
-			}
-			dateLabel.frame = CGRect(
-				x: left, y: y, width: min(dateSize.width, right - left - iconSize.width - Spacing.s),
-				height: metrics.detailFont.lineHeight
-			)
-			cubeIcon.frame = CGRect(
-				x: dateLabel.frame.maxX + Spacing.s, y: dateLabel.frame.midY - iconSize.height / 2,
-				width: iconSize.width, height: iconSize.height
-			)
-			return
-		}
-
-		dateLabel.frame = CGRect(
-			x: right - dateSize.width, y: baseline - metrics.detailFont.ascender,
-			width: dateSize.width, height: metrics.detailFont.lineHeight
+		let origin = contentView.frame.minX
+		let height = contentView.bounds.height
+		let width = bounds.width
+		trace.frame = CGRect(x: -origin, y: 0, width: width, height: height)
+		words.frame = trace.frame
+		light.frame = CGRect(
+			x: metrics.left - 14 - origin, y: 1, width: metrics.trace.upperBound - metrics.left + 33, height: height - 2
 		)
-		if metrics.showsDetails {
-			let iconSpace = cubeIcon.isHidden ? 0 : iconSize.width + Spacing.s
-			detailLabel.frame = CGRect(
-				x: left, y: y, width: right - left - iconSpace, height: metrics.detailFont.lineHeight
-			)
-			cubeIcon.frame = CGRect(
-				x: right - iconSize.width, y: detailLabel.frame.midY - iconSize.height / 2,
-				width: iconSize.width, height: iconSize.height
-			)
-		} else {
-			cubeIcon.frame = CGRect(
-				x: x, y: timeLabel.frame.midY - iconSize.height / 2, width: iconSize.width, height: iconSize.height
+
+		let left = isEditing ? max(origin + Spacing.xs, metrics.left) : metrics.left
+		let limit = metrics.trace.lowerBound - 10
+		let time = timeLabel.intrinsicContentSize
+		let timeWidth = min(time.width, limit - left)
+		let noteHeight = metrics.isStacked && noteLabel.attributedText != nil ? metrics.noteFont.lineHeight + 4 : 0
+		let baseline = ((height - noteHeight + metrics.timeFont.capHeight) / 2).rounded()
+		timeLabel.frame = CGRect(
+			x: left, y: baseline - metrics.timeFont.ascender, width: timeWidth, height: metrics.timeFont.lineHeight
+		)
+		let noteLeft = metrics.isStacked ? left : left + timeWidth + 8
+		noteLabel.frame = CGRect(
+			x: noteLeft, y: (metrics.isStacked ? baseline + 4 : baseline - metrics.noteFont.ascender),
+			width: max(0, limit - noteLeft), height: metrics.noteFont.lineHeight
+		)
+		if let edge = metrics.dateEdge {
+			dateLabel.frame = CGRect(
+				x: metrics.trace.upperBound, y: (height - metrics.noteFont.lineHeight) / 2,
+				width: edge - metrics.trace.upperBound, height: metrics.noteFont.lineHeight
 			)
 		}
 	}
 
-	private func accessibilityText(_ solve: Solve) -> String {
-		[
-			timeLabel.text,
-			solve.penalty == .plusTwo ? "plus two" : nil,
-			recordLabel.isHidden ? nil : "personal best",
-			detailLabel.text?.replacing(" · ", with: ", "),
-			cubeIcon.isHidden ? nil : "smart cube",
-			dateLabel.text,
-		]
-		.compactMap(\.self)
-		.joined(separator: ", ")
+	private func updateLight(animated: Bool) {
+		let isLit = isHighlighted || isSelected
+		trace.setLit(isLit, animated: animated)
+		UIView.animate(withDuration: isLit ? 0 : 0.3, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+			self.light.alpha = isLit ? 1 : 0
+		}
+	}
+
+	private func note(_ solve: Solve, style: SolveRowStyle, isBest: Bool, showsEvent: Bool) -> NSAttributedString? {
+		var words: [(String, UIColor)] = []
+		if isBest { words.append(("Best", Color.best)) }
+		if style.records.beaten.contains(solve.id) { words.append(("Was best", Color.secondary)) }
+		switch solve.penalty {
+		case .none: break
+		case .plusTwo: words.append(("+2", Color.penalty))
+		case .dnf: words.append((style.rawTime(solve), Color.secondary))
+		}
+		if showsEvent { words.append((style.event(solve), Color.secondary)) }
+		if words.isEmpty { return nil }
+		let text = NSMutableAttributedString()
+		for (index, word) in words.enumerated() {
+			text.append(NSAttributedString(
+				string: index == 0 ? word.0 : "  \(word.0)", attributes: [.foregroundColor: word.1]
+			))
+		}
+		return text
 	}
 }

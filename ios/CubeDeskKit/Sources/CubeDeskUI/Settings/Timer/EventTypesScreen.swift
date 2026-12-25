@@ -7,61 +7,29 @@ struct EventTypesScreen: View {
 	@State private var isCreating = false
 	@State private var eventToDelete: EventType?
 
+	private var events: [EventType] { model.settings.customEventTypes }
+
 	var body: some View {
-		List {
-			SettingsSection(footer: "Your own events show up in the event list next to the usual ones.") {
-				ForEach(model.settings.customEventTypes) { event in
-					row(event)
-				}
-				Button {
-					isCreating = true
-				} label: {
-					Label("New event", systemImage: "plus")
-						.foregroundStyle(Palette.text)
-						.lineLimit(1)
-						.minimumScaleFactor(0.5)
+		SettingsPage("Your own events", subtitle: "For anything that isn't in the list, like 8x8 or relays.") {
+			if !events.isEmpty {
+				SettingsGroup {
+					ForEach(events) { event in
+						CustomEventRow(event: event, solves: solveCount(event)) { eventToDelete = event }
+					}
 				}
 			}
+			Button("New event") { isCreating = true }.buttonStyle(.secondary)
 		}
-		.settingsList()
-		.inlineTitle("Event types")
+		.animation(Motion.snappy, value: events)
 		.sheet(isPresented: $isCreating) { NewEventTypeSheet() }
 		.alert(
 			"Delete \(eventToDelete?.name ?? "event")?", isPresented: $eventToDelete.isPresent(), presenting: eventToDelete
 		) { event in
-			Button("Delete event", role: .destructive) {
-				withAnimation { model.settings.deleteEventType(id: event.id) }
-			}
+			Button("Delete event", role: .destructive) { model.settings.deleteEventType(id: event.id) }
 			Button("Cancel", role: .cancel) {}
 		} message: {
 			Text(consequence(of: $0))
 		}
-	}
-
-	private func row(_ event: EventType) -> some View {
-		HStack {
-			SettingLabel(event.name, detail: details(event))
-			Spacer()
-			Menu {
-				Button("Delete", systemImage: "trash", role: .destructive) { eventToDelete = event }
-			} label: {
-				Image(systemName: "ellipsis")
-					.foregroundStyle(Palette.secondaryText)
-					.frame(width: ControlHeight.compact, height: ControlHeight.compact)
-					.contentShape(.rect)
-			}
-			.accessibilityLabel("Options for \(event.name)")
-		}
-		.swipeActions {
-			Button("Delete", systemImage: "trash") { eventToDelete = event }.tint(Palette.danger)
-		}
-	}
-
-	private func details(_ event: EventType) -> String {
-		let scramble = ScrambleType.all.first { $0.id == event.scramble }?.name ?? event.scramble
-		let scrambles = event.scramble == "none" ? "No scrambles" : "\(scramble) scrambles"
-		let count = solveCount(event)
-		return count == 0 ? scrambles : "\(scrambles), \(CountText.solves(count))"
 	}
 
 	private func consequence(of event: EventType) -> String {
@@ -75,5 +43,32 @@ struct EventTypesScreen: View {
 
 	private func solveCount(_ event: EventType) -> Int {
 		model.library.count(SolveFilter(eventType: event.id, fromTimerOnly: false))
+	}
+}
+
+private struct CustomEventRow: View {
+	let event: EventType
+	let solves: Int
+	let delete: () -> Void
+
+	var body: some View {
+		HStack(spacing: Spacing.l) {
+			EventIcon(event: event, size: 40)
+			SettingLabel(event.name, detail: details)
+			Spacer(minLength: 0)
+			RowMenu(title: "Options for \(event.name)") { deleteButton }
+		}
+		.settingRow()
+		.contextMenu { deleteButton }
+	}
+
+	private var deleteButton: some View {
+		Button("Delete", systemImage: "trash", role: .destructive, action: delete)
+	}
+
+	private var details: String {
+		let scramble = ScrambleType.all.first { $0.id == event.scramble }?.name ?? event.scramble
+		let scrambles = event.scramble == "none" ? "No scrambles" : "\(scramble) scrambles"
+		return solves == 0 ? scrambles : "\(scrambles), \(CountText.solves(solves))"
 	}
 }

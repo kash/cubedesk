@@ -8,20 +8,18 @@ struct DeviceRow: View {
 	let remove: () -> Void
 
 	var body: some View {
-		HStack {
-			SettingLabel(name, detail: isConnected ? "Connected" : detail)
-			Spacer()
-			Menu {
-				actions
-			} label: {
-				Image(systemName: "ellipsis")
-					.foregroundStyle(Palette.secondaryText)
-					.frame(width: ControlHeight.compact, height: ControlHeight.compact)
-					.contentShape(.rect)
+		HStack(spacing: Spacing.m) {
+			SettingLabel(name, detail: detail)
+			Spacer(minLength: 0)
+			if isConnected {
+				Text("Connected")
+					.font(.system(.subheadline, weight: .medium))
+					.foregroundStyle(Palette.green)
 			}
-			.accessibilityLabel("Options for \(name)")
+			RowMenu(title: "Options for \(name)") { actions }
 		}
-		.swipeActions { Button("Remove", systemImage: "trash", action: remove).tint(Palette.danger) }
+		.settingRow()
+		.contextMenu { actions }
 	}
 
 	@ViewBuilder

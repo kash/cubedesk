@@ -2,12 +2,15 @@ import CubeDeskCore
 import Foundation
 
 struct SessionOverview: Sendable {
-	private static let recentCount = 30
+	private static let traceCount = 24
+	private static let averageCounts = [100, 12, 5]
 
 	private(set) var solveCount = 0
 	private(set) var eventTypes: [String] = []
-	private(set) var lastSolve: Date?
-	private(set) var recentTimes: [Double] = []
+	private(set) var recentTimes: [Double?] = []
+	private(set) var figure: Double?
+	private var recent: [Solve] = []
+	private var best: Double?
 
 	static func all(solvesNewestFirst solves: [Solve]) -> [String: SessionOverview] {
 		var slots: [String: Int] = [:]
@@ -28,17 +31,27 @@ struct SessionOverview: Sendable {
 			}
 			overviews[slot].add(solve)
 		}
+		for slot in overviews.indices { overviews[slot].finish() }
 		return slots.mapValues { overviews[$0] }
 	}
 
 	private mutating func add(_ solve: Solve) {
 		solveCount += 1
-		lastSolve = lastSolve ?? solve.startedAt
 		if eventTypes.last != solve.eventType, !eventTypes.contains(solve.eventType) {
 			eventTypes.append(solve.eventType)
 		}
-		if recentTimes.count < Self.recentCount, !solve.dnf, solve.time > 0, solve.eventType == eventTypes.first {
-			recentTimes.append(solve.time)
-		}
+		if solve.eventType != eventTypes[0] { return }
+		if recent.count < Self.averageCounts[0] { recent.append(solve) }
+		if !solve.dnf, solve.time > 0 { best = min(best ?? .infinity, solve.time) }
+	}
+
+	private mutating func finish() {
+		recentTimes = recent.prefix(Self.traceCount).reversed().map { $0.dnf ? nil : $0.time }
+		let count = Self.averageCounts.first { $0 <= recent.count }
+		let statistics = SolveStatistics(
+			solvesNewestFirst: recent, filter: SolveFilter(), averageCounts: Set([count].compactMap(\.self))
+		)
+		figure = count.flatMap { statistics.currentAverage(of: $0)?.time } ?? best
+		recent = []
 	}
 }

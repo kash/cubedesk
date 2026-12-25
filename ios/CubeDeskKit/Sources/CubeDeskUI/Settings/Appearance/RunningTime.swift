@@ -2,24 +2,24 @@ import CubeDeskCore
 import SwiftUI
 
 struct RunningTime: View {
-	let font: TimerFont
+	private static let sample = 12.3456
+
+	let font: Font
 	let decimals: Int
+	let isRunning: Bool
 	@State private var start = ContinuousClock.now
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-	@ScaledMetric(relativeTo: .largeTitle) private var size: CGFloat = 80
 
 	var body: some View {
-		TimelineView(.animation(paused: reduceMotion)) { _ in
-			Text(TimeFormat.string(time, decimals: decimals))
-				.font(font.font(size: min(size, 104), weight: .medium))
-				.foregroundStyle(Palette.text)
-				.lineLimit(1)
-				.minimumScaleFactor(0.4)
+		TimelineView(.animation(paused: !isRunning || reduceMotion)) { _ in
+			Text(TimeFormat.string(time, decimals: decimals)).font(font)
 		}
+		.onChange(of: isRunning) { start = .now }
 		.accessibilityHidden(true)
 	}
 
 	private var time: Double {
-		reduceMotion ? 12.3456 : 8 + start.duration(to: .now) / .seconds(1)
+		guard isRunning, !reduceMotion else { return Self.sample }
+		return Self.sample + start.duration(to: .now) / .seconds(1)
 	}
 }

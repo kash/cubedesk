@@ -4,82 +4,56 @@ struct WelcomeOverlay: View {
 	let director: WelcomeDirector
 
 	var body: some View {
-		VStack(spacing: 0) {
-			Color.clear
-				.frame(minHeight: 44)
-				.allowsHitTesting(false)
-				.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { director.layout(slot: $0) }
-			panel
-				.padding(.horizontal, Spacing.xl)
-				.padding(.bottom, Spacing.m)
-				.frame(maxWidth: 480)
-				.layoutPriority(1)
+		ZStack(alignment: .top) {
+			if director.page.showsForm, case .account(let step) = director.page {
+				AccountFormPage(director: director, step: step)
+					.transition(.arrive)
+			} else {
+				hero
+					.transition(.arrive)
+			}
+			WelcomeBar(director: director)
 		}
-		.overlay(alignment: .top) { topBar }
 		.background { holdForAccessibility }
 	}
 
-	private var topBar: some View {
-		HStack {
-			if showsBack {
-				Button(action: director.goBack) {
-					Image(systemName: "chevron.left")
-						.font(.body.weight(.semibold))
-						.foregroundStyle(Palette.text)
-						.frame(width: ControlHeight.compact, height: ControlHeight.compact)
-						.contentShape(.rect)
+	private var hero: some View {
+		VStack(spacing: 0) {
+			Color.clear
+				.frame(minHeight: 120)
+				.allowsHitTesting(false)
+				.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { director.layout(.hero, in: $0) }
+			ZStack(alignment: .bottomLeading) {
+				switch director.page {
+				case .choosing:
+					WelcomeEventPage(director: director).transition(.arrive)
+				case .account:
+					AccountOptionsPage(director: director).transition(.arrive)
+				case .invite, .holding, .ready, .solving, .solved:
+					WelcomeSolvePage(director: director).transition(.rise)
+				case .mark, .leaving:
+					WelcomeSolvePage(director: director).hidden()
 				}
-				.buttonStyle(.plain)
-				.accessibilityLabel("Back")
-				.transition(.opacity)
 			}
-			Spacer()
-			if showsLogIn {
-				Button("Log in", action: director.goToLogIn)
-					.buttonStyle(.quiet)
-					.transition(.opacity)
-			}
+			.frame(maxWidth: 480, alignment: .bottomLeading)
+			.padding(.horizontal, Spacing.margin)
+			.padding(.bottom, Spacing.xl)
+			.layoutPriority(1)
 		}
-		.frame(height: ControlHeight.compact)
-		.padding(.horizontal, Spacing.m)
-	}
-
-	@ViewBuilder
-	private var panel: some View {
-		switch director.panelBeat {
-		case .mark, .leaving:
-			Color.clear.frame(height: 1)
-		case .invite, .holding, .ready, .solving, .solved:
-			InvitePanel(director: director, beat: director.panelBeat).transition(.settle).allowsHitTesting(director.waitsForContinue)
-		case .choosing:
-			FittingScroll { EventPanel(director: director) }.transition(.settle)
-		case .account(let step):
-			FittingScroll { AccountPanel(director: director, step: step) }.transition(.settle)
-		}
+		.padding(.top, ControlHeight.compact + Spacing.s)
 	}
 
 	@ViewBuilder
 	private var holdForAccessibility: some View {
-		if director.beat == .invite || director.beat == .mark {
+		if director.beat == .invite || director.beat == .mark || director.beat == .solving {
+			let isSolving = director.beat == .solving
 			Color.clear
 				.accessibilityElement()
-				.accessibilityLabel("Start the timer")
-				.accessibilityHint("Holds the timer until it turns green, then lets go")
+				.accessibilityLabel(isSolving ? "Stop the timer" : "Start the timer")
+				.accessibilityHint(isSolving ? "" : "Holds until it turns green, then lets go")
 				.accessibilityAddTraits(.isButton)
-				.accessibilityAction { director.runWithoutHolding() }
+				.accessibilityAction { if isSolving { director.stopSolve() } else { director.runWithoutHolding() } }
 				.allowsHitTesting(false)
-		}
-	}
-
-	private var showsBack: Bool {
-		if case .account = director.beat { return true }
-		return false
-	}
-
-	private var showsLogIn: Bool {
-		switch director.beat {
-		case .account, .leaving, .holding, .ready, .solving: false
-		default: true
 		}
 	}
 }

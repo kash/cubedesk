@@ -5,6 +5,10 @@ extension SolveStatistics {
 		singles.best.records.map { point(at: $0.index, time: $0.value.flooredToMilliseconds) }
 	}
 
+	public func solve(number: Int) -> Solve? {
+		history.solves.indices.contains(number - 1) ? history.solves[number - 1] : nil
+	}
+
 	public func solveCount(since date: Date) -> Int {
 		solveCount - history.dates.firstIndex(sortedNotBelow: date.timeIntervalSinceReferenceDate)
 	}

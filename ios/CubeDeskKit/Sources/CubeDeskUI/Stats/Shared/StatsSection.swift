@@ -9,7 +9,7 @@ struct StatsSection<Accessory: View, Content: View>: View {
 		VStack(alignment: .leading, spacing: Spacing.l) {
 			HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
 				Text(title)
-					.font(.title2.weight(.semibold))
+					.font(.system(size: 20, weight: .bold))
 					.foregroundStyle(Palette.text)
 					.accessibilityAddTraits(.isHeader)
 				Spacer(minLength: 0)

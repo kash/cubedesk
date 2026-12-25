@@ -2,7 +2,7 @@ import SwiftUI
 
 struct ScrambleToken: Hashable {
 	enum Emphasis: Hashable {
-		case normal, done, next, half, wrong
+		case normal, done, half, wrong
 	}
 
 	let text: String
@@ -11,19 +11,14 @@ struct ScrambleToken: Hashable {
 	var color: Color {
 		switch emphasis {
 		case .normal: Palette.text
-		case .next: Palette.green
-		case .done: Palette.white.opacity(0.2)
+		case .done: Palette.green
 		case .half: Palette.orange
 		case .wrong: Palette.red
 		}
 	}
 
 	static func tokens(_ scramble: String) -> [ScrambleToken] {
-		scramble.split(separator: " ").map { ScrambleToken(text: display($0)) }
-	}
-
-	static func display(_ move: some StringProtocol) -> String {
-		String(move).replacing("'", with: "\u{2019}")
+		scramble.split(separator: " ").map { ScrambleToken(text: String($0)) }
 	}
 
 	static func speech(_ scramble: String) -> String {

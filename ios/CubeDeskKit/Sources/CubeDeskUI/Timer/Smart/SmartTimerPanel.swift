@@ -52,7 +52,6 @@ struct SmartTimerPanel: View {
 
 	private var connect: some View {
 		Button("Connect") { model.sheet = .connectTimer }
-			.buttonStyle(.secondary)
-			.fixedSize()
+			.buttonStyle(.outline)
 	}
 }

@@ -50,12 +50,13 @@ struct ActivityYear: Identifiable, Hashable, Sendable {
 	}
 
 	static func all(in statistics: SolveStatistics, now: Date, calendar: Calendar) -> [ActivityYear] {
-		guard let lastYear = calendar.date(byAdding: .year, value: -1, to: now) else { return [] }
-		let recentDays = calendar.dateComponents([.day], from: lastYear, to: now).day ?? 365
+		let isNew = statistics.firstSolveDate.map { now.timeIntervalSince($0) < 180 * 86_400 } ?? true
+		guard let start = calendar.date(byAdding: .month, value: isNew ? -6 : -12, to: now) else { return [] }
+		let recentDays = calendar.dateComponents([.day], from: start, to: now).day ?? 365
 		var years = [
 			ActivityYear(
 				id: 0,
-				title: "Last 12 months",
+				title: isNew ? "Last 6 months" : "Last 12 months",
 				days: statistics.dailyCounts(days: recentDays, now: now, calendar: calendar),
 				calendar: calendar
 			),

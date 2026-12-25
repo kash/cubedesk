@@ -9,18 +9,14 @@ enum WelcomeBeat: Hashable {
 	case account(AccountStep)
 	case leaving
 
-	var takesHold: Bool {
-		switch self {
-		case .mark, .invite, .holding, .ready: true
-		default: false
-		}
-	}
+	var takesHold: Bool { self == .mark || self == .invite }
 
-	var showsTimer: Bool {
-		switch self {
-		case .holding, .ready, .solving, .solved: true
-		default: false
-		}
+	var isTiming: Bool { self == .holding || self == .ready || self == .solving }
+
+	var isOnColor: Bool { self == .ready || self == .solved }
+
+	var showsForm: Bool {
+		if case .account(let step) = self { step != .options } else { false }
 	}
 }
 

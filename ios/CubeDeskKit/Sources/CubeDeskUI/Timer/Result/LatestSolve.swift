@@ -6,11 +6,9 @@ import SwiftUI
 @Observable
 final class LatestSolve {
 	private static let undoWindow: Duration = .seconds(7)
-	private static let celebrationTime: Duration = .seconds(2.4)
 
 	private(set) var deleted: Solve?
 	private(set) var record: PersonalBest?
-	private(set) var celebration: PersonalBest?
 	private(set) var confettiBursts = 0
 	var solveToDelete: String?
 
@@ -20,7 +18,6 @@ final class LatestSolve {
 	private var isSaved = false
 	private var previousAverage: Double?
 	@ObservationIgnored private var undoTimer: Task<Void, Never>?
-	@ObservationIgnored private var celebrationTimer: Task<Void, Never>?
 
 	init(library: Library, settings: SettingsStore) {
 		self.library = library
@@ -50,7 +47,6 @@ final class LatestSolve {
 		saved = nil
 		isSaved = false
 		record = nil
-		endCelebration()
 		previousAverage = nil
 		dismissUndo()
 	}
@@ -71,24 +67,14 @@ final class LatestSolve {
 	}
 
 	private func celebrate(_ personalBest: PersonalBest) {
-		record = personalBest
-		celebration = personalBest
+		withAnimation(Motion.smooth) { record = personalBest }
 		Haptics.shared.celebrate()
 		if settings.pbConfetti { confettiBursts += 1 }
-		celebrationTimer = Task {
-			try? await Task.sleep(for: Self.celebrationTime)
-			if !Task.isCancelled { endCelebration() }
-		}
-	}
-
-	func endCelebration() {
-		celebrationTimer?.cancel()
-		if celebration != nil { celebration = nil }
 	}
 
 	private func announce(_ solve: Solve, _ personalBest: PersonalBest?) {
 		let time = TimeFormat.string(solve.time, decimals: settings.timerDecimalPoints)
-		let message = personalBest.map { "\(time). \($0.title)" } ?? time
+		let message = personalBest.map { "\(time). \($0.title(eventName: settings.currentEvent.name))" } ?? time
 		AccessibilityNotification.Announcement(message).post()
 	}
 }

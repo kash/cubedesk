@@ -51,7 +51,6 @@ final class LogomarkPlates {
 				for column in 0..<3 {
 					let material = SCNMaterial()
 					material.lightingModel = .physicallyBased
-					material.diffuse.contents = template.diffuse.contents
 					material.roughness.contents = template.roughness.contents
 					material.metalness.contents = template.metalness.contents
 					material.diffuse.contents = SwatchImage.make(palette.swatches)

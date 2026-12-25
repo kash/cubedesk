@@ -19,46 +19,35 @@ struct SolveTextSheet: View {
 	var body: some View {
 		NavigationStack {
 			ScrollView {
-				VStack(alignment: .leading, spacing: Spacing.l) {
-					optionChips
+				VStack(alignment: .leading, spacing: Spacing.m) {
 					Text(preview)
-						.font(.footnote.monospaced())
+						.font(.system(.subheadline, weight: .medium))
+						.monospacedDigit()
 						.foregroundStyle(Palette.text)
 						.lineSpacing(5)
 						.textSelection(.enabled)
 						.frame(maxWidth: .infinity, alignment: .leading)
-						.padding(.horizontal, Spacing.l)
 					if solves.count > Self.previewLimit {
 						Text("\(CountText.number(solves.count - Self.previewLimit)) more when you copy or share")
-							.font(.footnote)
-							.foregroundStyle(Palette.tertiaryText)
-							.padding(.horizontal, Spacing.l)
+							.font(.system(.subheadline, weight: .medium))
+							.foregroundStyle(Palette.secondaryText)
 					}
 				}
-				.padding(.vertical, Spacing.m)
+				.padding(.horizontal, Spacing.margin)
+				.padding(.vertical, Spacing.l)
 			}
-			.background(Palette.canvas)
-			.navigationTitle("Solves as text")
+			.safeAreaInset(edge: .top, spacing: 0) { optionChips }
+			.safeAreaInset(edge: .bottom, spacing: 0) { buttons }
+			.background { Backdrop() }
+			.navigationTitle("Share as text")
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
 				ToolbarItem(placement: .cancellationAction) {
 					Button("Close", systemImage: "xmark") { dismiss() }
 				}
-				ToolbarItem(placement: .primaryAction) { shareMenu }
-			}
-			.safeAreaInset(edge: .bottom) {
-				Button(hasCopied ? "Copied" : "Copy", action: copy)
-					.buttonStyle(.primary)
-					.disabled(isCopying)
-					.padding(.horizontal, Spacing.xl)
-					.padding(.vertical, Spacing.m)
-					.background {
-						LinearGradient(colors: [.clear, Palette.canvas], startPoint: .top, endPoint: .center)
-							.ignoresSafeArea()
-					}
 			}
 		}
-		.sensoryFeedback(.success, trigger: hasCopied) { _, copied in copied }
+		.presentationBackground(Palette.canvas)
 		.task(id: options) {
 			hasCopied = false
 			preview = await Self.text(source, options, limit: Self.previewLimit)
@@ -74,39 +63,56 @@ struct SolveTextSheet: View {
 	}
 
 	private var optionChips: some View {
-		ScrollView(.horizontal, showsIndicators: false) {
+		ScrollView(.horizontal) {
 			HStack(spacing: Spacing.s) {
 				chip("Scramble", \.scramble)
 				chip("Event", \.event)
 				chip("Date", \.date)
 				chip("Notes", \.notes)
-				chip("Oldest first", \.oldestFirst)
+				if solves.count > 1 { chip("Oldest first", \.oldestFirst) }
 			}
-			.padding(.horizontal, Spacing.l)
+			.padding(.horizontal, Spacing.margin)
+			.padding(.vertical, Spacing.s)
 		}
+		.scrollIndicators(.hidden)
+		.background(Palette.canvas)
 	}
 
 	private func chip(_ title: String, _ option: WritableKeyPath<SolveText.Options, Bool>) -> some View {
 		Button {
-			options[keyPath: option].toggle()
+			Haptics.shared.select()
+			withAnimation(Motion.snappy) { options[keyPath: option].toggle() }
 		} label: {
-			Pill(title, isSelected: options[keyPath: option]).frame(minHeight: ControlHeight.compact)
+			Pill(title, isSelected: options[keyPath: option])
+				.contentShape(.rect.inset(by: -4))
 		}
-		.buttonStyle(.plain)
+		.buttonStyle(PressFadeStyle())
 		.accessibilityAddTraits(options[keyPath: option] ? .isSelected : [])
 	}
 
-	private var shareMenu: some View {
-		Menu("Share", systemImage: "square.and.arrow.up") {
-			ShareLink(
-				"Text file", item: SolveTextFile(source: source, options: options, format: .text),
-				preview: SharePreview(title)
-			)
-			ShareLink(
-				"CSV file", item: SolveTextFile(source: source, options: options, format: .csv),
-				preview: SharePreview(title)
-			)
+	private var buttons: some View {
+		HStack(spacing: Spacing.s) {
+			Menu {
+				ShareLink(
+					"Text file", item: SolveTextFile(source: source, options: options, format: .text),
+					preview: SharePreview(title)
+				)
+				ShareLink(
+					"CSV file", item: SolveTextFile(source: source, options: options, format: .csv),
+					preview: SharePreview(title)
+				)
+			} label: {
+				Text("Share file")
+			}
+			.menuStyle(.button)
+			.buttonStyle(.secondary)
+			Button(hasCopied ? "Copied" : "Copy", action: copy)
+				.buttonStyle(.primary)
+				.disabled(isCopying)
 		}
+		.padding(.horizontal, Spacing.margin)
+		.padding(.vertical, Spacing.m)
+		.background(Palette.canvas)
 	}
 
 	private func copy() {
@@ -116,6 +122,7 @@ struct SolveTextSheet: View {
 		Task {
 			UIPasteboard.general.string = await Self.text(source, options)
 			isCopying = false
+			Haptics.shared.succeed()
 			withAnimation(Motion.fade) { hasCopied = true }
 		}
 	}

@@ -12,57 +12,108 @@ struct SessionPickerSheet: View {
 	let onSelect: (Session) -> Void
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
+	@State private var store = SessionOverviewStore()
 	@State private var search = ""
 	@State private var isNaming = false
 	@State private var name = ""
 	@FocusState private var isNameFocused: Bool
+	@ScaledMetric(relativeTo: .title) private var figureSize: CGFloat = 28
 
 	var body: some View {
-		NavigationStack {
-			Group {
-				if model.library.sessions.count > Self.searchThreshold {
-					list.searchable(text: $search, prompt: "Search sessions")
-				} else {
-					list
-				}
+		VStack(spacing: 0) {
+			header
+			if isNaming { nameField }
+			if showsSearch {
+				SearchField(prompt: "Search sessions", text: $search)
+					.padding(.horizontal, Spacing.margin)
+					.padding(.bottom, Spacing.s)
 			}
-			.navigationTitle(title)
-			.navigationBarTitleDisplayMode(.inline)
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) {
-					Button("Close", systemImage: "xmark") { dismiss() }
-				}
-			}
+			list
 		}
 		.presentationDetents([.medium, .large])
-		.presentationDragIndicator(.visible)
+		.presentationBackground(Palette.sheet)
+		.task(id: model.library.revision(SolveFilter())) { await store.refresh(from: model.library) }
+	}
+
+	private var header: some View {
+		ScreenHeader(title, trailing: {
+			HStack(spacing: Spacing.s) {
+				if canCreate {
+					Button { toggleNaming() } label: {
+						IconButtonLabel(systemImage: "plus", isOn: isNaming)
+					}
+					.buttonStyle(.plain)
+					.accessibilityLabel("New session")
+				}
+				IconButton("Close", systemImage: "xmark") { dismiss() }
+			}
+		})
+		.padding(.horizontal, Spacing.margin)
+		.padding(.top, Spacing.xl)
+	}
+
+	private var nameField: some View {
+		HStack(spacing: Spacing.s) {
+			TextField("Name", text: $name, prompt: Text("Session name").foregroundStyle(Palette.secondaryText))
+				.font(.system(.body, weight: .medium))
+				.focused($isNameFocused)
+				.submitLabel(.done)
+				.onSubmit(create)
+				.onAppear { isNameFocused = true }
+				.padding(.horizontal, Spacing.l + Spacing.xs)
+				.frame(minHeight: 48)
+				.background(Palette.raised, in: .capsule)
+			Button("Create", action: create)
+				.font(.system(.body, weight: .semibold))
+				.foregroundStyle(Palette.onAccent)
+				.padding(.horizontal, Spacing.l + Spacing.xs)
+				.frame(minHeight: 48)
+				.background(Palette.white, in: .capsule)
+				.buttonStyle(PressFadeStyle())
+				.opacity(trimmedName.isEmpty ? 0.3 : 1)
+				.disabled(trimmedName.isEmpty)
+		}
+		.padding(.horizontal, Spacing.margin)
+		.padding(.bottom, Spacing.m)
+		.transition(.opacity)
 	}
 
 	private var list: some View {
 		ScrollViewReader { proxy in
-			List {
-				if canCreate, search.isEmpty { newSession }
-				ForEach(sessions) { session in
-					Button {
-						onSelect(session)
-						dismiss()
-					} label: {
-						row(session)
+			ScrollView {
+				LazyVStack(spacing: 0) {
+					let width = store.figureWidth(size: figureSize, decimals: model.settings.timerDecimalPoints)
+					ForEach(sessions) { session in
+						Button { choose(session) } label: {
+							let overview = store.overviews?[session.id]
+							SessionRow(
+								name: session.displayName,
+								summary: store.overviews == nil ? " " : model.summary(of: overview), overview: overview,
+								isCurrent: session.id == selectedID, isCompact: true, figureWidth: width
+							)
+						}
+						.buttonStyle(SessionRowStyle())
+					}
+					if sessions.isEmpty {
+						Text("No sessions match")
+							.font(.system(.body, weight: .medium))
+							.foregroundStyle(Palette.secondaryText)
+							.frame(maxWidth: .infinity, alignment: .leading)
+							.padding(Spacing.margin)
 					}
 				}
+				.padding(.bottom, Spacing.l)
 			}
-			.listStyle(.plain)
-			.scrollContentBackground(.hidden)
-			.overlay {
-				if sessions.isEmpty, !search.isEmpty { ContentUnavailableView.search(text: search) }
-			}
+			.scrollDismissesKeyboard(.immediately)
 			.onAppear { if let selectedID { proxy.scrollTo(selectedID, anchor: .center) } }
 		}
 	}
 
+	private var showsSearch: Bool { model.library.sessions.count > Self.searchThreshold }
+
 	private var sessions: [Session] {
 		model.library.sessions.filter { session in
-			session.id != excludedID && (search.isEmpty || session.name.localizedStandardContains(search))
+			session.id != excludedID && (search.isEmpty || session.displayName.localizedStandardContains(search))
 		}
 	}
 
@@ -70,55 +121,21 @@ struct SessionPickerSheet: View {
 		selection.flatMap { model.library.session(id: $0)?.id }
 	}
 
-	private func row(_ session: Session) -> some View {
-		HStack {
-			Text(session.name.isEmpty ? "Untitled session" : session.name)
-				.foregroundStyle(Palette.text)
-			Spacer()
-			if session.id == selectedID {
-				Image(systemName: "checkmark")
-					.font(.body.weight(.semibold))
-					.foregroundStyle(Palette.white)
-			}
-		}
-		.frame(minHeight: 32)
-		.contentShape(.rect)
-		.accessibilityElement(children: .combine)
-		.accessibilityAddTraits(session.id == selectedID ? .isSelected : [])
-		.listRowBackground(Color.clear)
-	}
-
-	@ViewBuilder private var newSession: some View {
-		Group {
-			if isNaming {
-				HStack {
-					TextField("Session name", text: $name)
-						.focused($isNameFocused)
-						.submitLabel(.done)
-						.onSubmit(create)
-						.onAppear { isNameFocused = true }
-					Button("Create", action: create)
-						.fontWeight(.semibold)
-						.disabled(trimmedName.isEmpty)
-				}
-				.buttonStyle(.borderless)
-			} else {
-				Button {
-					withAnimation(Motion.snappy) { isNaming = true }
-				} label: {
-					Label("New session", systemImage: "plus")
-						.foregroundStyle(Palette.text)
-						.frame(maxWidth: .infinity, alignment: .leading)
-						.contentShape(.rect)
-				}
-			}
-		}
-		.frame(minHeight: 32)
-		.listRowBackground(Color.clear)
-	}
-
 	private var trimmedName: String {
-		name.trimmingCharacters(in: .whitespacesAndNewlines)
+		String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+	}
+
+	private func choose(_ session: Session) {
+		Haptics.shared.select()
+		onSelect(session)
+		dismiss()
+	}
+
+	private func toggleNaming() {
+		withAnimation(Motion.snappy) {
+			isNaming.toggle()
+			name = ""
+		}
 	}
 
 	private func create() {

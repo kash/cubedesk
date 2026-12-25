@@ -21,7 +21,6 @@ private struct AccountSheetContent: View {
 	@State private var draft: AccountDraft
 	private let isReturning: Bool
 	@Environment(\.dismiss) private var dismiss
-	@Environment(\.verticalSizeClass) private var verticalSizeClass
 
 	init(flow: AccountSheetFlow, email: String) {
 		isReturning = !email.isEmpty
@@ -32,49 +31,29 @@ private struct AccountSheetContent: View {
 	}
 
 	var body: some View {
-		NavigationStack {
-			ScrollView {
-				ZStack(alignment: .top) { form }
-					.padding(Spacing.xl)
-					.frame(maxWidth: 480)
-					.frame(maxWidth: .infinity)
-			}
-			.scrollBounceBehavior(.basedOnSize)
-			.scrollDismissesKeyboard(.interactively)
-			.background(Palette.canvas)
-			.overlay(alignment: .topLeading) {
-				if isCompact {
-					leaveButton
-						.labelStyle(.iconOnly)
-						.font(.body.weight(.semibold))
-						.foregroundStyle(Palette.text)
-						.frame(width: ControlHeight.compact, height: ControlHeight.compact)
-						.contentShape(.rect)
-						.buttonStyle(.plain)
-						.glass(in: .circle, isInteractive: true)
-						.padding(.top, Spacing.l)
+		ScrollView {
+			ZStack(alignment: .top) { form }
+				.frame(maxWidth: 480)
+				.frame(maxWidth: .infinity)
+				.padding(.horizontal, Spacing.margin)
+				.padding(.vertical, Spacing.s)
+		}
+		.scrollBounceBehavior(.basedOnSize)
+		.scrollDismissesKeyboard(.interactively)
+		.screenHeader {
+			HStack {
+				if flow.canGoBack {
+					IconButton("Back", systemImage: "chevron.left") { flow.goBack() }.transition(.opacity)
 				}
+				Spacer()
+				IconButton("Close", systemImage: "xmark") { dismiss() }
 			}
-			.inlineTitle("")
-			.toolbar {
-				ToolbarItem(placement: .cancellationAction) { leaveButton }
-			}
-			.toolbarVisibility(isCompact ? .hidden : .automatic, for: .navigationBar)
+			.frame(height: ControlHeight.compact)
+			.padding(.top, Spacing.m)
 		}
 		.interactiveDismissDisabled(flow.isBusy)
 		.preferredColorScheme(.dark)
 		.onChange(of: flow.isFinished) { dismiss() }
-	}
-
-	private var isCompact: Bool { verticalSizeClass == .compact }
-
-	@ViewBuilder
-	private var leaveButton: some View {
-		if flow.canGoBack {
-			Button("Back", systemImage: "chevron.left") { flow.goBack() }
-		} else {
-			Button("Close", systemImage: "xmark") { dismiss() }
-		}
 	}
 
 	@ViewBuilder

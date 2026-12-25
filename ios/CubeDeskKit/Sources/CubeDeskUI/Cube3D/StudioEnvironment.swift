@@ -4,35 +4,47 @@ import simd
 
 enum StudioEnvironment {
 	private struct Softbox {
-		let direction: SIMD3<Float>
-		let halfWidth: Float
-		let halfHeight: Float
-		let feather: Float
-		let intensity: Float
+		private let direction: SIMD3<Float>
+		private let right: SIMD3<Float>
+		private let up: SIMD3<Float>
+		private let size: SIMD2<Float>
+		private let feather: Float
+		private let intensity: Float
+
+		init(toward direction: SIMD3<Float>, size: SIMD2<Float>, roll: Float = 0, feather: Float, intensity: Float) {
+			let direction = simd_normalize(direction)
+			let reference: SIMD3<Float> = abs(direction.y) > 0.9 ? SIMD3(0, 0, -1) : SIMD3(0, 1, 0)
+			let level = simd_normalize(simd_cross(reference, direction))
+			let turn = simd_quatf(angle: roll * .pi / 180, axis: direction)
+			self.direction = direction
+			right = turn.act(level)
+			up = turn.act(simd_cross(direction, level))
+			self.size = size
+			self.feather = feather
+			self.intensity = intensity
+		}
 
 		func light(from ray: SIMD3<Float>) -> Float {
 			let facing = simd_dot(ray, direction)
 			guard facing > 0 else { return 0 }
-			let reference: SIMD3<Float> = abs(direction.y) > 0.9 ? SIMD3(0, 0, -1) : SIMD3(0, 1, 0)
-			let right = simd_normalize(simd_cross(reference, direction))
-			let up = simd_cross(direction, right)
 			let x = abs(simd_dot(ray, right) / facing)
 			let y = abs(simd_dot(ray, up) / facing)
-			let horizontal = 1 - simd_smoothstep(halfWidth - feather, halfWidth + feather, x)
-			let vertical = 1 - simd_smoothstep(halfHeight - feather, halfHeight + feather, y)
+			let horizontal = 1 - simd_smoothstep(size.x - feather, size.x + feather, x)
+			let vertical = 1 - simd_smoothstep(size.y - feather, size.y + feather, y)
 			return intensity * horizontal * vertical
 		}
 	}
 
-	private static let softboxes: [Softbox] = [
-		Softbox(direction: simd_normalize(SIMD3(-0.35, 1, 1.0)), halfWidth: 0.7, halfHeight: 0.32, feather: 0.22, intensity: 2.0),
-		Softbox(direction: simd_normalize(SIMD3(-1, 0.35, 0.35)), halfWidth: 0.3, halfHeight: 0.6, feather: 0.28, intensity: 2.3),
-		Softbox(direction: simd_normalize(SIMD3(1, 0.25, 0.3)), halfWidth: 0.26, halfHeight: 0.8, feather: 0.26, intensity: 4.0),
-		Softbox(direction: simd_normalize(SIMD3(-0.8, 0.8, -1)), halfWidth: 0.4, halfHeight: 0.14, feather: 0.14, intensity: 1.6),
+	private static let softboxes = [
+		Softbox(toward: SIMD3(-0.35, 0.55, 1), size: SIMD2(0.7, 0.42), feather: 0.2, intensity: 1.45),
+		Softbox(toward: SIMD3(0.75, 0.2, 1), size: SIMD2(0.5, 0.7), feather: 0.25, intensity: 1.2),
+		Softbox(toward: SIMD3(-0.4, 0.47, -1), size: SIMD2(0.62, 0.46), roll: 14, feather: 0.03, intensity: 1.15),
+		Softbox(toward: SIMD3(-1, 0.09, -0.12), size: SIMD2(0.56, 0.6), roll: -16, feather: 0.03, intensity: 1.9),
+		Softbox(toward: SIMD3(1, 0.36, -0.42), size: SIMD2(0.36, 0.52), roll: -24, feather: 0.03, intensity: 2.3),
 	]
 
-	private static let width = 256
-	private static let height = 128
+	private static let width = 512
+	private static let height = 256
 	private static let pixels = renderPixels()
 
 	private static func renderPixels() -> Data {
@@ -42,12 +54,12 @@ enum StudioEnvironment {
 			for column in 0..<width {
 				let azimuth = (Float(column) + 0.5) / Float(width) * 2 * .pi
 				let ray = SIMD3(sin(polar) * cos(azimuth), cos(polar), sin(polar) * sin(azimuth))
-				let ambient = 0.025 + 0.05 * max(ray.y, 0)
+				let ambient = 0.04 + 0.08 * max(ray.y, 0) + 1.1 * simd_smoothstep(-0.84, -0.97, ray.z)
 				let light = softboxes.reduce(ambient) { $0 + $1.light(from: ray) }
 				let index = (row * width + column) * 4
-				pixels[index] = light * 0.99
+				pixels[index] = light
 				pixels[index + 1] = light
-				pixels[index + 2] = light * 1.02
+				pixels[index + 2] = light
 			}
 		}
 		return pixels.withUnsafeBufferPointer { Data(buffer: $0) }

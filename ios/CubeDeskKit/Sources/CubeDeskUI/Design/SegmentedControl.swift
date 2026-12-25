@@ -18,15 +18,15 @@ public struct SegmentedControl<Value: Hashable>: View {
 				let isSelected = option == selection
 				Button { select(option) } label: {
 					Text(title(option))
-						.font(.system(size: 15, weight: .semibold))
+						.font(.system(.subheadline, weight: .medium))
 						.lineLimit(1)
 						.minimumScaleFactor(0.7)
 						.foregroundStyle(isSelected ? Palette.onAccent : Palette.secondaryText)
 						.padding(.horizontal, Spacing.s)
-						.frame(maxWidth: .infinity, minHeight: 36)
+						.frame(maxWidth: .infinity, minHeight: 32)
 						.background {
 							if isSelected {
-								Capsule().fill(Palette.white).matchedGeometryEffect(id: "thumb", in: namespace)
+								RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Palette.white).matchedGeometryEffect(id: "thumb", in: namespace)
 							}
 						}
 						.contentShape(.rect.inset(by: -4))
@@ -36,7 +36,7 @@ public struct SegmentedControl<Value: Hashable>: View {
 			}
 		}
 		.padding(3)
-		.background(Palette.surface, in: .capsule)
+		.outlined()
 		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 	}
 

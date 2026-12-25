@@ -15,8 +15,12 @@ struct SessionMenu: View {
 
 	var body: some View {
 		if model.library.currentSession?.id != session.id {
-			Button("Make current", systemImage: "checkmark.circle") { model.library.switchSession(to: session.id) }
+			Button("Use for new solves", systemImage: "timer") {
+				Haptics.shared.succeed()
+				withAnimation(Motion.snappy) { model.library.switchSession(to: session.id) }
+			}
 		}
+		Button("Show stats", systemImage: "chart.bar") { model.showStats(for: SolveFilter(sessionID: session.id)) }
 		Button("Rename", systemImage: "pencil") { action = .rename(session) }
 		if model.library.sessions.count > 1 {
 			Button("Merge into another", systemImage: "arrow.triangle.merge") { action = .merge(session) }

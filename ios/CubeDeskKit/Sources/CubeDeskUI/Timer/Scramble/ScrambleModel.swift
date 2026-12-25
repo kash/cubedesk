@@ -61,8 +61,7 @@ final class ScrambleModel {
 
 	func edit(_ newText: String) {
 		guard !isLocked else { return }
-		let words = newText.split(whereSeparator: \.isWhitespace)
-		replace(with: words.joined(separator: " ").replacing("’", with: "'"))
+		replace(with: newText)
 	}
 
 	private func replace(with newText: String) {

@@ -13,20 +13,17 @@ struct TimerBackgroundRow: View {
 	private var store: TimerBackgroundStore { model.environment.timerBackground }
 
 	var body: some View {
-		AdaptiveRow {
-			SettingLabel("Timer background", detail: error ?? (store.imageURL == nil ? "Put a photo behind your time." : nil))
-		} trailing: {
+		SettingRow("Background photo", detail: error) {
 			if isSaving {
-				ProgressView()
+				ProgressView().frame(height: ControlHeight.compact)
 			} else if store.imageURL == nil {
-				Button("Choose photo") { isPicking = true }
-					.buttonStyle(.borderless)
-					.foregroundStyle(Palette.text)
+				Button { isPicking = true } label: { Pill("Choose") }
+					.buttonStyle(PressFadeStyle())
+					.accessibilityLabel("Choose a background photo")
 			} else {
 				menu
 			}
 		}
-		.frame(minHeight: ControlHeight.compact)
 		.photosPicker(isPresented: $isPicking, selection: $pick, matching: .images)
 		.onChange(of: pick) { save() }
 		.loadsThumbnail(of: store.imageURL, into: $thumbnail)
@@ -40,11 +37,12 @@ struct TimerBackgroundRow: View {
 			(thumbnail ?? Image(systemName: "photo"))
 				.resizable()
 				.scaledToFill()
-				.frame(width: 64, height: 44)
-				.clipShape(.rect(cornerRadius: 10, style: .continuous))
+				.frame(width: 72, height: ControlHeight.compact)
+				.clipShape(.rect(cornerRadius: 14, style: .continuous))
 				.contentShape(.rect)
 		}
-		.accessibilityLabel("Change timer background")
+		.buttonStyle(PressFadeStyle())
+		.accessibilityLabel("Change background photo")
 	}
 
 	private func save() {

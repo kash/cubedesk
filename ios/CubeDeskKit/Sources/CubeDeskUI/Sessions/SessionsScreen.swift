@@ -2,78 +2,135 @@ import CubeDeskCore
 import SwiftUI
 
 struct SessionsScreen: View {
+	private static let searchThreshold = 8
+
+	let onSelect: (Session?) -> Void
 	@Environment(AppModel.self) private var model
+	@Environment(\.dismiss) private var dismiss
 	@State private var store = SessionOverviewStore()
 	@State private var action: SessionAction?
 	@State private var isCreating = false
 	@State private var editMode = EditMode.inactive
-	@State private var path: [String] = []
+	@State private var search = ""
+	@State private var isTitleVisible = true
+	@ScaledMetric(relativeTo: .title) private var figureSize: CGFloat = 34
 
 	var body: some View {
-		NavigationStack(path: $path) {
-			List {
-				ForEach(model.library.sessions) { session in
-					NavigationLink(value: session.id) { row(session) }
-						.listRowBackground(Color.clear)
-						.listRowSeparatorTint(Palette.line)
-						.contextMenu { SessionMenu(session: session, action: $action) }
-						.swipeActions(edge: .leading) {
-							if model.library.currentSession?.id != session.id {
-								Button("Make current") { model.library.switchSession(to: session.id) }
-									.tint(Palette.pressed)
-							}
-						}
-						.swipeActions(edge: .trailing, allowsFullSwipe: false) {
-							Button("Delete", systemImage: "trash") { action = .delete(session) }
-								.tint(Palette.danger)
-							Button("Rename", systemImage: "pencil") { action = .rename(session) }
-								.tint(Palette.pressed)
-						}
-						.deleteDisabled(true)
+		List {
+			Group {
+				title
+				if model.library.sessions.count > Self.searchThreshold, !editMode.isEditing {
+					SearchField(prompt: "Search sessions", text: $search)
+						.padding(.horizontal, Spacing.margin)
+						.padding(.bottom, Spacing.m)
 				}
-				.onMove(perform: move)
+				if search.isEmpty, !editMode.isEditing { everything }
+				ForEach(sessions) { row($0) }
+					.onMove(perform: move)
+					.moveDisabled(!editMode.isEditing)
+				if sessions.isEmpty, !search.isEmpty {
+					Text("No sessions match")
+						.font(.system(.body, weight: .medium))
+						.foregroundStyle(Palette.secondaryText)
+						.padding(.horizontal, Spacing.margin)
+						.padding(.vertical, Spacing.l)
+				}
 			}
-			.listStyle(.plain)
-			.scrollContentBackground(.hidden)
-			.background(Palette.canvas)
-			.environment(\.editMode, $editMode)
-			.navigationTitle("Sessions")
-			.navigationDestination(for: String.self) { SessionPage(sessionID: $0) }
-			.toolbar { toolbar }
+			.listRowInsets(EdgeInsets())
+			.listRowBackground(Color.clear)
+			.listRowSeparator(.hidden)
 		}
-		.sensoryFeedback(.success, trigger: model.library.currentSession?.id)
+		.listStyle(.plain)
+		.environment(\.defaultMinListRowHeight, 0)
+		.scrollContentBackground(.hidden)
+		.scrollDismissesKeyboard(.immediately)
+		.environment(\.editMode, $editMode)
+		.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 40 } action: { _, isVisible in
+			withAnimation(Motion.fade) { isTitleVisible = isVisible }
+		}
+		.screenHeader { header }
 		.task(id: model.library.revision(SolveFilter())) { await store.refresh(from: model.library) }
 		.sessionActions($action)
 		.sheet(isPresented: $isCreating) { NewSessionSheet() }
 	}
 
-	@ToolbarContentBuilder private var toolbar: some ToolbarContent {
-		if editMode.isEditing {
-			ToolbarItem(placement: .confirmationAction) {
-				Button("Done") { withAnimation { editMode = .inactive } }
-			}
-		} else {
-			if model.library.sessions.count > 1 {
-				ToolbarItem(placement: .topBarLeading) {
-					Button("Reorder", systemImage: "arrow.up.arrow.down") {
-						withAnimation { editMode = .active }
+	private var header: some View {
+		HStack(spacing: Spacing.s) {
+			IconButton("Back", systemImage: "chevron.left") { dismiss() }
+			Spacer()
+			if editMode.isEditing {
+				IconButton("Done", systemImage: "checkmark") { withAnimation(Motion.snappy) { editMode = .inactive } }
+			} else {
+				if model.library.sessions.count > 1, search.isEmpty {
+					IconButton("Reorder", systemImage: "arrow.up.arrow.down") {
+						withAnimation(Motion.snappy) { editMode = .active }
 					}
 				}
-			}
-			ToolbarItem(placement: .primaryAction) {
-				Button("New session", systemImage: "plus") { isCreating = true }
+				IconButton("New session", systemImage: "plus") { isCreating = true }
 			}
 		}
+		.overlay {
+			Text("Sessions")
+				.font(.system(size: 17, weight: .semibold))
+				.foregroundStyle(Palette.text)
+				.opacity(isTitleVisible ? 0 : 1)
+				.accessibilityHidden(true)
+		}
+	}
+
+	private var title: some View {
+		Text("Sessions")
+			.font(.system(size: 34, weight: .bold))
+			.tracking(-0.8)
+			.foregroundStyle(Palette.text)
+			.padding(.horizontal, Spacing.margin)
+			.padding(.top, Spacing.m)
+			.padding(.bottom, Spacing.m)
+			.accessibilityAddTraits(.isHeader)
+	}
+
+	private var everything: some View {
+		Button { onSelect(nil) } label: {
+			SessionRow(name: "All solves", summary: CountText.solves(model.library.count()))
+		}
+		.buttonStyle(SessionRowStyle())
+	}
+
+	private var sessions: [Session] {
+		search.isEmpty
+			? model.library.sessions
+			: model.library.sessions.filter { $0.displayName.localizedStandardContains(search) }
 	}
 
 	private func row(_ session: Session) -> some View {
 		let overview = store.overviews?[session.id]
-		return SessionRow(
-			session: session, overview: overview, isCurrent: session.id == model.library.currentSession?.id,
-			eventNames: (overview?.eventTypes ?? []).compactMap { model.settings.event(id: $0)?.name }
-				.joined(separator: ", ")
-		)
-		.opacity(store.overviews == nil ? 0.6 : 1)
+		let isCurrent = session.id == model.library.currentSession?.id
+		return Button { onSelect(session) } label: {
+			SessionRow(
+				name: session.displayName, summary: store.overviews == nil ? " " : model.summary(of: overview),
+				overview: overview, isCurrent: isCurrent, showsFigures: !editMode.isEditing,
+				figureWidth: store.figureWidth(size: figureSize, decimals: model.settings.timerDecimalPoints)
+			)
+		}
+		.buttonStyle(SessionRowStyle())
+		.disabled(editMode.isEditing)
+		.contentShape(.contextMenuPreview, .rect(cornerRadius: Radius.card, style: .continuous))
+		.contextMenu { SessionMenu(session: session, action: $action) }
+		.swipeActions(edge: .leading) {
+			if !isCurrent {
+				Button("Use for new solves") { use(session) }.tint(Palette.raised)
+			}
+		}
+		.swipeActions(edge: .trailing, allowsFullSwipe: false) {
+			Button("Delete", systemImage: "trash") { action = .delete(session) }.tint(Palette.danger)
+			Button("Rename", systemImage: "pencil") { action = .rename(session) }.tint(Palette.raised)
+		}
+		.deleteDisabled(true)
+	}
+
+	private func use(_ session: Session) {
+		Haptics.shared.succeed()
+		withAnimation(Motion.snappy) { model.library.switchSession(to: session.id) }
 	}
 
 	private func move(_ source: IndexSet, to destination: Int) {

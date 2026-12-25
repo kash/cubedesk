@@ -22,18 +22,18 @@ public struct ScreenHeader<Trailing: View>: View {
 	}
 
 	public var body: some View {
-		HStack(alignment: .top, spacing: Spacing.m) {
+		HStack(alignment: .top, spacing: Spacing.s) {
 			VStack(alignment: .leading, spacing: 0) {
 				line(action: onTitle, reach: EdgeInsets(top: 12, leading: 12, bottom: 0, trailing: 12)) {
 					HStack(spacing: 7) {
 						Text(title)
-							.font(.system(size: 30, weight: .bold))
-							.tracking(-0.6)
+							.font(.system(size: 28, weight: .semibold))
+							.tracking(-0.5)
 							.foregroundStyle(Palette.text)
 							.contentTransition(.opacity)
 						if onTitle != nil {
 							Image(systemName: "chevron.down")
-								.font(.system(size: 13, weight: .heavy))
+								.font(.system(size: 13, weight: .medium))
 								.foregroundStyle(Palette.tertiaryText)
 								.padding(.top, 3)
 						}
@@ -44,7 +44,7 @@ public struct ScreenHeader<Trailing: View>: View {
 				if let subtitle {
 					line(action: onSubtitle, reach: EdgeInsets(top: 0, leading: 12, bottom: 14, trailing: 24)) {
 						Text(subtitle)
-							.font(.system(size: 15, weight: .medium))
+							.font(.system(size: 15, weight: .regular))
 							.foregroundStyle(Palette.secondaryText)
 							.contentTransition(.numericText())
 					}
@@ -115,18 +115,20 @@ private struct ScreenHeaderPlacement<Header: View>: ViewModifier {
 
 	@ViewBuilder
 	private func placed(_ content: Content) -> some View {
-		if #available(iOS 26, *) {
-			content.safeAreaBar(edge: .top, spacing: 0) { bar }
-		} else {
-			content.safeAreaInset(edge: .top, spacing: 0) {
-				bar.background {
-					LinearGradient(
-						colors: [Palette.canvas, Palette.canvas.opacity(0.9), Palette.canvas.opacity(0)],
-						startPoint: .top, endPoint: .bottom
-					)
-					.ignoresSafeArea()
-				}
-			}
-		}
+		let inset = content.safeAreaInset(edge: .top, spacing: 0) { bar.background { fade } }
+		if #available(iOS 26, *) { inset.scrollEdgeEffectHidden(true, for: .top) } else { inset }
+	}
+
+	private var fade: some View {
+		LinearGradient(
+			stops: [
+				Gradient.Stop(color: Palette.canvas, location: 0), Gradient.Stop(color: Palette.canvas, location: 0.82),
+				Gradient.Stop(color: Palette.canvas.opacity(0), location: 1),
+			],
+			startPoint: .top, endPoint: .bottom
+		)
+		.padding(.bottom, -Spacing.l)
+		.ignoresSafeArea()
+		.allowsHitTesting(false)
 	}
 }

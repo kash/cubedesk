@@ -9,7 +9,7 @@ extension SolveTableController {
 		guard let solve = contents?.solve(at: path) else { return nil }
 		return UISwipeActionsConfiguration(actions: [
 			penaltyAction(.plusTwo, "+2", UIColor(Palette.orange), solve),
-			penaltyAction(.dnf, "DNF", UIColor(Palette.pressed), solve),
+			penaltyAction(.dnf, "DNF", UIColor(white: 0.25, alpha: 1), solve),
 		])
 	}
 
@@ -75,7 +75,7 @@ extension SolveTableController {
 			[weak self] _ in
 			self?.actions?.delete(solve)
 		}
-		return UIMenu(children: [
+		return UIMenu(title: style?.details(solve) ?? "", children: [
 			UIMenu(options: .displayInline, preferredElementSize: .small, children: penalties),
 			UIMenu(options: .displayInline, children: edits),
 			UIMenu(options: .displayInline, children: [delete]),

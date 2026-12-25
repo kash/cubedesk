@@ -10,18 +10,18 @@ struct CopyButton: View {
 	var body: some View {
 		Button {
 			UIPasteboard.general.string = text
+			Haptics.shared.succeed()
 			copies += 1
 		} label: {
 			Image(systemName: hasCopied ? "checkmark" : "doc.on.doc")
-				.font(.subheadline.weight(.medium))
+				.font(.system(size: 16, weight: .semibold))
 				.foregroundStyle(hasCopied ? Palette.text : Palette.secondaryText)
 				.contentTransition(.symbolEffect(.replace))
-				.frame(width: ControlHeight.compact, height: ControlHeight.compact, alignment: .trailing)
-				.contentShape(.rect)
+				.frame(width: 24, height: 24, alignment: .trailing)
+				.contentShape(.rect.inset(by: -10))
 		}
-		.buttonStyle(.plain)
+		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel(hasCopied ? "Copied" : label)
-		.sensoryFeedback(.success, trigger: copies)
 		.task(id: copies) {
 			if copies == 0 { return }
 			hasCopied = true

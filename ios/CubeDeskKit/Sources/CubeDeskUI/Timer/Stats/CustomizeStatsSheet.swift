@@ -6,7 +6,7 @@ struct CustomizeStatsSheet: View {
 	@State private var selection = 0
 	@Environment(\.dismiss) private var dismiss
 
-	private var blocks: [QuickStatBlock] { model.settings.device.timerStats }
+	private var blocks: [QuickStatBlock] { model.settings.quickStatBlocks }
 
 	var body: some View {
 		NavigationStack {
@@ -16,7 +16,7 @@ struct CustomizeStatsSheet: View {
 					QuickStatEditor(block: block, canRemove: blocks.count > 1, remove: remove)
 				}
 			}
-			.navigationTitle("Choose stats")
+			.navigationTitle("Customize stats")
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
 				ToolbarItem(placement: .topBarLeading) {
@@ -30,32 +30,31 @@ struct CustomizeStatsSheet: View {
 
 	private var preview: some View {
 		let values = QuickStatValues(model: model)
-		return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Spacing.s), count: 4), spacing: Spacing.s) {
+		return QuickStatLayout {
 			ForEach(Array(blocks.enumerated()), id: \.offset) { index, block in
 				Button { select(index) } label: {
-					StatLabel(name: block.shortLabel, value: values.text(for: block), color: StatColor.color(block.colorName))
-						.padding(.horizontal, Spacing.m)
-						.padding(.vertical, Spacing.s)
-						.frame(maxWidth: .infinity, alignment: .leading)
+					QuickStatTile(block: block, value: values.text(for: block))
+						.padding(.horizontal, Spacing.s)
 						.background(
-							index == selection ? Palette.pressed : Palette.surface,
-							in: .rect(cornerRadius: Radius.field, style: .continuous)
+							index == selection ? Palette.pressed : Palette.surface, in: .rect(cornerRadius: 10, style: .continuous)
 						)
 				}
-				.buttonStyle(PressFadeStyle())
+				.buttonStyle(.plain)
 				.accessibilityLabel("Stat \(index + 1), \(block.description())")
 				.accessibilityAddTraits(index == selection ? .isSelected : [])
 			}
 		}
+		.frame(height: 214)
 		.padding(Spacing.l)
+		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 	}
 
 	private var block: Binding<QuickStatBlock> {
 		Binding {
-			blocks.indices.contains(selection) ? blocks[selection] : QuickStatBlock.timerDefaults[0]
+			blocks.indices.contains(selection) ? blocks[selection] : QuickStatBlock.defaults[0]
 		} set: { block in
 			model.settings.update {
-				if $0.device.timerStats.indices.contains(selection) { $0.device.timerStats[selection] = block }
+				if $0.quickStatBlocks.indices.contains(selection) { $0.quickStatBlocks[selection] = block }
 			}
 		}
 	}
@@ -67,10 +66,10 @@ struct CustomizeStatsSheet: View {
 
 	private func add() {
 		guard blocks.count < QuickStatBlock.maximumBlocks else { return }
-		let defaults = QuickStatBlock.timerDefaults
+		let defaults = QuickStatBlock.defaults
 		let block = defaults[blocks.count % defaults.count]
 		withAnimation(Motion.snappy) {
-			model.settings.update { $0.device.timerStats.append(block) }
+			model.settings.update { $0.quickStatBlocks.append(block) }
 			selection = blocks.count - 1
 		}
 	}
@@ -80,7 +79,7 @@ struct CustomizeStatsSheet: View {
 		withAnimation(Motion.snappy) {
 			let removed = selection
 			selection = max(0, selection - 1)
-			model.settings.update { _ = $0.device.timerStats.remove(at: removed) }
+			model.settings.update { _ = $0.quickStatBlocks.remove(at: removed) }
 		}
 	}
 }

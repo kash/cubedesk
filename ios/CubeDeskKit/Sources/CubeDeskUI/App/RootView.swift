@@ -53,7 +53,7 @@ public struct RootView: View {
 				if result.account != .loggedIn { model.settings.update { $0.eventType = result.event.id } }
 				withAnimation(.easeOut(duration: 0.5)) { isTimerRevealed = true }
 			},
-			onFinish: { _ in
+			onFinish: {
 				hasSeenWelcome = true
 			}
 		)

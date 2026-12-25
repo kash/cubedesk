@@ -2,12 +2,11 @@ import SwiftUI
 
 struct AcknowledgementsScreen: View {
 	var body: some View {
-		List {
-			SettingsSection(title: "Software") { rows(Acknowledgement.software) }
-			SettingsSection(title: "Fonts") { rows(Acknowledgement.fonts) }
+		SettingsPage("Acknowledgements", subtitle: "CubeDesk stands on the work of these people.") {
+			SettingsGroup("Software") { rows(Acknowledgement.software) }
+			SettingsGroup("Timer fonts") { rows(Acknowledgement.fonts) }
+				.padding(.top, Spacing.l)
 		}
-		.settingsList()
-		.inlineTitle("Acknowledgements")
 	}
 
 	private func rows(_ items: [Acknowledgement]) -> some View {
@@ -15,8 +14,9 @@ struct AcknowledgementsScreen: View {
 			NavigationLink {
 				LicenseScreen(item: item)
 			} label: {
-				SettingLabel(item.name, detail: item.use.isEmpty ? nil : "\(item.author). \(item.use)")
+				SettingRow(item.name, detail: item.use.isEmpty ? nil : "\(item.author). \(item.use)")
 			}
+			.buttonStyle(PressFadeStyle())
 		}
 	}
 }
@@ -25,20 +25,15 @@ private struct LicenseScreen: View {
 	let item: Acknowledgement
 
 	var body: some View {
-		ScrollView {
-			VStack(alignment: .leading, spacing: Spacing.xl) {
-				Link(item.url.absoluteString, destination: item.url)
-					.foregroundStyle(Palette.text)
-				Text(item.license)
-					.foregroundStyle(Palette.secondaryText)
-					.textSelection(.enabled)
-			}
-			.font(.footnote)
-			.frame(maxWidth: 560, alignment: .leading)
-			.frame(maxWidth: .infinity)
-			.padding(Spacing.xl)
+		SettingsPage(item.name, subtitle: item.author) {
+			Link(item.url.absoluteString.replacing("https://", with: ""), destination: item.url)
+				.font(.system(.subheadline, weight: .medium))
+				.foregroundStyle(Palette.text)
+				.underline()
+			Text(item.license)
+				.font(.footnote)
+				.foregroundStyle(Palette.secondaryText)
+				.textSelection(.enabled)
 		}
-		.background(Palette.canvas)
-		.inlineTitle(item.name)
 	}
 }

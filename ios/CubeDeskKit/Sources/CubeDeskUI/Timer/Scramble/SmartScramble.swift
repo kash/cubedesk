@@ -4,7 +4,7 @@ import SwiftUI
 
 struct SmartScramble: View {
 	let model: TimerModel
-	let columns: Int?
+	let largest: CGFloat
 
 	private var tracker: SmartSolveTracker { model.cube.tracker }
 
@@ -15,56 +15,55 @@ struct SmartScramble: View {
 			message("Solve your cube to see the scramble", Palette.secondaryText)
 		} else {
 			switch tracker.scrambleProgress {
-			case .ready: message("Ready. Turn to start", Palette.green)
+			case .ready: message("Ready to start", Palette.green)
 			case .solveCube: message("Too many wrong turns. Solve your cube to continue", Palette.red)
 			case .undo(let turns): undo(turns.map(\.notation))
-			case .steps(let steps): ScrambleGrid(tokens: Self.tokens(steps), preferredColumns: columns)
+			case .steps(let steps): lines(Self.tokens(steps))
 			}
 		}
 	}
 
+	private func lines(_ tokens: [ScrambleToken]) -> some View {
+		ScrambleLines(tokens: tokens, typeID: model.scramble.typeID, font: model.font, largest: largest)
+	}
+
 	private func undo(_ turns: [String]) -> some View {
-		VStack(alignment: .leading, spacing: Spacing.xs) {
+		VStack(spacing: Spacing.s) {
 			Text("Undo")
-				.font(.system(.subheadline, weight: .semibold))
+				.font(.system(.subheadline, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
-			ScrambleGrid(
-				tokens: turns.map { ScrambleToken(text: ScrambleToken.display($0), emphasis: .wrong) }, preferredColumns: columns
-			)
+			lines(turns.map { ScrambleToken(text: $0, emphasis: .wrong) })
 		}
 	}
 
 	private func message(_ text: String, _ color: Color) -> some View {
 		Text(text)
-			.font(.system(.title3, weight: .semibold))
+			.font(.system(.body, weight: .medium))
 			.foregroundStyle(color)
-			.frame(maxWidth: .infinity, alignment: .leading)
+			.multilineTextAlignment(.center)
 			.allowsHitTesting(false)
 			.transition(.opacity)
 	}
 
 	private var mismatch: some View {
 		let puzzle = EventType.builtIn(id: tracker.puzzle.eventType)?.name ?? ""
-		return VStack(alignment: .leading, spacing: Spacing.m) {
+		return VStack(spacing: Spacing.xs) {
 			message("Your smart cube is a \(puzzle)", Palette.secondaryText)
 			Button("Switch to \(puzzle)") {
 				model.settings.update { $0.eventType = tracker.puzzle.eventType }
 			}
-			.buttonStyle(.secondary)
-			.fixedSize()
+			.buttonStyle(.outline)
 		}
 	}
 
 	private static func tokens(_ steps: [SmartScrambleProgress.Step]) -> [ScrambleToken] {
-		let next = steps.firstIndex { $0.status == .pending }
-		let isHalfway = steps.contains { $0.status == .halfDone }
-		return steps.enumerated().map { index, step in
+		steps.map { step in
 			let emphasis: ScrambleToken.Emphasis = switch step.status {
+			case .pending: .normal
 			case .done: .done
 			case .halfDone: .half
-			case .pending: index == next && !isHalfway ? .next : .normal
 			}
-			return ScrambleToken(text: ScrambleToken.display(step.turn), emphasis: emphasis)
+			return ScrambleToken(text: step.turn, emphasis: emphasis)
 		}
 	}
 }

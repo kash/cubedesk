@@ -1,11 +1,11 @@
 import SwiftUI
 
 public enum Numerals {
-	public static func font(size: CGFloat, weight: Font.Weight = .medium, width: Font.Width = .compressed) -> Font {
+	public static func font(size: CGFloat, weight: Font.Weight = .semibold, width: Font.Width = .standard) -> Font {
 		.system(size: size, weight: weight).width(width).monospacedDigit()
 	}
 
-	static func uiFont(size: CGFloat, weight: UIFont.Weight = .medium, width: UIFont.Width = .compressed) -> UIFont {
+	static func uiFont(size: CGFloat, weight: UIFont.Weight = .semibold, width: UIFont.Width = .standard) -> UIFont {
 		let font = UIFont.systemFont(ofSize: size, weight: weight, width: width)
 		let tabular: [UIFontDescriptor.FeatureKey: Int] = [
 			.type: kNumberSpacingType, .selector: kMonospacedNumbersSelector,
@@ -16,7 +16,7 @@ public enum Numerals {
 
 public extension View {
 	func numerals(
-		_ size: CGFloat, weight: Font.Weight = .medium, width: Font.Width = .compressed,
+		_ size: CGFloat, weight: Font.Weight = .semibold, width: Font.Width = .standard,
 		relativeTo style: Font.TextStyle = .title
 	) -> some View {
 		modifier(NumeralsModifier(size: size, weight: weight, width: width, style: style))

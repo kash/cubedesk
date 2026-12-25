@@ -10,29 +10,48 @@ struct WelcomeField: View {
 	let kind: Kind
 	var hasError = false
 	var submitLabel = SubmitLabel.next
+	var showsTitle = true
 	@FocusState private var isFocused: Bool
 
 	var body: some View {
-		input
-			.focused($isFocused)
-			.submitLabel(submitLabel)
-			.font(.body)
-			.foregroundStyle(Palette.text)
-			.tint(Palette.white)
-			.textFieldStyle(.plain)
-			.multilineTextAlignment(.leading)
-			.padding(.horizontal, Spacing.l)
-			.frame(minHeight: 50)
-			.background(Palette.raised, in: .rect(cornerRadius: Radius.field, style: .continuous))
-			.overlay {
-				RoundedRectangle(cornerRadius: Radius.field, style: .continuous)
-					.strokeBorder(hasError ? Palette.danger : Palette.white.opacity(isFocused ? 0.45 : 0), lineWidth: 1)
+		HStack(spacing: Spacing.m) {
+			input
+				.focused($isFocused)
+				.submitLabel(submitLabel)
+				.font(.system(.title3, weight: .medium))
+				.foregroundStyle(Palette.text)
+				.tint(Palette.white)
+				.textFieldStyle(.plain)
+			if showsTitle, !text.isEmpty {
+				Text(title)
+					.font(.system(.subheadline, weight: .medium))
+					.foregroundStyle(Palette.secondaryText)
+					.fixedSize()
+					.transition(.opacity)
+					.accessibilityHidden(true)
 			}
-			.contentShape(.rect)
-			.onTapGesture { isFocused = true }
-			.animation(Motion.fade, value: isFocused)
-			.animation(Motion.fade, value: hasError)
-			.accessibilityLabel(title)
+		}
+		.frame(minHeight: 58)
+		.overlay(alignment: .bottom) { rule }
+		.contentShape(.rect)
+		.onTapGesture { isFocused = true }
+		.animation(Motion.fade, value: text.isEmpty)
+		.accessibilityLabel(title)
+	}
+
+	private var rule: some View {
+		ZStack {
+			Rectangle()
+				.fill(Palette.white.opacity(0.16))
+				.frame(height: 1)
+			Rectangle()
+				.fill(hasError ? Palette.danger : Palette.white)
+				.frame(height: 2)
+				.scaleEffect(x: isFocused || hasError ? 1 : 0, anchor: .leading)
+				.animation(Motion.snappy, value: isFocused)
+				.animation(Motion.snappy, value: hasError)
+		}
+		.frame(height: 2)
 	}
 
 	private var prompt: Text {

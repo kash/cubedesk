@@ -32,7 +32,7 @@ struct PasswordScreen: View {
 			.onSubmit(save)
 			PasswordRulesText(password: new)
 		} footer: {
-			Button("Forgot your current password?") { isResetting = true }.buttonStyle(.quiet)
+			Button("Forgot your current password?") { isResetting = true }.buttonStyle(.quiet).padding(.leading, -Spacing.m)
 		}
 		.onAppear { focus = .current }
 		.onChange(of: [current, new]) { request.clear() }

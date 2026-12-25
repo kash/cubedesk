@@ -11,14 +11,13 @@ struct AccountEditor<Fields: View, Footer: View>: View {
 	@ViewBuilder let footer: Footer
 
 	var body: some View {
-		ScrollView {
-			VStack(spacing: Spacing.m) {
+		SettingsPage(title) {
+			VStack(alignment: .leading, spacing: Spacing.l) {
 				fields
 				if let error = request.error {
 					Text(error.message)
-						.font(.footnote)
+						.font(.subheadline)
 						.foregroundStyle(Palette.danger)
-						.multilineTextAlignment(.center)
 						.transition(.opacity)
 				}
 				Button(action: submit) {
@@ -29,17 +28,11 @@ struct AccountEditor<Fields: View, Footer: View>: View {
 				.buttonStyle(.primary)
 				.disabled(!isReady)
 				.allowsHitTesting(!request.isBusy)
+				.padding(.top, Spacing.s)
 				footer
 			}
-			.padding(Spacing.xl)
-			.frame(maxWidth: 480)
-			.frame(maxWidth: .infinity)
 			.animation(Motion.snappy, value: request.error)
 			.animation(Motion.fade, value: request.isDone)
 		}
-		.scrollBounceBehavior(.basedOnSize)
-		.scrollDismissesKeyboard(.interactively)
-		.background(Palette.canvas)
-		.inlineTitle(title)
 	}
 }

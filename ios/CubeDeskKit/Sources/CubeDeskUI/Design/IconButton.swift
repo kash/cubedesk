@@ -13,25 +13,28 @@ public struct IconButton: View {
 
 	public var body: some View {
 		Button(action: action) { IconButtonLabel(systemImage: systemImage) }
-			.buttonStyle(.plain)
+			.buttonStyle(PressFadeStyle())
 			.accessibilityLabel(title)
 	}
 }
 
 public struct IconButtonLabel: View {
 	private let systemImage: String
+	private let isOn: Bool
 
-	public init(systemImage: String) {
+	public init(systemImage: String, isOn: Bool = false) {
 		self.systemImage = systemImage
+		self.isOn = isOn
 	}
 
 	public var body: some View {
 		Image(systemName: systemImage)
-			.font(.system(size: 17, weight: .semibold))
-			.foregroundStyle(Palette.text)
+			.font(.system(size: 15, weight: .medium))
+			.foregroundStyle(isOn ? Palette.onAccent : Palette.text)
 			.contentTransition(.symbolEffect(.replace))
-			.frame(width: ControlHeight.compact, height: ControlHeight.compact)
-			.contentShape(.circle)
-			.glass(in: .circle, isInteractive: true)
+			.frame(width: ControlHeight.small, height: ControlHeight.small)
+			.background(isOn ? Palette.white : .clear, in: .rect(cornerRadius: Radius.control, style: .continuous))
+			.outlined(color: isOn ? .clear : Palette.border)
+			.contentShape(.rect.inset(by: -4))
 	}
 }

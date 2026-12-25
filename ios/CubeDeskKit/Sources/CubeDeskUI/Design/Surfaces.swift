@@ -1,18 +1,10 @@
 import SwiftUI
 
 public extension View {
-	func panel(_ shape: some InsettableShape = .rect(cornerRadius: Radius.card, style: .continuous)) -> some View {
-		background {
-			shape.fill(Palette.surface)
-				.overlay {
-					shape.strokeBorder(
-						LinearGradient(
-							colors: [.white.opacity(0.14), .white.opacity(0.02)], startPoint: .top, endPoint: .bottom
-						),
-						lineWidth: 0.75
-					)
-				}
-		}
+	func panel(radius: CGFloat = Radius.card) -> some View {
+		let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+		return background(Palette.card, in: shape)
+			.overlay { shape.strokeBorder(Palette.line, lineWidth: 1).allowsHitTesting(false) }
 	}
 
 	func glass(in shape: some Shape = .capsule, isInteractive: Bool = false) -> some View {

@@ -2,35 +2,57 @@ import CubeDeskCore
 import SwiftUI
 
 struct RecordsSection: View {
-	let event: EventType
-	let report: EventReport
-	@Environment(\.dynamicTypeSize) private var typeSize
+	private static let shownRecords = 5
 
-	private var counts: [Int] {
-		EventReport.recordCounts.filter { $0 <= report.solveCount } + [report.nextRecordCount].compactMap(\.self)
-	}
+	let records: [PersonalRecord]
+	@Environment(\.statsActions) private var actions
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: Spacing.xl) {
-			SingleRecord(event: event, best: report.best)
-			if typeSize.isAccessibilitySize {
-				ForEach(counts, id: \.self) { record($0, size: 28) }
-			} else {
-				row(counts.prefix(2), size: 32)
-				if counts.count > 2 { row(counts.dropFirst(2), size: 21) }
+		StatsSection(title: "Personal bests") {
+			if records.count > Self.shownRecords {
+				Button("Show all \(CountText.number(records.count))") { actions.showRecords(records) }
+					.font(.system(.subheadline, weight: .medium))
+					.foregroundStyle(Palette.secondaryText)
+					.buttonStyle(PressFadeStyle())
+			}
+		} content: {
+			VStack(spacing: 0) {
+				ForEach(records.prefix(Self.shownRecords)) { record in
+					if record.id != records.first?.id { Hairline() }
+					RecordRow(record: record, isStanding: record.id == records.first?.id, open: actions.openSolve)
+				}
 			}
 		}
 	}
+}
 
-	private func row(_ counts: ArraySlice<Int>, size: CGFloat) -> some View {
-		HStack(alignment: .top, spacing: Spacing.l) {
-			ForEach(counts, id: \.self) { record($0, size: size) }
+struct RecordRow: View {
+	let record: PersonalRecord
+	let isStanding: Bool
+	let open: (String) -> Void
+
+	var body: some View {
+		Button { open(record.solveID) } label: {
+			HStack(alignment: .firstTextBaseline, spacing: Spacing.l) {
+				Text(TimeFormat.string(record.time))
+					.numerals(30)
+					.foregroundStyle(isStanding ? Palette.best : Palette.text)
+					.frame(minWidth: 64, alignment: .leading)
+				if let date = record.date {
+					Text(StatsDate.day(date)).foregroundStyle(Palette.secondaryText)
+				}
+				Spacer(minLength: 0)
+				if let improvement = record.improvement {
+					Text("\(TimeFormat.string(improvement)) faster").foregroundStyle(Palette.secondaryText)
+				}
+			}
+			.font(.system(.subheadline, weight: .medium).monospacedDigit())
+			.lineLimit(1)
+			.minimumScaleFactor(0.7)
+			.frame(minHeight: 54)
+			.contentShape(.rect)
 		}
-	}
-
-	private func record(_ count: Int, size: CGFloat) -> some View {
-		AverageRecord(
-			count: count, average: report.average(of: count), missingSolves: count - report.solveCount, size: size
-		)
+		.buttonStyle(PressFadeStyle())
+		.accessibilityHint("Opens the solve")
 	}
 }

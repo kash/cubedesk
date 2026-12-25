@@ -28,7 +28,6 @@ public final class CubeStage {
 	public var returnsToAngle = true
 
 	private let orbitNode = SCNNode()
-	private let glow = CubeGlow()
 	private let keyLight = StudioLight()
 	private let material = SCNMaterial()
 	private let cache: CubeletGeometryCache
@@ -46,8 +45,8 @@ public final class CubeStage {
 	private var pitch = SpringValue(CubeAngle.resting.pitch, response: 1.1, damping: 0.9)
 	private var perspective = SpringValue(1, response: 1.4)
 	private var lighting = SpringValue(1, response: 0.8)
-	private var charge = SpringValue(0, response: 0.35)
-	private var kick = SpringValue(0, response: 0.32, damping: 0.42)
+	private var squeeze = SpringValue(0, response: 0.3)
+	private var kick = SpringValue(0, response: 0.36, damping: 0.5)
 	private var shake = SpringValue(0, response: 0.22, damping: 0.18)
 	private var drift = SpringValue(0, response: 1.6)
 	private var driftTime: Float = 0
@@ -70,7 +69,7 @@ public final class CubeStage {
 
 		material.lightingModel = .physicallyBased
 		material.metalness.contents = 0.0
-		material.roughness.contents = SwatchImage.make([0x606060] + Array(repeating: 0x6B6B6B, count: 6))
+		material.roughness.contents = SwatchImage.make([0x6A6A6A] + Array(repeating: 0x1E1E1E, count: 6))
 		material.clearCoat.contents = 0.0
 		for property in [material.diffuse, material.roughness] {
 			property.magnificationFilter = .nearest
@@ -81,7 +80,6 @@ public final class CubeStage {
 
 		scene.background.contents = nil
 		scene.lightingEnvironment.contents = StudioEnvironment.makeImage()
-		scene.rootNode.addChildNode(glow.node)
 		scene.rootNode.addChildNode(orbitNode)
 		orbitNode.addChildNode(lattice.container)
 		cameraNode.camera = SCNCamera()
@@ -231,13 +229,20 @@ public extension CubeStage {
 		wake()
 	}
 
-	func setGlow(_ color: SIMD3<Float>, intensity: Float, radius: Float = 1, animated: Bool = true) {
-		glow.aim(color: color, intensity: intensity, radius: radius, animated: animated)
+	func brace(for turn: LayerTurn) {
+		queue.brace(for: turn, on: lattice)
+		squeeze.target = 1
 		wake()
 	}
 
-	func setCharge(_ amount: Float) {
-		charge.target = amount
+	func relax() {
+		queue.relax()
+		squeeze.target = 0
+		wake()
+	}
+
+	func rushTurns(within time: Float) {
+		queue.rush(within: time)
 		wake()
 	}
 }
@@ -325,7 +330,6 @@ extension CubeStage {
 		advanceSprings(by: time)
 		advanceOrbit(by: time)
 		advanceHeld(by: time)
-		glow.advance(by: time)
 		applyPose()
 		countSteadyFrame(lasting: time)
 
@@ -333,13 +337,12 @@ extension CubeStage {
 	}
 
 	private var needsFrames: Bool {
-		isDrifting || onSteady != nil || queue.isBusy || morph != nil || platesAreMoving || isOrbiting || glow.isMoving
+		isDrifting || onSteady != nil || queue.isMoving || morph != nil || platesAreMoving || isOrbiting
 			|| simd_length(orbitVelocity) > 0.01 || needsOrbitReturn || isTurningInHand
 			|| ![
 				placement.x, placement.y, placement.edge, yaw, pitch, perspective,
-				lighting, charge, kick, shake, drift,
+				lighting, squeeze, kick, shake, drift,
 			].allSatisfy(\.isSettled)
-			|| charge.target > 0
 	}
 
 	private var needsOrbitReturn: Bool {
@@ -371,12 +374,12 @@ extension CubeStage {
 		pitch.advance(by: time)
 		perspective.advance(by: time)
 		lighting.advance(by: time)
-		charge.advance(by: time)
+		squeeze.advance(by: time)
 		kick.advance(by: time)
 		shake.advance(by: time)
 		drift.target = isDrifting ? 1 : 0
 		drift.advance(by: time)
-		if drift.value > 0.001 || charge.value > 0.001 { driftTime += time }
+		if drift.value > 0.001 { driftTime += time }
 	}
 
 	private func advanceOrbit(by time: Float) {
@@ -409,14 +412,12 @@ extension CubeStage {
 		let sway = drift.value * (sin(driftTime * 0.62) * 0.15 + sin(driftTime * 0.27) * 0.05)
 		let nod = drift.value * sin(driftTime * 0.47 + 0.8) * 0.055
 		let bob = drift.value * sin(driftTime * 0.9) * 0.018
-		let tremble = charge.value * charge.value * 0.0055
-		let jitter = SIMD2(sin(driftTime * 71), sin(driftTime * 83 + 1)) * tremble
 
 		orbitNode.simdOrientation = orbit * CubeAngle.rotation(
-			yaw: yaw.value + sway + jitter.x + shake.value * 0.32,
-			pitch: pitch.value + nod + jitter.y
+			yaw: yaw.value + sway + shake.value * 0.32,
+			pitch: pitch.value + nod
 		) * held
-		orbitNode.simdScale = SIMD3(repeating: 1 - charge.value * 0.055 + kick.value * 0.06)
+		orbitNode.simdScale = SIMD3(repeating: 1 - squeeze.value * 0.06 + kick.value * 0.06)
 		scene.lightingEnvironment.intensity = CGFloat(max(lighting.value, 0))
 		keyLight.level = lighting.value
 

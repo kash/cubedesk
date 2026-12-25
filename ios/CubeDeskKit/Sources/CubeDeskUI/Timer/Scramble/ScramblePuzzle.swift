@@ -4,7 +4,8 @@ import SwiftUI
 struct ScramblePuzzle: View {
 	static let cubeSizes = ["222": 2, "333": 3, "333bl": 3, "444": 4, "555": 5, "666": 6, "777": 7]
 
-	let model: TimerModel
+	let scramble: String
+	let typeID: String
 	@AppStorage("timerShowsFlatScramble") private var showsFlat = false
 	@Environment(\.isCubeArriving) private var isCubeArriving
 	@State private var stage: CubeStage?
@@ -20,7 +21,7 @@ struct ScramblePuzzle: View {
 			if let size, !showsFlat {
 				cube(size: size)
 			} else {
-				ScrambleDrawingView(scramble: model.scramble.text, scrambleTypeID: model.scramble.typeID)
+				ScrambleDrawingView(scramble: scramble, scrambleTypeID: typeID)
 					.transition(.opacity)
 			}
 		}
@@ -36,7 +37,7 @@ struct ScramblePuzzle: View {
 		.preference(key: CubeDestinationKey.self, value: size != nil && !showsFlat ? frame : nil)
 	}
 
-	private var size: Int? { Self.cubeSizes[model.scramble.typeID] }
+	private var size: Int? { Self.cubeSizes[typeID] }
 
 	private func cube(size: Int) -> some View {
 		ZStack {
@@ -48,15 +49,15 @@ struct ScramblePuzzle: View {
 		.aspectRatio(1, contentMode: .fit)
 		.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
 		.onChange(of: size, initial: true) { prepare(size: size) }
-		.onChange(of: model.scramble.text) { show(model.scramble.text, animated: true) }
-		.onChange(of: isCubeArriving) { show(model.scramble.text, animated: true) }
+		.onChange(of: scramble) { show(scramble, animated: true) }
+		.onChange(of: isCubeArriving) { show(scramble, animated: true) }
 		.accessibilityLabel("Scrambled cube")
 	}
 
 	private func prepare(size: Int) {
 		if let stage { stage.setSize(size, animated: false) } else { stage = CubeStage(size: size) }
 		shownScramble = nil
-		show(model.scramble.text, animated: false)
+		show(scramble, animated: false)
 	}
 
 	private func show(_ scramble: String, animated: Bool) {

@@ -3,12 +3,9 @@ import SwiftUI
 
 struct PasswordRulesText: View {
 	let password: String
-	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
 	var body: some View {
-		let layout = dynamicTypeSize.isAccessibilitySize
-			? AnyLayout(CenteredFlow(spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.m))
-		layout {
+		LeadingFlow(spacing: CGSize(width: 14, height: 4)) {
 			ForEach(PasswordRule.allCases, id: \.self) { rule in
 				let isMet = rule.isMet(by: PasswordRules(password))
 				HStack(spacing: 5) {
@@ -22,10 +19,7 @@ struct PasswordRulesText: View {
 				.accessibilityValue(isMet ? "Done" : "Needed")
 			}
 		}
-		.font(.caption)
-		.lineLimit(1)
-		.minimumScaleFactor(0.7)
-		.frame(maxWidth: .infinity)
+		.font(.system(.footnote, weight: .medium))
 		.animation(Motion.fade, value: password)
 	}
 }

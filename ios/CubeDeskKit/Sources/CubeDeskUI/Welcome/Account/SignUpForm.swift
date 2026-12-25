@@ -30,11 +30,11 @@ struct SignUpForm: View {
 				.focused($focus, equals: .password)
 				.onSubmit(submit)
 			if focus == .password || !draft.password.isEmpty {
-				PasswordRulesText(password: draft.password).transition(.opacity)
+				PasswordRulesText(password: draft.password).padding(.top, Spacing.m).transition(.opacity)
 			}
 		} footer: {
 			Text("By signing up, you agree to the [Terms](https://www.cubedesk.io/terms) and [Privacy Policy](https://www.cubedesk.io/privacy).")
-				.font(.caption)
+				.font(.footnote)
 				.foregroundStyle(Palette.secondaryText)
 				.tint(Palette.text)
 		}

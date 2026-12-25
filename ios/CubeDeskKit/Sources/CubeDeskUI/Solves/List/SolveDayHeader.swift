@@ -4,58 +4,81 @@ import UIKit
 
 final class SolveDayHeader: UITableViewHeaderFooterView {
 	static let identifier = "day"
-	static let padding: CGFloat = 8
+	private static let bottom: CGFloat = 8
 
+	let trace = SolveTraceView()
+	private let words = UIView()
 	private let titleLabel = UILabel()
+	private let timeLabel = UILabel()
 	private let countLabel = UILabel()
+	private var metrics: SolveRowMetrics?
+	private var moment: Date?
 
 	override init(reuseIdentifier: String?) {
 		super.init(reuseIdentifier: reuseIdentifier)
-		var background = UIBackgroundConfiguration.clear()
-		background.backgroundColor = UIColor(Palette.canvas).withAlphaComponent(0.94)
-		backgroundConfiguration = background
-		titleLabel.textColor = UIColor(Palette.secondaryText)
-		countLabel.textColor = UIColor(Palette.tertiaryText)
-		contentView.addSubview(titleLabel)
-		contentView.addSubview(countLabel)
-		accessibilityTraits = .header
+		backgroundConfiguration = .clear()
+		titleLabel.textColor = UIColor(Palette.text)
+		timeLabel.textColor = UIColor(Palette.secondaryText)
+		countLabel.textColor = UIColor(Palette.secondaryText)
+		contentView.addSubview(trace)
+		contentView.addSubview(words)
+		for label in [titleLabel, timeLabel, countLabel] { words.addSubview(label) }
+		isUserInteractionEnabled = false
 		isAccessibilityElement = true
+		accessibilityTraits = .header
 	}
 
 	required init?(coder: NSCoder) {
 		nil
 	}
 
-	static func font(_ weight: UIFont.Weight, _ traits: UITraitCollection) -> UIFont {
-		let base = UIFont.preferredFont(forTextStyle: .footnote, compatibleWith: traits)
-		return .monospacedDigitSystemFont(ofSize: base.pointSize, weight: weight)
+	func configure(_ section: SolveListContents.Section, shape: SolveTraceView.Shape, metrics: SolveRowMetrics) {
+		if metrics != self.metrics {
+			self.metrics = metrics
+			titleLabel.font = metrics.titleFont
+			timeLabel.font = Self.clockFont(metrics.titleFont)
+			countLabel.font = metrics.noteFont
+		}
+		titleLabel.text = section.day.map(DayText.title) ?? "No date"
+		countLabel.text = CountText.solves(section.rows.count)
+		accessibilityLabel = "\(titleLabel.text ?? ""), \(countLabel.text ?? "")"
+		trace.show(shape)
+		setNeedsLayout()
 	}
 
-	func configure(_ section: SolveListContents.Section, traits: UITraitCollection) {
-		titleLabel.font = Self.font(.semibold, traits)
-		countLabel.font = Self.font(.regular, traits)
-		titleLabel.text = section.day.map(Self.title) ?? "No date"
-		countLabel.text = CountText.number(section.rows.count)
-		accessibilityLabel = "\(titleLabel.text ?? ""), \(CountText.solves(section.rows.count))"
+	func show(time: Date?) {
+		if time == moment { return }
+		moment = time
+		let text = time.map(DayText.time)
+		if text == timeLabel.text { return }
+		timeLabel.text = text
 		setNeedsLayout()
+	}
+
+	func setPinned(_ isPinned: Bool, wordsAlpha: CGFloat) {
+		if trace.isHidden != isPinned { trace.isHidden = isPinned }
+		if words.alpha != wordsAlpha { words.alpha = wordsAlpha }
 	}
 
 	override func layoutSubviews() {
 		super.layoutSubviews()
-		let left = contentView.safeAreaInsets.left + Spacing.l
-		let right = contentView.bounds.width - contentView.safeAreaInsets.right - Spacing.l
-		let count = countLabel.intrinsicContentSize
-		let height = contentView.bounds.height
-		countLabel.frame = CGRect(x: right - count.width, y: 0, width: count.width, height: height)
-		titleLabel.frame = CGRect(x: left, y: 0, width: max(0, right - count.width - Spacing.m - left), height: height)
+		guard let metrics else { return }
+		let frame = CGRect(x: -contentView.frame.minX, y: 0, width: bounds.width, height: bounds.height)
+		trace.frame = frame
+		words.frame = frame
+		let countTop = frame.height - Self.bottom - metrics.noteFont.lineHeight
+		countLabel.frame = CGRect(
+			x: metrics.left, y: countTop, width: metrics.trace.lowerBound - metrics.left, height: metrics.noteFont.lineHeight
+		)
+		let title = titleLabel.intrinsicContentSize
+		titleLabel.frame = CGRect(x: metrics.left, y: countTop - title.height - 1, width: title.width, height: title.height)
+		timeLabel.frame = CGRect(
+			x: titleLabel.frame.maxX + 6, y: titleLabel.frame.minY,
+			width: max(0, metrics.trace.lowerBound - titleLabel.frame.maxX - 6), height: title.height
+		)
 	}
 
-	private static func title(_ day: Date) -> String {
-		let calendar = Calendar.current
-		if calendar.isDateInToday(day) { return "Today" }
-		if calendar.isDateInYesterday(day) { return "Yesterday" }
-		let style = Date.FormatStyle.dateTime.weekday(.abbreviated).month(.wide).day()
-		return calendar.isDate(day, equalTo: .now, toGranularity: .year)
-			? day.formatted(style) : day.formatted(style.year())
+	private static func clockFont(_ font: UIFont) -> UIFont {
+		.monospacedDigitSystemFont(ofSize: font.pointSize, weight: .medium)
 	}
 }

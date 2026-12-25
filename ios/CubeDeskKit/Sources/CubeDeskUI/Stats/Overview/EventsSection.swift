@@ -9,12 +9,10 @@ struct EventsSection: View {
 		StatsSection("Events") {
 			VStack(spacing: 0) {
 				ForEach(breakdown.entries) { entry in
-					Button {
-						onSelect(entry.event)
-					} label: {
+					Button { onSelect(entry.event) } label: {
 						EventRow(entry: entry, share: Double(entry.count) / Double(max(breakdown.total, 1)))
 					}
-					.buttonStyle(PressableStyle())
+					.buttonStyle(PressFadeStyle())
 					.accessibilityHint("Shows this event's stats")
 				}
 			}
@@ -25,43 +23,37 @@ struct EventsSection: View {
 private struct EventRow: View {
 	let entry: EventBreakdown.Entry
 	let share: Double
-	@Environment(\.dynamicTypeSize) private var typeSize
-	@Environment(\.timerFont) private var timerFont
 
 	var body: some View {
-		let layout =
-			typeSize.isAccessibilitySize
-			? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xs))
-			: AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.m))
-		VStack(alignment: .leading, spacing: Spacing.s) {
-			layout {
-				VStack(alignment: .leading, spacing: 2) {
+		HStack(spacing: Spacing.l) {
+			VStack(alignment: .leading, spacing: 9) {
+				HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
 					Text(entry.event.name)
-						.font(.body.weight(.medium))
+						.font(.system(.body, weight: .semibold))
 						.foregroundStyle(Palette.text)
-						.lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
-					Text("\(CountText.solves(entry.count)), \(percent)")
-						.font(.subheadline.monospacedDigit())
+					Spacer(minLength: 0)
+					Text(percent)
+						.font(.system(.subheadline, weight: .medium).monospacedDigit())
 						.foregroundStyle(Palette.secondaryText)
 						.contentTransition(.numericText())
 				}
-				.frame(maxWidth: .infinity, alignment: .leading)
-				Text(TimeFormat.string(entry.best.time))
-					.font(timerFont.font(size: 22, weight: .medium, relativeTo: .title2))
-					.foregroundStyle(Palette.text)
-					.contentTransition(.numericText())
-					.lineLimit(1)
-					.layoutPriority(1)
-					.accessibilityLabel("Best single \(TimeFormat.string(entry.best.time))")
+				GeometryReader { geometry in
+					Capsule()
+						.fill(Palette.white.opacity(0.75))
+						.frame(width: max(5, geometry.size.width * share))
+				}
+				.frame(height: 5)
 			}
-			GeometryReader { geometry in
-				Capsule()
-					.fill(Palette.white.opacity(0.7))
-					.frame(width: max(3, geometry.size.width * share))
-			}
-			.frame(height: 3)
+			Text(TimeFormat.string(entry.best.time))
+				.numerals(30)
+				.foregroundStyle(Palette.text)
+				.contentTransition(.numericText())
+				.frame(minWidth: 84, alignment: .trailing)
+				.accessibilityLabel("Best single \(TimeFormat.string(entry.best.time))")
 		}
-		.padding(.vertical, Spacing.m)
+		.lineLimit(1)
+		.minimumScaleFactor(0.7)
+		.frame(minHeight: 64)
 		.contentShape(.rect)
 		.accessibilityElement(children: .combine)
 	}

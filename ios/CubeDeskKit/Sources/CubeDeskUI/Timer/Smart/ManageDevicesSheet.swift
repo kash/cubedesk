@@ -7,11 +7,10 @@ struct ManageDevicesSheet: View {
 		NavigationStack {
 			DevicesScreen()
 				.toolbar {
-					ToolbarItem(placement: .cancellationAction) {
+					ToolbarItem(placement: .confirmationAction) {
 						Button("Close", systemImage: "xmark") { dismiss() }
 					}
 				}
 		}
-		.presentationDetents([.medium, .large])
 	}
 }

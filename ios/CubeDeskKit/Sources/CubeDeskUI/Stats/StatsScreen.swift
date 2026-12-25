@@ -3,134 +3,148 @@ import CubeDeskData
 import SwiftUI
 
 struct StatsScreen: View {
-	private enum Selection: Hashable {
-		case current
-		case all
-		case event(String)
+	private struct Following: Equatable {
+		let filter: SolveFilter
+		let isShown: Bool
 	}
 
 	@Environment(AppModel.self) private var model
 	@Environment(\.verticalSizeClass) private var height
 	@Environment(\.dynamicTypeSize) private var typeSize
 	@State private var feed = StatsFeed()
-	@State private var selection = Selection.current
+	@State private var scope = StatsScope()
 	@State private var sheet: StatsSheet?
+	@State private var scrubber = Scrubber()
 	@State private var scroll = ScrollPosition(edge: .top)
-
-	private var events: [EventType] {
-		let current = model.settings.currentEvent
-		var events = model.library.eventsSolved.compactMap { model.settings.event(id: $0.eventType) }
-		if !events.contains(current), model.library.count(SolveFilter(eventType: current.id)) > 0 {
-			events.append(current)
-		}
-		return events
-	}
-
-	private var usesTwoColumns: Bool { height == .compact && !typeSize.isAccessibilitySize }
+	@State private var safeArea = EdgeInsets()
 
 	private var isEmpty: Bool { model.library.isLoaded && model.library.count() == 0 }
 
+	private var usesTwoColumns: Bool { height == .compact && !typeSize.isAccessibilitySize }
+
 	var body: some View {
-		let events = events
-		let event = selectedEvent(in: events)
+		let filter = scope.filter(in: model)
 		NavigationStack {
 			ScrollView {
-				ZStack(alignment: .top) { content(event) }
-					.frame(maxWidth: .infinity)
-					.padding(.horizontal, Spacing.l)
-					.padding(.top, Spacing.s)
+				page(filter)
+					.frame(maxWidth: .infinity, alignment: .topLeading)
+					.padding(.horizontal, Spacing.margin)
+					.padding(.top, usesTwoColumns ? 0 : Spacing.xl)
 					.padding(.bottom, Spacing.xxl)
 			}
 			.scrollPosition($scroll)
-			.background(Palette.canvas)
-			.navigationTitle(isEmpty ? "Stats" : event?.name ?? "All events")
-			.overlay { if isEmpty { StatsEmpty { model.tab = .timer } } }
-			.safeAreaInset(edge: .bottom, spacing: 0) {
-				if !usesTwoColumns, !events.isEmpty {
-					eventBar(events, selected: event)
-						.glass()
-						.padding(.horizontal, Spacing.l)
-						.padding(.bottom, Spacing.s)
-				}
-			}
-			.toolbar {
-				if usesTwoColumns, !events.isEmpty {
-					ToolbarItem(placement: .principal) { eventBar(events, selected: event) }
-				}
-			}
+			.scrollIndicators(.hidden)
+			.overlay { emptyState(filter) }
+			.screenHeader { header(filter).dims(while: scrubber) }
 		}
-		.environment(\.timerFont, TimerFont(family: model.settings.device.timerFont))
+		.onGeometryChange(for: EdgeInsets.self) { $0.safeAreaInsets } action: { safeArea = $0 }
 		.environment(\.usesTwoColumns, usesTwoColumns)
-		.environment(\.statsActions, actions(for: event))
-		.sheet(item: $sheet) { sheet in
-			switch sheet {
-			case .solve(let id): SolveDetailSheet(solveID: id)
-			case .average(let title, let time, let solves):
-				AverageDetailSheet(title: title, time: time, solves: solves)
-			}
-		}
-		.task(id: event?.id) {
-			if let event {
-				await feed.followEvent(event.id, of: model)
-			} else {
-				await feed.followOverview(of: model)
-			}
+		.environment(\.chartBleed, EdgeInsets(
+			top: 0, leading: Spacing.margin + safeArea.leading, bottom: 0, trailing: Spacing.margin
+		))
+		.environment(\.statsActions, actions(for: filter))
+		.sheet(item: $sheet) { sheet(for: $0, filter: filter) }
+		.task(id: Following(filter: filter, isShown: model.tab == .stats)) {
+			if model.tab == .stats { await feed.follow(filter, of: model) }
 		}
 		.task(id: model.library.isLoaded) {
 			try? await Task.sleep(for: .milliseconds(500))
 			if Task.isCancelled { return }
-			await feed.prepare(events.map(\.id), of: model)
+			await feed.prepare(model.library.eventsSolved.map(\.eventType), of: model)
 		}
-		.onChange(of: model.settings.eventType) { selection = .current }
+		.onChange(of: model.statsFilter, initial: true) { _, filter in
+			guard let filter else { return }
+			model.statsFilter = nil
+			scope = StatsScope(filter)
+			scroll.scrollTo(edge: .top)
+		}
+		.onChange(of: model.settings.eventType) { scope = StatsScope() }
 		.onChange(of: model.library.isLoaded) { _, isLoaded in if !isLoaded { feed.reset() } }
 	}
 
-	private func select(_ selection: Selection) {
-		withAnimation(Motion.snappy) { self.selection = selection }
+	@ViewBuilder private func header(_ filter: SolveFilter) -> some View {
+		if isEmpty {
+			ScreenHeader("Stats")
+		} else {
+			ScreenHeader(
+				filter.eventType.flatMap { model.settings.event(id: $0)?.name } ?? "All events",
+				subtitle: filter.sessionID.flatMap { model.library.session(id: $0)?.name } ?? "All sessions",
+				titleHint: "Changes the event",
+				onTitle: { sheet = .events }, onSubtitle: { sheet = .sessions }
+			)
+		}
+	}
+
+	@ViewBuilder private func page(_ filter: SolveFilter) -> some View {
+		ZStack(alignment: .topLeading) {
+			if isEmpty {
+				EmptyView()
+			} else if filter.eventType != nil, let report = feed.events[filter] {
+				if report.solveCount > 0 {
+					EventPage(report: report, scrubber: scrubber).id(filter).transition(.opacity)
+				}
+			} else if filter.eventType == nil, let report = feed.overviews[filter] {
+				if report.habits.solveCount > 0 {
+					OverviewPage(report: report, scrubber: scrubber) { event in
+						show(StatsScope(SolveFilter(eventType: event.id, sessionID: filter.sessionID)))
+					}
+					.transition(.opacity)
+				}
+			} else {
+				StatsLoading().id(filter)
+			}
+		}
+	}
+
+	@ViewBuilder private func emptyState(_ filter: SolveFilter) -> some View {
+		if isEmpty {
+			StatsEmpty(message: "Your stats start with your first solve.", action: "Go to the timer") { model.tab = .timer }
+		} else if (feed.events[filter]?.solveCount ?? feed.overviews[filter]?.habits.solveCount) == 0 {
+			if filter.sessionID != nil {
+				StatsEmpty(message: "No solves here yet.", action: "Show all sessions") {
+					show(StatsScope(SolveFilter(eventType: filter.eventType)))
+				}
+			} else {
+				StatsEmpty(message: "No solves here yet.", action: "Show all events") { show(StatsScope(SolveFilter())) }
+			}
+		}
+	}
+
+	private func show(_ scope: StatsScope) {
+		scrubber.clear()
+		withAnimation(Motion.fade) { self.scope = scope }
 		scroll.scrollTo(edge: .top)
 	}
 
-	private func eventBar(_ events: [EventType], selected: EventType?) -> some View {
-		EventBar(events: events, selection: selected?.id) { id in
-			select(id.map(Selection.event) ?? .all)
+	@ViewBuilder private func sheet(for sheet: StatsSheet, filter: SolveFilter) -> some View {
+		switch sheet {
+		case .events:
+			StatsPicker(
+				title: "Events",
+				options: [.init(id: nil, name: "All events")] + model.settings.eventTypes.map { .init(id: $0.id, name: $0.name) },
+				selection: filter.eventType, solves: model.library.solves(SolveFilter(sessionID: filter.sessionID)),
+				key: { $0.eventType }
+			) { show(StatsScope(SolveFilter(eventType: $0, sessionID: filter.sessionID))) }
+		case .sessions:
+			StatsPicker(
+				title: "Sessions",
+				options: [.init(id: nil, name: "All sessions")] + model.library.sessions.map { .init(id: $0.id, name: $0.name) },
+				selection: filter.sessionID, solves: model.library.solves(SolveFilter(eventType: filter.eventType)),
+				key: { $0.sessionID }
+			) { show(StatsScope(SolveFilter(eventType: filter.eventType, sessionID: $0))) }
+		case .records(let records): RecordsSheet(records: records)
+		case .solve(let id): SolveDetailSheet(solveID: id)
+		case .average(let title, let time, let solves): AverageDetailSheet(title: title, time: time, solves: solves)
 		}
 	}
 
-	@ViewBuilder private func content(_ event: EventType?) -> some View {
-		if isEmpty {
-			EmptyView()
-		} else if let event {
-			if let report = feed.events[event.id] {
-				EventPage(event: event, report: report).transition(.opacity)
-			} else {
-				StatsLoading()
-			}
-		} else if let report = feed.overview {
-			OverviewPage(report: report) { select(.event($0.id)) }.transition(.opacity)
-		} else {
-			StatsLoading()
-		}
-	}
-
-	private func selectedEvent(in events: [EventType]) -> EventType? {
-		let id: String? =
-			switch selection {
-			case .current: model.settings.eventType
-			case .all: nil
-			case .event(let id): id
-			}
-		return events.first { $0.id == id }
-	}
-
-	private func actions(for event: EventType?) -> StatsActions {
+	private func actions(for filter: SolveFilter) -> StatsActions {
 		StatsActions(
 			openSolve: { sheet = .solve(id: $0) },
-			openAverage: { kind, count in
-				guard let event else { return }
-				let filter = SolveFilter(eventType: event.id)
-				guard let statistics = model.library.statistics(filter).value else { return }
-				sheet = StatsSheet(kind, of: count, in: statistics)
-			}
+			openRecord: { moment, kind in
+				sheet = model.library.statistics(filter).value.flatMap { StatsSheet(moment, kind, in: $0) }
+			},
+			showRecords: { sheet = .records($0) }
 		)
 	}
 }

@@ -6,19 +6,17 @@ struct SyncRow: View {
 	var body: some View {
 		TimelineView(.periodic(from: .now, by: 20)) { context in
 			let summary = SyncSummary(model.sync, now: context.date)
-			AdaptiveRow {
-				SettingLabel(summary.title, detail: summary.detail)
-			} trailing: {
+			SettingRow(summary.title, detail: summary.detail) {
 				if summary.isWorking {
-					ProgressView()
-				} else if model.sync.status != .loginExpired, model.sync.status != .banned {
-					Button("Sync now") { model.sync.requestSync() }
-						.buttonStyle(.borderless)
-						.foregroundStyle(Palette.text)
+					ProgressView().frame(height: ControlHeight.compact)
+				} else if canSync {
+					Button { model.sync.requestSync() } label: { Pill("Sync now") }
+						.buttonStyle(PressFadeStyle())
 				}
 			}
-			.frame(minHeight: ControlHeight.compact)
 			.animation(Motion.fade, value: summary)
 		}
 	}
+
+	private var canSync: Bool { model.sync.status != .loginExpired && model.sync.status != .banned }
 }

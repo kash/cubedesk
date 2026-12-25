@@ -57,6 +57,8 @@ struct SolveQuery: Hashable, Sendable {
 	var imported = Rule.any
 	var order = Order.newest
 
+	var isFiltering: Bool { eventType != nil || !activeConditions.isEmpty }
+
 	var activeConditions: [Condition] {
 		Condition.all.filter { $0.rule(self) != .any }
 	}
@@ -65,8 +67,8 @@ struct SolveQuery: Hashable, Sendable {
 		condition.rule(self) == .none ? condition.none : condition.only
 	}
 
-	mutating func clear(_ condition: Condition) {
-		condition.change(&self, .any)
+	mutating func clearFilters() {
+		self = SolveQuery(sessionID: sessionID)
 	}
 
 	func matches(_ solve: Solve) -> Bool {

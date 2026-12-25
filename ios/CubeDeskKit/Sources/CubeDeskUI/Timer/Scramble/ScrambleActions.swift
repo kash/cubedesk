@@ -5,30 +5,30 @@ struct ScrambleActions: View {
 	@State private var hasCopied = false
 
 	private var scramble: ScrambleModel { model.scramble }
-	private var isSmart: Bool { model.input == .smartCube }
 
 	var body: some View {
 		HStack(spacing: 0) {
-			action("Previous scramble", "chevron.left", isEnabled: scramble.hasPrevious, run: scramble.goBack)
-			action(
-				"New scramble", "arrow.clockwise", isEnabled: !scramble.isLocked && scramble.generatesScrambles,
-				run: scramble.advance
-			)
-			action(
-				hasCopied ? "Copied" : "Copy scramble", hasCopied ? "checkmark" : "doc.on.doc",
-				isEnabled: !scramble.text.isEmpty, run: copy
-			)
-			action("Show scrambled puzzle", "cube", isEnabled: ScramblePuzzle.supports(scramble.typeID)) {
-				model.sheet = .previewScramble
+			action("Edit scramble", "pencil", isEnabled: model.input != .smartCube && !scramble.isLocked) {
+				model.sheet = .editScramble
 			}
-			action("Edit scramble", "pencil", isEnabled: !isSmart && !scramble.isLocked) { model.sheet = .editScramble }
 			action(
 				scramble.isLocked ? "Unlock scramble" : "Lock scramble", scramble.isLocked ? "lock.fill" : "lock",
 				isEnabled: !scramble.text.isEmpty, run: scramble.toggleLock
 			)
+			action(
+				hasCopied ? "Copied" : "Copy scramble", hasCopied ? "checkmark" : "square.on.square",
+				isEnabled: !scramble.text.isEmpty, run: copy
+			)
+			action(
+				"New scramble", "arrow.clockwise", isEnabled: !scramble.isLocked && scramble.generatesScrambles,
+				run: scramble.advance
+			)
+			.contextMenu {
+				Button("Previous scramble", systemImage: "arrow.uturn.backward", action: scramble.goBack)
+					.disabled(!scramble.hasPrevious)
+			}
 		}
-		.padding(.horizontal, Spacing.xs)
-		.glass()
+		.dynamicTypeSize(...DynamicTypeSize.xxLarge)
 	}
 
 	private func action(
@@ -39,14 +39,14 @@ struct ScrambleActions: View {
 			run()
 		} label: {
 			Image(systemName: symbol)
-				.font(.callout.weight(.medium))
+				.font(.system(size: 15, weight: .medium))
 				.foregroundStyle(Palette.text)
 				.contentTransition(.symbolEffect(.replace))
-				.frame(width: 50, height: ControlHeight.compact)
+				.frame(width: 46, height: ControlHeight.compact)
 				.contentShape(.rect)
-				.opacity(isEnabled ? 1 : 0.3)
+				.opacity(isEnabled ? 1 : 0.25)
 		}
-		.buttonStyle(.plain)
+		.buttonStyle(PressFadeStyle())
 		.disabled(!isEnabled)
 		.accessibilityLabel(title)
 	}

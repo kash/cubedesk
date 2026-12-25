@@ -7,15 +7,14 @@ struct DownloadAgainRow: View {
 
 	var body: some View {
 		Button(action: download) {
-			HStack {
-				SettingLabel(
-					"Download everything again",
-					detail: error ?? "If something looks wrong here, get a fresh copy of your solves from cubedesk.io."
-				)
-				Spacer()
+			SettingRow(
+				"Download everything again",
+				detail: error ?? "If something looks wrong here, get a fresh copy from cubedesk.io."
+			) {
 				if isDownloading { ProgressView() }
 			}
 		}
+		.buttonStyle(PressFadeStyle())
 		.disabled(isDownloading || model.sync.status == .loginExpired || model.sync.status == .banned)
 	}
 

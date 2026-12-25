@@ -1,39 +1,42 @@
 import CubeDeskCore
-import CubeDeskData
 import SwiftUI
 
 struct ReplayView: View {
 	let replay: SolveReplay
-	let steps: [RecordedSolve.Step]
+	let phases: [SolvePhase]
 	let decimals: Int
-	let font: TimerFont
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@State private var lastTranslation = CGSize.zero
 
 	var body: some View {
 		VStack(spacing: Spacing.l) {
 			CubeView(stage: replay.stage, isInteractive: false)
-				.frame(height: verticalSizeClass == .compact ? 170 : 250)
+				.frame(height: verticalSizeClass == .compact ? 200 : 290)
 				.gesture(orbit)
-			HStack(spacing: Spacing.l) {
-				Button {
-					replay.toggle()
-				} label: {
-					Image(systemName: replay.isPlaying ? "pause.fill" : "play.fill")
-						.font(.system(size: 20, weight: .semibold))
-						.foregroundStyle(Palette.onAccent)
-						.contentTransition(.symbolEffect(.replace))
-						.frame(width: 52, height: 52)
-						.background(Palette.white, in: .circle)
-				}
-				.buttonStyle(.plain)
-				.accessibilityLabel(replay.isPlaying ? "Pause" : "Play solve")
-				ReplayClock(replay: replay, steps: steps, decimals: decimals, font: font)
-				Spacer(minLength: 0)
+			HStack {
+				ReplayClock(replay: replay, phases: phases, decimals: decimals)
+				Spacer(minLength: Spacing.m)
+				playButton
 			}
-			ReplayTimeline(replay: replay, steps: steps, decimals: decimals)
+			ReplayTimeline(replay: replay, phases: phases)
 		}
 		.onDisappear { replay.pause() }
+	}
+
+	private var playButton: some View {
+		Button {
+			Haptics.shared.select()
+			replay.toggle()
+		} label: {
+			Image(systemName: replay.isPlaying ? "pause.fill" : "play.fill")
+				.font(.system(size: 22, weight: .semibold))
+				.foregroundStyle(Palette.onAccent)
+				.contentTransition(.symbolEffect(.replace))
+				.frame(width: 60, height: 60)
+				.background(Palette.white, in: .circle)
+		}
+		.buttonStyle(PressFadeStyle())
+		.accessibilityLabel(replay.isPlaying ? "Pause" : "Play solve")
 	}
 
 	private var orbit: HorizontalPan {
@@ -51,28 +54,29 @@ struct ReplayView: View {
 
 private struct ReplayClock: View {
 	let replay: SolveReplay
-	let steps: [RecordedSolve.Step]
+	let phases: [SolvePhase]
 	let decimals: Int
-	let font: TimerFont
 
 	var body: some View {
-		VStack(alignment: .leading, spacing: 2) {
+		VStack(alignment: .leading, spacing: -2) {
 			Text(TimeFormat.string(replay.position, decimals: decimals))
-				.font(font.font(size: 22, weight: .medium, relativeTo: .title2))
+				.numerals(52, relativeTo: .largeTitle)
 				.foregroundStyle(Palette.text)
 			Text(caption)
-				.font(.footnote)
+				.font(.system(.subheadline, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
 		}
 		.lineLimit(1)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
 		.accessibilityElement(children: .combine)
 	}
 
 	private var caption: String {
-		if replay.position == 0 { return "Replay" }
-		guard let step = steps.first(where: { replay.position < $0.end }) else {
-			return steps.isEmpty ? "\(replay.recording.turnCount(at: replay.position)) turns" : "Solved"
+		if replay.position >= replay.recording.duration { return "Solved" }
+		if let phase = phases.first(where: { replay.position < $0.end }) {
+			guard let part = phase.parts.first(where: { replay.position < $0.end }) else { return phase.title }
+			return "\(phase.title), \(part.title.lowercased())"
 		}
-		return SolveStepBreakdown.title(for: step.name)
+		return "\(replay.recording.turnCount(at: replay.position)) of \(replay.recording.turns.count) turns"
 	}
 }

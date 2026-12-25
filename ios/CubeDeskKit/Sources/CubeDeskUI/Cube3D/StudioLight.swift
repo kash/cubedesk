@@ -2,7 +2,7 @@ import SceneKit
 
 @MainActor
 final class StudioLight {
-	private static let brightness: Float = 270
+	private static let brightness: Float = 95
 
 	let node = SCNNode()
 	private let light = SCNLight()

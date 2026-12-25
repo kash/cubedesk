@@ -6,38 +6,19 @@ import SwiftUI
 @MainActor
 @Observable
 final class StatsFeed {
-	private(set) var overview: OverviewReport?
-	private(set) var events: [String: EventReport] = [:]
+	private(set) var overviews: [SolveFilter: OverviewReport] = [:]
+	private(set) var events: [SolveFilter: EventReport] = [:]
 
 	func reset() {
-		overview = nil
+		overviews = [:]
 		events = [:]
 	}
 
-	func followOverview(of model: AppModel) async {
-		let live = model.library.statistics(SolveFilter())
-		await following {
-			let solves = model.library.isLoaded ? model.library.solves(SolveFilter()) : nil
-			return (live.value, solves, model.settings.eventTypes)
-		} update: { [self] statistics, solves, eventTypes in
-			guard let statistics, let solves else { return }
-			let report = await Task.detached(priority: .userInitiated) {
-				OverviewReport(statistics, solves: solves, events: eventTypes)
-			}.value
-			if Task.isCancelled { return }
-			withAnimation(overview == nil ? Motion.fade : Motion.snappy) { overview = report }
-		}
-	}
-
-	func followEvent(_ id: String, of model: AppModel) async {
-		let live = model.library.statistics(SolveFilter(eventType: id), averages: Set(EventReport.averageCounts))
-		await following {
-			(live.value, model.library.isLoaded)
-		} update: { [self] statistics, isLoaded in
-			guard let statistics, isLoaded else { return }
-			let report = await Task.detached(priority: .userInitiated) { EventReport(statistics) }.value
-			if Task.isCancelled { return }
-			withAnimation(events[id] == nil ? Motion.fade : Motion.snappy) { events[id] = report }
+	func follow(_ filter: SolveFilter, of model: AppModel) async {
+		if filter.eventType == nil {
+			await followOverview(filter, of: model)
+		} else {
+			await followEvent(filter, of: model)
 		}
 	}
 
@@ -45,20 +26,48 @@ final class StatsFeed {
 		guard model.library.isLoaded else { return }
 		let solves = model.library.solves(SolveFilter())
 		let eventTypes = model.settings.eventTypes
-		if overview == nil {
+		let all = SolveFilter()
+		if overviews[all] == nil {
 			let report = await Task.detached(priority: .utility) {
-				let statistics = SolveStatistics(solvesNewestFirst: solves, filter: SolveFilter())
+				let statistics = SolveStatistics(solvesNewestFirst: solves, filter: all)
 				return OverviewReport(statistics, solves: solves, events: eventTypes)
 			}.value
 			if Task.isCancelled { return }
-			if overview == nil { overview = report }
+			if overviews[all] == nil { overviews[all] = report }
 		}
-		for id in ids where events[id] == nil {
+		for filter in ids.map({ SolveFilter(eventType: $0) }) where events[filter] == nil {
 			let report = await Task.detached(priority: .utility) {
-				EventReport(SolveStatistics(solvesNewestFirst: solves, filter: SolveFilter(eventType: id)))
+				EventReport(SolveStatistics(solvesNewestFirst: solves, filter: filter))
 			}.value
 			if Task.isCancelled { return }
-			if events[id] == nil { events[id] = report }
+			if events[filter] == nil { events[filter] = report }
+		}
+	}
+
+	private func followOverview(_ filter: SolveFilter, of model: AppModel) async {
+		let live = model.library.statistics(filter)
+		await following {
+			let solves = model.library.isLoaded ? model.library.solves(filter) : nil
+			return (live.value, solves, model.settings.eventTypes)
+		} update: { [self] statistics, solves, eventTypes in
+			guard let statistics, let solves else { return }
+			let report = await Task.detached(priority: .userInitiated) {
+				OverviewReport(statistics, solves: solves, events: eventTypes)
+			}.value
+			if Task.isCancelled { return }
+			withAnimation(overviews[filter] == nil ? Motion.fade : Motion.smooth) { overviews[filter] = report }
+		}
+	}
+
+	private func followEvent(_ filter: SolveFilter, of model: AppModel) async {
+		let live = model.library.statistics(filter, averages: Set(EventReport.averageCounts))
+		await following {
+			(live.value, model.library.isLoaded)
+		} update: { [self] statistics, isLoaded in
+			guard let statistics, isLoaded else { return }
+			let report = await Task.detached(priority: .userInitiated) { EventReport(statistics) }.value
+			if Task.isCancelled { return }
+			withAnimation(events[filter] == nil ? Motion.fade : Motion.smooth) { events[filter] = report }
 		}
 	}
 

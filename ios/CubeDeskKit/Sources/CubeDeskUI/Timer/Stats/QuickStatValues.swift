@@ -30,7 +30,7 @@ struct QuickStatValues {
 		let filter = SolveFilter(
 			eventType: model.filter.eventType, sessionID: block.session ? model.filter.sessionID : nil
 		)
-		let counts = Set(model.settings.device.timerStats.map(\.averageCount).filter { $0 >= 3 })
+		let counts = Set(model.settings.quickStatBlocks.map(\.averageCount).filter { $0 >= 3 })
 		return model.library.statistics(filter, averages: counts)
 	}
 }

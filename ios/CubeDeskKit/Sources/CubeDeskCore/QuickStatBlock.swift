@@ -38,11 +38,4 @@ public struct QuickStatBlock: Hashable, Sendable, Codable {
 		QuickStatBlock(.average, .best, averageCount: 12),
 		QuickStatBlock(.average, .current, averageCount: 12),
 	]
-
-	public static let timerDefaults = [
-		QuickStatBlock(.average, .current, session: true, averageCount: 5),
-		QuickStatBlock(.average, .current, session: true, averageCount: 12),
-		QuickStatBlock(.average, .current, session: true, averageCount: 100),
-		QuickStatBlock(.single, .best),
-	]
 }

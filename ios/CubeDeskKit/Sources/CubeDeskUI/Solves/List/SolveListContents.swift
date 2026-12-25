@@ -10,9 +10,9 @@ final class SolveListContents: Sendable {
 	let query: SolveQuery
 	let solves: [Solve]
 	let sections: [Section]
-	let best: Double?
-	let mean: Double?
-	let hasOneEvent: Bool
+	let events: [String]
+	let scale: SolveScale
+	let newestID: String?
 
 	init(
 		solvesNewestFirst source: [Solve],
@@ -20,9 +20,14 @@ final class SolveListContents: Sendable {
 		hiding hiddenIDs: Set<String> = [],
 		calendar: Calendar = .current
 	) {
-		var solves = source.filter { query.matches($0) && (hiddenIDs.isEmpty || !hiddenIDs.contains($0.id)) }
-		(best, mean) = Self.summary(solves)
-		hasOneEvent = query.eventType != nil || solves.allSatisfy { $0.eventType == solves[0].eventType }
+		let session = source.filter {
+			(query.sessionID == nil || $0.sessionID == query.sessionID)
+				&& (hiddenIDs.isEmpty || !hiddenIDs.contains($0.id))
+		}
+		events = Self.events(session)
+		var solves = query.isFiltering ? session.filter(query.matches) : session
+		scale = SolveScale(solves)
+		newestID = solves.first?.id
 		switch query.order {
 		case .newest: break
 		case .oldest: solves.reverse()
@@ -38,8 +43,18 @@ final class SolveListContents: Sendable {
 
 	var isGroupedByDay: Bool { query.order.isByDate }
 
+	var hasOneEvent: Bool { query.eventType != nil || scale.references.count == 1 }
+
+	func index(of path: IndexPath) -> Int {
+		sections[path.section].rows.lowerBound + path.row
+	}
+
 	func solve(at path: IndexPath) -> Solve {
-		solves[sections[path.section].rows.lowerBound + path.row]
+		solves[index(of: path)]
+	}
+
+	func position(at index: Int) -> Double? {
+		solves.indices.contains(index) ? scale.position(of: solves[index]) : nil
 	}
 
 	func path(of solve: Solve, near index: Int, within distance: Int) -> IndexPath? {
@@ -55,16 +70,17 @@ final class SolveListContents: Sendable {
 		return IndexPath(indexes: [low, found - sections[low].rows.lowerBound])
 	}
 
-	private static func summary(_ solves: [Solve]) -> (best: Double?, mean: Double?) {
-		var best = Double.infinity
-		var total = 0.0
-		var count = 0
-		for solve in solves where !solve.dnf && solve.time > 0 {
-			best = min(best, solve.time)
-			total += solve.time
-			count += 1
+	private static func events(_ solves: [Solve]) -> [String] {
+		var counts: [String: Int] = [:]
+		var start = 0
+		while start < solves.count {
+			let event = solves[start].eventType
+			var end = start + 1
+			while end < solves.count, solves[end].eventType == event { end += 1 }
+			counts[event, default: 0] += end - start
+			start = end
 		}
-		return count > 0 ? (best, total / Double(count)) : (nil, nil)
+		return counts.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.map(\.key)
 	}
 
 	private static func sortedByTime(_ solves: [Solve], by areInOrder: (Double, Double) -> Bool) -> [Solve] {
