@@ -1,3 +1,4 @@
+import {disconnectUserSockets} from '@/server/match/init';
 import {createNotificationPreference} from '@/server/models/notification_preference';
 import {createSetting} from '@/server/models/settings';
 import {
@@ -10,7 +11,7 @@ import {
 	updateUserAccountPassword,
 } from '@/server/models/user_account';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
-import {getJwtString} from '@/server/util/auth';
+import {clearSessionCookie, issueSession} from '@/server/util/auth';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
 import {checkPassword} from '@/server/util/password';
 import {meUserSelect, PublicUser, publicUserSelect} from '@/types/user';
@@ -126,8 +127,7 @@ export const userRouter = router({
 			await createSetting(user);
 			await createNotificationPreference(user);
 
-			const jwt = getJwtString(user);
-			ctx.res.cookie('session', jwt, {maxAge: 2147483647, httpOnly: true});
+			await issueSession(ctx.res, user);
 
 			// Raw rows carry the password hash; the client only needs the id
 			return {id: user.id};
@@ -155,7 +155,9 @@ export const userRouter = router({
 				throw new TRPCError({code: 'BAD_REQUEST', message: 'Incorrect old password'});
 			}
 
-			const updated = await updateUserAccountPassword(ctx.user.id, input.new_password);
+			const updated = await updateUserAccountPassword(ctx.user, input.new_password);
+			disconnectUserSockets(updated.id);
+			await issueSession(ctx.res, updated);
 
 			return {id: updated.id};
 		}),
@@ -163,7 +165,8 @@ export const userRouter = router({
 	deleteAccount: protectedProcedure.mutation(async ({ctx}) => {
 		try {
 			const deleted = await deleteUserAccount(ctx.user);
-			ctx.res.clearCookie('session');
+			disconnectUserSockets(ctx.user.id);
+			clearSessionCookie(ctx.res);
 			return deleted;
 		} catch (e) {
 			throw new TRPCError({code: 'INTERNAL_SERVER_ERROR', message: 'Something went wrong on our side'});

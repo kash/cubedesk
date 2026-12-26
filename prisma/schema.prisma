@@ -28,6 +28,7 @@ model UserAccount {
   action_log                    ActionLog[]
   ad_views                      AdView[]
   algorithm_override            AlgorithmOverride[]
+  auth_sessions                 AuthSession[]
   badges                        Badge[]
   badge_type                    BadgeType[]
   bans                          BanLog[]                @relation("ban_log_banned_user")
@@ -81,6 +82,16 @@ model UserAccount {
   user_feature_state            UserFeatureState?
 
   @@map("user_account")
+}
+
+model AuthSession {
+  id         String      @id @default(uuid())
+  user_id    String
+  expires_at DateTime
+  user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id, expires_at])
+  @@map("auth_session")
 }
 
 model UserFeatureState {
