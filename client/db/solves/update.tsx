@@ -26,7 +26,7 @@ export async function createSolveDb(solveInput: Solve) {
 
 	if (solve.demo_mode) {
 		saveDemoSolve(stored);
-		await createDemoSolve(solve);
+		await createDemoSolve();
 		return;
 	}
 
@@ -42,18 +42,11 @@ export async function createSolveDb(solveInput: Solve) {
 	}
 }
 
-async function createDemoSolve(solve: Solve) {
+async function createDemoSolve() {
 	const browserSessionId = getStore().getState()?.general?.browser_session_id;
 
 	try {
-		await trpc.demoSolve.create.mutate({
-			raw_time: solve.raw_time,
-			event_type: solve.event_type,
-			scramble: solve.scramble,
-			started_at: solve.started_at,
-			ended_at: solve.ended_at,
-			demo_session_id: browserSessionId,
-		});
+		await trpc.demoSolve.create.mutate({demo_session_id: browserSessionId});
 	} catch (e) {
 		toastError('Could not save solve. Please check your connection.');
 	}

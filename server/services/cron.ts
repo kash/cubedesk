@@ -1,6 +1,7 @@
 import {matchPlayersInLobby} from '@/server/match/pair/pair_logic';
 import {refreshAdminMetrics} from '@/server/services/admin_metrics';
 import {logger} from '@/server/services/logger';
+import {runRetention} from '@/server/services/retention';
 import {initSiteMapGeneration} from '@/server/services/sitemap';
 
 const SECOND = 1000;
@@ -20,6 +21,8 @@ function scheduleEvery(intervalMs: number, task: () => void) {
 }
 
 export function initCronJobs() {
+	void runRetention();
+	scheduleEvery(24 * HOUR, runRetention);
 	void refreshAdminMetrics();
 	scheduleEvery(6 * HOUR, () => {
 		void refreshAdminMetrics();

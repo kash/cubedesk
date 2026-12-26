@@ -8,6 +8,7 @@ let redisPubClient: Redis;
 let redisSubClient: Redis;
 
 export enum RedisNamespace {
+	RETENTION = 'cd:retention',
 	RATE_LIMIT = 'cd:limit',
 	WCA_PROFILE = 'cd:wca:profile',
 	ADMIN_METRICS = 'cd:admin:metrics',
