@@ -1,16 +1,22 @@
-import {PageContext, routes} from '@/components/layout/Routes';
+import {routes} from '@/components/layout/Routes';
 import {getPrisma} from '@/server/database';
 import {invalidateCloudFrontCache} from '@/server/services/cloudfront';
 import {logger} from '@/server/services/logger';
-import {acquireRedisLock, createRedisKey, RedisNamespace} from '@/server/services/redis';
-import {uploadObject} from '@/server/services/storage';
-import {Profile} from '@/types/profile';
-import {PublicUserAccount} from '@/types/user';
-import fs from 'fs';
+import {
+	acquireRedisLock,
+	createRedisKey,
+	getValueFromRedis,
+	RedisNamespace,
+	setKeyInRedis,
+} from '@/server/services/redis';
+import {deleteObject, listObjectKeys, uploadObject} from '@/server/services/storage';
 import process from 'process';
 
 const SITEMAP_REDIS_KEY = createRedisKey(RedisNamespace.SITEMAP);
-const SITEMAP_SCHEMAS_DIR = __dirname + '/sitemap_schemas';
+const PUBLISHED_KEY = createRedisKey(RedisNamespace.SITEMAP, 'published');
+const SITEMAP_INTERVAL_MS = 4 * 60 * 60 * 1000;
+const LEASE_MS = 10 * 60 * 1000;
+const BATCH_SIZE = 500;
 const SITEMAP_S3_PATH = 'site/sitemaps';
 
 interface SiteMapUrl {
@@ -19,129 +25,87 @@ interface SiteMapUrl {
 	priority?: number;
 }
 
-// fetchUserProfiles always includes the user relation
-type ProfileWithUser = Profile & {user: PublicUserAccount};
+type ProfileWithUser = Awaited<ReturnType<typeof fetchUserProfiles>>[number];
 
-// TODO need some sort of worker pool cuz there are lots of sync calls
-
-/**
- * Priorities
- * Main site pages: 0.9 - 1.0
- * Profiles: 0.7 - 0.8
- * Solves: 0.1
- */
+export async function refreshPendingSiteMap() {
+	try {
+		await initSiteMapGeneration();
+	} catch (error) {
+		logger.error('Could not publish pending sitemap changes', {error});
+	}
+}
 
 export async function initSiteMapGeneration() {
-	const isProd = process.env.ENV === 'production';
-	if (!isProd) {
-		logger.warn('Not updating sitemap because environment is not prod');
-		return;
-	}
+	if (process.env.ENV !== 'production') return;
+	let lock = await acquireRedisLock(SITEMAP_REDIS_KEY, LEASE_MS);
+	if (!lock) return;
 
-	const startTime = Date.now();
+	const checkLease = async () => {
+		if (lock && lock.expiration - Date.now() < 60_000) lock = await lock.extend(LEASE_MS);
+	};
 
-	const lock = await acquireRedisLock(SITEMAP_REDIS_KEY, 60 * 60 * 3 * 1000);
-	if (!lock) {
-		logger.info('Not updating sitemap because it has already been updated. Could not acquire lock.');
-		return;
-	}
-
-	logger.info('Starting sitemap generation');
-	deleteLocalSiteMapSchemasFolder();
-	createLocalSiteMapSchemasFolder();
-
-	const defaultSiteMapUrl = await uploadDefaultSiteMapUrls();
-	const profileSiteMapUrls = await fetchAndGenerateSiteMapForAllProfiles();
-
-	logger.info('Finished writing default and profile sitemaps', {
-		defaultSiteMapUrl,
-		profileSiteMapUrlCount: profileSiteMapUrls.length,
-	});
-
-	const allSiteMapUrls = [defaultSiteMapUrl, ...profileSiteMapUrls];
-	await writeSiteMapIndices(allSiteMapUrls);
-	await invalidateSiteMapCache();
-
-	deleteLocalSiteMapSchemasFolder();
-
-	const endTime = Date.now();
-	logger.info('Generated sitemap', {
-		timeToGenerateSeconds: (endTime - startTime) / 1000,
-	});
-}
-
-async function invalidateSiteMapCache() {
 	try {
-		const res = await invalidateCloudFrontCache([SITEMAP_S3_PATH + '/*']);
-
-		logger.info('Invalidated CloudFront cache', {
-			location: res.Location,
+		const started = Date.now();
+		const totals = await getPrisma().adminSolveTotals.findUnique({
+			where: {id: 1},
+			select: {revision: true},
 		});
-	} catch (e) {
-		logger.warn('Could not invalidate CloudFront cache', {
-			error: e,
-		});
+		const revision = totals?.revision ?? 0;
+		const state = await getValueFromRedis(PUBLISHED_KEY);
+		const [published, timestamp] = state?.split(':') ?? [];
+		if (published === String(revision) && started - Number(timestamp) < SITEMAP_INTERVAL_MS) {
+			return;
+		}
+
+		const keys = new Set<string>();
+		async function upload(name: string, xml: string) {
+			await checkLease();
+			const key = `${SITEMAP_S3_PATH}/${name}`;
+			await uploadObject(Buffer.from(xml), key, {
+				ContentType: 'application/xml',
+				CacheControl: 'public, max-age=0, s-maxage=3600, must-revalidate',
+			});
+			keys.add(key);
+		}
+
+		await upload('sitemap_site.xml', getSiteMapXmlFromSchemaUrlList(getDefaultSiteMapUrls()));
+		let before: string | undefined;
+		for (let page = 1; ; page++) {
+			const profiles = await fetchUserProfiles(before);
+			if (!profiles.length) break;
+			const urls = profiles.map(getSchemaFromProfile);
+			await upload(`sitemap_${page}.xml`, getSiteMapXmlFromSchemaUrlList(urls));
+			if (profiles.length < BATCH_SIZE) break;
+			before = profiles[profiles.length - 1].id;
+		}
+
+		const entries = Array.from(
+			keys,
+			(key) => `<sitemap><loc>https://cdn.cubedesk.io/${key}</loc></sitemap>`,
+		).join('\n');
+		await upload(
+			'sitemap.xml',
+			`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</sitemapindex>`,
+		);
+		const prefix = `${SITEMAP_S3_PATH}/sitemap_`;
+		for await (const key of listObjectKeys(prefix)) {
+			if (
+				!key.startsWith(prefix) ||
+				!/^\d+\.xml$/.test(key.slice(prefix.length)) ||
+				keys.has(key)
+			)
+				continue;
+			await checkLease();
+			await deleteObject(key);
+		}
+		await checkLease();
+		await invalidateCloudFrontCache([`/${SITEMAP_S3_PATH}/*`]);
+		await checkLease();
+		await setKeyInRedis(PUBLISHED_KEY, `${revision}:${Date.now()}`);
+		logger.info('Generated sitemap', {files: keys.size, durationMs: Date.now() - started});
+	} finally {
+		await lock.release();
 	}
-}
-
-function createLocalSiteMapSchemasFolder() {
-	if (!fs.existsSync(SITEMAP_SCHEMAS_DIR)) {
-		fs.mkdirSync(SITEMAP_SCHEMAS_DIR);
-	}
-}
-
-function deleteLocalSiteMapSchemasFolder() {
-	if (fs.existsSync(SITEMAP_SCHEMAS_DIR)) {
-		fs.rmSync(SITEMAP_SCHEMAS_DIR, {recursive: true, force: true});
-	}
-}
-
-async function writeSiteMapIndices(siteMapUrls: string[]) {
-	const siteMapList = siteMapUrls.map((loc) => `<sitemap><loc>${loc}</loc></sitemap>`).join('\n');
-
-	const output = `
-		<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-			${siteMapList}
-		</sitemapindex>
-	`;
-
-	const fileName = 'sitemap.xml';
-	fs.writeFileSync(getSiteMapFilePath(fileName), output);
-	const finalSiteMapUrl = await uploadSiteMapToS3(fileName);
-
-	logger.info('Wrote final sitemap to S3', {
-		siteMapUrl: finalSiteMapUrl,
-	});
-
-	return finalSiteMapUrl;
-}
-
-function getSiteMapFilePath(fileName: string) {
-	return `${SITEMAP_SCHEMAS_DIR}/${fileName}`;
-}
-
-async function uploadDefaultSiteMapUrls() {
-	const urls = getDefaultSiteMapUrls();
-	const fileName = `sitemap_site.xml`;
-	const dataToWrite = getSiteMapXmlFromSchemaUrlList(urls);
-	fs.writeFileSync(getSiteMapFilePath(fileName), dataToWrite);
-
-	return uploadSiteMapToS3(fileName);
-}
-
-async function uploadSiteMapToS3(fileName: string) {
-	const fileData = fs.readFileSync(getSiteMapFilePath(fileName));
-
-	const cdnPath = `${SITEMAP_S3_PATH}/${fileName}`;
-
-	if (process.env.ENV === 'production') {
-		await uploadObject(fileData, cdnPath, {
-			ContentType: 'application/xml',
-			CacheControl: 'public, max-age=3600',
-		});
-	}
-
-	return `https://cdn.cubedesk.io/${cdnPath}`;
 }
 
 function getDefaultSiteMapUrls() {
@@ -150,9 +114,9 @@ function getDefaultSiteMapUrls() {
 
 	for (let i = 0; i < routes.length; i += 1) {
 		const priority = Math.floor((1 - ((1 / routes.length) * i) / 10) * 1000) / 1000;
-		const route = routes[i] as PageContext;
+		const route = routes[i];
 
-		if ((route as any)?.redirect) {
+		if ('redirect' in route) {
 			continue;
 		}
 
@@ -169,53 +133,26 @@ function getDefaultSiteMapUrls() {
 	return urls;
 }
 
-async function fetchUserProfiles(offset: number, limit: number) {
+function fetchUserProfiles(before?: string) {
 	return getPrisma().profile.findMany({
-		skip: offset,
-		take: limit,
-		orderBy: {
-			id: 'desc',
+		where: {
+			id: before ? {lt: before} : undefined,
+			user: {username: {not: null}},
 		},
-		include: {
-			user: true,
+		take: BATCH_SIZE,
+		orderBy: {id: 'desc'},
+		select: {
+			id: true,
+			bio: true,
+			discord_id: true,
+			twitch_link: true,
+			twitter_link: true,
+			youtube_link: true,
+			header_image_id: true,
+			pfp_image_id: true,
+			user: {select: {username: true, last_solve_at: true}},
 		},
 	});
-}
-
-async function fetchAndGenerateSiteMapForAllProfiles() {
-	const limit = 500;
-	let offset = 0;
-	let batchIndex = 0;
-	let lastUserProfileBatch: ProfileWithUser[] = [];
-	const processedUrls: string[] = [];
-
-	do {
-		if (lastUserProfileBatch && lastUserProfileBatch.length) {
-			const url = await processUserProfileBatch(batchIndex, lastUserProfileBatch);
-			processedUrls.push(url);
-		}
-
-		lastUserProfileBatch = await fetchUserProfiles(offset, limit);
-
-		offset += limit;
-		batchIndex += 1;
-	} while (lastUserProfileBatch.length);
-
-	return processedUrls;
-}
-
-async function processUserProfileBatch(batchIndex: number, profiles: ProfileWithUser[]) {
-	const urlsToStore: SiteMapUrl[] = [];
-
-	for (const profile of profiles) {
-		urlsToStore.push(getSchemaFromProfile(profile));
-	}
-
-	const fileName = `sitemap_${batchIndex}.xml`;
-	const dataToWrite = getSiteMapXmlFromSchemaUrlList(urlsToStore);
-	fs.writeFileSync(getSiteMapFilePath(fileName), dataToWrite);
-
-	return uploadSiteMapToS3(fileName);
 }
 
 // Range 0.7 - 0.8
@@ -231,7 +168,6 @@ function getProfilePriority(profile: ProfileWithUser) {
 
 	const conditions = {
 		hasBio: !!profile.bio,
-		hasPublishedSolves: !!profile?.top_solves?.length,
 		hasDiscord: !!profile.discord_id,
 		hasTwitch: !!profile.twitch_link,
 		hasTwitter: !!profile.twitter_link,
@@ -259,8 +195,8 @@ function getSiteMapXmlFromSchemaUrlList(urls: SiteMapUrl[]): string {
 
 	return `
 		<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-			${urlListInXml}		  
-		</urlset> 
+			${urlListInXml}
+		</urlset>
 	`;
 }
 
@@ -280,7 +216,7 @@ function convertSchemaUrlToXml(url: SiteMapUrl) {
 
 function getSchemaFromProfile(profile: ProfileWithUser): SiteMapUrl {
 	const baseUri = process.env.BASE_URI;
-	const url = `${baseUri}/user/${profile.user.username}`;
+	const url = `${baseUri}/user/${encodeURIComponent(profile.user.username ?? '')}`;
 
 	return {
 		location: url,

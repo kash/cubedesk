@@ -995,3 +995,13 @@ model UploadCleanup {
   @@index([next_attempt])
   @@map("upload_cleanup")
 }
+
+model AdminSolveTotals {
+  id         Int       @id
+  cutoff     DateTime?
+  registered BigInt    @default(0)
+  imported   BigInt    @default(0)
+  revision   Int       @default(0)
+
+  @@map("admin_solve_totals")
+}

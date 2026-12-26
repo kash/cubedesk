@@ -1,3 +1,4 @@
+import type {AdminSolveTotals} from '@/generated/prisma/client';
 import type {AdminMetricsDay, AdminMetricsSnapshot, SolveCategory} from '@/types/admin-metrics';
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
@@ -106,7 +107,7 @@ export async function buildAdminMetrics(
 	cutoff = new Date(),
 	db = getPrisma(),
 	assertActive: () => void = () => {},
-	previous: AdminMetricsSnapshot | null = null,
+	baseline: AdminSolveTotals | null = null,
 ): Promise<AdminMetricsSnapshot> {
 	const queries = adminMetricsQueries(cutoff);
 	async function query<T>(
@@ -177,10 +178,11 @@ export async function buildAdminMetrics(
 	async function sumRanges(
 		name: 'solveTotals' | 'demoTotal' | 'accountTotal',
 		first: Date,
+		until = cutoff,
 	): Promise<Totals> {
 		const result = noTotals();
-		for (let from = first.getTime(); from < cutoff.getTime(); from += 7 * DAY_MS) {
-			const end = new Date(Math.min(from + 7 * DAY_MS, cutoff.getTime()));
+		for (let from = first.getTime(); from < until.getTime(); from += 7 * DAY_MS) {
+			const end = new Date(Math.min(from + 7 * DAY_MS, until.getTime()));
 			for await (const rows of rangeQuery<Totals>(name, new Date(from), end)) {
 				for (const row of rows) {
 					result.registered += row.registered ?? BigInt(0);
@@ -206,12 +208,12 @@ export async function buildAdminMetrics(
 		return first ? sumRanges(name, first) : noTotals();
 	}
 
-	async function solveTotals(): Promise<Totals> {
-		if (previous && Date.parse(previous.cutoff) <= cutoff.getTime()) {
-			const added = await sumRanges('solveTotals', new Date(previous.cutoff));
+	async function solveTotals(until: Date): Promise<Totals> {
+		if (baseline?.cutoff && baseline.cutoff <= until) {
+			const added = await sumRanges('solveTotals', baseline.cutoff, until);
 			return {
-				registered: BigInt(previous.totals.registeredSolves) + added.registered,
-				imported: BigInt(previous.totals.importedSolves) + added.imported,
+				registered: baseline.registered + added.registered,
+				imported: baseline.imported + added.imported,
 				count: BigInt(0),
 			};
 		}
@@ -220,7 +222,7 @@ export async function buildAdminMetrics(
 				'solveTotals',
 				Prisma.sql`SELECT count(*) FILTER (WHERE NOT bulk) AS registered,
 					count(*) FILTER (WHERE bulk) AS imported
-					FROM solve WHERE created_at < ${cutoff}`,
+					FROM solve WHERE created_at < ${until}`,
 				{timeoutMs: SOLVE_TOTAL_TIMEOUT_MS},
 			);
 			return result ?? noTotals();
@@ -228,13 +230,13 @@ export async function buildAdminMetrics(
 			if (!isQueryTimeout(error)) throw error;
 		}
 		const first = await firstCreatedAt('solveTotals', 'solve');
-		return first ? sumRanges('solveTotals', first) : noTotals();
+		return first ? sumRanges('solveTotals', first, until) : noTotals();
 	}
 
-	const solves = await solveTotals();
+	const {start, today, yesterday, week, month} = metricsWindow(cutoff);
+	const solves = await solveTotals(baseline ? start : cutoff);
 	const demo = await total('demoTotal');
 	const accounts = await total('accountTotal');
-	const {start, today, yesterday, week, month} = metricsWindow(cutoff);
 	let dailyActive = 0;
 	const weeklyUsers = new Set<string>();
 	const monthlyUsers = new Set<string>();
@@ -315,6 +317,10 @@ export async function buildAdminMetrics(
 				if (from >= week) weeklyUsers.add(id);
 				if (from >= month) monthlyUsers.add(id);
 			}
+		}
+		if (baseline) {
+			solves.registered += BigInt(day.solves);
+			solves.imported += BigInt(day.imports);
 		}
 		days.push(day);
 	}
