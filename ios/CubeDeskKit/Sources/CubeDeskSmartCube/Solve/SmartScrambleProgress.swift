@@ -42,14 +42,14 @@ public enum SmartScrambleProgress: Equatable, Sendable {
 				wrong.append(turn)
 			}
 		}
-		wrong += turns.dropFirst(scramble.count)
+		let extra = turns.dropFirst(scramble.count)
 
-		if wrong.isEmpty {
+		if wrong.isEmpty, extra.isEmpty {
 			self = .steps(steps)
-		} else if wrong.count > Self.maximumWrongTurns {
+		} else if wrong.count + extra.count > Self.maximumWrongTurns {
 			self = .solveCube
 		} else {
-			self = .undo(TurnSequence.undo(wrong))
+			self = .undo(TurnSequence.undo(wrong + extra))
 		}
 	}
 }

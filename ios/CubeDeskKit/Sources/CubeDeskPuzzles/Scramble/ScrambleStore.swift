@@ -6,6 +6,7 @@ final class ScrambleStore: Sendable {
 
 	private let suiteName: String?
 	private let scrambles: Mutex<[String: [String]]>
+	private let saving = Mutex(())
 
 	init(suiteName: String? = nil) {
 		self.suiteName = suiteName
@@ -17,27 +18,34 @@ final class ScrambleStore: Sendable {
 		scrambles.withLock { $0[typeID]?.count ?? 0 }
 	}
 
-	func take(_ typeID: String) -> String? {
-		scrambles.withLock { scrambles in
+	func take(_ typeID: String, saves: Bool = true) -> String? {
+		let scramble: String? = scrambles.withLock { scrambles in
 			guard var stored = scrambles[typeID], !stored.isEmpty else {
 				return nil
 			}
 			let scramble = stored.removeFirst()
 			scrambles[typeID] = stored.isEmpty ? nil : stored
-			save(scrambles)
 			return scramble
 		}
+		if saves, scramble != nil {
+			save()
+		}
+		return scramble
 	}
 
 	func add(_ scramble: String, for typeID: String) {
-		scrambles.withLock { scrambles in
-			scrambles[typeID, default: []].append(scramble)
-			save(scrambles)
-		}
+		scrambles.withLock { $0[typeID, default: []].append(scramble) }
+		save()
 	}
 
-	private func save(_ scrambles: [String: [String]]) {
-		Self.defaults(suiteName).set(scrambles, forKey: Self.key)
+	func putBack(_ returned: [String], for typeID: String) {
+		scrambles.withLock { $0[typeID, default: []].insert(contentsOf: returned, at: 0) }
+	}
+
+	func save() {
+		saving.withLock { _ in
+			Self.defaults(suiteName).set(scrambles.withLock { $0 }, forKey: Self.key)
+		}
 	}
 
 	private static func defaults(_ suiteName: String?) -> UserDefaults {

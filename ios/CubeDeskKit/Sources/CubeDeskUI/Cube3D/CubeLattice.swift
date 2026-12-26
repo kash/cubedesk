@@ -40,7 +40,16 @@ final class CubeLattice {
 	}
 
 	func cubelets(in turn: LayerTurn) -> [Cubelet] {
-		cubelets.filter { turn.layers.contains(($0.position[turn.axis.rawValue] + size - 1) / 2) }
+		cubelets.filter { holds($0, in: turn) }
+	}
+
+	func turn(_ turn: LayerTurn) {
+		let rotation = turn.rotation
+		for cubelet in cubelets where holds(cubelet, in: turn) { cubelet.turn(by: rotation) }
+	}
+
+	private func holds(_ cubelet: Cubelet, in turn: LayerTurn) -> Bool {
+		turn.layers.contains((cubelet.position[turn.axis.rawValue] + size - 1) / 2)
 	}
 
 	private func build() {

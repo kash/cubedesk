@@ -43,16 +43,17 @@ public final class SmartCubeManager {
 	public private(set) var cube: ConnectedSmartCube?
 	public private(set) var state = CubeState.solved
 	public private(set) var batteryLevel: Int?
-	public private(set) var orientation: simd_quatd?
+	public private(set) var hasGyroscope = false
 	public private(set) var error: SmartDeviceError?
 
+	@ObservationIgnored public private(set) var orientation: simd_quatd?
 	@ObservationIgnored public var onEvent: ((Event) -> Void)?
+	@ObservationIgnored public var onOrientation: ((simd_quatd?) -> Void)?
 	@ObservationIgnored public var knownCubes: [KnownSmartCube] = []
 
 	public var discoveredCubes: [DiscoveredDevice] { scanner.devices }
 	public var isScanning: Bool { scanner.isScanning }
 	public var bluetoothAvailability: BluetoothAvailability { scanner.availability }
-	public var hasGyroscope: Bool { orientation != nil }
 
 	private let scanner: DeviceScanner
 	@ObservationIgnored private let store: SmartDeviceStore
@@ -182,8 +183,8 @@ public final class SmartCubeManager {
 		cube = nil
 		session = nil
 		batteryLevel = nil
-		orientation = nil
 		orientationBasis = nil
+		if orientation != nil { follow(nil) }
 	}
 
 	private func advance(to phase: Phase) throws {
@@ -366,7 +367,13 @@ public final class SmartCubeManager {
 			let current = simd_quatd(ix: reported.x, iy: reported.y, iz: reported.z, r: reported.w).normalized
 			let basis = orientationBasis ?? current.conjugate
 			orientationBasis = basis
-			orientation = basis * current
+			follow(basis * current)
 		}
+	}
+
+	private func follow(_ orientation: simd_quatd?) {
+		self.orientation = orientation
+		if hasGyroscope != (orientation != nil) { hasGyroscope = orientation != nil }
+		onOrientation?(orientation)
 	}
 }

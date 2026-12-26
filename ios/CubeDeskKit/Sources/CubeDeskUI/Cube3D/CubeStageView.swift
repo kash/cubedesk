@@ -20,7 +20,7 @@ final class CubeSceneView: SCNView {
 	}
 
 	func detach() {
-		stage?.setAttached(false)
+		stage?.detach(from: self)
 		stage = nil
 		scene = nil
 	}
@@ -32,7 +32,7 @@ final class CubeSceneView: SCNView {
 
 	override func didMoveToWindow() {
 		super.didMoveToWindow()
-		stage?.setAttached(window != nil)
+		if window != nil { stage?.attach(to: self) } else { stage?.detach(from: self) }
 	}
 }
 

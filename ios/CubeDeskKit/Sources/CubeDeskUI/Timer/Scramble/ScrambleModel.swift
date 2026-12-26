@@ -8,11 +8,16 @@ final class ScrambleModel {
 	private(set) var text = ""
 	private(set) var typeID = ""
 	private(set) var isGenerating = false
+	private(set) var hasPrevious = false
 
+	@ObservationIgnored private(set) var tokens: [ScrambleToken] = []
+	@ObservationIgnored private(set) var speech = ""
+	@ObservationIgnored private(set) lazy var stage = CubeStage()
 	@ObservationIgnored private let provider: ScrambleProvider
-	private var earlier: [String] = []
 	@ObservationIgnored private var later: [String] = []
-	@ObservationIgnored private var request = 0
+	@ObservationIgnored private var earlier: [String] = [] {
+		didSet { if hasPrevious == earlier.isEmpty { hasPrevious = !earlier.isEmpty } }
+	}
 
 	private static let rememberedCount = 20
 
@@ -20,13 +25,14 @@ final class ScrambleModel {
 		self.provider = provider
 	}
 
-	var hasPrevious: Bool { !earlier.isEmpty }
 	var generatesScrambles: Bool { typeID != "none" }
 
 	func load(typeID: String) {
+		if typeID != self.typeID { provider.putBack([text] + later.reversed(), for: self.typeID) }
 		self.typeID = typeID
 		earlier = []
 		later = []
+		Task { await provider.prepare(typeID) }
 		generate()
 	}
 
@@ -44,22 +50,29 @@ final class ScrambleModel {
 		replace(with: previous)
 	}
 
+	func setTimerRunning(_ isRunning: Bool) {
+		Task { await provider.setPaused(isRunning) }
+	}
+
 	private func replace(with newText: String) {
-		request += 1
 		isGenerating = false
+		tokens = ScrambleToken.tokens(newText)
+		speech = ScrambleToken.speech(newText)
 		text = newText
 	}
 
 	private func generate() {
 		if let ready = provider.takeReady(for: typeID) { return replace(with: ready) }
 		replace(with: "")
-		guard generatesScrambles else { return }
 		isGenerating = true
-		let current = request
 		let typeID = typeID
 		Task {
 			let scramble = await provider.next(for: typeID)
-			if current == request { replace(with: scramble) }
+			if isGenerating, typeID == self.typeID {
+				replace(with: scramble)
+			} else {
+				provider.putBack([scramble], for: typeID)
+			}
 		}
 	}
 }

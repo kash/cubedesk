@@ -1,5 +1,6 @@
 import CoreGraphics
 import simd
+import Synchronization
 
 public struct PuzzleIcon: Hashable, Sendable {
 	public struct Facet: Hashable, Sendable {
@@ -11,25 +12,31 @@ public struct PuzzleIcon: Hashable, Sendable {
 	public let facets: [Facet]
 	public let cornerRadius: CGFloat
 
-	private static let icons: [String: PuzzleIcon] = {
-		var icons = [
-			"333mirror": PuzzleIcon(solid: .cube(cuts: [-1, -0.52, 0.2, 1]), gap: 0.024),
-			"none": PuzzleIcon(solid: .cube(cuts: [-1, 1]), gap: 0.03),
-			"pyram": PuzzleIcon(solid: .pyraminx, gap: 0.026),
-			"skewb": PuzzleIcon(solid: .skewb, gap: 0.03),
-			"sq1": PuzzleIcon(solid: .square1, gap: 0.026),
-			"minx": PuzzleIcon(solid: .megaminx, gap: 0.02),
-			"clock": .clock,
-		]
-		for (id, size) in ["222": 2, "333": 3, "444": 4, "555": 5, "666": 6, "777": 7] {
-			let cuts = (0...size).map { Double($0) * 2 / Double(size) - 1 }
-			icons[id] = PuzzleIcon(solid: .cube(cuts: cuts), gap: 0.046 - 0.004 * Double(size))
-		}
-		return icons
-	}()
+	private static let icons = Mutex<[String: PuzzleIcon]>([:])
 
 	public static func make(id: String) -> PuzzleIcon? {
-		icons[id]
+		icons.withLock { icons in
+			if let icon = icons[id] { return icon }
+			let icon = build(id: id)
+			icons[id] = icon
+			return icon
+		}
+	}
+
+	private static func build(id: String) -> PuzzleIcon? {
+		switch id {
+		case "333mirror": return PuzzleIcon(solid: .cube(cuts: [-1, -0.52, 0.2, 1]), gap: 0.024)
+		case "none": return PuzzleIcon(solid: .cube(cuts: [-1, 1]), gap: 0.03)
+		case "pyram": return PuzzleIcon(solid: .pyraminx, gap: 0.026)
+		case "skewb": return PuzzleIcon(solid: .skewb, gap: 0.03)
+		case "sq1": return PuzzleIcon(solid: .square1, gap: 0.026)
+		case "minx": return PuzzleIcon(solid: .megaminx, gap: 0.02)
+		case "clock": return .clock
+		default:
+			guard let size = ["222": 2, "333": 3, "444": 4, "555": 5, "666": 6, "777": 7][id] else { return nil }
+			let cuts = (0...size).map { Double($0) * 2 / Double(size) - 1 }
+			return PuzzleIcon(solid: .cube(cuts: cuts), gap: 0.046 - 0.004 * Double(size))
+		}
 	}
 
 	private init(solid: PuzzleSolid, gap: Double) {

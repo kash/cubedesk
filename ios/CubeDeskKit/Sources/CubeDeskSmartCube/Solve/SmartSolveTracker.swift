@@ -28,6 +28,7 @@ public struct SmartSolveTracker: Sendable {
 	public var startsWithTurns: Bool
 
 	private var scrambleTokens: [String]
+	private var simplified: [CubeTurn] = []
 	private var solveScramble = ""
 	private var missedTurns = false
 
@@ -50,10 +51,7 @@ public struct SmartSolveTracker: Sendable {
 
 	public var scrambleProgress: SmartScrambleProgress {
 		if case .ready = phase { return .ready }
-		return SmartScrambleProgress(
-			scramble: scrambleTokens,
-			turns: TurnSequence.simplify(turns.lazy.map(\.turn))
-		)
+		return SmartScrambleProgress(scramble: scrambleTokens, turns: simplified)
 	}
 
 	public mutating func cubeConnected(state: CubeState, puzzle: SmartPuzzle, at date: Date = .now) -> Outcome? {
@@ -77,7 +75,7 @@ public struct SmartSolveTracker: Sendable {
 	public mutating func markSolved() {
 		guard !isSolving else { return }
 		state = .solved
-		turns = []
+		clearTurns()
 		phase = .scrambling
 	}
 
@@ -89,6 +87,7 @@ public struct SmartSolveTracker: Sendable {
 	private mutating func apply(_ turn: SmartTurn) -> [Outcome] {
 		var outcomes: [Outcome] = []
 		turns.append(turn)
+		TurnSequence.append(turn.turn, to: &simplified)
 
 		if startsWithTurns, !isPuzzleMismatched {
 			switch phase {
@@ -99,7 +98,7 @@ public struct SmartSolveTracker: Sendable {
 			case .scrambling where matchesScramble:
 				solveScramble = scramble
 				missedTurns = false
-				turns = []
+				clearTurns()
 				phase = .ready(since: turn.completedAt)
 			case .needsSolve, .scrambling, .solving:
 				break
@@ -111,7 +110,7 @@ public struct SmartSolveTracker: Sendable {
 
 		switch phase {
 		case .needsSolve, .scrambling:
-			turns = []
+			clearTurns()
 			phase = .scrambling
 		case .ready:
 			break
@@ -130,14 +129,14 @@ public struct SmartSolveTracker: Sendable {
 			turnCount: missedTurns ? nil : turns.count,
 			encodedTurns: missedTurns ? nil : SmartTurnCoding.encode(turns)
 		)
-		turns = []
+		clearTurns()
 		phase = .scrambling
 		return .finished(solve)
 	}
 
 	private var matchesScramble: Bool {
-		let simplified = TurnSequence.simplify(turns.lazy.map(\.turn))
-		return !simplified.isEmpty && simplified.map(\.notation) == scrambleTokens
+		!simplified.isEmpty && simplified.count == scrambleTokens.count
+			&& zip(simplified, scrambleTokens).allSatisfy { $0.notation == $1 }
 	}
 
 	private mutating func scrambleChanged(from oldValue: String) {
@@ -149,8 +148,13 @@ public struct SmartSolveTracker: Sendable {
 	}
 
 	private mutating func restartScramble() {
-		turns = []
+		clearTurns()
 		phase = puzzle.isSolved(state) ? .scrambling : .needsSolve
+	}
+
+	private mutating func clearTurns() {
+		turns = []
+		simplified = []
 	}
 
 	private static func tokens(in scramble: String) -> [String] {

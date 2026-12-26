@@ -1,5 +1,4 @@
 import CubeDeskSmartCube
-import simd
 import SwiftUI
 
 struct SmartCubePanel: View {
@@ -28,7 +27,6 @@ struct SmartCubePanel: View {
 		}
 		.onAppear { isVisible = true }
 		.onDisappear { isVisible = false }
-		.onChange(of: manager.orientation) { follow(manager.orientation) }
 		.alert("Rename smart cube", isPresented: $isRenaming) {
 			TextField("Name", text: $name)
 			Button("Cancel", role: .cancel) {}
@@ -89,10 +87,6 @@ struct SmartCubePanel: View {
 
 	private var deviceName: String {
 		cube.deviceID.flatMap { model.app.environment.smartDevices.device(id: $0)?.name } ?? manager.cube?.name ?? "Smart cube"
-	}
-
-	private func follow(_ orientation: simd_quatd?) {
-		cube.stage.follow(orientation.map { simd_quatf(vector: simd_float4($0.vector)) })
 	}
 }
 

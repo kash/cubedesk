@@ -28,19 +28,21 @@ final class Cubelet {
 	}
 
 	func commit(_ turn: LayerTurn) {
-		let rotation = simd_quatf(angle: Float(turn.quarterTurns) * .pi / 2, axis: turn.axis.vector)
-		let moved = rotation.act(SIMD3<Float>(position))
-		position = SIMD3(Int(moved.x.rounded()), Int(moved.y.rounded()), Int(moved.z.rounded()))
-		orientation = Self.snapped(rotation * orientation)
+		self.turn(by: turn.rotation)
 		place()
 	}
 
+	func turn(by rotation: simd_quatf) {
+		let moved = rotation.act(SIMD3<Float>(position))
+		position = SIMD3(Int(moved.x.rounded()), Int(moved.y.rounded()), Int(moved.z.rounded()))
+		orientation = Self.snapped(rotation * orientation)
+	}
+
 	private static func snapped(_ quaternion: simd_quatf) -> simd_quatf {
-		let steps: [Float] = [0, 0.5, Float(0.5).squareRoot(), 1]
 		var vector = quaternion.vector
 		for index in 0..<4 {
 			let magnitude = abs(vector[index])
-			let nearest = steps.min { abs($0 - magnitude) < abs($1 - magnitude) } ?? magnitude
+			let nearest: Float = magnitude < 0.25 ? 0 : magnitude < 0.6 ? 0.5 : magnitude < 0.85 ? Float(0.5).squareRoot() : 1
 			vector[index] = vector[index] < 0 ? -nearest : nearest
 		}
 		return simd_quatf(vector: simd_normalize(vector))

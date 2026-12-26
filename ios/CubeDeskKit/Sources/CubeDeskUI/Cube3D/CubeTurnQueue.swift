@@ -86,7 +86,8 @@ final class CubeTurnQueue {
 
 	func finish(on lattice: CubeLattice) {
 		commitActive()
-		for item in waiting { commit(item.turn, on: lattice) }
+		for item in waiting { lattice.turn(item.turn) }
+		if !waiting.isEmpty { lattice.cubelets.forEach { $0.place() } }
 		waiting.removeAll()
 		complete()
 	}

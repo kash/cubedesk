@@ -6,8 +6,9 @@ struct ScramblePuzzle: View {
 
 	let scramble: String
 	let typeID: String
+	var stage: CubeStage?
 	@AppStorage("timerShowsFlatScramble") private var showsFlat = false
-	@State private var stage: CubeStage?
+	@State private var ownStage: CubeStage?
 	@State private var shownScramble: String?
 
 	static func supports(_ typeID: String) -> Bool {
@@ -36,9 +37,11 @@ struct ScramblePuzzle: View {
 
 	private var size: Int? { Self.cubeSizes[typeID] }
 
+	private var cubeStage: CubeStage? { stage ?? ownStage }
+
 	private func cube(size: Int) -> some View {
 		ZStack {
-			if let stage { CubeView(stage: stage, grip: Circle().scale(0.9)) }
+			if let cubeStage { CubeView(stage: cubeStage, grip: Circle().scale(0.9)) }
 		}
 		.aspectRatio(1, contentMode: .fit)
 		.onChange(of: size, initial: true) { prepare(size: size) }
@@ -47,13 +50,13 @@ struct ScramblePuzzle: View {
 	}
 
 	private func prepare(size: Int) {
-		if let stage { stage.setSize(size, animated: false) } else { stage = CubeStage(size: size) }
+		if let cubeStage { cubeStage.setSize(size, animated: false) } else { ownStage = CubeStage(size: size) }
 		shownScramble = nil
 		show(scramble, animated: false)
 	}
 
 	private func show(_ scramble: String, animated: Bool) {
-		guard let stage, scramble != shownScramble else { return }
+		guard let stage = cubeStage, scramble != shownScramble else { return }
 		shownScramble = scramble
 		let turns = LayerTurn.sequence(scramble, size: stage.size)
 		stage.resetToSolved()

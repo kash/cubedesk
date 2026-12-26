@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ConnectCubeSheet: View {
 	let cube: SmartCubeController
-	@State private var stage = CubeStage()
+	@State private var stage: CubeStage?
 	@State private var isBeckoning = true
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -14,7 +14,10 @@ struct ConnectCubeSheet: View {
 	var body: some View {
 		let size: CGFloat = verticalSizeClass == .compact ? 170 : 200
 		ConnectSheet {
-			CubeView(stage: stage).frame(width: size, height: size)
+			ZStack {
+				if let stage { CubeView(stage: stage) }
+			}
+			.frame(width: size, height: size)
 		} content: {
 			content
 		}
@@ -58,6 +61,8 @@ struct ConnectCubeSheet: View {
 
 	private func begin() {
 		isBeckoning = true
+		let stage = stage ?? CubeStage()
+		self.stage = stage
 		stage.isDrifting = !reduceMotion
 		if manager.phase == .reconnecting { manager.disconnect(forget: false) }
 		if manager.phase == .disconnected { manager.startScanning() }
@@ -66,9 +71,9 @@ struct ConnectCubeSheet: View {
 
 	private func end() {
 		isBeckoning = false
-		_ = stage.dropPendingTurns()
-		stage.finishTurns()
-		stage.isDrifting = false
+		_ = stage?.dropPendingTurns()
+		stage?.finishTurns()
+		stage?.isDrifting = false
 		manager.stopScanning()
 		switch manager.phase {
 		case .connected: break
@@ -81,24 +86,24 @@ struct ConnectCubeSheet: View {
 		guard isBeckoning, !reduceMotion, manager.phase == .disconnected else { return }
 		let turns = LayerTurn.sequence("R U R' U'", size: 3)
 		let loop = Array(repeating: turns, count: 6).flatMap(\.self)
-		stage.perform(loop, durations: loop.map { _ in 0.55 }) { beckon() }
+		stage?.perform(loop, durations: loop.map { _ in 0.55 }) { beckon() }
 	}
 
 	private func phaseChanged() {
 		switch manager.phase {
 		case .connected:
-			stage.finishTurns()
-			stage.setSize(cube.stage.size, animated: false)
-			stage.resetToSolved()
-			if !reduceMotion { stage.aim(.resting, extraTurns: 1, response: 0.9) }
+			stage?.finishTurns()
+			stage?.setSize(cube.stage.size, animated: false)
+			stage?.resetToSolved()
+			if !reduceMotion { stage?.aim(.resting, extraTurns: 1, response: 0.9) }
 			Haptics.shared.succeed()
 			Task {
 				try? await Task.sleep(for: .seconds(1.1))
 				if manager.phase == .connected { dismiss() }
 			}
 		case .needsSolvedConfirmation:
-			_ = stage.dropPendingTurns()
-			stage.resetToSolved()
+			_ = stage?.dropPendingTurns()
+			stage?.resetToSolved()
 		default:
 			break
 		}

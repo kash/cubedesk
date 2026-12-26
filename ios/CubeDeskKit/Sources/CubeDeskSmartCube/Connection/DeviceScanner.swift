@@ -9,9 +9,10 @@ final class DeviceScanner {
 
 	private(set) var devices: [DiscoveredDevice] = []
 	private(set) var isScanning = false
-	private(set) var availability: BluetoothAvailability
+	private var reported: BluetoothAvailability?
 
 	@ObservationIgnored let central: any BluetoothCentral
+	@ObservationIgnored private lazy var initial: BluetoothAvailability = central.isDenied ? .unauthorized : .unknown
 	@ObservationIgnored private let brand: (String) -> String?
 	@ObservationIgnored private var manufacturerData: [UUID: [UInt8]] = [:]
 	@ObservationIgnored private var scan: Task<Void, Never>?
@@ -20,8 +21,9 @@ final class DeviceScanner {
 	init(central: any BluetoothCentral, brand: @escaping (String) -> String?) {
 		self.central = central
 		self.brand = brand
-		availability = central.isDenied ? .unauthorized : .unknown
 	}
+
+	var availability: BluetoothAvailability { reported ?? initial }
 
 	func start() {
 		guard scan == nil else { return }
@@ -45,7 +47,7 @@ final class DeviceScanner {
 		guard availabilityTask == nil else { return }
 		availabilityTask = Task { [weak self, central] in
 			for await availability in await central.availabilityUpdates() {
-				self?.availability = availability
+				self?.reported = availability
 			}
 		}
 	}

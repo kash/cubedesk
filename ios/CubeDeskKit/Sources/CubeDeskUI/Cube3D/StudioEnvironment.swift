@@ -45,30 +45,37 @@ enum StudioEnvironment {
 
 	private static let width = 512
 	private static let height = 256
-	private static let pixels = renderPixels()
+
+	static let image = makeImage()
 
 	private static func renderPixels() -> Data {
 		var pixels = [Float](repeating: 1, count: width * height * 4)
-		for row in 0..<height {
-			let polar = (Float(row) + 0.5) / Float(height) * .pi
-			for column in 0..<width {
-				let azimuth = (Float(column) + 0.5) / Float(width) * 2 * .pi
-				let ray = SIMD3(sin(polar) * cos(azimuth), cos(polar), sin(polar) * sin(azimuth))
-				let ambient = 0.04 + 0.08 * max(ray.y, 0) + 1.1 * simd_smoothstep(-0.84, -0.97, ray.z)
-				let light = softboxes.reduce(ambient) { $0 + $1.light(from: ray) }
-				let index = (row * width + column) * 4
-				pixels[index] = light
-				pixels[index + 1] = light
-				pixels[index + 2] = light
+		let headings = (0..<width).map { column in
+			let azimuth = (Float(column) + 0.5) / Float(width) * 2 * .pi
+			return SIMD2(cos(azimuth), sin(azimuth))
+		}
+		pixels.withUnsafeMutableBufferPointer { buffer in
+			nonisolated(unsafe) let pixels = buffer
+			DispatchQueue.concurrentPerform(iterations: height) { row in
+				let polar = (Float(row) + 0.5) / Float(height) * .pi
+				for column in 0..<width {
+					let ray = SIMD3(sin(polar) * headings[column].x, cos(polar), sin(polar) * headings[column].y)
+					let ambient = 0.04 + 0.08 * max(ray.y, 0) + 1.1 * simd_smoothstep(-0.84, -0.97, ray.z)
+					let light = softboxes.reduce(ambient) { $0 + $1.light(from: ray) }
+					let index = (row * width + column) * 4
+					pixels[index] = light
+					pixels[index + 1] = light
+					pixels[index + 2] = light
+				}
 			}
 		}
 		return pixels.withUnsafeBufferPointer { Data(buffer: $0) }
 	}
 
-	static func makeImage() -> CGImage? {
+	private static func makeImage() -> CGImage? {
 		guard
 			let space = CGColorSpace(name: CGColorSpace.extendedLinearSRGB),
-			let provider = CGDataProvider(data: pixels as CFData)
+			let provider = CGDataProvider(data: renderPixels() as CFData)
 		else { return nil }
 		let info = CGBitmapInfo.floatComponents.rawValue
 			| CGBitmapInfo.byteOrder32Little.rawValue

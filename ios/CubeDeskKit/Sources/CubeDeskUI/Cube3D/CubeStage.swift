@@ -56,7 +56,7 @@ public final class CubeStage {
 	private var isOrbiting = false
 	private var heldTarget: simd_quatf?
 	private var held = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
-	private var isAttached = false
+	private weak var host: AnyObject?
 	private var steadyFrames = 0
 	private var onSteady: (() -> Void)?
 	private lazy var clock = FrameClock { [weak self] in self?.advance(by: Float($0)) }
@@ -79,7 +79,7 @@ public final class CubeStage {
 		material.diffuse.contents = SwatchImage.make(palette.swatches)
 
 		scene.background.contents = nil
-		scene.lightingEnvironment.contents = StudioEnvironment.makeImage()
+		scene.lightingEnvironment.contents = StudioEnvironment.image
 		scene.rootNode.addChildNode(orbitNode)
 		orbitNode.addChildNode(lattice.container)
 		cameraNode.camera = SCNCamera()
@@ -210,7 +210,7 @@ public extension CubeStage {
 
 	func follow(_ orientation: simd_quatf?) {
 		heldTarget = orientation
-		wake()
+		if isTurningInHand { wake() }
 	}
 
 	func bump(_ amount: Float = 1) {
@@ -304,9 +304,15 @@ extension CubeStage {
 		wake()
 	}
 
-	func setAttached(_ isAttached: Bool) {
-		self.isAttached = isAttached
-		if isAttached { wake() } else { clock.stop() }
+	func attach(to view: AnyObject) {
+		host = view
+		wake()
+	}
+
+	func detach(from view: AnyObject) {
+		guard host === view else { return }
+		host = nil
+		clock.stop()
 	}
 
 	func advance(by time: Float) {
@@ -356,7 +362,7 @@ extension CubeStage {
 	}
 
 	private func wake() {
-		guard isAttached else { return }
+		guard host != nil else { return }
 		clock.start()
 	}
 

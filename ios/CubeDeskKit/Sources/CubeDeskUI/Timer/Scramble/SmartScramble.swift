@@ -6,15 +6,15 @@ struct SmartScramble: View {
 	let model: TimerModel
 	let largest: CGFloat
 
-	private var tracker: SmartSolveTracker { model.cube.tracker }
+	private var cube: SmartCubeController { model.cube }
 
 	var body: some View {
-		if tracker.isPuzzleMismatched {
+		if cube.isPuzzleMismatched {
 			mismatch
-		} else if model.cube.needsSolve {
+		} else if cube.needsSolve {
 			message("Solve your cube to see the scramble", Palette.secondaryText)
 		} else {
-			switch tracker.scrambleProgress {
+			switch cube.scrambleProgress {
 			case .ready: message("Ready to start", Palette.green)
 			case .solveCube: message("Too many wrong turns. Solve your cube to continue", Palette.red)
 			case .undo(let turns): undo(turns.map(\.notation))
@@ -52,11 +52,11 @@ struct SmartScramble: View {
 	}
 
 	private var mismatch: some View {
-		let puzzle = EventType.builtIn(id: tracker.puzzle.eventType)?.name ?? ""
+		let puzzle = EventType.builtIn(id: cube.puzzle.eventType)?.name ?? ""
 		return VStack(spacing: Spacing.xs) {
 			message("Your smart cube is a \(puzzle)", Palette.secondaryText)
 			Button("Switch to \(puzzle)") {
-				model.settings.update { $0.eventType = tracker.puzzle.eventType }
+				model.settings.update { $0.eventType = cube.puzzle.eventType }
 			}
 			.buttonStyle(.outline)
 		}

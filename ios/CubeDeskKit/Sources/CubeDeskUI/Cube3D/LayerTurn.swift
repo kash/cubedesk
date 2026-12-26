@@ -89,6 +89,10 @@ public struct LayerTurn: Hashable, Sendable {
 		LayerTurn(axis: axis, layers: layers, quarterTurns: -quarterTurns)
 	}
 
+	var rotation: simd_quatf {
+		simd_quatf(angle: Float(quarterTurns) * .pi / 2, axis: axis.vector)
+	}
+
 	public static func sequence(_ notation: String, size: Int) -> [LayerTurn] {
 		notation.split(whereSeparator: \.isWhitespace).compactMap { LayerTurn($0, size: size) }
 	}

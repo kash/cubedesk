@@ -3,6 +3,7 @@ import SwiftUI
 struct ScrambleText: View {
 	let model: TimerModel
 	let largest: CGFloat
+	@State private var width: CGFloat = 340
 
 	private var scramble: ScrambleModel { model.scramble }
 
@@ -17,11 +18,11 @@ struct ScrambleText: View {
 					.foregroundStyle(Palette.tertiaryText)
 					.frame(minHeight: scramble.isGenerating ? largest * 2.9 : nil)
 			} else {
-				ScrambleLines(tokens: ScrambleToken.tokens(scramble.text), typeID: scramble.typeID, font: model.font, largest: largest)
+				ScrambleLines(tokens: scramble.tokens, typeID: scramble.typeID, font: model.font, largest: largest, width: $width)
 					.id(scramble.text)
 					.transition(change)
 					.accessibilityElement(children: .ignore)
-					.accessibilityLabel("Scramble, \(ScrambleToken.speech(scramble.text))")
+					.accessibilityLabel("Scramble, \(scramble.speech)")
 					.accessibilityHint("Copies the scramble")
 					.accessibilityAddTraits(.isButton)
 					.accessibilityAction { model.perform(.copyScramble) }
@@ -45,6 +46,7 @@ struct ScrambleText: View {
 			model.touches.scrambleRegion = $0.insetBy(dx: 0, dy: -Spacing.m)
 		}
 		.onDisappear { model.touches.scrambleRegion = .zero }
+		.onChange(of: model.engine.isActive, initial: true) { scramble.setTimerRunning(model.engine.isActive) }
 	}
 
 	private var change: AnyTransition {
