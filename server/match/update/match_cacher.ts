@@ -3,10 +3,11 @@ import {getMatchById} from '@/server/models/match';
 import {logger} from '@/server/services/logger';
 import {
 	createRedisKey,
+	deleteKeyInRedis,
 	generatedRedisKey,
+	getRedisPubClient,
 	getValueFromRedis,
 	RedisNamespace,
-	setKeyInRedis,
 } from '@/server/services/redis';
 import {FullMatch, FullMatchParticipant, Match} from '@/types/match';
 
@@ -24,15 +25,30 @@ export class MatchCacher {
 		return cachedResult ? JSON.parse(cachedResult) : null;
 	}
 
-	async fetchFromCache(): Promise<MatchCache> {
-		const cachedResult = await getValueFromRedis(this.redisKey);
+	async clear() {
+		await deleteKeyInRedis(this.redisKey);
+	}
 
-		if (!cachedResult) {
+	async fetchFromCache(): Promise<MatchCache> {
+		const cached = await this.getCached();
+		if (cached) {
+			return cached;
+		}
+
+		const reserved = await getRedisPubClient().set(this.redisKey.key, 'null', 'EX', 30, 'NX');
+		try {
 			const result = await this.constructMatchCacheFromScratch();
-			await this.updateCache(result);
+			if (result.basicMatch.ended_at) {
+				await this.clear();
+			} else if (reserved) {
+				await this.updateCache(result, true);
+			}
 			return result;
-		} else {
-			return JSON.parse(cachedResult);
+		} catch (error) {
+			if (reserved) {
+				await this.clear();
+			}
+			throw error;
 		}
 	}
 
@@ -82,7 +98,7 @@ export class MatchCacher {
 	private async updatePlayerCacheValue<T extends keyof MatchPlayerCache>(
 		userId: string,
 		key: T,
-		value: MatchPlayerCache[T]
+		value: MatchPlayerCache[T],
 	) {
 		const cachedResult = await this.fetchFromCache();
 		const playerIndex = cachedResult.players.findIndex((player) => player.userId === userId);
@@ -98,7 +114,7 @@ export class MatchCacher {
 		return this.updateCache(cachedResult);
 	}
 
-	async constructMatchCacheFromScratch(): Promise<MatchCache> {
+	private async constructMatchCacheFromScratch(): Promise<MatchCache> {
 		const match = await getMatchById(this.matchId);
 		if (!match) {
 			throw new Error(`Cannot build match cache: match ${this.matchId} not found`);
@@ -130,11 +146,6 @@ export class MatchCacher {
 		return newMatch;
 	}
 
-	async forceUpdateMatchCache() {
-		const cacheMap = await this.constructMatchCacheFromScratch();
-		return this.updateCache(cacheMap);
-	}
-
 	constructMatchPlayerCache(player: FullMatchParticipant): MatchPlayerCache {
 		const solves = player.solves;
 
@@ -158,12 +169,14 @@ export class MatchCacher {
 		};
 	}
 
-	async updateCache(resultToCache: MatchCache): Promise<MatchCache> {
-		// Expire in 1 hour in seconds
-		const expireTime = 60 * 60;
-		const resultString = JSON.stringify(resultToCache);
-		await setKeyInRedis(this.redisKey, resultString, expireTime);
-
+	private async updateCache(resultToCache: MatchCache, initial = false): Promise<MatchCache> {
+		const redis = getRedisPubClient();
+		const value = JSON.stringify(resultToCache);
+		if (initial) {
+			await redis.set(this.redisKey.key, value, 'EX', 3600, 'XX');
+		} else {
+			await redis.set(this.redisKey.key, value, 'KEEPTTL', 'XX');
+		}
 		return resultToCache;
 	}
 }

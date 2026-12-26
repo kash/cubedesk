@@ -32,6 +32,6 @@ export async function rematchPlayers(match: FullMatch) {
 		matchType.params().eventName,
 		Array.from(clientsByUserId.values()),
 		null,
-		match.match_session,
+		{session: match.match_session},
 	);
 }

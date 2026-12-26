@@ -124,7 +124,7 @@ async function cleanMatch(match): Promise<FullMatch | null> {
 		(!match.ended_at && !match.started_at && now > createdAt15) ||
 		(match.started_at && !match.ended_at && now > createdAtOneDay)
 	) {
-		await updateMatch(match, {
+		await endMatchIfActive(match, {
 			ended_at: now,
 		});
 		match.ended_at = now;
@@ -133,11 +133,15 @@ async function cleanMatch(match): Promise<FullMatch | null> {
 	return match;
 }
 
-export async function createMatch(matchSession: MatchSession, started?: boolean): Promise<Match> {
+export async function createMatch(
+	matchSession: MatchSession,
+	started?: boolean,
+	tx: Prisma.TransactionClient = getPrisma(),
+): Promise<Match> {
 	const linkCode = generateMatchCode();
 	const spectateCode = generateMatchCode();
 
-	return getPrisma().match.create({
+	return tx.match.create({
 		data: {
 			id: MatchConst.MATCH_ID_PREFIX + generateUUID(),
 			link_code: linkCode,
@@ -148,8 +152,8 @@ export async function createMatch(matchSession: MatchSession, started?: boolean)
 	});
 }
 
-export async function startMatch(match: Match): Promise<boolean> {
-	const res = await getPrisma().match.updateMany({
+export async function startMatch(tx: Prisma.TransactionClient, match: Match): Promise<boolean> {
+	const res = await tx.match.updateMany({
 		where: {
 			id: match.id,
 			started_at: null,
@@ -179,22 +183,6 @@ export async function endMatchIfActive(
 		return false;
 	}
 
-	await new MatchCacher(match.id).forceUpdateMatchCache();
+	await new MatchCacher(match.id).clear();
 	return true;
-}
-
-export async function updateMatch(match, data: Prisma.MatchUncheckedUpdateInput) {
-	const updated = await getPrisma().match.update({
-		where: {
-			id: match.id,
-		},
-		data,
-	});
-
-	if (!match.ended_at && data.ended_at) {
-		const matchCacher = new MatchCacher(match.id);
-		await matchCacher.forceUpdateMatchCache();
-	}
-
-	return updated;
 }

@@ -34,7 +34,6 @@ export class PlayerActivity {
 				const maxInactiveRes = this.checkForMaxInactivityBeforeSolve(cachedRes, player);
 
 				if (maxSolveTimeRes?.forfeit || maxInactiveRes?.forfeit) {
-					emitMatchUpdate('opponentForfeitedMatch', cachedRes.basicMatch, player.user);
 					const match = await getMatchById(this.matchId);
 					if (!match || match.ended_at) {
 						break;

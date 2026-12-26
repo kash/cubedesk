@@ -3,28 +3,32 @@ import {getPrisma} from '@/server/database';
 import {Match} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
-export async function createMatchParticipant(user: PublicUserAccount, match: Match) {
-	return getPrisma().matchParticipant.upsert({
-		where: {
-			match_id_user_id: {
-				match_id: match.id,
-				user_id: user.id,
-			},
-		},
-		create: {
-			match_id: match.id,
-			user_id: user.id,
-		},
-		update: {},
-	});
+export const completedMatchResult = {
+	match: {
+		ended_at: {not: null},
+		aborted: false,
+		OR: [{winner_id: {not: null}}, {winner_deleted: true}],
+	},
+} satisfies Prisma.MatchParticipantWhereInput;
+
+export async function lockMatchPlayers(tx: Prisma.TransactionClient, playerIds: string[]) {
+	const players = await tx.$queryRaw<{id: string}[]>`
+		SELECT id FROM user_account WHERE id IN (${Prisma.join(playerIds)}) ORDER BY id FOR KEY SHARE
+	`;
+	return players.length === playerIds.length;
 }
 
-export function updateMatchParticipant(match: Match, user: PublicUserAccount, data, where?: Prisma.MatchParticipantWhereInput) {
+export function updateMatchParticipant(
+	match: Match,
+	user: PublicUserAccount,
+	data,
+	where?: Prisma.MatchParticipantWhereInput,
+) {
 	return getPrisma().matchParticipant.updateMany({
 		where: {
 			user_id: user.id,
 			match_id: match.id,
-			...where
+			...where,
 		},
 		data,
 	});

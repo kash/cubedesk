@@ -16,7 +16,7 @@ import {
 	leaveAllRooms,
 	userExistsInRoom,
 } from '@/server/match/util';
-import {getMatchById, updateMatch} from '@/server/models/match';
+import {endMatchIfActive, getMatchById} from '@/server/models/match';
 import {FullMatch} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 import {z} from 'zod';
@@ -119,14 +119,9 @@ export function listenForLeaveEvents(client: SocketClient) {
 
 					clearInterval(int);
 
-					const currentMatch = await getMatchById(match.id);
-					if (!currentMatch || currentMatch.ended_at) {
+					if (!(await endMatchIfActive(match, {ended_at: new Date()}))) {
 						return;
 					}
-
-					await updateMatch(match, {
-						ended_at: new Date(),
-					});
 
 					const newMatch = await getMatchById(match.id);
 					if (newMatch) {
