@@ -1,8 +1,7 @@
 import {MatchConst} from '@/client/shared/match/consts';
 import {PlayerStatus} from '@/client/shared/match/types';
 import {GameSolveRow, PlayerStatusInfo} from '@/components/play/game/Game';
-import {MatchParticipant} from '@/types/match';
-import {ClientMatch} from '@/types/match';
+import {ClientMatch, MatchParticipant} from '@/types/match';
 import {MatchSolve} from '@/types/solve';
 import {getTimeString} from '@/util/time';
 
@@ -18,6 +17,14 @@ export function getHeadToHeadPlayerStatusInfo(
 	solves: MatchSolve[],
 	match?: ClientMatch
 ): PlayerStatusInfo {
+	if (match?.ended_at && match.participants?.length === 1) {
+		const player = match.participants[0];
+		let status = PlayerStatus.None;
+		if (!match.aborted && player.won) status = PlayerStatus.Won;
+		if (!match.aborted && player.lost) status = PlayerStatus.Lost;
+		return {status, statusPrompt: 'Opponent unavailable', statusBody: '—', points: 0};
+	}
+
 	let status = PlayerStatus.Playing;
 
 	const info: PlayerStatusInfo = {
@@ -83,8 +90,12 @@ export function getHeadToHeadSolveRowInfo(
 		index: timeIndex,
 		indexText: `${timeIndex + 1}.`,
 		solveStatus: PlayerStatus.Playing,
-		solve: mySolve as any,
+		solve: mySolve,
 	};
+
+	if (match?.ended_at && match.participants?.length === 1) {
+		return {...info, solveStatus: PlayerStatus.None, solveDescription: 'Opponent unavailable'};
+	}
 
 	if (match?.participants?.length === 2) {
 		const participants = match.participants;

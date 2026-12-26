@@ -7,6 +7,11 @@ import jwt from 'jsonwebtoken';
 const cookieOptions = {httpOnly: true, sameSite: 'lax' as const, path: '/trpc'};
 const cookieName = (type: IntegrationType) => `oauth_${type}`;
 
+export function clearAuthorizationCookies(res: Response) {
+	res.clearCookie(cookieName('wca'), cookieOptions);
+	res.clearCookie(cookieName('discord'), cookieOptions);
+}
+
 export function getOAuthRedirectUri(type: IntegrationType) {
 	if (!process.env.BASE_URI) {
 		throw new TRPCError({

@@ -1,5 +1,6 @@
 import type {AdminMetricsResponse, AdminMetricsSnapshot} from '@/types/admin-metrics';
-import {buildAdminMetrics} from '@/server/models/admin_metrics';
+import {getPrisma} from '@/server/database';
+import {buildAdminMetrics, metricsWindow} from '@/server/models/admin_metrics';
 import {logger} from '@/server/services/logger';
 import {createRedisKey, getRedisPubClient, RedisNamespace} from '@/server/services/redis';
 import {randomUUID} from 'node:crypto';
@@ -95,8 +96,28 @@ async function refresh() {
 		const assertActive = () => {
 			if (lost) throw new Error('Metrics refresh lost its Redis lock');
 		};
-		const result = await buildAdminMetrics(new Date(), undefined, assertActive, latest);
+		const db = getPrisma();
+		const baseline = await db.adminSolveTotals.upsert({
+			where: {id: 1},
+			create: {id: 1},
+			update: {},
+		});
+		const cutoff = new Date();
+		const result = await buildAdminMetrics(cutoff, db, assertActive, baseline);
 		assertActive();
+		const saved = await db.adminSolveTotals.updateMany({
+			where: {id: baseline.id, revision: baseline.revision, cutoff: baseline.cutoff},
+			data: {
+				cutoff: metricsWindow(cutoff).start,
+				registered:
+					result.totals.registeredSolves -
+					result.days.reduce((sum, day) => sum + day.solves, 0),
+				imported:
+					result.totals.importedSolves -
+					result.days.reduce((sum, day) => sum + day.imports, 0),
+			},
+		});
+		if (!saved.count) throw new Error('Solve totals changed during metrics refresh');
 		// Ownership check and publication are atomic, including after a process pause or Redis reconnect.
 		const published = await redisCommand((redis) =>
 			redis.eval(

@@ -1,10 +1,14 @@
 import {createIntegration, getIntegration, updateIntegration} from '@/server/models/integration';
 import {getOrCreateUserProfile, updateUserProfile} from '@/server/models/profile';
+import {logger} from '@/server/services/logger';
+import {createRedisKey, deleteKeyInRedis, RedisNamespace} from '@/server/services/redis';
 import {HttpError, httpGet, httpPostForm} from '@/server/util/http';
 import {IntegrationType, LINKED_SERVICES, LinkedServiceData} from '@/shared/integration';
 import {Integration} from '@/types/integration';
 import {UserAccount} from '@/types/user';
 import {TRPCError} from '@trpc/server';
+import {createHash} from 'node:crypto';
+import {setTimeout as delay} from 'node:timers/promises';
 
 type OAuthUser = Pick<UserAccount, 'id'>;
 
@@ -46,25 +50,30 @@ export async function linkOAuthAccount(
 			message: `Could not read your ${service.name} account. Please try linking again.`,
 		});
 	});
-	if (intType === 'discord') {
-		const profile = await getOrCreateUserProfile(user);
-		await updateUserProfile(profile, {discord_id: String(identity.id)});
-	}
+	try {
+		if (intType === 'discord') {
+			const profile = await getOrCreateUserProfile(user);
+			await updateUserProfile(profile, {discord_id: String(identity.id)});
+		}
 
-	if (existing) {
-		return updateIntegration(existing, {
-			auth_token: tokens.access_token,
-			refresh_token: tokens.refresh_token || '',
-			auth_expires_at: expiresAt,
-		});
+		if (existing) {
+			return await updateIntegration(existing, {
+				auth_token: tokens.access_token,
+				refresh_token: tokens.refresh_token || '',
+				auth_expires_at: expiresAt,
+			});
+		}
+		return await createIntegration(
+			user,
+			intType,
+			tokens.access_token,
+			tokens.refresh_token || '',
+			expiresAt,
+		);
+	} catch (error) {
+		revokeIfOwnerGone(error, intType, tokens);
+		throw error;
 	}
-	return createIntegration(
-		user,
-		intType,
-		tokens.access_token,
-		tokens.refresh_token || '',
-		expiresAt,
-	);
 }
 
 interface OAuthTokens {
@@ -86,6 +95,7 @@ async function getOAuthPostRequest(
 	service: LinkedServiceData,
 	serviceEndpoint: string,
 	additionalData: {[key: string]: string} = {},
+	timeout = 15000,
 ) {
 	const clientSecret = process.env[`${service.id.toUpperCase()}_SECRET`];
 	if (!clientSecret) {
@@ -100,7 +110,7 @@ async function getOAuthPostRequest(
 		...additionalData,
 	});
 	try {
-		return await httpPostForm<OAuthTokens>(serviceEndpoint, params, {timeout: 15000});
+		return await httpPostForm<OAuthTokens>(serviceEndpoint, params, {timeout});
 	} catch (error) {
 		const data = error instanceof HttpError ? (error.data as {error?: string} | null) : null;
 		const reason = data?.error;
@@ -141,12 +151,17 @@ async function refreshAuthToken(integration: Integration, type: IntegrationType)
 		grant_type: 'refresh_token',
 		refresh_token: integration.refresh_token,
 	});
-	const updated = await updateIntegration(integration, {
-		auth_token: tokens.access_token,
-		auth_expires_at: getExpiresAt(tokens),
-		refresh_token: tokens.refresh_token || integration.refresh_token,
-	});
-	return updated.auth_token;
+	try {
+		const updated = await updateIntegration(integration, {
+			auth_token: tokens.access_token,
+			auth_expires_at: getExpiresAt(tokens),
+			refresh_token: tokens.refresh_token || integration.refresh_token,
+		});
+		return updated.auth_token;
+	} catch (error) {
+		revokeIfOwnerGone(error, type, tokens);
+		throw error;
+	}
 }
 
 async function getIdentity(type: IntegrationType, authToken: string) {
@@ -215,5 +230,60 @@ export async function revokeIntegration(intType: IntegrationType, user: OAuthUse
 	if (intType === 'discord') {
 		const profile = await getOrCreateUserProfile(user);
 		await updateUserProfile(profile, {discord_id: null});
+	}
+}
+
+export function wcaProfileKey(integration: Pick<Integration, 'id' | 'auth_token'>) {
+	const version = createHash('sha256').update(integration.auth_token).digest('base64url');
+	return createRedisKey(RedisNamespace.WCA_PROFILE, `${integration.id}:${version}`);
+}
+
+type DeletedIntegration = Pick<Integration, 'id' | 'service_name' | 'auth_token' | 'refresh_token'>;
+
+export async function revokeDeletedIntegration(grant: DeletedIntegration) {
+	const type = grant.service_name;
+	if (type !== 'discord' && type !== 'wca') return;
+	if (type === 'wca') {
+		void deleteKeyInRedis(wcaProfileKey(grant)).catch(() => {
+			logger.warn('Could not clear the linked profile cache');
+		});
+	}
+	await revokeTokens(type, grant.auth_token, grant.refresh_token);
+}
+
+function revokeIfOwnerGone(error: unknown, type: IntegrationType, tokens: OAuthTokens) {
+	if (
+		error instanceof Error &&
+		'code' in error &&
+		(error.code === 'P2025' || error.code === 'P2003')
+	) {
+		void revokeTokens(type, tokens.access_token, tokens.refresh_token ?? '');
+	}
+}
+
+async function revokeTokens(type: IntegrationType, access: string, refresh: string) {
+	const service = LINKED_SERVICES[type];
+	const tokens = new Set([refresh, access]);
+	for (const token of tokens) {
+		if (!token) continue;
+		const waits = [0, 1000, 5000];
+		for (const wait of waits) {
+			if (wait) await delay(wait);
+			try {
+				await getOAuthPostRequest(
+					service,
+					service.revokeEndpoint,
+					{
+						token,
+						token_type_hint: token === refresh ? 'refresh_token' : 'access_token',
+					},
+					4000,
+				);
+				break;
+			} catch {
+				if (wait === waits.at(-1))
+					logger.error('Could not revoke a deleted account grant', {provider: type});
+			}
+		}
 	}
 }

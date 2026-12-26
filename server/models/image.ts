@@ -1,38 +1,18 @@
-import type {PreparedImage} from '@/server/util/image';
 import {getPrisma} from '@/server/database';
-import {logger} from '@/server/services/logger';
-import {deleteObject, IMMUTABLE_CACHE_CONTROL, uploadObject} from '@/server/services/storage';
-import {generateRandomCode} from '@/shared/code';
+import {queueUploads, storeUpload} from '@/server/services/upload_cleanup';
+import {PreparedImage} from '@/server/util/image';
 
-export async function deleteImage(image) {
-	try {
-		await deleteObject(image.storage_path);
-
-		return getPrisma().image.delete({
-			where: {
-				id: image.id,
-			},
-		});
-	} catch (e) {
-		logger.warn('Could not find image to delete.', {
-			image,
-			error: e,
-		});
-	}
+export async function deleteImage(image: {id: string}) {
+	return getPrisma().$transaction(async (tx) => {
+		const removed = await tx.image.findUnique({where: {id: image.id}});
+		if (!removed) return;
+		await tx.image.deleteMany({where: {id: image.id}});
+		await queueUploads(tx, [removed.storage_path]);
+	});
 }
 
-export async function uploadImageWithFile(userId: string, image: PreparedImage) {
-	const path = `images/${generateRandomCode(10)}.${image.extension}`;
-
-	await uploadObject(image.buffer, path, {
-		ContentType: image.mime,
-		CacheControl: IMMUTABLE_CACHE_CONTROL,
-	});
-
-	return getPrisma().image.create({
-		data: {
-			storage_path: path,
-			user_id: userId,
-		},
-	});
+export function uploadImageWithFile(userId: string, image: PreparedImage) {
+	return storeUpload('images', image, (tx, path) =>
+		tx.image.create({data: {storage_path: path, user_id: userId}}),
+	);
 }

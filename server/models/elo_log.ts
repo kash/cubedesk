@@ -7,8 +7,8 @@ import {logger} from '@/server/services/logger';
 import {EloLog} from '@/types/elo';
 import {UserAccount} from '@/types/user';
 
-export function createEloLog(input: Prisma.EloLogUncheckedCreateInput) {
-	return getPrisma().eloLog.create({
+export function createEloLog(tx: Prisma.TransactionClient, input: Prisma.EloLogUncheckedCreateInput) {
+	return tx.eloLog.create({
 		data: input,
 	});
 }

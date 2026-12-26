@@ -1,5 +1,6 @@
 import type {RecapMatchStats, Stats} from '@/types/stats';
 import type {StatsModule, StatsModuleBlock} from '@/types/stats-module';
+import {completedMatchResult} from '@/server/models/match_participation';
 import {getRecapMatchStats} from '@/server/models/recap_share';
 import {
 	getSettingsByUserId,
@@ -37,13 +38,7 @@ export const statsRouter = router({
 					},
 					where: {
 						user_id: user.id,
-						match: {
-							NOT: [
-								{
-									winner_id: null,
-								},
-							],
-						},
+						...completedMatchResult,
 					},
 				}),
 				prisma.friendship.count({

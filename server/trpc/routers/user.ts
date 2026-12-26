@@ -1,15 +1,16 @@
+import {clearAuthorizationCookies} from '@/server/integrations/authorization';
 import {disconnectUserSockets} from '@/server/match/init';
 import {createNotificationPreference} from '@/server/models/notification_preference';
 import {createSetting} from '@/server/models/settings';
 import {
 	createUserAccount,
-	deleteUserAccount,
 	getUserByEmail,
 	getUserByUsername,
 	swapOfflineHash,
 	updateUserAccount,
 	updateUserAccountPassword,
 } from '@/server/models/user_account';
+import {deleteUserAccount} from '@/server/resources/delete_account';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {clearSessionCookie, issueSession} from '@/server/util/auth';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
@@ -164,10 +165,10 @@ export const userRouter = router({
 
 	deleteAccount: protectedProcedure.mutation(async ({ctx}) => {
 		try {
-			const deleted = await deleteUserAccount(ctx.user);
-			disconnectUserSockets(ctx.user.id);
+			await deleteUserAccount(ctx.user.id);
 			clearSessionCookie(ctx.res);
-			return deleted;
+			clearAuthorizationCookies(ctx.res);
+			return null;
 		} catch (e) {
 			throw new TRPCError({code: 'INTERNAL_SERVER_ERROR', message: 'Something went wrong on our side'});
 		}

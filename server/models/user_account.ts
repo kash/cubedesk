@@ -1,9 +1,7 @@
 import {Prisma} from '@/generated/prisma/client';
-import {MetricLogType} from '@/server/@types/enums';
 import {getPrisma} from '@/server/database';
 import {SessionClaims, sessionUserWhere} from '@/server/models/auth_session';
 import {getActiveBanLogsByUserId} from '@/server/models/ban_log';
-import {createMetricLog} from '@/server/models/metric_log';
 import {getLocationFromIp} from '@/server/services/ipstack';
 import {logger} from '@/server/services/logger';
 import {hashPassword} from '@/server/util/password';
@@ -136,29 +134,6 @@ export function updateUserAccountWithParams(
 		},
 		data: params,
 	});
-}
-
-export async function deleteUserAccount(user: UserAccount): Promise<UserAccount | null> {
-	const txs = [
-		createMetricLog(user, MetricLogType.DELETE_USER_ACCOUNT),
-		getPrisma().userAccount.delete({
-			where: {
-				id: user.id,
-			},
-		}),
-	];
-
-	try {
-		await getPrisma().$transaction(txs);
-	} catch (e) {
-		if (e instanceof Error) {
-			throw new Error((e as Error).message);
-		}
-
-		return null;
-	}
-
-	return null;
 }
 
 export async function createUserAccount(

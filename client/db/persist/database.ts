@@ -119,6 +119,37 @@ export function getActiveUserId() {
 	return activeUserId;
 }
 
-export function setActiveUserId(userId: string) {
+export function setActiveUserId(userId: string | null) {
 	activeUserId = userId;
+}
+
+export const ACCOUNT_KEY = 'cubedesk.activeAccount';
+
+export function ownsLocalData(userId: string) {
+	try {
+		return userId === activeUserId && localStorage.getItem(ACCOUNT_KEY) === userId;
+	} catch {
+		return false;
+	}
+}
+
+export async function clearStoredAccount(userId: string) {
+	const db = openDatabase();
+	if (!db) {
+		throw new Error('IndexedDB unavailable');
+	}
+
+	await db.transaction('rw', [db.meta, db.pendingOps, db.solves, db.sessions], async () => {
+		const meta = await db.meta.get('sync');
+		if (meta?.userId !== userId) {
+			return;
+		}
+
+		await Promise.all([
+			db.meta.delete('sync'),
+			db.pendingOps.clear(),
+			db.solves.clear(),
+			db.sessions.clear(),
+		]);
+	});
 }

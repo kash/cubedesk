@@ -15,7 +15,7 @@ import {useSettings} from '@/util/hooks/useSettings';
 import {initPageTitleBlink} from '@/util/page_title_blink';
 import {initSocketIO} from '@/util/socket/socketio';
 import {whenIdle} from '@/util/when_idle';
-import React, {ReactNode, useEffect, useLayoutEffect} from 'react';
+import React, {ReactNode, useCallback, useEffect, useLayoutEffect} from 'react';
 import {useDispatch} from 'react-redux';
 import {Dispatch} from 'redux';
 
@@ -42,6 +42,11 @@ function startAppData(me: UserAccount, dispatch: Dispatch<any>, callback: () => 
 }
 
 export default function App(props: Props = {}) {
+	const me = useMe();
+	if (me?.banned_forever || me?.banned_until) {
+		return <Banned />;
+	}
+
 	return (
 		<DemoImportProvider>
 			<AppContent {...props} />
@@ -63,19 +68,19 @@ function AppContent(props: Props) {
 		}
 	}, [appLoaded, timerFontFamily]);
 
-	function appInitiated() {
+	const appInitiated = useCallback(() => {
 		setBrowserSessionId(dispatch);
 		initPageTitleBlink();
 		updateThemeColors();
 		dispatch(setGeneral('app_loaded', true));
-	}
+	}, [dispatch]);
 
 	useLayoutEffect(() => {
 		// Demo data is local and synchronous, so initialize it before the first paint.
 		if (!me && !appLoaded) {
 			initAnonymousAppData(appInitiated);
 		}
-	}, []);
+	}, [appInitiated, appLoaded, me]);
 
 	useEffect(() => {
 		if (!me || appLoaded) {
@@ -88,7 +93,7 @@ function AppContent(props: Props) {
 		} else {
 			startAppData(me, dispatch, appInitiated);
 		}
-	}, []);
+	}, [appInitiated, appLoaded, dispatch, me, renderBeforeAppLoad]);
 
 	if (typeof window !== 'undefined') {
 		if (!me && restricted) {
@@ -100,10 +105,6 @@ function AppContent(props: Props) {
 
 	if (!me && restricted && !standalone) {
 		return null;
-	}
-
-	if (me?.banned_forever || me?.banned_until) {
-		return <Banned />;
 	}
 
 	if (standalone) {

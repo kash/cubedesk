@@ -2,7 +2,7 @@ import type {UserAccountForAdmin} from '@/types/user';
 
 export interface BanLog {
 	id: string;
-	created_by_id: string;
+	created_by_id: string | null;
 	banned_user_id: string;
 	reason: string;
 	active: boolean;
@@ -10,7 +10,7 @@ export interface BanLog {
 	minutes: number | null;
 	forever: boolean;
 	created_at: Date;
-	created_by?: UserAccountForAdmin;
+	created_by?: UserAccountForAdmin | null;
 	banned_user?: UserAccountForAdmin;
 }
 

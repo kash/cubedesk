@@ -34,7 +34,7 @@ export async function sendEmailWithTemplate<T extends TemplateName>(
 	const element = React.createElement(Component, {user, ...vars});
 	const body = await render(element);
 
-	await createEmailLog(user, subject, template, vars as {[key: string]: string});
+	await createEmailLog(user.id, template);
 
 	return sendEmail(user.email, subject, body);
 }

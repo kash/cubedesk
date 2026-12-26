@@ -273,7 +273,7 @@ model AdView {
   created_at              DateTime     @default(now())
   pathname                String
   last_session_started_at DateTime     @default(now())
-  user                    UserAccount? @relation(fields: [user_id], references: [id], onDelete: SetDefault)
+  user                    UserAccount? @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([ad_key])
@@ -430,7 +430,7 @@ model EmailLog {
   vars       String
   created_at DateTime     @default(now())
   email      String
-  user       UserAccount? @relation(fields: [user_id], references: [id], onDelete: SetDefault)
+  user       UserAccount? @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@map("email_log")
@@ -448,7 +448,7 @@ model MatchSession {
   chat_messages ChatMessage[]
   game_options  GameOptions?
   matches       Match[]
-  created_by    UserAccount?  @relation("created_by", fields: [created_by_id], references: [id], onDelete: Cascade)
+  created_by    UserAccount?  @relation("created_by", fields: [created_by_id], references: [id], onDelete: SetNull)
 
   @@index([created_by_id])
   @@map("match_session")
@@ -457,6 +457,7 @@ model MatchSession {
 model Match {
   id               String             @id @default(uuid())
   winner_id        String?
+  winner_deleted   Boolean            @default(false)
   created_at       DateTime           @default(now())
   link_code        String             @unique
   match_session_id String
@@ -488,7 +489,7 @@ model MatchLobby {
   elo          Int
   created_at   DateTime    @default(now())
   client_id    String
-  user         UserAccount @relation(fields: [user_id], references: [id], onDelete: SetDefault)
+  user         UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([game_type])
@@ -555,7 +556,7 @@ model BadgeType {
   description   String
   created_by_id String?
   badges        Badge[]
-  created_by    UserAccount? @relation(fields: [created_by_id], references: [id], onDelete: Cascade)
+  created_by    UserAccount? @relation(fields: [created_by_id], references: [id], onDelete: SetNull)
 
   @@map("badge_type")
 }
@@ -599,17 +600,17 @@ model Report {
 }
 
 model BanLog {
-  id             String      @id @default(uuid())
-  created_by_id  String
+  id             String       @id @default(uuid())
+  created_by_id  String?
   banned_user_id String
   reason         String
-  active         Boolean     @default(true)
+  active         Boolean      @default(true)
   banned_until   DateTime?
-  minutes        Int?        @default(-1)
-  forever        Boolean     @default(false)
-  created_at     DateTime    @default(now())
-  banned_user    UserAccount @relation("ban_log_banned_user", fields: [banned_user_id], references: [id], onDelete: Cascade)
-  created_by     UserAccount @relation("ban_log_created_by", fields: [created_by_id], references: [id], onDelete: SetDefault)
+  minutes        Int?         @default(-1)
+  forever        Boolean      @default(false)
+  created_at     DateTime     @default(now())
+  banned_user    UserAccount  @relation("ban_log_banned_user", fields: [banned_user_id], references: [id], onDelete: Cascade)
+  created_by     UserAccount? @relation("ban_log_created_by", fields: [created_by_id], references: [id], onDelete: SetNull)
 
   @@index([banned_user_id])
   @@map("ban_log")
@@ -985,4 +986,23 @@ model RecapShare {
 
   @@unique([user_id, year])
   @@map("recap_share")
+}
+
+model UploadCleanup {
+  storage_path String   @id
+  next_attempt DateTime @default(now())
+  attempts     Int      @default(0)
+
+  @@index([next_attempt])
+  @@map("upload_cleanup")
+}
+
+model AdminSolveTotals {
+  id         Int       @id
+  cutoff     DateTime?
+  registered BigInt    @default(0)
+  imported   BigInt    @default(0)
+  revision   Int       @default(0)
+
+  @@map("admin_solve_totals")
 }

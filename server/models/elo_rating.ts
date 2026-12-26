@@ -1,3 +1,4 @@
+import type {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {EloConst} from '@/server/match/pair/elo/calc_elo';
 
@@ -10,8 +11,8 @@ export interface UserEloForEventType {
 	games: number;
 }
 
-async function createEloRating(userId: string) {
-	const profile = await getPrisma().profile.findUnique({
+async function createEloRating(tx: Prisma.TransactionClient, userId: string) {
+	const profile = await tx.profile.findUnique({
 		where: {user_id: userId},
 		select: {id: true},
 	});
@@ -19,7 +20,7 @@ async function createEloRating(userId: string) {
 		throw new Error(`Cannot create ELO rating: user ${userId} or their profile not found`);
 	}
 
-	return getPrisma().eloRating.create({
+	return tx.eloRating.create({
 		data: {
 			user_id: userId,
 			profile_id: profile.id,
@@ -35,7 +36,7 @@ export async function getUserEloRatingByEventType(
 	userId: string,
 	eventType: string,
 ): Promise<UserEloForEventType> {
-	const rating = await getUserEloRating(userId);
+	const rating = await getUserEloRating(getPrisma(), userId);
 	const elo: number = rating[getEloRatingColumnNameFromEventType(eventType)];
 	const games: number = rating[getGameCountColumnNameFromEventType(eventType)];
 
@@ -46,15 +47,15 @@ export async function getUserEloRatingByEventType(
 	};
 }
 
-async function getUserEloRating(userId: string) {
-	const rating = await getPrisma().eloRating.findUnique({
+async function getUserEloRating(tx: Prisma.TransactionClient, userId: string) {
+	const rating = await tx.eloRating.findUnique({
 		where: {
 			user_id: userId,
 		},
 	});
 
 	if (!rating) {
-		return createEloRating(userId);
+		return createEloRating(tx, userId);
 	}
 
 	return rating;
@@ -68,31 +69,15 @@ function getGameCountColumnNameFromEventType(eventType: string) {
 	return `${GAMES_COLUMN_PREFIX}${eventType}_count`;
 }
 
-// no need anymore
-async function getRealGameCountForEventType(userId: string, eventType: string) {
-	return getPrisma().matchParticipant.count({
-		where: {
-			user_id: userId,
-			abandoned: false,
-			match: {
-				match_session: {
-					game_options: {
-						event_type: eventType,
-					},
-				},
-				ended_at: {
-					lte: new Date(),
-				},
-			},
-		},
-	});
-}
-
-export async function incrementGameCountForEventType(userId: string, eventType: string) {
-	await getUserEloRating(userId);
+export async function incrementGameCountForEventType(
+	tx: Prisma.TransactionClient,
+	userId: string,
+	eventType: string,
+): Promise<UserEloForEventType> {
+	await getUserEloRating(tx, userId);
 	const column = getGameCountColumnNameFromEventType(eventType);
 
-	return getPrisma().eloRating.update({
+	const rating = await tx.eloRating.update({
 		where: {
 			user_id: userId,
 		},
@@ -102,12 +87,22 @@ export async function incrementGameCountForEventType(userId: string, eventType: 
 			},
 		},
 	});
+	return {
+		userId,
+		games: rating[column],
+		elo: rating[getEloRatingColumnNameFromEventType(eventType)],
+	};
 }
 
-export function updateEloRating(userId: string, eventType: string, value: number) {
+export function updateEloRating(
+	tx: Prisma.TransactionClient,
+	userId: string,
+	eventType: string,
+	value: number,
+) {
 	const column = getEloRatingColumnNameFromEventType(eventType);
 
-	return getPrisma().eloRating.update({
+	return tx.eloRating.update({
 		where: {
 			user_id: userId,
 		},

@@ -1,5 +1,6 @@
 import type {RecapMatchStats, RecapRival} from '@/types/stats';
 import {getPrisma} from '@/server/database';
+import {completedMatchResult} from '@/server/models/match_participation';
 import {generateRandomString} from '@/shared/code';
 
 export function getRecapShareByCode(code: string) {
@@ -39,7 +40,7 @@ export async function getRecapMatchStats(
 	const created_at = {gte: new Date(from), lt: new Date(to)};
 	const [participations, elo] = await Promise.all([
 		getPrisma().matchParticipant.findMany({
-			where: {user_id: userId, created_at, match: {NOT: [{winner_id: null}]}},
+			where: {user_id: userId, created_at, ...completedMatchResult},
 			orderBy: {created_at: 'asc'},
 			select: {
 				won: true,
