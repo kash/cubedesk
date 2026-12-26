@@ -18,7 +18,7 @@ final class TouchSurfaceView: UIView {
 	private let emptyInput = UIView()
 
 	var listensToKeyboard = false {
-		didSet { if listensToKeyboard != oldValue { updateFirstResponder() } }
+		didSet { if listensToKeyboard != oldValue { scheduleFirstResponderUpdate() } }
 	}
 
 	init(router: TouchRouter) {
@@ -49,7 +49,7 @@ final class TouchSurfaceView: UIView {
 
 	override func didMoveToWindow() {
 		super.didMoveToWindow()
-		updateFirstResponder()
+		scheduleFirstResponderUpdate()
 	}
 
 	override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -98,8 +98,16 @@ final class TouchSurfaceView: UIView {
 		super.pressesCancelled(presses, with: event)
 	}
 
+	private func scheduleFirstResponderUpdate() {
+		DispatchQueue.main.async { [weak self] in self?.updateFirstResponder() }
+	}
+
 	private func updateFirstResponder() {
-		if listensToKeyboard, window != nil { becomeFirstResponder() } else { resignFirstResponder() }
+		if listensToKeyboard, window != nil {
+			if !isFirstResponder { becomeFirstResponder() }
+		} else if isFirstResponder {
+			resignFirstResponder()
+		}
 	}
 }
 

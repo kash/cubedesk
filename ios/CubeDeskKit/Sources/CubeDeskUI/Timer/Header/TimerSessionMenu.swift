@@ -6,12 +6,7 @@ struct TimerSessionMenu: View {
 
 	var body: some View {
 		let name = model.library.currentSession?.displayName ?? "Session"
-		Menu {
-			Picker("Session", selection: selection) {
-				ForEach(model.library.sessions, id: \.id) { Text($0.displayName).tag(Optional($0.id)) }
-			}
-			Button("New session", systemImage: "plus") { model.isNamingSession = true }
-		} label: {
+		Dropdown(sections: sections) {
 			HStack(spacing: 5) {
 				Text(name)
 					.font(.system(.footnote, weight: .medium))
@@ -25,18 +20,20 @@ struct TimerSessionMenu: View {
 			.frame(minHeight: ControlHeight.small)
 			.contentShape(.rect)
 		}
-		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel("Session, \(name)")
 		.accessibilityHint("Changes the session")
 	}
 
-	private var selection: Binding<String?> {
-		Binding {
-			model.library.currentSession?.id
-		} set: { id in
-			guard let id, id != model.library.currentSession?.id else { return }
-			Haptics.shared.select()
-			model.library.switchSession(to: id)
+	private func sections() -> [DropdownSection] {
+		let current = model.library.currentSession?.id
+		let sessions = model.library.sessions.map { session in
+			DropdownItem(title: session.displayName, isSelected: session.id == current) {
+				guard session.id != current else { return }
+				Haptics.shared.select()
+				model.library.switchSession(to: session.id)
+			}
 		}
+		let add = DropdownItem(title: "New session", systemImage: "plus") { model.isNamingSession = true }
+		return [DropdownSection(items: sessions), DropdownSection(items: [add])]
 	}
 }

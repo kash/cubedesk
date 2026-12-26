@@ -25,39 +25,20 @@ struct TimerView: View {
 				} else {
 					PortraitTimer(model: model, layout: layout)
 				}
-				if model.showsCancel { cancel }
+				CancelButton(model: model)
 			}
-			.animation(Motion.fade, value: model.showsCancel)
+			.modifier(CancelFade(model: model))
 		}
 		.ignoresSafeArea(.keyboard)
-		.background { TabBarFader(isHidden: hidesTabBar) }
+		.background { TimerFollower(model: model) }
 		.modifier(TimerSheets(model: model))
 		.modifier(HardwareKeyboardReader(isConnected: $hasKeyboard))
-		.statusBarHidden(!model.showsChrome)
-		.persistentSystemOverlays(model.engine.isActive ? .hidden : .automatic)
-		.defersSystemGestures(on: model.engine.isActive ? .all : [])
-		.onChange(of: TimerModel.Context(model.settings), initial: true) { model.followSettings() }
-		.onChange(of: model.scramble.text) { model.followScramble() }
+		.modifier(TimerChrome(model: model))
 		.onChange(of: keepsAwake, initial: true) { UIApplication.shared.isIdleTimerDisabled = keepsAwake }
 		.onChange(of: scenePhase) {
 			if scenePhase == .background { model.enteredBackground() }
 		}
-		.onAppear {
-			Haptics.shared.prepare()
-			SoundEffects.shared.prepare()
-		}
-	}
-
-	private var cancel: some View {
-		IconButton("Cancel", systemImage: "xmark") { model.engine.cancel() }
-			.padding(.trailing, Spacing.margin)
-			.padding(.top, Spacing.s + 3)
-			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-			.transition(.opacity)
-	}
-
-	private var hidesTabBar: Bool {
-		model.isOnScreen && !model.showsChrome
+		.onAppear { Haptics.shared.prepare() }
 	}
 
 	private var keepsAwake: Bool {
@@ -66,5 +47,51 @@ struct TimerView: View {
 
 	private var listensToKeyboard: Bool {
 		hasKeyboard && model.isOnScreen && model.sheet == nil && !model.isNamingSession && !isCovered
+	}
+}
+
+private struct CancelButton: View {
+	let model: TimerModel
+
+	var body: some View {
+		if model.showsCancel {
+			IconButton("Cancel", systemImage: "xmark") { model.engine.cancel() }
+				.padding(.trailing, Spacing.margin)
+				.padding(.top, Spacing.s + 3)
+				.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+				.transition(.opacity)
+		}
+	}
+}
+
+private struct CancelFade: ViewModifier {
+	let model: TimerModel
+
+	func body(content: Content) -> some View {
+		content.animation(Motion.fade, value: model.showsCancel)
+	}
+}
+
+private struct TimerFollower: View {
+	let model: TimerModel
+	@Environment(DropdownCenter.self) private var dropdowns
+
+	var body: some View {
+		TabBarFader(isHidden: model.isOnScreen && !model.showsChrome)
+			.onChange(of: TimerModel.Context(model.settings), initial: true) { model.followSettings() }
+			.onChange(of: model.scramble.text) { model.followScramble() }
+			.onChange(of: model.showsChrome) { if !model.showsChrome { dropdowns.dismiss() } }
+	}
+}
+
+private struct TimerChrome: ViewModifier {
+	let model: TimerModel
+
+	func body(content: Content) -> some View {
+		let isActive = model.engine.isActive
+		content
+			.statusBarHidden(!model.showsChrome)
+			.persistentSystemOverlays(isActive ? .hidden : .automatic)
+			.defersSystemGestures(on: isActive ? .all : [])
 	}
 }

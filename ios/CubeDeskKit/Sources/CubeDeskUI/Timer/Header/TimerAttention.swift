@@ -9,27 +9,37 @@ struct TimerAttention: View {
 		var color = Palette.tertiaryText
 	}
 
+	private static let patience = Duration.milliseconds(400)
+
 	let model: TimerModel
 	@State private var isExplaining = false
+	@State private var showsLoading = false
 
 	var body: some View {
-		if let notice {
-			Button { isExplaining = true } label: {
-				Image(systemName: notice.symbol)
-					.font(.subheadline)
-					.foregroundStyle(notice.color)
-					.frame(width: 36, height: ControlHeight.compact)
-					.contentShape(.rect)
-			}
-			.accessibilityLabel(notice.title)
-			.alert(notice.title, isPresented: $isExplaining) {} message: { Text(notice.message) }
-			.transition(.opacity)
-		} else if !model.library.isLoaded || model.app.sync.status == .downloading {
-			ProgressView()
-				.controlSize(.small)
-				.frame(width: 36)
-				.accessibilityLabel("Loading solves")
+		let isLoading = !model.library.isLoaded || model.app.sync.status == .downloading
+		ZStack {
+			if let notice {
+				Button { isExplaining = true } label: {
+					Image(systemName: notice.symbol)
+						.font(.subheadline)
+						.foregroundStyle(notice.color)
+						.frame(width: 36, height: ControlHeight.compact)
+						.contentShape(.rect)
+				}
+				.accessibilityLabel(notice.title)
+				.alert(notice.title, isPresented: $isExplaining) {} message: { Text(notice.message) }
 				.transition(.opacity)
+			} else if isLoading, showsLoading {
+				ProgressView()
+					.controlSize(.small)
+					.frame(width: 36)
+					.accessibilityLabel("Loading solves")
+					.transition(.opacity)
+			}
+		}
+		.task(id: isLoading) {
+			if isLoading { try? await Task.sleep(for: Self.patience) }
+			if !Task.isCancelled { withAnimation(Motion.fade) { showsLoading = isLoading } }
 		}
 	}
 

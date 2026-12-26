@@ -27,8 +27,13 @@ final class TimerEngine {
 
 	private static let graceAfterSolve = 0.25
 
-	private(set) var phase = Phase.idle
-	private(set) var grip = Grip.released
+	private(set) var phase = Phase.idle {
+		didSet { updateChrome() }
+	}
+	private(set) var grip = Grip.released {
+		didSet { updateChrome() }
+	}
+	private(set) var showsChrome = true
 	private(set) var inspection: InspectionStage?
 	var stopsOnTouch = true
 
@@ -81,12 +86,12 @@ final class TimerEngine {
 	func release(at moment: TimerMoment = .now) {
 		guard let pressedAt, grip != .released else { return }
 		let rules = rules()
-		cancelPress()
 		if rules.inspects, !isInspecting {
 			startInspection(at: moment)
 		} else if moment.seconds(since: pressedAt) >= rules.freezeTime {
 			start(at: moment)
 		}
+		cancelPress()
 	}
 
 	func cancelPress() {
@@ -111,8 +116,8 @@ final class TimerEngine {
 		self.stopsOnTouch = stopsOnTouch
 		self.penalty = penalty ?? inspectionPenalty(at: moment)
 		endInspection()
-		cancelPress()
 		phase = .solving(since: moment)
+		cancelPress()
 		onEvent?(.started)
 	}
 
@@ -135,8 +140,8 @@ final class TimerEngine {
 
 	func startInspection(at moment: TimerMoment = .now) {
 		guard !isActive else { return }
-		cancelPress()
 		phase = .inspecting(since: moment)
+		cancelPress()
 		inspection = InspectionStage(elapsed: 0, limit: rules().inspectionTime)
 		onEvent?(.inspectionStarted)
 		inspectionTimer = Task { [weak self] in
@@ -159,6 +164,11 @@ final class TimerEngine {
 		penalty = .none
 		phase = .idle
 		onEvent?(.cancelled(wasSolving: wasSolving))
+	}
+
+	private func updateChrome() {
+		let shows = !isActive && grip != .ready
+		if shows != showsChrome { showsChrome = shows }
 	}
 
 	private func becomeReady() {

@@ -2,18 +2,18 @@ import SwiftUI
 
 extension View {
 	func fadesWhileTiming(_ model: TimerModel) -> some View {
-		modifier(FadesWhileTiming(isVisible: model.showsChrome, acceptsTaps: !model.app.ignoresTaps))
+		modifier(FadesWhileTiming(model: model))
 	}
 }
 
 private struct FadesWhileTiming: ViewModifier {
-	let isVisible: Bool
-	let acceptsTaps: Bool
+	let model: TimerModel
 
 	func body(content: Content) -> some View {
+		let isVisible = model.showsChrome
 		content
 			.opacity(isVisible ? 1 : 0)
-			.allowsHitTesting(isVisible && acceptsTaps)
+			.allowsHitTesting(isVisible && !model.app.ignoresTaps)
 			.accessibilityHidden(!isVisible)
 			.animation(isVisible ? Motion.smooth : .easeOut(duration: 0.16), value: isVisible)
 	}

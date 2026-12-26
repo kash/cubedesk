@@ -116,11 +116,7 @@ struct ModulePicker: View {
 	@AppStorage("timerModule") private var module = DeviceSettings.TimerModule.history
 
 	var body: some View {
-		Menu {
-			Picker("Show", selection: $module.animation(Motion.fade)) {
-				ForEach(DeviceSettings.TimerModule.defaults, id: \.self) { Text($0.title).tag($0) }
-			}
-		} label: {
+		Dropdown(sections: sections) {
 			Text(module.title)
 				.font(.system(.footnote, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
@@ -129,8 +125,16 @@ struct ModulePicker: View {
 				.frame(minHeight: ControlHeight.small)
 				.contentShape(.rect)
 		}
-		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel("Panel, \(module.title)")
+	}
+
+	private func sections() -> [DropdownSection] {
+		let items = DeviceSettings.TimerModule.defaults.map { choice in
+			DropdownItem(title: choice.title, isSelected: choice == module) {
+				withAnimation(Motion.fade) { module = choice }
+			}
+		}
+		return [DropdownSection(items: items)]
 	}
 }
 

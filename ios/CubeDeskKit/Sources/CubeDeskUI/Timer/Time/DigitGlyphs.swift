@@ -22,6 +22,7 @@ final class DigitGlyphs {
 	let overhang: CGFloat
 	private let scale: CGFloat
 	private var glyphs: [Key: Glyph] = [:]
+	private var widths: [Character: CGFloat] = [:]
 
 	init(font: UIFont, scale: CGFloat) {
 		self.font = font
@@ -33,8 +34,11 @@ final class DigitGlyphs {
 
 	func width(of character: Character) -> CGFloat {
 		if character.isNumber { return digitWidth }
+		if let width = widths[character] { return width }
 		let natural = Self.advance(of: character, in: font)
-		return character == "." || character == ":" ? min(natural, digitWidth * Self.punctuationShare) : natural
+		let width = character == "." || character == ":" ? min(natural, digitWidth * Self.punctuationShare) : natural
+		widths[character] = width
+		return width
 	}
 
 	func width(of text: String) -> CGFloat {

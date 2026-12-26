@@ -65,8 +65,8 @@ struct TimerCaption: View {
 
 	private var smartCubeHint: String? {
 		let cube = model.cube
-		guard cube.isConnected, !cube.tracker.isPuzzleMismatched else { return nil }
-		return switch cube.tracker.phase {
+		guard cube.isConnected, !cube.isPuzzleMismatched else { return nil }
+		return switch cube.phase {
 		case .needsSolve: "Solve your cube to start"
 		case .ready: "Turn to start"
 		case .scrambling: "Scramble your cube"

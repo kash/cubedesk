@@ -75,7 +75,7 @@ final class TimerModel {
 
 	var usesKeypad: Bool { context.manualEntry && input == .touch }
 
-	var showsChrome: Bool { !engine.isActive && engine.grip != .ready }
+	var showsChrome: Bool { engine.showsChrome }
 
 	var showsCancel: Bool { engine.isInspecting || (engine.isSolving && input != .touch) }
 }
@@ -85,11 +85,13 @@ extension TimerModel {
 		if engine.isActive { return }
 		let previous = context
 		context = Context(settings)
-		if scramble.typeID.isEmpty || previous.eventType != context.eventType || previous.sessionID != context.sessionID {
+		let isNewEvent = scramble.typeID != event.scramble || previous.eventType != context.eventType
+		if isNewEvent || previous.sessionID != context.sessionID {
 			if !keepsSolve { latest.forget() }
-			scramble.load(typeID: event.scramble)
-			_ = library.statistics(SolveFilter(eventType: context.eventType))
-			_ = library.statistics(filter)
+			if isNewEvent { scramble.load(typeID: event.scramble) }
+			let averages = Set(settings.quickStatBlocks.map(\.averageCount).filter { $0 >= 3 })
+			_ = library.statistics(SolveFilter(eventType: context.eventType), averages: averages)
+			_ = library.statistics(filter, averages: averages)
 		}
 		if context.input == .smartCube { cube.activate() } else { cube.deactivate() }
 		if context.input == .smartTimer { smartTimer.activate() } else { smartTimer.deactivate() }
