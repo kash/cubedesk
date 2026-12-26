@@ -20,6 +20,17 @@ async function proxy(url: string, res: Response) {
 	Readable.fromWeb(response.body as any).pipe(res);
 }
 
+function exposePublicFile(route: string, file: string) {
+	global.app.get(route, (req, res) => {
+		if ((process.env.ENV || 'development') === 'development') {
+			res.sendFile(path.resolve(__dirname, '../../public', file));
+			return;
+		}
+		const resourceBase = process.env.RESOURCES_BASE_URI || 'https://cdn.cubedesk.io/static';
+		proxy(`${resourceBase.replace(/\/$/, '')}/${file}`, res);
+	});
+}
+
 export function exposeResourcesForSearchEngines() {
 	global.app.get('/robots.txt', (req, res) => {
 		proxy('https://cdn.cubedesk.io/static/robots.txt', res);
@@ -27,12 +38,6 @@ export function exposeResourcesForSearchEngines() {
 	global.app.get('/sitemap.xml', (req, res) => {
 		proxy('https://cdn.cubedesk.io/site/sitemaps/sitemap.xml', res);
 	});
-	global.app.get('/favicon.ico', (req, res) => {
-		if ((process.env.ENV || 'development') === 'development') {
-			res.sendFile(path.resolve(__dirname, '../../public/images/branding/favicon.ico'));
-			return;
-		}
-		const resourceBase = process.env.RESOURCES_BASE_URI || 'https://cdn.cubedesk.io/static';
-		proxy(`${resourceBase.replace(/\/$/, '')}/images/branding/favicon.ico`, res);
-	});
+	exposePublicFile('/llms.txt', 'llms.txt');
+	exposePublicFile('/favicon.ico', 'images/branding/favicon.ico');
 }
