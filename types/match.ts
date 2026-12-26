@@ -1,6 +1,6 @@
 import type {GameType} from '@/generated/prisma/client';
 import type {EloLog} from '@/types/elo';
-import type {Solve} from '@/types/solve';
+import type {MatchSolve} from '@/types/solve';
 import type {PublicUserAccount} from '@/types/user';
 
 export interface Match {
@@ -59,7 +59,7 @@ export interface MatchParticipant {
 	created_at: Date;
 	match?: Match;
 	user?: PublicUserAccount;
-	solves?: Solve[];
+	solves?: MatchSolve[];
 }
 
 /**
@@ -81,7 +81,7 @@ export interface FullMatchSession extends MatchSession {
 
 export interface FullMatchParticipant extends MatchParticipant {
 	user: PublicUserAccount;
-	solves: Solve[];
+	solves: MatchSolve[];
 }
 
 export interface MatchLobby {

@@ -3,15 +3,14 @@ import {STEP_NAME_MAP} from '@/components/solve-info/util/consts';
 import {getSolveStepsWithChildren} from '@/components/solve-info/util/solution';
 import {Separator} from '@/components/ui/separator';
 import {decodeSmartTurns} from '@/shared/smart_turns';
-import {SolveMethodStep} from '@/types/solve';
-import {Solve} from '@/types/solve';
+import {Solve, SolveAnalysis, SolveStepSummary} from '@/types/solve';
 import {processSmartTurns} from '@/util/smart_scramble';
 import {getTimeString} from '@/util/time';
 import {clsx} from 'clsx';
 import React, {ReactNode} from 'react';
 
 interface Props {
-	solve: Solve;
+	solve: SolveAnalysis & (Pick<Solve, 'smart_turns'> | {solution: string});
 }
 
 export default function SolutionInfo(props: Props) {
@@ -29,7 +28,7 @@ export default function SolutionInfo(props: Props) {
 	// Accepts the narrow shape this helper reads so both real SolveMethodSteps
 	// and the synthetic "full solve" summary step can be rendered
 	function getStep(
-		step: Pick<SolveMethodStep, 'step_name' | 'tps' | 'turn_count' | 'total_time' | 'turns'>,
+		step: Pick<SolveStepSummary, 'step_name' | 'tps' | 'turn_count' | 'total_time' | 'turns'>,
 		isChild: boolean,
 		children?: ReactNode[],
 	) {
@@ -76,11 +75,10 @@ export default function SolutionInfo(props: Props) {
 
 	let solution = '';
 	try {
-		const turns = decodeSmartTurns(solve.smart_turns ?? '');
-		solution = processSmartTurns(
-			turns.map((turn) => turn.turn),
-			true,
-		).join(' ');
+		solution =
+			'solution' in solve
+				? solve.solution
+				: processSmartTurns(decodeSmartTurns(solve.smart_turns ?? ''), true).join(' ');
 	} catch {
 		// A solve whose turns can't be read still shows its steps
 	}

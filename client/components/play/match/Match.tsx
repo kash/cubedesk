@@ -17,13 +17,13 @@ import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/
 import {GameType} from '@/shared/match/consts';
 import {ClientMatch as MatchSchema} from '@/types/match';
 import {MatchSession} from '@/types/match';
-import {Solve} from '@/types/solve';
+import {MatchSolve, Solve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
 import {useMe} from '@/util/hooks/useMe';
 import {isSocketConnected, socketClient} from '@/util/socket/socketio';
 import {toastSuccess} from '@/util/toast';
 import {CaretDown, Copy, Flag, Prohibit} from 'phosphor-react';
-import React, {createContext, useContext, useEffect, useRef, useState} from 'react';
+import React, {createContext, useCallback, useContext, useEffect, useRef, useState} from 'react';
 
 interface MatchProps {
 	matchPath: string;
@@ -32,7 +32,7 @@ interface MatchProps {
 	onClose: () => void;
 	minPlayers: number;
 	maxPlayers: number;
-	updateSolves: (solves: Solve[]) => void;
+	updateSolves: (solves: MatchSolve[]) => void;
 	eventType: string;
 	solveIndex: number;
 	onSolve: (solve: Solve, match?: MatchSchema) => void;
@@ -115,10 +115,10 @@ export default function Match(props: MatchProps) {
 
 	const me = useMe();
 
-	function exitMatch() {
+	const exitMatch = useCallback(() => {
 		history.replaceState({}, '', window.location.origin + matchPath);
 		window.location.reload();
-	}
+	}, [matchPath]);
 
 	useEffect(() => {
 		if (matchOver && match) {
@@ -127,7 +127,7 @@ export default function Match(props: MatchProps) {
 				noPadding: true,
 			});
 		}
-	}, [matchOver, match]);
+	}, [matchOver, match, matchType, exitMatch]);
 
 	// Send heartbeat every 2 seconds
 	useEffect(() => {
@@ -143,9 +143,9 @@ export default function Match(props: MatchProps) {
 		};
 	}, [match]);
 
-	function clickChallengerActionButton(challenger: PublicUserAccount, solves: Solve[]) {
+	function clickChallengerActionButton(challenger: PublicUserAccount, solves: MatchSolve[]) {
 		setHistoryDialog({
-			props: {disabled: true, solves: solves as any},
+			props: {disabled: true, solves, publicUser: challenger.id === me.id ? undefined : challenger},
 			width: 600,
 			title: `${challenger.username}'s Times`,
 		});
@@ -205,7 +205,7 @@ export default function Match(props: MatchProps) {
 		}
 
 		if (match?.id) {
-			socketClient().emit('playerSolveSaved', match.id, solve as any);
+			socketClient().emit('playerSolveSaved', match.id, {time: solve.time});
 		}
 	}
 
