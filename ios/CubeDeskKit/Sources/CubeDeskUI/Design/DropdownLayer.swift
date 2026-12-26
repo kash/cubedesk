@@ -13,36 +13,31 @@ struct DropdownLayer: View {
 			ZStack {
 				if let menu = center.menu {
 					Color.clear
+						.ignoresSafeArea()
 						.contentShape(.rect)
 						.gesture(DragGesture(minimumDistance: 0).onChanged { _ in center.dismiss() })
 						.accessibilityHidden(true)
-					panel(menu, in: bounds, insets: proxy.safeAreaInsets)
+					panel(menu, in: bounds)
 						.transition(transition(for: menu, in: bounds))
 				}
 			}
 			.onChange(of: proxy.size) { center.dismiss() }
 		}
-		.ignoresSafeArea()
 		.animation(.easeOut(duration: center.menu == nil ? 0.1 : 0.14), value: center.menu?.id)
 	}
 
-	private func panel(_ menu: DropdownCenter.Menu, in bounds: CGRect, insets: EdgeInsets) -> some View {
+	private func panel(_ menu: DropdownCenter.Menu, in bounds: CGRect) -> some View {
 		let source = menu.source.offsetBy(dx: -bounds.minX, dy: -bounds.minY)
 		let anchor = anchor(for: menu, in: bounds)
-		let top = source.maxY + Self.gap
-		let bottom = bounds.height - source.minY + Self.gap
-		let room = anchor.y == 0
-			? bounds.height - top - max(insets.bottom, Self.margin)
-			: bounds.height - bottom - max(insets.top, Self.margin)
-		let leading = max((menu.leading ?? menu.source.minX) - bounds.minX, max(insets.leading, Self.margin))
-		let trailing = max(bounds.width - source.maxX, max(insets.trailing, Self.margin))
-		let width = anchor.x == 0
-			? bounds.width - leading - max(insets.trailing, Self.margin)
-			: bounds.width - trailing - max(insets.leading, Self.margin)
+		let vertical = max(Self.margin, (anchor.y == 0 ? source.maxY : bounds.height - source.minY) + Self.gap)
+		let leading = (menu.leading ?? menu.source.minX) - bounds.minX
+		let horizontal = max(Self.margin, anchor.x == 0 ? leading : bounds.width - source.maxX)
+		let width = max(0, bounds.width - horizontal - Self.margin)
+		let height = max(0, bounds.height - vertical - Self.margin)
 
-		return DropdownPanel(menu: menu, maxWidth: width, maxHeight: max(room, 120), dismiss: center.dismiss)
-			.padding(anchor.y == 0 ? .top : .bottom, anchor.y == 0 ? top : bottom)
-			.padding(anchor.x == 0 ? .leading : .trailing, anchor.x == 0 ? leading : trailing)
+		return DropdownPanel(menu: menu, maxWidth: width, maxHeight: height, dismiss: center.dismiss)
+			.padding(anchor.y == 0 ? .top : .bottom, vertical)
+			.padding(anchor.x == 0 ? .leading : .trailing, horizontal)
 			.frame(
 				maxWidth: .infinity, maxHeight: .infinity,
 				alignment: Alignment(
@@ -85,11 +80,11 @@ private struct DropdownPanel: View {
 			ScrollView {
 				rows
 			}
-			.scrollIndicators(.hidden)
+			.scrollIndicatorsFlash(onAppear: true)
 			.scrollBounceBehavior(.basedOnSize)
 			.onAppear { if let selected { reader.scrollTo(selected, anchor: .center) } }
 		}
-		.frame(minWidth: min(196, maxWidth), maxWidth: min(300, maxWidth), maxHeight: maxHeight)
+		.frame(minWidth: min(196, maxWidth), maxWidth: min(300, maxWidth), maxHeight: heightLimit)
 		.fixedSize()
 		.background(Palette.sheet, in: .rect(cornerRadius: Self.radius, style: .continuous))
 		.overlay {
@@ -105,6 +100,13 @@ private struct DropdownPanel: View {
 		.accessibilityAction(.escape, dismiss)
 		.accessibilityFocused($isFocused)
 		.onAppear { isFocused = true }
+	}
+
+	private var heightLimit: CGFloat {
+		guard menu.sections.count == 1, menu.sections.first?.title == nil else { return maxHeight }
+		let padding = 2 * Self.inset
+		let count = ((maxHeight - padding) / DropdownRow.minHeight).rounded(.down)
+		return count > 0 ? count * DropdownRow.minHeight + padding : maxHeight
 	}
 
 	private var selected: Int? {
@@ -148,23 +150,25 @@ private struct DropdownPanel: View {
 }
 
 private struct DropdownRow: View {
+	static let minHeight: CGFloat = 40
+
 	let item: DropdownItem
 	let choose: () -> Void
 
 	var body: some View {
-		Button(action: choose) {
+		Button(role: item.role, action: choose) {
 			HStack(spacing: Spacing.m) {
 				if let event = item.event {
 					EventIcon(event: event, size: 22, isLit: item.isSelected)
 				} else if let symbol = item.systemImage {
 					Image(systemName: symbol)
 						.font(.system(.footnote, weight: .medium))
-						.foregroundStyle(Palette.secondaryText)
+						.foregroundStyle(item.role == .destructive ? Palette.danger : Palette.secondaryText)
 						.frame(width: 20)
 				}
 				Text(item.title)
 					.font(.system(.subheadline))
-					.foregroundStyle(Palette.text)
+					.foregroundStyle(item.role == .destructive ? Palette.danger : Palette.text)
 					.lineLimit(1)
 				Spacer(minLength: Spacing.l)
 				Image(systemName: "checkmark")
@@ -173,7 +177,7 @@ private struct DropdownRow: View {
 					.opacity(item.isSelected ? 1 : 0)
 			}
 			.padding(.horizontal, Spacing.m)
-			.frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+			.frame(maxWidth: .infinity, minHeight: Self.minHeight, alignment: .leading)
 			.contentShape(.rect)
 		}
 		.buttonStyle(DropdownRowStyle())

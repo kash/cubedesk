@@ -292,17 +292,22 @@ struct SolveDetailSheet: View {
 	private static let notesID = "notes"
 
 	private func more(_ solve: Solve) -> some View {
-		Menu {
-			Button("Copy scramble", systemImage: "doc.on.doc") { UIPasteboard.general.string = solve.scramble }
-				.disabled(solve.scramble.isEmpty)
-			Button("Delete solve", systemImage: "trash", role: .destructive) {
-				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { close(deleting: true) }
-			}
-		} label: {
+		Dropdown(sections: { moreOptions(solve) }) {
 			IconButtonLabel(systemImage: "ellipsis")
 		}
-		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel("More")
+	}
+
+	private func moreOptions(_ solve: Solve) -> [DropdownSection] {
+		[DropdownSection(items: [
+			DropdownItem(title: "Copy scramble", systemImage: "doc.on.doc", isDisabled: solve.scramble.isEmpty) {
+				UIPasteboard.general.string = solve.scramble
+				Haptics.shared.succeed()
+			},
+			DropdownItem(title: "Delete solve", systemImage: "trash", role: .destructive) {
+				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { close(deleting: true) }
+			},
+		])]
 	}
 
 	private var font: TimerFont { TimerFont(family: model.settings.device.timerFont) }
