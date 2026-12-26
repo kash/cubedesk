@@ -9,7 +9,7 @@ struct TimerCenter: View {
 			Spacer(minLength: Spacing.l)
 			ScrambleText(model: model, largest: layout.scrambleSize)
 				.padding(.horizontal, Spacing.margin)
-				.fadesWhileTiming(model)
+				.fadesWhileTiming(model, reveal: nil)
 				.layoutPriority(1)
 			if model.input != .touch {
 				DevicePanel(model: model)

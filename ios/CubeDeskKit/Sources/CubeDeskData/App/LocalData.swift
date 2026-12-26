@@ -20,8 +20,8 @@ final class LocalData {
 	let smartDevices = SmartDeviceStore()
 	private(set) lazy var account = AccountStore(client: client, tokens: tokens) { [unowned self] account, isNew in
 		try await open(account, isNew: isNew)
-	} eraseData: { [unowned self] account in
-		try await erase(account)
+	} closeData: { [unowned self] account, deleting in
+		try await logOut(account, deleting: deleting)
 	} forget: { [unowned self] in
 		deviceState.update { $0.lastAccount = nil }
 	}
@@ -33,6 +33,7 @@ final class LocalData {
 	private let deviceState: DeviceStateStore
 	private var opening: Task<Opening, any Error>?
 	private var store: LocalStore?
+	private var inMemoryGuest: Database?
 	private var openAccountID: String?
 	private var hasDeferredResult = false
 
@@ -116,42 +117,60 @@ final class LocalData {
 		}
 	}
 
-	private func open(_ account: Account?, isNew: Bool) async throws {
-		if let account, account.id == openAccountID, let store {
+	private func open(_ account: Account, isNew: Bool) async throws {
+		if account.id == openAccountID, let store {
 			await connect(store, accountID: account.id)
 		} else {
-			try await open(accountID: account?.id, isNew: isNew)
+			let guest = try await guestToImport(into: account, isNew: isNew)
+			try await open(accountID: account.id, importing: guest, isNew: isNew)
 		}
-		if let account { await save(account) }
+		await save(account)
+	}
+
+	private func guestToImport(into destination: Account, isNew: Bool) async throws -> LocalStore? {
+		guard openAccountID == nil, let store else { return nil }
+		let count = try await store.run { try await $0.solveCount() }
+		guard count > 0 else { return isNew ? store : nil }
+		let confirmed = await account.confirmGuestImport?(destination, count)
+		return confirmed == true ? store : nil
 	}
 
 	@discardableResult
-	private func open(accountID: String?, isNew: Bool = false, opened: Opening? = nil) async throws -> StoredData {
-		let guestStore = openAccountID == nil ? store : nil
-		let previousAccountID = deviceState.value.accountID
-		do {
-			let database = if let opened { opened.database } else { try await openDatabase(accountID: accountID) }
-			let guest = accountID == nil ? nil : try await guestData()
-			await setAccountID(accountID)
-
-			let data =
-				if let guest {
-					try await database.merge(guest, includingSettings: isNew)
-				} else if let opened {
-					opened.data
-				} else {
-					try await database.storedData()
-				}
-			await close()
-			await attach(LocalStore(database), data, accountID: accountID, token: opened?.token)
-			guestStore?.lateOperations.forEach(library.perform)
-			if guest != nil { try? removeDirectory(accountID: nil) }
-			return data
-		} catch {
-			await setAccountID(previousAccountID)
-			guestStore?.resumeWriting()
-			throw error
+	private func open(
+		accountID: String?, opened: Opening? = nil, importing guest: LocalStore? = nil, isNew: Bool = false
+	) async throws -> StoredData {
+		let database = if let opened { opened.database } else { try await openDatabase(accountID: accountID) }
+		let data: StoredData
+		if let guest {
+			await guest.stopWriting()
+			do {
+				data = try await database.merge(guest.database.guestData(), includingSettings: isNew)
+			} catch {
+				guest.resumeWriting()
+				throw error
+			}
+		} else if let opened {
+			data = opened.data
+		} else {
+			data = try await database.storedData()
 		}
+
+		let next = await LocalStore(database)
+		await setAccountID(accountID)
+		await sync.detach()
+		let previous = store
+		let keepsGuest = openAccountID == nil && guest == nil && accountID != nil
+		await attach(next, data, accountID: accountID, token: opened?.token)
+		if keepsGuest, case .memory = location {
+			inMemoryGuest = previous?.database
+		} else {
+			await previous?.close()
+		}
+		if let guest {
+			guest.lateOperations.forEach(library.perform)
+			try? removeDirectory(accountID: nil)
+		}
+		return data
 	}
 
 	private func setAccountID(_ id: String?) async {
@@ -159,16 +178,10 @@ final class LocalData {
 		await deviceState.flush()
 	}
 
-	private func erase(_ account: Account) async throws {
+	private func logOut(_ account: Account, deleting: Bool) async throws {
+		let previous = store
 		try await open(accountID: nil)
-		try? removeDirectory(accountID: account.id)
-	}
-
-	private func close() async {
-		await sync.detach()
-		await store?.close()
-		store = nil
-		openAccountID = nil
+		if deleting || previous?.outboxCounts.pending == 0 { try? removeDirectory(accountID: account.id) }
 	}
 
 	private func attach(_ store: LocalStore, _ data: StoredData, accountID: String?, token: String? = nil) async {
@@ -245,20 +258,11 @@ final class LocalData {
 		_ = try? await store?.run { try await $0.setMetadata(.account, String(decoding: json, as: UTF8.self)) }
 	}
 
-	private func guestData() async throws -> GuestData? {
-		if openAccountID == nil, let store {
-			await store.stopWriting()
-			return try await store.database.guestData()
-		}
-		let url = databaseURL(accountID: nil)
-		guard let url, FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return nil }
-		let database = try Database(url: url, recordsChanges: false)
-		let data = try await database.guestData()
-		await database.close()
-		return data
-	}
-
 	private func openDatabase(accountID: String?) async throws -> Database {
+		if accountID == nil, let inMemoryGuest {
+			self.inMemoryGuest = nil
+			return inMemoryGuest
+		}
 		let directory = directory(accountID: accountID)
 		let url = databaseURL(accountID: accountID)
 		return try await Task.detached(priority: .userInitiated) {

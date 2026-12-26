@@ -4,6 +4,7 @@ import SwiftUI
 
 struct AccountHeader: View {
 	let open: (AccountStep) -> Void
+	@State private var usesAnotherAccount = false
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
@@ -11,7 +12,14 @@ struct AccountHeader: View {
 			NavigationLink(value: SettingsRoute.account) { person(account) }
 				.buttonStyle(PressFadeStyle())
 		} else if let remembered = model.account.remembered {
-			RememberedAccount(account: remembered) { open(.logIn) }
+			VStack(spacing: Spacing.xs) {
+				RememberedAccount(account: remembered) { open(.logIn) }
+				Button("Log in to a different account") { usesAnotherAccount = true }
+					.buttonStyle(.quiet)
+			}
+			.sheet(isPresented: $usesAnotherAccount) {
+				AccountSheet(step: .logIn, usesRememberedAccount: false)
+			}
 		} else {
 			AccountInvitation(solves: model.library.count(SolveFilter(fromTimerOnly: false)), open: open)
 		}

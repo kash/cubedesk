@@ -30,7 +30,7 @@ public final class AppEnvironment {
 			location: .directory(directory), client: APIClient(), tokens: KeychainTokenStore()
 		)
 		environment.data.beginOpening()
-		SystemEvents.forward(to: environment.sync)
+		SystemEvents.forward(to: environment)
 		return environment
 	}
 

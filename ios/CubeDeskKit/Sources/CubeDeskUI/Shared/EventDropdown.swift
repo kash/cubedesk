@@ -3,17 +3,27 @@ import SwiftUI
 
 struct EventDropdown: View {
 	let event: EventType?
+	var isInHeader = true
 	var filterIDs: (() -> [String])?
 	let select: (EventType?) -> Void
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
 		Dropdown(sections: sections) {
-			EventIcon(event: illustration, size: 26)
-				.frame(width: 36, height: ControlHeight.small, alignment: .leading)
-				.contentShape(.rect.inset(by: -4))
+			if isInHeader {
+				EventIcon(event: illustration, size: 26)
+					.frame(width: 36, height: ControlHeight.small, alignment: .leading)
+					.contentShape(.rect.inset(by: -4))
+			} else {
+				HStack(spacing: Spacing.s) {
+					if let event { EventIcon(event: event, size: 22, isLit: true) }
+					PickerLabel(event?.name ?? "Deleted event")
+				}
+				.frame(minHeight: ControlHeight.compact)
+				.contentShape(.rect)
+			}
 		}
-		.accessibilityLabel("Event, \(event?.name ?? "All events")")
+		.accessibilityLabel(isInHeader ? "Event, \(event?.name ?? "All events")" : event?.name ?? "Deleted event")
 		.accessibilityHint("Changes the event")
 	}
 

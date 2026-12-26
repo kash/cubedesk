@@ -5,6 +5,7 @@ struct DropdownItem {
 	var title: String
 	var systemImage: String?
 	var event: EventType?
+	var role: ButtonRole?
 	var isSelected = false
 	var isDisabled = false
 	var action: () -> Void

@@ -5,9 +5,9 @@ extension Library {
 	private static let defaultName = "New Session"
 
 	@discardableResult
-	public func createSession(name: String, eventType: String = "333") -> Session {
+	public func createSession(name: String, eventType: String = "333", makeCurrent: Bool = true) -> Session {
 		let session = addSession(name: name)
-		select(session.id, eventType: eventType)
+		if makeCurrent { select(session.id, eventType: eventType) }
 		return session
 	}
 

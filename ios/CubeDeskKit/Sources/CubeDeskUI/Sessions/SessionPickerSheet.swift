@@ -139,15 +139,10 @@ struct SessionPickerSheet: View {
 
 	private func create() {
 		if trimmedName.isEmpty { return }
-		let settings = model.settings
-		let previousID = settings.sessionID
-		let eventType = settings.eventType
-		let session = model.library.createSession(name: trimmedName, eventType: eventType)
+		let session = model.library.createSession(
+			name: trimmedName, eventType: model.settings.eventType, makeCurrent: makesNewCurrent
+		)
 		onSelect(session)
-		settings.update {
-			$0.eventType = eventType
-			if !makesNewCurrent { $0.sessionID = previousID }
-		}
 		dismiss()
 	}
 }
