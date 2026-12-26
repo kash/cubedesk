@@ -1,29 +1,67 @@
+import type {UserAccount} from '@/generated/prisma/client';
+import {getPrisma} from '@/server/database';
+import {createAuthSession, SessionClaims, sessionUserWhere} from '@/server/models/auth_session';
 import {deactivateAllBanLogs} from '@/server/models/ban_log';
-import {getOrCreateUserProfile} from '@/server/models/profile';
-import {getUserById, updateUserAccountWithParams} from '@/server/models/user_account';
-import {UserAccount} from '@/types/user';
-import {Request} from 'express';
+import {updateUserAccountWithParams} from '@/server/models/user_account';
+import {Request, Response} from 'express';
 import jwt from 'jsonwebtoken';
 
-const jwtSecret = (process as any).env.JWT_SECRET as string;
+const sessionLifetimeSeconds = 24 * 86_400;
+const sessionAudience = 'cubedesk-session';
+const sessionCookie = {
+	httpOnly: true,
+	sameSite: 'lax' as const,
+	path: '/',
+	secure:
+		process.env.ENV === 'production' ||
+		process.env.NODE_ENV === 'production' ||
+		process.env.HTTPS === 'true' ||
+		process.env.BASE_URI?.startsWith('https:') === true,
+};
 
-export function getSessionUserId(req: Request): string | null {
-	const session = req.cookies.session;
+export async function issueSession(res: Response, user: Pick<UserAccount, 'id' | 'password'>) {
+	const secret = process.env.JWT_SECRET;
+	if (!secret) {
+		throw new Error('JWT_SECRET is required');
+	}
 
-	if (!session) {
+	const exp = Math.floor(Date.now() / 1000) + sessionLifetimeSeconds;
+	const session = await createAuthSession(user, new Date(exp * 1000));
+	const token = jwt.sign({exp}, secret, {
+		algorithm: 'HS256',
+		audience: sessionAudience,
+		subject: user.id,
+		jwtid: session.id,
+	});
+	res.cookie('session', token, {...sessionCookie, maxAge: exp * 1000 - Date.now()});
+}
+
+export function clearSessionCookie(res: Response) {
+	res.clearCookie('session', sessionCookie);
+}
+
+export function verifySessionToken(token: unknown): SessionClaims | null {
+	if (typeof token !== 'string' || !process.env.JWT_SECRET) {
 		return null;
 	}
 
 	try {
-		const output = jwt.verify(session, jwtSecret);
-		if (output && typeof output === 'object' && typeof output.user_id === 'string') {
-			return output.user_id;
+		const payload = jwt.verify(token, process.env.JWT_SECRET, {
+			algorithms: ['HS256'],
+			audience: sessionAudience,
+		});
+		if (
+			typeof payload === 'string' ||
+			typeof payload.sub !== 'string' ||
+			typeof payload.jti !== 'string' ||
+			typeof payload.exp !== 'number'
+		) {
+			return null;
 		}
-	} catch (e) {
+		return {id: payload.jti, user_id: payload.sub, expiresAt: payload.exp * 1000};
+	} catch {
 		return null;
 	}
-
-	return null;
 }
 
 export async function clearExpiredBan(user: {id: string; banned_until?: Date | null}) {
@@ -43,79 +81,14 @@ export async function clearExpiredBan(user: {id: string; banned_until?: Date | n
 
 // Returns the FULL user row (password hash) for server-side use only
 export async function getMe(req: Request) {
-	const userId = getSessionUserId(req);
-
-	if (!userId) {
-		// User not logged in
+	const session = verifySessionToken(req.cookies.session);
+	if (!session) {
 		return null;
 	}
 
-	try {
-		const me = await getUserById(userId);
-
-		if (!me) {
-			return null;
-		}
-
+	const me = await getPrisma().userAccount.findUnique({where: sessionUserWhere(session)});
+	if (me) {
 		await clearExpiredBan(me);
-
-		return me;
-	} catch (e) {
-		return null;
 	}
-}
-
-export async function getMeWithCookieString(cookies: string | any): Promise<UserAccount | null> {
-	if (!cookies || typeof cookies !== 'string' || !cookies.trim()) {
-		return null;
-	}
-
-	const coo = cookies.split('; ');
-	if (!coo || !coo.length) {
-		return null;
-	}
-
-	const cookieMap: {[key: string]: string} = {};
-	for (const c of coo) {
-		const kv = c.split('=');
-		if (!kv || kv.length !== 2) {
-			continue;
-		}
-
-		cookieMap[kv[0]] = kv[1];
-	}
-
-	const session = cookieMap.session;
-	if (!session || !session.trim()) {
-		return null;
-	}
-
-	try {
-		const output: any = jwt.verify(session, jwtSecret);
-		if (output) {
-			const user = await getUserById(output.user_id);
-			if (!user) {
-				return null;
-			}
-
-			const profile = await getOrCreateUserProfile(user);
-			return {
-				...user,
-				profile,
-			};
-		}
-	} catch (e) {
-		return null;
-	}
-
-	return null;
-}
-
-export function getJwtString(user: UserAccount) {
-	const payload = {
-		user_id: user.id,
-		createdAt: new Date().getTime(),
-	};
-
-	return jwt.sign(payload, jwtSecret);
+	return me;
 }

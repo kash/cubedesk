@@ -6,11 +6,11 @@ import BulkOkSolvesButton from '@/components/solves/bulk-actions/actions/BulkOk'
 import BulkPlusTwoSolvesButton from '@/components/solves/bulk-actions/actions/BulkPlusTwo';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTrigger} from '@/components/ui/dialog';
-import {fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
+import {fetchSolveCount, fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
+import {MAX_BULK_SOLVES} from '@/shared/request_limits';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
-import {stableStringify} from '@/util/stable_stringify';
 import {getBasicPlural} from '@/util/strings/plural';
-import React, {useMemo} from 'react';
+import React, {useState} from 'react';
 
 interface Props {
 	filter: FilterSolvesOptions;
@@ -19,22 +19,29 @@ interface Props {
 export default function BulkActions(props: Props) {
 	const {filter} = props;
 
-	const solveDbCount = useSolveDb();
+	const [open, setOpen] = useState(false);
+	useSolveDb();
 
-	const solves = useMemo(() => fetchSolves(filter), [stableStringify(filter), solveDbCount]);
-	const disabled = solves.length === 0;
+	const count = fetchSolveCount(filter);
+	const tooMany = count > MAX_BULK_SOLVES;
+	const disabled = count === 0 || tooMany;
+	const solves = open && !disabled ? fetchSolves(filter) : [];
 
 	return (
-		<Dialog>
+		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogTrigger asChild>
-				<Button variant="outline" disabled={disabled}>
+				<Button variant="outline" disabled={count === 0}>
 					Bulk actions
 				</Button>
 			</DialogTrigger>
 			<DialogContent width={420}>
 				<DialogHeader
 					title="Bulk actions"
-					description={`Apply to ${getBasicPlural(solves.length, 'solve')}`}
+					description={
+						tooMany
+							? `Filter your selection to ${MAX_BULK_SOLVES.toLocaleString()} solves or fewer.`
+							: `Apply to ${getBasicPlural(count, 'solve')}`
+					}
 				/>
 				<div className="grid grid-cols-2 gap-2">
 					<BulkDeleteSolvesButton solves={solves} disabled={disabled} />

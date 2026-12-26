@@ -2,7 +2,6 @@ import {MatchInputChatMessage, MatchUpdate, MatchUpdateChat, UpdateRoomInfo} fro
 import {SocketConst} from '@/client/shared/socket_costs';
 import {GameType} from '@/shared/match/consts';
 import {GameOptionsInput} from '@/types/match';
-import {Solve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
 
 export interface RoomSizeInfo {
@@ -15,8 +14,8 @@ export interface ServerToClientEvents {
 	opponentEndedSolve: (opponent: PublicUserAccount, endedAtUnix: number, finalTimeMillis: number) => void;
 	newMatchChatMessage: (data: MatchUpdateChat) => void;
 	opponentLeftMatch: (opponent: PublicUserAccount, secondsToReturn: number) => void;
-	opponentSolveUpdated: (opponent: PublicUserAccount, solve: Solve) => void;
-	opponentSolveSaved: (opponent: PublicUserAccount, solve: Solve) => void;
+	opponentSolveUpdated: (opponent: PublicUserAccount, solve: {time: number}) => void;
+	opponentSolveSaved: (opponent: PublicUserAccount, solve: {time: number}) => void;
 	opponentResignedMatch: (opponent: PublicUserAccount) => void;
 	opponentForfeitedMatch: (opponent: PublicUserAccount) => void;
 	opponentAbortedMatch: (opponent: PublicUserAccount) => void;
@@ -36,9 +35,9 @@ export interface ClientToServerEvents {
 	playerEndedSolve: (matchId: string, endedAtUnix: number, finalTimeMillis: number) => void;
 	playerResignedMatch: (matchId: string) => void;
 	playerAbortedMatch: (matchId: string) => void;
-	playerSolveSaved: (matchId: string, solve: Solve) => void;
-	playedDnfSolve: (matchId: string, solve: Solve) => void;
-	playerPlusTwoSolve: (matchId: string, solve: Solve) => void;
+	playerSolveSaved: (matchId: string, solve: {time: number}) => void;
+	playedDnfSolve: (matchId: string, solve: {time: number}) => void;
+	playerPlusTwoSolve: (matchId: string, solve: {time: number}) => void;
 	playerLeftGame: (matchId: string) => void;
 	matchHeartbeat: (matchId: string) => void;
 	playerSentChatMessage: (data: MatchInputChatMessage) => void;

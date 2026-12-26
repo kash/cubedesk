@@ -30,7 +30,7 @@ struct SmartSolveSection: View {
 							replay?.seek(to: phase.start)
 							showReplay()
 						}
-					} else if details.shareURL == nil, !awaitsSteps {
+					} else if !details.loadedFromServer, !awaitsSteps {
 						missingSteps
 					}
 				}

@@ -7,7 +7,7 @@ public struct SolveDetails: Hashable, Sendable {
 	public var smartDeviceName: String?
 	public var smartTurnCount: Int?
 	public var smartTurns: String?
-	public var shareURL: URL?
+	public internal(set) var loadedFromServer = false
 	public var steps: [SolveStep] = []
 
 	public init() {}

@@ -12,8 +12,14 @@ import {CircleWavyCheck} from 'phosphor-react';
 import React, {ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 
+interface AvatarUser {
+	username: string | null;
+	verified: boolean;
+	profile?: {pfp_image?: {storage_path: string | null} | null} | null;
+}
+
 interface Props {
-	user?: UserAccountForAdmin | PublicUserAccount | UserAccount | PublicUser | Serialized<PublicUser>;
+	user?: UserAccountForAdmin | PublicUserAccount | UserAccount | PublicUser | Serialized<PublicUser> | AvatarUser;
 	profile?: Profile | null;
 	small?: boolean;
 	tiny?: boolean;

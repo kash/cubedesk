@@ -149,7 +149,6 @@ struct RemoteSolveDetails: Decodable, Sendable {
 	let smart_device_id: String?
 	let smart_turn_count: Int?
 	let smart_turns: String?
-	let share_code: String?
 	let smart_device: Device?
 	let solve_method_steps: [SolveStep]
 }

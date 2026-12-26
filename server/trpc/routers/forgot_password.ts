@@ -1,9 +1,10 @@
+import {disconnectUserSockets} from '@/server/match/init';
 import {claimForgotPassword, createForgotPassword, getForgotPassword} from '@/server/models/forgot_password';
 import {getUserByEmail, updateUserAccountPassword} from '@/server/models/user_account';
 import {reportError} from '@/server/services/errors';
 import {sendEmailWithTemplate} from '@/server/services/ses';
 import {publicProcedure, router} from '@/server/trpc/trpc';
-import {getJwtString} from '@/server/util/auth';
+import {issueSession} from '@/server/util/auth';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
@@ -75,10 +76,9 @@ export const forgotPasswordRouter = router({
 			}
 
 			await claimForgotPassword(fp);
-			await updateUserAccountPassword(user.id, input.password);
-
-			const jwt = getJwtString(user);
-			ctx.res.cookie('session', jwt, {maxAge: 2147483647, httpOnly: true});
+			const updated = await updateUserAccountPassword(user, input.password);
+			disconnectUserSockets(updated.id);
+			await issueSession(ctx.res, updated);
 
 			// The row from getUserByEmail includes full integrations (OAuth
 			// tokens) and the password hash — never return it

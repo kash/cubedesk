@@ -13,7 +13,6 @@ import {sendMatchUpdate, sendMatchUpdateById} from '@/server/match/update/standi
 import {
 	getClientRooms,
 	getClientsInRoom,
-	getUserFromClient,
 	leaveAllRooms,
 	userExistsInRoom,
 } from '@/server/match/util';
@@ -52,7 +51,7 @@ export function listenForLeaveEvents(client: SocketClient) {
 
 		void runSocketHandler(client, 'disconnecting', async () => {
 			// Anonymous clients (e.g. demo mode) have no user to resolve
-			const user = await getUserFromClient(client);
+			const user = client.data.user;
 			if (!user) {
 				return;
 			}

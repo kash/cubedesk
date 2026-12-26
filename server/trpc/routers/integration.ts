@@ -1,3 +1,4 @@
+import type {WcaProfile} from '@/types/wca';
 import {finishAuthorization, startAuthorization} from '@/server/integrations/authorization';
 import {
 	getIntegrationGetMe,
@@ -5,11 +6,17 @@ import {
 	RevokedIntegrationError,
 	revokeIntegration,
 } from '@/server/integrations/oauth';
-import {getIntegration} from '@/server/models/integration';
 import {getWcaStats} from '@/server/integrations/wca';
-import type {WcaProfile} from '@/types/wca';
+import {getIntegration} from '@/server/models/integration';
+import {
+	createRedisKey,
+	getOrSetCachedJson,
+	getRedisPubClient,
+	RedisNamespace,
+} from '@/server/services/redis';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {SafeIntegration, safeIntegrationSelect, WcaAccount} from '@/types/integration';
+import {createHash} from 'node:crypto';
 import {z} from 'zod';
 
 const integrationTypeInput = z.object({
@@ -25,6 +32,38 @@ function toSafeIntegration(
 		created_at: integration.created_at,
 		auth_expires_at: Number(integration.auth_expires_at),
 	};
+}
+
+async function loadWcaProfile(userId: string): Promise<WcaProfile | null> {
+	const account = await getIntegrationGetMe('wca', {id: userId});
+	if (!account) return null;
+	const wcaId = typeof account.wca_id === 'string' ? account.wca_id : null;
+	const candidate = account.url
+		? new URL(account.url, 'https://www.worldcubeassociation.org')
+		: null;
+	const url =
+		candidate?.origin === 'https://www.worldcubeassociation.org' ? candidate.href : null;
+	if (!wcaId) return {url, wcaId: null, status: 'no_wca_id', stats: null};
+	return {url, wcaId, ...(await getWcaStats(wcaId))};
+}
+
+const pendingProfiles = new Map<string, Promise<WcaProfile | null>>();
+
+async function getPublicWcaProfile(userId: string) {
+	if (getRedisPubClient()?.status !== 'ready') return loadWcaProfile(userId);
+	const integration = await getIntegration({id: userId}, 'wca');
+	if (!integration) return null;
+
+	const version = createHash('sha256').update(integration.auth_token).digest('base64url');
+	const key = createRedisKey(RedisNamespace.WCA_PROFILE, `${integration.id}:${version}`);
+	const pending = pendingProfiles.get(key.key);
+	if (pending) return pending;
+
+	const profile = getOrSetCachedJson(key, 300, () => loadWcaProfile(userId)).finally(() => {
+		pendingProfiles.delete(key.key);
+	});
+	pendingProfiles.set(key.key, profile);
+	return profile;
 }
 
 export const integrationRouter = router({
@@ -99,18 +138,7 @@ export const integrationRouter = router({
 		.input(z.object({userId: z.string().uuid()}))
 		.query(async ({input}): Promise<WcaProfile | null> => {
 			try {
-				const account = await getIntegrationGetMe('wca', {id: input.userId});
-				if (!account) return null;
-				const wcaId = typeof account.wca_id === 'string' ? account.wca_id : null;
-				const candidate = account.url
-					? new URL(account.url, 'https://www.worldcubeassociation.org')
-					: null;
-				const url =
-					candidate?.origin === 'https://www.worldcubeassociation.org'
-						? candidate.href
-						: null;
-				if (!wcaId) return {url, wcaId: null, status: 'no_wca_id', stats: null};
-				return {url, wcaId, ...(await getWcaStats(wcaId))};
+				return await getPublicWcaProfile(input.userId);
 			} catch {
 				// A broken integration must not break a public profile or expose OAuth errors.
 				return {url: null, wcaId: null, status: 'unavailable', stats: null};

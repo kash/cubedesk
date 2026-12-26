@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import {initSocket} from '@/server/match/init';
+import {parseRequestBody} from '@/server/middlewares/request_body';
 import {exposeResourcesForSearchEngines} from '@/server/middlewares/search_engines';
 import {mapPathToPage} from '@/server/router';
 import {initCronJobs} from '@/server/services/cron';
@@ -12,7 +13,6 @@ import {appRouter} from '@/server/trpc/router';
 import {initLLStates} from '@/server/util/solve/ll_states';
 import * as Sentry from '@sentry/node';
 import {createExpressMiddleware} from '@trpc/server/adapters/express';
-import bodyParser from 'body-parser';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import express from 'express';
@@ -78,22 +78,8 @@ initLogger();
 
 // Pages and tRPC responses (solve lists of heavy users can be tens of megabytes of repetitive JSON)
 app.use(compression());
-const LARGE_BODY_PROCEDURES = [
-	'imports.',
-	'profile.upload',
-	'timerBackground.',
-	'bulkActions.',
-	'adminTrainer.',
-];
-const largeJsonParser = bodyParser.json({limit: '200mb', inflate: false});
-const defaultJsonParser = bodyParser.json({limit: '10mb', inflate: false});
-app.use((req, res, next) => {
-	const acceptsLargeBody =
-		req.path.startsWith('/trpc/') &&
-		LARGE_BODY_PROCEDURES.some((name) => req.path.includes(name));
-	return (acceptsLargeBody ? largeJsonParser : defaultJsonParser)(req, res, next);
-});
 app.use(cookieParser());
+app.use(parseRequestBody);
 
 exposeResourcesForSearchEngines();
 

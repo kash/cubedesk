@@ -11,7 +11,7 @@ import {
 import {checkForPB} from '@/db/solves/stats/solves/pb';
 import {checkForWorst} from '@/db/solves/stats/solves/worst';
 import {sanitizeSolve} from '@/shared/solve';
-import {Solve} from '@/types/solve';
+import {MatchSolve, Solve} from '@/types/solve';
 import {emitEvent} from '@/util/event_handler';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
@@ -91,43 +91,49 @@ async function deleteSolveOnServer(solve: Solve) {
 	}
 }
 
-export async function updateSolveDb(solve: Solve, input: Partial<Solve> = {}, updateLocalDb = true) {
+export async function updateMatchSolve(solve: MatchSolve, input: Partial<MatchSolve>) {
+	updateSolveTime(solve);
+	await saveSolveUpdate(solve.id, input, solve.time);
+}
+
+export async function updateSolveDb(solve: Solve, input: Partial<Solve> = {}) {
 	updateSolveTime(solve);
 
 	let op: LocalOp | null = null;
-	if (updateLocalDb) {
-		const updated = getSolveDb().update({
-			...solve,
-			...input,
-		});
+	const updated = getSolveDb().update({
+		...solve,
+		...input,
+	});
 
-		postProcessDbUpdate(updated ?? solve, {
-			type: 'update',
-			changedKeys: Object.keys(input) as Array<keyof Solve>,
-		});
+	postProcessDbUpdate(updated ?? solve, {
+		type: 'update',
+		changedKeys: Object.keys(input) as Array<keyof Solve>,
+	});
 
-		if (solve.demo_mode && updated) {
-			saveDemoSolve(updated);
-		} else if (updated) {
-			op = beginOp('solve.update', {putSolves: [updated]});
-			await op.durable;
-		}
+	if (solve.demo_mode && updated) {
+		saveDemoSolve(updated);
+	} else if (updated) {
+		op = beginOp('solve.update', {putSolves: [updated]});
+		await op.durable;
 	}
 
 	if (!solve.demo_mode) {
-		try {
-			await trpc.solve.update.mutate({
-				id: solve.id,
-				input: {
-					...input,
-					time: solve.time,
-				},
-			});
-			op?.confirm();
-		} catch (e) {
-			op?.fail();
-			toastError('Could not update solve. Please check your connection.');
-		}
+		await saveSolveUpdate(solve.id, input, solve.time, op);
+	}
+}
+
+async function saveSolveUpdate(
+	id: string,
+	input: Partial<Solve>,
+	time: number,
+	op?: LocalOp | null,
+) {
+	try {
+		await trpc.solve.update.mutate({id, input: {...input, time}});
+		op?.confirm();
+	} catch (e) {
+		op?.fail();
+		toastError('Could not update solve. Please check your connection.');
 	}
 }
 
@@ -146,7 +152,7 @@ function postProcessDbUpdate(solve: Solve, change: SolveChange) {
 	emitEvent('solveDbUpdatedEvent', solve);
 }
 
-function updateSolveTime(solve: Solve) {
+function updateSolveTime(solve: MatchSolve) {
 	if (solve.dnf) {
 		solve.time = -1;
 	} else if (solve.plus_two) {

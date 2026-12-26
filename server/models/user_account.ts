@@ -1,6 +1,7 @@
 import {Prisma} from '@/generated/prisma/client';
 import {MetricLogType} from '@/server/@types/enums';
 import {getPrisma} from '@/server/database';
+import {SessionClaims, sessionUserWhere} from '@/server/models/auth_session';
 import {getActiveBanLogsByUserId} from '@/server/models/ban_log';
 import {createMetricLog} from '@/server/models/metric_log';
 import {getLocationFromIp} from '@/server/services/ipstack';
@@ -25,11 +26,9 @@ export function getUserById(id: string) {
 	});
 }
 
-export function getClientMeById(id: string) {
+export function getClientMeForSession(session: SessionClaims) {
 	return getPrisma().userAccount.findUnique({
-		where: {
-			id,
-		},
+		where: sessionUserWhere(session),
 		select: {
 			...meUserSelect,
 			bans: {
@@ -71,15 +70,20 @@ export async function getUserByUsername(username: string) {
 	});
 }
 
-export async function updateUserAccountPassword(userId: string, password: string) {
+export async function updateUserAccountPassword(
+	user: {id: string; password: string},
+	password: string,
+) {
 	const hashedPassword = await hashPassword(password);
 
 	return getPrisma().userAccount.update({
 		where: {
-			id: userId,
+			id: user.id,
+			password: user.password,
 		},
 		data: {
 			password: hashedPassword,
+			auth_sessions: {deleteMany: {}},
 		},
 	});
 }

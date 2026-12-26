@@ -8,13 +8,14 @@ let redisPubClient: Redis;
 let redisSubClient: Redis;
 
 export enum RedisNamespace {
+	RATE_LIMIT = 'cd:limit',
+	WCA_PROFILE = 'cd:wca:profile',
 	ADMIN_METRICS = 'cd:admin:metrics',
 	PRO_DATA = 'cd:pro',
 	PLAY = 'cd:play',
 	SITEMAP = 'cd:site:sitemap_lock',
 	MATCH_CACHE = 'cd:match:cache',
 	MATCH_ACTIVITY = 'cd:match:activity',
-	SOCKET_IO_CLIENT_USER = 'cd:socketio:client:user',
 	TRAINER_DATA = 'cd:trainerdata',
 	TRAINER_DATA_DATE = 'cd:trainerdata:date',
 	LEADERBOARDS = 'cd:leaderboards',

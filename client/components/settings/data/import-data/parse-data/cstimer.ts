@@ -57,6 +57,8 @@ const CSTIMER_CUBEDESK_EVENT_TYPE_MAP = {
 	sq1h: 'sq1',
 	sqrcsp: 'sq1',
 	sqrs: 'sq1',
+	ftoso: 'fto',
+	fto: 'fto',
 };
 
 // Penalty (-1 = DNF, 2000 = +2), Solve Time

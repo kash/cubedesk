@@ -4,7 +4,7 @@ import {MatchStanding, PlayerStatus} from '@/client/shared/match/types';
 import Avatar from '@/components/common/avatar/Avatar';
 import Emblem from '@/components/common/Emblem';
 import {MatchContext} from '@/components/play/match/Match';
-import {Solve} from '@/types/solve';
+import {MatchSolve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
 import {addEventListener} from '@/util/event_handler';
 import {useMe} from '@/util/hooks/useMe';
@@ -14,13 +14,13 @@ import {Check, Clock, Placeholder, Trophy, WifiSlash, X} from 'phosphor-react';
 import React, {useContext, useEffect, useRef, useState} from 'react';
 
 export interface ChallengerProps {
-	solves: Solve[];
+	solves: MatchSolve[];
 	challenger: PublicUserAccount;
 	onSelect: (userId: string) => void;
 	selectedChallengerId: string;
 	winnerId: string;
 	selectable: boolean;
-	clickChallengerActionButton: (challenger: PublicUserAccount, solves: Solve[]) => void;
+	clickChallengerActionButton: (challenger: PublicUserAccount, solves: MatchSolve[]) => void;
 }
 
 const statusIconMap = {
@@ -38,7 +38,6 @@ export default function Challenger(props: ChallengerProps) {
 	const matchContext = useContext(MatchContext);
 	const [standing, setStanding] = useState<MatchStanding | null>(null);
 	const [leaveCounter, setLeaveCounter] = useState<number | null>(null);
-	const [solves, setSolves] = useState(props.solves);
 	const [time, setTime] = useState(0);
 
 	const me = useMe();
@@ -50,6 +49,14 @@ export default function Challenger(props: ChallengerProps) {
 	const userId = challenger.id;
 
 	useEffect(() => {
+		function updateStanding(data: MatchStanding) {
+			if (data.inRoom && leaveCountdown.current) {
+				rejoinedMatch();
+			}
+
+			setStanding(data);
+		}
+
 		addEventListener<any>(
 			getMatchClientEvent(MatchClientEvent.START_OPPONENT_TIME, userId),
 			startTimer,
@@ -60,7 +67,7 @@ export default function Challenger(props: ChallengerProps) {
 		);
 		addEventListener<any>(
 			getMatchClientEvent(MatchClientEvent.OPPONENT_SOLVE_UPDATED, userId),
-			updateLastSolve,
+			showSolveTime,
 		);
 		addEventListener<any>(
 			getMatchClientEvent(MatchClientEvent.UPDATE_OPPONENT_STATUS, userId),
@@ -68,7 +75,7 @@ export default function Challenger(props: ChallengerProps) {
 		);
 		addEventListener<any>(
 			getMatchClientEvent(MatchClientEvent.OPPONENT_TIME_SAVED, userId),
-			solveAddedToHistory,
+			showSolveTime,
 		);
 		addEventListener<any>(
 			getMatchClientEvent(MatchClientEvent.OPPONENT_REJOINED_MATCH, userId),
@@ -86,7 +93,7 @@ export default function Challenger(props: ChallengerProps) {
 			getMatchClientEvent(MatchClientEvent.OPPONENT_RESIGNED_MATCH, userId),
 			resignedMatch,
 		);
-	}, []);
+	}, [userId]);
 
 	function forfeitedMatch() {
 		if (leaveCountdown.current) {
@@ -121,30 +128,8 @@ export default function Challenger(props: ChallengerProps) {
 		setLeaveCounter(null);
 	}
 
-	function updateLastSolve({solve}) {
-		const newSolves = [...solves];
-		newSolves.pop();
-		newSolves.push(solve);
-
-		setSolves(newSolves);
+	function showSolveTime({solve}: {solve: Pick<MatchSolve, 'time'>}) {
 		setTime(solve.time);
-	}
-
-	function solveAddedToHistory({solve}) {
-		const newSolves = [...solves];
-		newSolves.push(solve);
-
-		setSolves(newSolves);
-		setTime(solve.time);
-	}
-
-	function updateStanding(data: MatchStanding) {
-		// If user had left, but is now back, rejoin them
-		if (data.inRoom && leaveCountdown.current) {
-			rejoinedMatch();
-		}
-
-		setStanding(data);
 	}
 
 	function startTimer({startedAt}) {
@@ -174,11 +159,6 @@ export default function Challenger(props: ChallengerProps) {
 			}
 			timerCounter.current = null;
 		});
-	}
-
-	let sub = '-';
-	if (standing) {
-		sub = `${standing.points} point${standing.points === 1 ? '' : 's'}`;
 	}
 
 	let displayTime = time;

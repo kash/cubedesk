@@ -1,6 +1,6 @@
+import type {PreparedImage} from '@/server/util/image';
 import {getPrisma} from '@/server/database';
 import {deleteObject, IMMUTABLE_CACHE_CONTROL, uploadObject} from '@/server/services/storage';
-import {getImageBufferFromFileStream, getImageMimeType} from '@/server/util/image';
 import {generateRandomCode, generateUUID} from '@/shared/code';
 
 export function getTimerBackground(user) {
@@ -21,18 +21,11 @@ export async function deleteTimerBackground(background) {
 	});
 }
 
-export async function uploadTimerBackgroundWithFile(user, fileName, fileStream) {
-	const fileType = fileName.split('.').pop().toLowerCase();
-	const name = `${generateRandomCode(10)}.${fileType}`;
-	const path = `timer_backgrounds/${name}`;
+export async function uploadTimerBackgroundWithFile(userId: string, image: PreparedImage) {
+	const path = `timer_backgrounds/${generateRandomCode(10)}.${image.extension}`;
 
-	const uploadBuffer = await getImageBufferFromFileStream(fileName, fileStream, {
-		height: 2000,
-		width: 2000,
-	});
-
-	await uploadObject(uploadBuffer, path, {
-		ContentType: getImageMimeType(fileName),
+	await uploadObject(image.buffer, path, {
+		ContentType: image.mime,
 		CacheControl: IMMUTABLE_CACHE_CONTROL,
 	});
 
@@ -40,7 +33,7 @@ export async function uploadTimerBackgroundWithFile(user, fileName, fileStream) 
 		data: {
 			id: generateUUID(),
 			storage_path: path,
-			user_id: user.id,
+			user_id: userId,
 		},
 	});
 }

@@ -14,13 +14,15 @@ import {isPopupOpen} from '@/components/ui/popup';
 import {setOkSolveDb, toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
 import {fetchLastSolve, fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
 import {Serialized} from '@/types/serialized';
-import {Solve} from '@/types/solve';
+import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
+import {PublicUserAccount} from '@/types/user';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useTimerHotkeys} from '@/util/timer/hotkeys';
 
 interface Props {
 	// Serialized rows come from tRPC payloads (Dates arrive as ISO strings)
-	solves?: Solve[] | Serialized<Solve>[];
+	solves?: Solve[] | Serialized<Solve>[] | PublishedSolve[] | MatchSolve[];
+	publicUser?: PublicUserAccount;
 	filterOptions?: FilterSolvesOptions;
 	disabled?: boolean;
 	reverseOrder?: boolean;
@@ -53,12 +55,7 @@ export default function History(props: Props) {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[parentSolves, filterKey, solveDbRevision],
 	);
-	let solves;
-	if (parentSolves) {
-		solves = parentSolves;
-	} else {
-		solves = fetchedSolves ?? [];
-	}
+	const solves = parentSolves ?? fetchedSolves ?? [];
 
 	function renderSolveRow(index: number) {
 		let solveIndex = index;
@@ -76,8 +73,8 @@ export default function History(props: Props) {
 			<HistorySolveRow
 				onOpenSolve={setSelectedSolve}
 				onDeleteSolve={deletion.requestDelete}
-				disabled={disabled}
-				key={solve.id}
+				disabled={disabled || !!props.publicUser}
+				key={'id' in solve ? solve.id : solveIndex}
 				index={displayIndex}
 				solve={solve}
 			/>
@@ -152,6 +149,7 @@ export default function History(props: Props) {
 			<DeleteSolveDialog {...deletion.dialogProps} />
 			<SolveInfoDialog
 				solve={selectedSolve}
+				publicUser={props.publicUser}
 				onOpenChange={(open) => {
 					if (!open) setSelectedSolve(null);
 				}}

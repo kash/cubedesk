@@ -4,6 +4,7 @@ type AnyComponent = ComponentType<any>;
 
 export type LazyPage = AnyComponent & {
 	load: () => Promise<AnyComponent>;
+	isLoaded: () => boolean;
 	source: string;
 };
 
@@ -49,7 +50,7 @@ export function lazyPage(loader: () => Promise<{default: AnyComponent}>, source:
 		);
 	}
 
-	return Object.assign(Page, {load, source});
+	return Object.assign(Page, {load, isLoaded: () => Loaded !== null, source});
 }
 
 export function isLazyPage(component: unknown): component is LazyPage {

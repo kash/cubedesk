@@ -3,7 +3,8 @@ import Emblem from '@/components/common/Emblem';
 import History from '@/components/modules/history/History';
 import SolvesText from '@/components/modules/solves-text/SolvesText';
 import {Button} from '@/components/ui/button';
-import {Solve} from '@/types/solve';
+import {PublishedSolve, Solve} from '@/types/solve';
+import {PublicUserAccount} from '@/types/user';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useToggle} from '@/util/hooks/useToggle';
 import {getTimeString} from '@/util/time';
@@ -11,7 +12,8 @@ import {AlignLeft} from 'phosphor-react';
 import React, {useMemo} from 'react';
 
 interface Props {
-	solves: Solve[];
+	solves: Solve[] | PublishedSolve[];
+	publicUser?: PublicUserAccount;
 	description: string;
 	time?: number;
 	disabled?: boolean;
@@ -41,7 +43,7 @@ export default function HistoryDialog(props: Props) {
 		}
 
 		return output;
-	}, [solves, solves?.length]);
+	}, [solves]);
 
 	const lastSolve = solves[solves.length - 1];
 
@@ -49,6 +51,7 @@ export default function HistoryDialog(props: Props) {
 	if (showText) {
 		body = (
 			<SolvesText
+				hideNotes={!!props.publicUser}
 				reverseOrder={reverseOrder}
 				description={description}
 				time={time}
@@ -58,6 +61,7 @@ export default function HistoryDialog(props: Props) {
 	} else {
 		body = (
 			<History
+				publicUser={props.publicUser}
 				reverseOrder={reverseOrder}
 				disabled={disabled}
 				solves={solves}

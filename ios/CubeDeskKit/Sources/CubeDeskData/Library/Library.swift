@@ -95,6 +95,12 @@ public final class Library {
 		client?.token != nil
 	}
 
+	public func shareURL(for id: String) async throws -> URL {
+		guard let client, client.token != nil else { throw APIError.unauthorized }
+		let code: String = try await client.mutate("solve.share", ["id": id])
+		return client.baseURL.appending(path: "solve").appending(path: code)
+	}
+
 	public func storedDetails(for id: String) async -> SolveDetails {
 		guard let store else { return SolveDetails() }
 		await store.flush()
@@ -113,7 +119,7 @@ public final class Library {
 			details = try await store.database.details(ofSolve: id) ?? details
 			details.smartDeviceName = remote.smart_device?.name ?? details.smartDeviceName
 			details.steps = remote.solve_method_steps.sorted { $0.index < $1.index }
-			details.shareURL = remote.share_code.map { client.baseURL.appending(path: "solve").appending(path: $0) }
+			details.loadedFromServer = true
 		} catch is APIError {
 			return details
 		}

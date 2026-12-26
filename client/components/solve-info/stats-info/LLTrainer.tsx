@@ -1,11 +1,11 @@
 import AlgoVisual from '@/components/trainer/AlgoVisual';
 import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
-import {Solve} from '@/types/solve';
+import {SolveAnalysis} from '@/types/solve';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import React from 'react';
 
 interface Props {
-	solve: Solve;
+	solve: SolveAnalysis;
 }
 
 export default function LLTrainer(props: Props) {
@@ -40,7 +40,7 @@ export default function LLTrainer(props: Props) {
 	);
 }
 
-export function getOllAndPllFromSolve(solve: Solve) {
+export function getOllAndPllFromSolve(solve: SolveAnalysis) {
 	let oll: string | null = null;
 	let pll: string | null = null;
 	for (const step of solve.solve_method_steps || []) {

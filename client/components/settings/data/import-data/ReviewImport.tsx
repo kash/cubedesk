@@ -9,6 +9,7 @@ import {Separator} from '@/components/ui/separator';
 import {Spinner} from '@/components/ui/spinner';
 import {clearLocalData} from '@/db/persist/sync';
 import {generateUUID} from '@/shared/code';
+import {MAX_IMPORT_SESSIONS, MAX_IMPORT_SOLVES} from '@/shared/request_limits';
 import {SolveInput} from '@/types/solve';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
@@ -36,6 +37,15 @@ export default function ReviewImport() {
 
 	async function importData() {
 		if (running.current) return;
+		if (
+			data.solves.length > MAX_IMPORT_SOLVES ||
+			sessionsToImport.length > MAX_IMPORT_SESSIONS
+		) {
+			toastError(
+				`Import up to ${MAX_IMPORT_SOLVES.toLocaleString()} solves and ${MAX_IMPORT_SESSIONS.toLocaleString()} sessions at a time. Try fewer sessions or a smaller file.`,
+			);
+			return;
+		}
 		running.current = true;
 		context.setImporting(true);
 		context.setImportLocked(true);
@@ -70,7 +80,10 @@ export default function ReviewImport() {
 			await clearLocalData();
 			window.location.href = '/sessions';
 		} catch (e) {
-			if (e instanceof TRPCClientError && e.data?.code === 'BAD_REQUEST') {
+			if (
+				e instanceof TRPCClientError &&
+				(e.data?.code === 'BAD_REQUEST' || e.data?.code === 'PAYLOAD_TOO_LARGE')
+			) {
 				// Validation rejected the request before an attempt was accepted.
 				attempt.current = null;
 				submitted.current = null;

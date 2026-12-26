@@ -2,13 +2,13 @@ import {MatchConst} from '@/client/shared/match/consts';
 import {PlayerStatus} from '@/client/shared/match/types';
 import {GameSolveRow, PlayerStatusInfo} from '@/components/play/game/Game';
 import {ClientMatch} from '@/types/match';
-import {Solve} from '@/types/solve';
+import {MatchSolve} from '@/types/solve';
 import {getTimeString} from '@/util/time';
 
 export function getEliminationPlayerStatus(
 	myId: string,
 	timeIndex: number,
-	solves: Solve[],
+	solves: MatchSolve[],
 	match?: ClientMatch
 ): PlayerStatusInfo {
 	let status: PlayerStatus = PlayerStatus.Playing;
@@ -40,10 +40,10 @@ export function getEliminationPlayerStatus(
 export function getEliminationSolveRowInfo(
 	myId: string,
 	timeIndex: number,
-	solves: Solve[],
+	solves: MatchSolve[],
 	match?: ClientMatch
 ): GameSolveRow {
-	let lastSolve: Solve | null = null;
+	let lastSolve: MatchSolve | null = null;
 	if (solves && solves.length) {
 		lastSolve = solves[timeIndex];
 	}
@@ -94,7 +94,7 @@ function getTargetTime(timeIndex: number) {
 	};
 }
 
-function updateSolveInfoForMatch(info: GameSolveRow, solves: Solve[], match: ClientMatch) {
+function updateSolveInfoForMatch(info: GameSolveRow, solves: MatchSolve[], match: ClientMatch) {
 	const myId = solves[0].user_id;
 	let minSolveCount = Infinity;
 	for (const part of match.participants ?? []) {

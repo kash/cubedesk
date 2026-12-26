@@ -6,6 +6,8 @@ import {
 	deleteTopSolveById,
 	submitTopAverage,
 	submitTopSolve,
+	topAverageSelect,
+	topSolveSelect,
 } from '@/server/models/top_solve';
 import {createRedisKey, getOrSetCachedJson, RedisNamespace} from '@/server/services/redis';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
@@ -18,40 +20,6 @@ import {z} from 'zod';
 
 const PAGE_SIZE = 50;
 const CACHE_SECONDS = 60;
-
-const leaderboardSolveSelect = {
-	id: true,
-	user_id: true,
-	time: true,
-	raw_time: true,
-	event_type: true,
-	scramble: true,
-	dnf: true,
-	plus_two: true,
-	started_at: true,
-	ended_at: true,
-	created_at: true,
-	is_smart_cube: true,
-	share_code: true,
-} satisfies Prisma.SolveSelect;
-
-const topSolveInclude = {
-	solve: {select: leaderboardSolveSelect},
-	user: {
-		select: publicUserSelect,
-	},
-} satisfies Prisma.TopSolveInclude;
-
-const topAverageInclude = {
-	solve_1: {select: leaderboardSolveSelect},
-	solve_2: {select: leaderboardSolveSelect},
-	solve_3: {select: leaderboardSolveSelect},
-	solve_4: {select: leaderboardSolveSelect},
-	solve_5: {select: leaderboardSolveSelect},
-	user: {
-		select: publicUserSelect,
-	},
-} satisfies Prisma.TopAverageInclude;
 
 function notBannedWhere() {
 	return {
@@ -91,7 +59,7 @@ function leaderboardCacheKey(
 	board: 'top_solves' | 'top_averages',
 	input: z.infer<typeof leaderboardsInputSchema>,
 ) {
-	return createRedisKey(RedisNamespace.LEADERBOARDS, `${board}:${input.eventType}:${input.page}`);
+	return createRedisKey(RedisNamespace.LEADERBOARDS, `v2:${board}:${input.eventType}:${input.page}`);
 }
 
 export const leaderboardsRouter = router({
@@ -105,7 +73,7 @@ export const leaderboardsRouter = router({
 				orderBy: {
 					time: 'asc',
 				},
-				include: topSolveInclude,
+				select: {...topSolveSelect, user: {select: publicUserSelect}},
 				skip: input.page * PAGE_SIZE,
 				take: PAGE_SIZE,
 			});
@@ -127,7 +95,7 @@ export const leaderboardsRouter = router({
 				orderBy: {
 					time: 'asc',
 				},
-				include: topAverageInclude,
+				select: {...topAverageSelect, user: {select: publicUserSelect}},
 				skip: input.page * PAGE_SIZE,
 				take: PAGE_SIZE,
 			});

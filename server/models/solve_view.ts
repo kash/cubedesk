@@ -1,7 +1,7 @@
 import type {Solve, UserAccount} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 
-export function createSolveView(viewer: UserAccount | null | undefined, solve: Solve) {
+export function createSolveView(viewer: UserAccount | null | undefined, solve: Pick<Solve, 'id' | 'user_id'>) {
 	return getPrisma().solveView.create({
 		data: {
 			solve_id: solve.id,

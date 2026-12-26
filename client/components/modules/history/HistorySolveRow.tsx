@@ -1,16 +1,16 @@
 import {toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
-import {Solve} from '@/types/solve';
+import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {getTimeString} from '@/util/time';
 import {Bluetooth, X} from 'phosphor-react';
 import React, {ReactNode} from 'react';
 
 interface Props {
-	onOpenSolve: (solve: Solve) => void;
+	onOpenSolve: (solve: Solve | MatchSolve | PublishedSolve) => void;
 	onDeleteSolve: (solve: Solve) => void;
 	index: number;
 	disabled?: boolean;
-	solve: Solve;
+	solve: Solve | MatchSolve | PublishedSolve;
 }
 
 const textButtonClass =
@@ -22,18 +22,6 @@ const dimmedActionClass = 'opacity-60 hover:opacity-100 focus-visible:opacity-10
 export default function HistorySolveRow(props: Props) {
 	const {index, solve, disabled} = props;
 
-	function deleteSolve() {
-		props.onDeleteSolve(solve);
-	}
-
-	function plusTwoSolve() {
-		togglePlusTwoSolveDb(solve);
-	}
-
-	function dnfSolve() {
-		toggleDnfSolveDb(solve);
-	}
-
 	function openSolve() {
 		props.onOpenSolve(solve);
 	}
@@ -41,8 +29,7 @@ export default function HistorySolveRow(props: Props) {
 	const solveTime = solve.time;
 	const dnf = solve.dnf;
 	const plusTwo = solve.plus_two;
-	const id = solve.id;
-	const isSmartCube = solve.is_smart_cube;
+	const isSmartCube = 'is_smart_cube' in solve && solve.is_smart_cube;
 
 	const time = getTimeString(solveTime);
 
@@ -54,13 +41,13 @@ export default function HistorySolveRow(props: Props) {
 	}
 
 	let actions: ReactNode = null;
-	if (!disabled) {
+	if (!disabled && 'session_id' in solve) {
 		actions = (
 			<>
 				<button
 					type="button"
 					title="Plus two solve"
-					onClick={plusTwoSolve}
+					onClick={() => togglePlusTwoSolveDb(solve)}
 					aria-pressed={plusTwo}
 					className={cn(textButtonClass, {
 						[dimmedActionClass]: !plusTwo,
@@ -72,7 +59,7 @@ export default function HistorySolveRow(props: Props) {
 				<button
 					type="button"
 					title="DNF solve"
-					onClick={dnfSolve}
+					onClick={() => toggleDnfSolveDb(solve)}
 					aria-pressed={dnf}
 					className={cn(textButtonClass, {
 						[dimmedActionClass]: !dnf,
@@ -84,7 +71,7 @@ export default function HistorySolveRow(props: Props) {
 				<button
 					type="button"
 					title="Delete solve"
-					onClick={deleteSolve}
+					onClick={() => props.onDeleteSolve(solve)}
 					className={cn(
 						textButtonClass,
 						dimmedActionClass,
@@ -100,10 +87,7 @@ export default function HistorySolveRow(props: Props) {
 	}
 
 	return (
-		<div
-			className="box-border flex h-9 w-full flex-row items-center gap-2.5 pr-[5px]"
-			key={id}
-		>
+		<div className="box-border flex h-9 w-full flex-row items-center gap-2.5 pr-[5px]">
 			<div className="text-text min-w-10 shrink-0 text-base opacity-60">
 				{(index + 1).toLocaleString()}.
 			</div>

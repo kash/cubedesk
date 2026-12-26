@@ -1,11 +1,11 @@
 import {STEP_NAME_MAP} from '@/components/solve-info/util/consts';
 import {getSolveStepsWithoutParents} from '@/components/solve-info/util/solution';
-import {Solve} from '@/types/solve';
+import {SolveAnalysis} from '@/types/solve';
 import {getTimeString} from '@/util/time';
 import React, {ReactNode} from 'react';
 
 interface Props {
-	solve: Solve;
+	solve: SolveAnalysis;
 }
 
 export default function ExecutionTime(props: Props) {

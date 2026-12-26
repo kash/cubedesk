@@ -32,5 +32,6 @@ export const CUBE_SCRAMBLES: Record<string, ScrambleType> = {
 	sq1: getCubeScramble('Square-1', 'square1'),
 	clock: getCubeScramble('Clock', 'clock'),
 	minx: getCubeScramble('Megaminx', 'megaminx'),
+	fto: getCubeScramble('FTO', 'fto'),
 	none: getCubeScramble('None', 'none'),
 };

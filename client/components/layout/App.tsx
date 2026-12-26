@@ -14,6 +14,7 @@ import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
 import {initPageTitleBlink} from '@/util/page_title_blink';
 import {initSocketIO} from '@/util/socket/socketio';
+import {whenIdle} from '@/util/when_idle';
 import React, {ReactNode, useEffect, useLayoutEffect} from 'react';
 import {useDispatch} from 'react-redux';
 import {Dispatch} from 'redux';
@@ -38,15 +39,6 @@ function startAppData(me: UserAccount, dispatch: Dispatch<any>, callback: () => 
 
 	initSocketIO();
 	initAppData(me, dispatch, callback);
-}
-
-// Runs work once the browser is idle, so it doesn't delay taps on a page that's already showing
-function whenIdle(callback: () => void) {
-	if ('requestIdleCallback' in window) {
-		window.requestIdleCallback(callback, {timeout: 2000});
-	} else {
-		setTimeout(callback, 200);
-	}
 }
 
 export default function App(props: Props = {}) {

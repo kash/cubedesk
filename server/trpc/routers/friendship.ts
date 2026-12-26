@@ -10,6 +10,8 @@ import {
 import {getUserById} from '@/server/models/user_account';
 import FriendRequestNotification from '@/server/resources/notification_types/friend_request';
 import FriendRequestAcceptNotification from '@/server/resources/notification_types/friend_request_accept';
+import {reportError} from '@/server/services/errors';
+import {allowFriendRequest} from '@/server/services/rate_limit';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
 import {publicUserSelect} from '@/types/user';
@@ -162,14 +164,21 @@ export const friendshipRouter = router({
 				});
 			}
 
+			if (!(await allowFriendRequest(user.id, targetUser.id))) {
+				throw new TRPCError({
+					code: 'TOO_MANY_REQUESTS',
+					message: 'Please wait a minute before sending another friend request.',
+				});
+			}
+			const request = await createFriendshipRequest(user, targetUser);
 			const notification = new FriendRequestNotification({
 				user: targetUser,
 				triggeringUser: user,
 				sendEmail: true,
 			});
-			await notification.send();
+			await notification.send().catch((error) => reportError('Could not notify friend', error));
 
-			return createFriendshipRequest(user, targetUser);
+			return request;
 		}),
 
 	acceptRequest: protectedProcedure

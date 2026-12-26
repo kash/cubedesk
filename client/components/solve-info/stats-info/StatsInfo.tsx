@@ -3,12 +3,12 @@ import LLTrainer, {getOllAndPllFromSolve} from '@/components/solve-info/stats-in
 import RecognitionChart from '@/components/solve-info/stats-info/RecognitionChart';
 import StepPie from '@/components/solve-info/stats-info/StepPie';
 import {Separator} from '@/components/ui/separator';
-import {Solve} from '@/types/solve';
+import {SolveAnalysis} from '@/types/solve';
 import {ArrowCounterClockwise, ArrowsClockwise, Timer} from 'phosphor-react';
 import React, {ReactNode} from 'react';
 
 interface Props {
-	solve: Solve;
+	solve: SolveAnalysis;
 }
 
 export default function StatsInfo(props: Props) {

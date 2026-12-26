@@ -4,18 +4,22 @@ import {
 	createSolve,
 	deleteSolve,
 	getBasicSolve,
-	getSolve,
+	getOwnedSolve,
 	getSolveByShareCode,
 	miniSolveSelect,
+	shareSolve,
 	updateSolve,
-	updateSolveLiteral,
 } from '@/server/models/solve';
 import {createSolveView} from '@/server/models/solve_view';
 import {updateUserAccountWithParams} from '@/server/models/user_account';
+import {allowView} from '@/server/services/rate_limit';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {serializeSolveTimestamps} from '@/server/util/serialize';
-import {getSolveMethodSteps, prepareSmartSolve} from '@/server/util/solve/solve_method';
-import {generateRandomString} from '@/shared/code';
+import {
+	getSharedSolveAnalysis,
+	getSolveMethodSteps,
+	prepareSmartSolve,
+} from '@/server/util/solve/solve_method';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
@@ -112,8 +116,8 @@ export const solveRouter = router({
 	create: protectedProcedure.input(solveInputSchema).mutation(async ({ctx, input}) => {
 		const {user} = ctx;
 
-		const existing = input.id ? await getBasicSolve(input.id) : null;
-		if (existing?.user_id === user.id) {
+		const existing = input.id ? await getBasicSolve(input.id, user.id) : null;
+		if (existing) {
 			return serializeSolveTimestamps(existing);
 		}
 
@@ -138,41 +142,28 @@ export const solveRouter = router({
 		return serializeSolveTimestamps(createdSolve);
 	}),
 
-	// Public: solve pages are shareable. Backfills a share code for old solves
-	get: publicProcedure
-		.input(
-			z.object({
-				id: z.string(),
-			}),
-		)
-		.query(async ({input}) => {
-			const solve = await getSolve(input.id);
+	get: protectedProcedure.input(z.object({id: z.string()})).query(async ({ctx, input}) => {
+		const solve = await getOwnedSolve(input.id, ctx.user.id);
+		if (!solve) {
+			throw new TRPCError({code: 'NOT_FOUND'});
+		}
 
-			if (!solve) {
-				throw new TRPCError({code: 'NOT_FOUND'});
-			}
+		return {
+			...serializeSolveTimestamps(solve),
+			solve_method_steps: getSolveMethodSteps(solve),
+		};
+	}),
 
-			if (!solve.share_code) {
-				const shareCode = generateRandomString(8);
-				solve.share_code = shareCode;
-
-				await updateSolveLiteral(solve.id, {
-					share_code: shareCode,
-				});
-			}
-
-			return {
-				...serializeSolveTimestamps(solve),
-				solve_method_steps: getSolveMethodSteps(solve),
-			};
-		}),
+	share: protectedProcedure.input(z.object({id: z.string()})).mutation(async ({ctx, input}) => {
+		const solve = await shareSolve(input.id, ctx.user.id);
+		if (!solve?.share_code) {
+			throw new TRPCError({code: 'NOT_FOUND'});
+		}
+		return solve.share_code;
+	}),
 
 	getByShareCode: publicProcedure
-		.input(
-			z.object({
-				shareCode: z.string(),
-			}),
-		)
+		.input(z.object({shareCode: z.string().min(1).max(64)}))
 		.query(async ({ctx, input}) => {
 			const solve = await getSolveByShareCode(input.shareCode);
 
@@ -180,13 +171,22 @@ export const solveRouter = router({
 				throw new TRPCError({code: 'NOT_FOUND'});
 			}
 
-			if (!ctx.user || ctx.user.id !== solve.user_id) {
+			if (
+				ctx.user?.id !== solve.user_id &&
+				(await allowView('solve', solve.id, ctx.ipAddress, ctx.user?.id))
+			) {
 				await createSolveView(ctx.user, solve);
 			}
 
 			return {
-				...serializeSolveTimestamps(solve),
-				solve_method_steps: getSolveMethodSteps(solve),
+				time: solve.time,
+				event_type: solve.event_type ?? '',
+				scramble: solve.scramble ?? '',
+				dnf: solve.dnf,
+				plus_two: solve.plus_two,
+				ended_at: solve.ended_at === null ? null : Number(solve.ended_at),
+				user: solve.user,
+				analysis: getSharedSolveAnalysis(solve),
 			};
 		}),
 
@@ -198,8 +198,8 @@ export const solveRouter = router({
 			}),
 		)
 		.mutation(async ({ctx, input}) => {
-			const solve = await getBasicSolve(input.id);
-			if (!solve || solve.user_id !== ctx.user.id) {
+			const solve = await getBasicSolve(input.id, ctx.user.id);
+			if (!solve) {
 				throw new TRPCError({code: 'NOT_FOUND'});
 			}
 
@@ -239,16 +239,14 @@ export const solveRouter = router({
 		)
 		.mutation(async ({ctx, input}) => {
 			const solve = await ctx.prisma.solve.findUnique({
-				where: {
-					id: input.id,
-				},
+				where: {id: input.id, user_id: ctx.user.id},
 				select: {
 					id: true,
 					user_id: true,
 				},
 			});
 
-			if (!solve || solve.user_id !== ctx.user.id) {
+			if (!solve) {
 				throw new TRPCError({code: 'NOT_FOUND'});
 			}
 

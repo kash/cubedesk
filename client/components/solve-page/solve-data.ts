@@ -1,10 +1,15 @@
 import {setSsrValue} from '@/actions/ssr';
-import {Solve} from '@/types/solve';
-import {PrefetchData, toWireFormat} from '@/util/ssr_prefetch';
+import {PrefetchData, ServerCaller} from '@/util/ssr_prefetch';
+
+export type SharedSolve = Awaited<ReturnType<ServerCaller['solve']['getByShareCode']>>;
+
+export function getSharedSolveKey(shareCode: string) {
+	return `solve-${shareCode}`;
+}
 
 export const prefetchSolveData: PrefetchData = async (store, req, caller) => {
 	const shareCode = String(req.params.shareCode);
 	const solve = await caller.solve.getByShareCode({shareCode});
 
-	return store.dispatch(setSsrValue(shareCode, toWireFormat(solve) as Solve));
+	return store.dispatch(setSsrValue(getSharedSolveKey(shareCode), solve));
 };

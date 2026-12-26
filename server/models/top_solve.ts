@@ -2,6 +2,7 @@ import type {Solve} from '@/generated/prisma/client';
 import {getAverage} from '@/db/solves/stats/solves/average/get-average';
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
+import {solveSummarySelect} from '@/server/models/solve';
 import {generateUUID} from '@/shared/code';
 
 export async function deleteAllPublishedSolves(user) {
@@ -96,21 +97,32 @@ export function getUserTopSolves(user) {
 		orderBy: {
 			time: 'asc',
 		},
-		include: topSolveInclude,
+		select: topSolveSelect,
 	});
 }
 
-const topSolveInclude = {
-	solve: true,
-};
+const publishedSolve = {select: {...solveSummarySelect, started_at: true}} as const;
 
-const topAverageInclude = {
-	solve_1: true,
-	solve_2: true,
-	solve_3: true,
-	solve_4: true,
-	solve_5: true,
-};
+const recordSelect = {
+	id: true,
+	time: true,
+	event_type: true,
+	created_at: true,
+} as const;
+
+export const topSolveSelect = {
+	...recordSelect,
+	solve: publishedSolve,
+} satisfies Prisma.TopSolveSelect;
+
+export const topAverageSelect = {
+	...recordSelect,
+	solve_1: publishedSolve,
+	solve_2: publishedSolve,
+	solve_3: publishedSolve,
+	solve_4: publishedSolve,
+	solve_5: publishedSolve,
+} satisfies Prisma.TopAverageSelect;
 
 export function getUserTopAverages(user) {
 	return getPrisma().topAverage.findMany({
@@ -120,6 +132,6 @@ export function getUserTopAverages(user) {
 		orderBy: {
 			time: 'asc',
 		},
-		include: topAverageInclude,
+		select: topAverageSelect,
 	});
 }

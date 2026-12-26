@@ -5,7 +5,7 @@ import React from 'react';
 
 interface Props {
 	editMode?: boolean;
-	solve: Solve;
+	solve: Pick<Solve, 'notes'>;
 	handleChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
 }
 

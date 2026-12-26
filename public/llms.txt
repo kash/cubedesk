@@ -1,0 +1,74 @@
+# CubeDesk
+
+> CubeDesk is a free, open-source Rubik's Cube timer for speedcubers. Time solves in your browser, track personal bests and averages, drill algorithms, and race other cubers live.
+
+You can start timing without signing in. Sign in to sync solves across devices, import your solve history, or play 1v1 matches. All features are free. Linking a World Cube Association (WCA) account is optional.
+
+## Time a solve
+
+- [Timer](https://www.cubedesk.io/): Choose an event and follow the scramble. Hold the space bar until the timer is ready, release it to start, then press it again to stop.
+- [Timer settings](https://www.cubedesk.io/settings/timer): Enable inspection, change how long you need to hold the space bar (freeze time), or choose a different input device.
+- [Appearance](https://www.cubedesk.io/settings/appearance): Customize the timer layout, theme, and background.
+
+Built-in events include 2x2 through 7x7, 3x3 one-handed and blindfolded, Megaminx, Pyraminx, Skewb, Square-1, Clock, and Face-Turning Octahedron (FTO). For other puzzles, sign in and choose Manage Event Types in Timer settings.
+
+## Review your progress
+
+- [Sessions](https://www.cubedesk.io/sessions): Create separate sessions for different kinds of practice, such as warmups and mock competitions.
+- [Solves](https://www.cubedesk.io/solves): Review individual times, scrambles, penalties, and notes.
+- [Stats](https://www.cubedesk.io/stats): Select an event to see your best solve, recent averages, a chart of your times, and daily activity.
+
+## Practice algorithms
+
+Choose a set, then drill one case, the full set, or just your favorites. CubeDesk generates scrambles for the cases you select. You can also create custom trainers.
+
+- [3x3 OLL](https://www.cubedesk.io/trainer/333/OLL): Orient the last layer so its top stickers face up.
+- [3x3 PLL](https://www.cubedesk.io/trainer/333/PLL): Move the oriented last-layer pieces into their correct positions.
+- [2x2 CLL](https://www.cubedesk.io/trainer/222/CLL): Solve the last layer in one algorithm after completing the first layer.
+
+## Connect a smart cube or timer
+
+- [Supported devices](https://www.cubedesk.io/supported-devices): Check the exact model. CubeDesk supports select GAN, MoYu, QiYi, GoCube, and Giiker cubes, GAN Bluetooth timers, and wired StackMat Pro timers.
+- [Bluetooth setup and troubleshooting](https://www.cubedesk.io/guides/bluetooth-troubleshooting): Check browser compatibility, pair a device, or correct a cube that's out of sync.
+
+In Settings → Timer, set Timer input type to Smart Cube for a 2x2 or 3x3 Bluetooth cube, Smart Timer for a Bluetooth timer, or StackMat for a wired timer. A smart cube records turns so you can compare recognition time, execution time, and turns per second for each step.
+
+## Race and compare results
+
+- [Play](https://www.cubedesk.io/play): Sign in to race a random opponent or invite a friend with a link. The first player to win five solves wins the head-to-head match.
+- [Leaderboard](https://www.cubedesk.io/community/leaderboards): Compare Elo ratings from rated matches.
+- [Link a WCA account](https://www.cubedesk.io/guides/connect-wca-account): Show your official personal bests and rankings alongside your practice results on your profile.
+
+## Import and back up solves
+
+- [Migrate from csTimer](https://www.cubedesk.io/guides/migrate-from-cstimer): In the browser where you used csTimer, choose Export to file. Sign in to CubeDesk, choose Settings → Data → Import data → Import from csTimer, and upload the .txt file. Review the sessions before confirming.
+- [Data settings](https://www.cubedesk.io/settings/data): Choose Export data to download a backup of your solves and sessions. Use Import from CubeDesk to restore it.
+
+Each csTimer import creates new sessions. Import each file only once to avoid duplicates. Times, penalties, scrambles, dates, and comments transfer. The import skips inspection times, multi-phase splits, and csTimer settings.
+
+## Frequently asked questions
+
+### How does CubeDesk calculate an average of 5 (Ao5)?
+
+CubeDesk drops the fastest and slowest results and averages the other three. A DNF (did not finish) counts as the slowest result. For example, 10, 11, 12, 13 seconds and a DNF give an Ao5 of 12 seconds. With two or more DNFs, the average is DNF. An average of 12 (Ao12) follows the same rule and averages the remaining ten results.
+
+### Why can't my browser find my smart cube?
+
+Use a browser with Web Bluetooth, such as Chrome or Edge on desktop or Android, or Bluefy on iPhone or iPad. Turn a face to wake the cube, disconnect it from other apps, then select Connect in CubeDesk.
+
+### Why doesn't the 3D cube match my physical cube?
+
+Solve the physical cube, open the menu next to Connect, and choose Mark as solved. If only the viewing angle is wrong, use Reset orientation on cubes with a gyroscope.
+
+### Can I use CubeDesk offline?
+
+CubeDesk needs an internet connection. See [CubeDesk vs csTimer](https://www.cubedesk.io/cubedesk-vs-cstimer) for differences in offline use, storage, and training tools.
+
+## Help and project information
+
+- [Discord](https://discord.gg/wdVbhDnsQV): Ask questions or suggest features.
+- [GitHub issues](https://github.com/kash/cubedesk/issues): Report bugs. For connection problems, include the device model, browser, and operating system.
+- [Source code](https://github.com/kash/cubedesk): Find local setup and contribution instructions.
+- [About CubeDesk](https://www.cubedesk.io/about): Read how the project started.
+- [Privacy policy](https://www.cubedesk.io/privacy)
+- [Terms of service](https://www.cubedesk.io/terms)

@@ -1,8 +1,9 @@
+import type {Solve} from '@/generated/prisma/client';
+import type {SolveMethodStep, SolveStepSummary} from '@/types/solve';
+import {logger} from '@/server/services/logger';
 import {getMatchingOLLState, getMatchingPLLState} from '@/server/util/solve/ll_states';
 import {getLLState, reverseTurns} from '@/server/util/solve/turns';
-import {logger} from '@/server/services/logger';
 import {decodeSmartTurns, encodeSmartTurns, RecordedSmartTurn} from '@/shared/smart_turns';
-import type {SolveMethodStep} from '@/types/solve';
 import {processSmartTurns, SmartTurn} from '@/util/smart_scramble';
 import Cube from 'cubejs';
 
@@ -339,7 +340,7 @@ export function getSolveSteps(turns: RecordedSmartTurn[]) {
 
 	function getCenterFromSide(side, state) {
 		const first = getFirstIndexFromSide(side);
-		return state[getCenterIndexGivenAnyIndex(first)];
+		return getCenterGivenAnyIndex(first, state);
 	}
 
 	function getCenterGivenAnyIndex(absoluteIndex, state) {
@@ -544,6 +545,42 @@ function hasSolveSteps(eventType: string | null | undefined) {
 	return eventType === '333';
 }
 
+function stepSummary(name: string, step: SolveStepData): SolveStepSummary {
+	return {
+		turn_count: step.turnCount || 0,
+		turns: step.turnsString,
+		total_time: step.time,
+		parent_name: step.parentName,
+		tps: step.tps,
+		recognition_time: step.recognitionTime,
+		oll_case_key: step.ollCaseKey || null,
+		pll_case_key: step.pllCaseKey || null,
+		step_name: name,
+	};
+}
+
+export function getSharedSolveAnalysis(
+	solve: Pick<Solve, 'event_type' | 'is_smart_cube' | 'smart_turns' | 'smart_turn_count' | 'raw_time' | 'inspection_time'>,
+) {
+	if (!solve.is_smart_cube || !solve.smart_turns) return null;
+
+	try {
+		const turns = decodeSmartTurns(solve.smart_turns);
+		const steps = hasSolveSteps(solve.event_type) ? getSolveSteps(turns) : {};
+		return {
+			solution: processSmartTurns(turns, true).join(' '),
+			smart_turn_count: solve.smart_turn_count,
+			raw_time: solve.raw_time,
+			inspection_time: solve.inspection_time,
+			solve_method_steps: Object.entries(steps).flatMap(([name, step]) =>
+				step ? [stepSummary(name, step)] : [],
+			),
+		};
+	} catch {
+		return null;
+	}
+}
+
 // Steps are derived on read rather than stored, since they're fully determined by the recorded turns
 export function getSolveMethodSteps(solve: {
 	id: string;
@@ -568,18 +605,10 @@ export function getSolveMethodSteps(solve: {
 		output.push({
 			id: `${solve.id}:${name}`,
 			solve_id: solve.id,
-			turn_count: step.turnCount || 0,
-			turns: step.turnsString,
-			total_time: step.time,
-			parent_name: step.parentName,
-			tps: step.tps,
+			...stepSummary(name, step),
 			skipped: step.skipped,
-			recognition_time: step.recognitionTime,
-			oll_case_key: step.ollCaseKey || null,
-			pll_case_key: step.pllCaseKey || null,
 			method_name: 'cfop',
 			step_index: step.index,
-			step_name: name,
 			created_at: solve.created_at,
 		});
 	}

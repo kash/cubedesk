@@ -3,19 +3,19 @@ import {PlayerStatus} from '@/client/shared/match/types';
 import {GameSolveRow, PlayerStatusInfo} from '@/components/play/game/Game';
 import {MatchParticipant} from '@/types/match';
 import {ClientMatch} from '@/types/match';
-import {Solve} from '@/types/solve';
+import {MatchSolve} from '@/types/solve';
 import {getTimeString} from '@/util/time';
 
 interface RoundStatus {
 	playerStatus: PlayerStatus;
-	fastestSolve?: Solve;
+	fastestSolve?: MatchSolve;
 	fastestPlayer?: MatchParticipant;
 }
 
 export function getHeadToHeadPlayerStatusInfo(
 	myId: string,
 	timeIndex: number,
-	solves: Solve[],
+	solves: MatchSolve[],
 	match?: ClientMatch
 ): PlayerStatusInfo {
 	let status = PlayerStatus.Playing;
@@ -73,7 +73,7 @@ export function getHeadToHeadPlayerStatusInfo(
 export function getHeadToHeadSolveRowInfo(
 	myId: string,
 	timeIndex: number,
-	solves: Solve[],
+	solves: MatchSolve[],
 	match?: ClientMatch
 ): GameSolveRow {
 	const mySolve = solves[timeIndex];
@@ -131,7 +131,7 @@ export function getHeadToHeadSolveRowInfo(
 	return info;
 }
 
-function getStatusForSolveIndex(timeIndex: number, solves: Solve[], match: ClientMatch): RoundStatus {
+function getStatusForSolveIndex(timeIndex: number, solves: MatchSolve[], match: ClientMatch): RoundStatus {
 	let fastestPlayer: MatchParticipant | null = null;
 	let playersDoneCount = 0;
 	const players = match.participants ?? [];

@@ -1,14 +1,13 @@
-import {Solve} from '@/types/solve';
-import {SolveMethodStep} from '@/types/solve';
+import {SolveAnalysis, SolveStepSummary} from '@/types/solve';
 
 export interface SolveStepWithChildren {
-	step: SolveMethodStep;
-	children: SolveMethodStep[];
+	step: SolveStepSummary;
+	children: SolveStepSummary[];
 }
 
-export function getSolveStepsWithChildren(solve: Solve): SolveStepWithChildren[] {
+export function getSolveStepsWithChildren(solve: SolveAnalysis): SolveStepWithChildren[] {
 	const steps: SolveStepWithChildren[] = [];
-	const children: SolveMethodStep[] = [];
+	const children: SolveStepSummary[] = [];
 
 	for (const step of solve.solve_method_steps || []) {
 		if (step.parent_name) {
@@ -33,8 +32,8 @@ export function getSolveStepsWithChildren(solve: Solve): SolveStepWithChildren[]
 	return steps;
 }
 
-export function getSolveStepsWithoutParents(solve: Solve): SolveMethodStep[] {
-	const output: SolveMethodStep[] = [];
+export function getSolveStepsWithoutParents(solve: SolveAnalysis): SolveStepSummary[] {
+	const output: SolveStepSummary[] = [];
 	const steps = getSolveStepsWithChildren(solve);
 
 	for (const step of steps) {

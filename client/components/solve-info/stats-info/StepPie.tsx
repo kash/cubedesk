@@ -1,7 +1,7 @@
 import HorizontalNav from '@/components/common/HorizontalNav';
 import {STEP_NAME_MAP} from '@/components/solve-info/util/consts';
 import {getSolveStepsWithoutParents} from '@/components/solve-info/util/solution';
-import {Solve} from '@/types/solve';
+import {SolveAnalysis} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {getTimeString} from '@/util/time';
 import {Group} from '@visx/group';
@@ -31,7 +31,7 @@ const SIZE = 168;
 const THICKNESS = 26;
 
 interface Props {
-	solve: Solve;
+	solve: SolveAnalysis;
 }
 
 interface StepPieDatum {

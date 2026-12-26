@@ -1,6 +1,7 @@
+import {disconnectSessionSockets} from '@/server/match/init';
 import {getUserByEmail} from '@/server/models/user_account';
 import {publicProcedure, router} from '@/server/trpc/trpc';
-import {getJwtString} from '@/server/util/auth';
+import {clearSessionCookie, issueSession, verifySessionToken} from '@/server/util/auth';
 import {checkPassword} from '@/server/util/password';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
@@ -24,8 +25,7 @@ export const authRouter = router({
 				throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid login'});
 			}
 
-			const jwt = getJwtString(user);
-			ctx.res.cookie('session', jwt, {maxAge: 2147483647, httpOnly: true});
+			await issueSession(ctx.res, user);
 
 			// The row from getUserByEmail includes full integrations (OAuth
 			// tokens) and the password hash — never return it. The client only
@@ -33,8 +33,15 @@ export const authRouter = router({
 			return {id: user.id};
 		}),
 
-	logOut: publicProcedure.mutation(({ctx}) => {
-		ctx.res.clearCookie('session');
+	logOut: publicProcedure.mutation(async ({ctx}) => {
+		const session = verifySessionToken(ctx.req.cookies.session);
+		if (session) {
+			await ctx.prisma.authSession.deleteMany({
+				where: {id: session.id, user_id: session.user_id},
+			});
+			disconnectSessionSockets(session.id);
+		}
+		clearSessionCookie(ctx.res);
 
 		return ctx.user ? {id: ctx.user.id} : null;
 	}),
