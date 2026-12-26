@@ -7,6 +7,7 @@ import {Spinner} from '@/components/ui/spinner';
 import {api} from '@/util/api';
 import {validateStrongPassword} from '@/util/auth/password';
 import {useInput} from '@/util/hooks/useInput';
+import {socketClient} from '@/util/socket/socketio';
 import {toastSuccess} from '@/util/toast';
 import React, {useState} from 'react';
 
@@ -38,6 +39,7 @@ export default function Password() {
 				new_password: password,
 			});
 
+			socketClient().disconnect().connect();
 			toastSuccess('Successfully updated password');
 		} catch (err) {
 			setError(err instanceof Error ? err.message : 'Could not update password');
