@@ -1,7 +1,7 @@
 import {getPrisma} from '@/server/database';
+import {getReportSummaries} from '@/server/models/report';
 import {getUserById} from '@/server/models/user_account';
 import {adminProcedure, protectedProcedure, router} from '@/server/trpc/trpc';
-import {reportInclude, ReportSummary} from '@/types/report';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
@@ -17,45 +17,14 @@ export function resolveReportsOfUserId(userId: string) {
 }
 
 export const reportRouter = router({
-	// Unresolved reports, grouped per reported user
-	list: adminProcedure.query(async () => {
-		const reports = await getPrisma().report.findMany({
-			where: {
-				resolved_at: null,
-			},
-			include: reportInclude,
-			orderBy: {
-				created_at: 'asc',
-			},
-		});
-
-		const userMap: Record<string, ReportSummary> = {};
-		for (const report of reports) {
-			const userId = report.reported_user_id;
-
-			if (!userMap[userId]) {
-				userMap[userId] = {
-					user: report.reported_user,
-					count: 0,
-					first_report: report.created_at,
-					last_report: report.created_at,
-					reports: [],
-				};
-			}
-
-			userMap[userId].reports.push(report);
-			userMap[userId].count++;
-
-			if (userMap[userId].first_report > report.created_at) {
-				userMap[userId].first_report = report.created_at;
-			}
-			if (userMap[userId].last_report < report.created_at) {
-				userMap[userId].last_report = report.created_at;
-			}
-		}
-
-		return Object.values(userMap).sort((a, b) => b.count - a.count);
-	}),
+	list: adminProcedure
+		.input(
+			z.object({
+				page: z.number().int().min(0).default(0),
+				pageSize: z.number().int().min(1).max(100).default(10),
+			}),
+		)
+		.query(({input}) => getReportSummaries(input.page, input.pageSize)),
 
 	reportProfile: protectedProcedure
 		.input(

@@ -17,8 +17,10 @@ interface Props<T> {
 	emptyText?: string;
 }
 
+export const listQueryPrefix = (id: string) => ['paginated-list', id] as const;
+
 export const listQueryKey = (id: string, searchQuery: string, pageSize: number, page: number) =>
-	['paginated-list', id, searchQuery, pageSize, page] as const;
+	[...listQueryPrefix(id), searchQuery, pageSize, page] as const;
 
 export default function PaginatedList<T>({
 	fetchData,
@@ -47,17 +49,22 @@ export default function PaginatedList<T>({
 		retry: 1,
 		refetchOnWindowFocus: false,
 	});
+	const data = request.data;
+	const totalPages = data ? Math.ceil(data.total / pageSize) : 0;
+	const lastPage = Math.max(0, totalPages - 1);
+	const outOfRange = request.isSuccess && page > lastPage;
+	const loading = request.isPending || outOfRange;
 	const navigationKey = JSON.stringify([id, searchQuery, page]);
 	const previousNavigation = useRef(navigationKey);
 
 	useEffect(() => {
-		if (queryMatches) return;
+		if (queryMatches && (!outOfRange || request.isFetching)) return;
 		const next = new URLSearchParams(location.search);
-		next.set('page', '0');
+		next.set('page', outOfRange ? String(lastPage) : '0');
 		if (searchQuery) next.set('listQuery', searchQuery);
 		else next.delete('listQuery');
 		history.replace({...location, search: next.toString()});
-	}, [queryMatches, searchQuery, history, location]);
+	}, [queryMatches, searchQuery, history, location, outOfRange, lastPage, request.isFetching]);
 
 	useEffect(() => {
 		if (previousNavigation.current !== navigationKey) {
@@ -72,10 +79,9 @@ export default function PaginatedList<T>({
 		history.push({...location, search: next.toString()});
 	}
 
-	const data = request.data;
 	return (
-		<div ref={root} className="w-full scroll-mt-4" aria-busy={request.isPending}>
-			{request.isPending ? (
+		<div ref={root} className="w-full scroll-mt-4" aria-busy={loading}>
+			{loading ? (
 				<ListSkeleton />
 			) : request.isError ? (
 				<div
@@ -101,11 +107,11 @@ export default function PaginatedList<T>({
 						) : (
 							<Empty text={emptyText} />
 						)}
-						{(data.total > 0 || page > 0) && (
+						{data.total > 0 && (
 							<PageControls
 								className="mt-6"
 								page={page}
-								totalPages={Math.ceil(data.total / pageSize)}
+								totalPages={totalPages}
 								hasMore={data.hasMore}
 								onPrevious={() => changePage(Math.max(0, page - 1))}
 								onNext={() => changePage(page + 1)}
