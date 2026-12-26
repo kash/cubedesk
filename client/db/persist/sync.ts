@@ -1,6 +1,13 @@
 import {MemoryTable} from '@/db/memory/table';
 import {postChanges, postReplaced} from '@/db/persist/broadcast';
-import {CubedeskDb, DATA_VERSION, disablePersistence, getDatabase} from '@/db/persist/database';
+import {
+	clearStoredAccount,
+	CubedeskDb,
+	DATA_VERSION,
+	disablePersistence,
+	getActiveUserId,
+	getDatabase,
+} from '@/db/persist/database';
 import {getLiveTabIds} from '@/db/persist/locks';
 import {beginSolveSync} from '@/db/persist/sync-status';
 import {
@@ -172,6 +179,7 @@ async function downloadSolvesAndSessions(
 		return;
 	}
 
+	if (getActiveUserId() !== user.id) return;
 	initSolveDb(solveChanges.applyTo(solves));
 	initSessionDb(sessionChanges.applyTo(sessions));
 
@@ -234,6 +242,7 @@ async function syncChanges(
 	sessionChanges: ChangeTracker<Session>,
 ): Promise<boolean> {
 	const changes = await trpc.sync.changes.query({since});
+	if (getActiveUserId() !== userId) return true;
 	if (changes.rev < since) {
 		return false;
 	}
@@ -285,8 +294,9 @@ async function syncChanges(
 	const sessionIds = [...local.putSessions.map((session) => session.id), ...deleteSessionIds];
 
 	let matchesServer = true;
-	await enqueueWrite('sync-changes', async (db) => {
-		await db.transaction('rw', [db.meta, db.pendingOps, db.solves, db.sessions], async () => {
+	await enqueueWrite(
+		'sync-changes',
+		async (db) => {
 			await db.pendingOps.bulkDelete(orphanOpIds);
 			await applyChanges(db, local);
 
@@ -310,14 +320,15 @@ async function syncChanges(
 				dataVersion: DATA_VERSION,
 				updatedAt: Date.now(),
 			});
-		});
-
-		if (solveIds.length + sessionIds.length > REPLACE_NOTICE_THRESHOLD) {
-			postReplaced();
-		} else {
-			postChanges(solveIds, sessionIds);
-		}
-	});
+		},
+		() => {
+			if (solveIds.length + sessionIds.length > REPLACE_NOTICE_THRESHOLD) {
+				postReplaced();
+			} else {
+				postChanges(solveIds, sessionIds);
+			}
+		},
+	);
 
 	if (!matchesServer) {
 		console.warn(
@@ -406,8 +417,9 @@ function writeSnapshot(userId: string, hash: string | null, rev: number, orphanO
 	const solves = getSolveDb().all();
 	const sessions = getSessionDb().all();
 
-	enqueueWrite('snapshot', async (db) => {
-		await db.transaction('rw', [db.meta, db.pendingOps, db.solves, db.sessions], async () => {
+	enqueueWrite(
+		'snapshot',
+		async (db) => {
 			await db.meta.delete('sync');
 			await db.pendingOps.bulkDelete(orphanOpIds);
 			await db.solves.clear();
@@ -425,37 +437,25 @@ function writeSnapshot(userId: string, hash: string | null, rev: number, orphanO
 				dataVersion: DATA_VERSION,
 				updatedAt: Date.now(),
 			});
-		});
-
-		clearLocalDataStaleMark();
-		postReplaced();
-	});
+		},
+		() => {
+			clearLocalDataStaleMark();
+			postReplaced();
+		},
+	);
 }
 
 /**
  * Clears all local solves and sessions, in memory and in the local DB (e.g. on logout)
  */
 export async function clearLocalData() {
+	const userId = getActiveUserId();
+	if (!userId) return;
 	await flushWrites(1500);
-
-	const db = getDatabase();
-	if (db) {
-		try {
-			await db.transaction(
-				'rw',
-				[db.meta, db.pendingOps, db.solves, db.sessions],
-				async () => {
-					await Promise.all([
-						db.meta.clear(),
-						db.pendingOps.clear(),
-						db.solves.clear(),
-						db.sessions.clear(),
-					]);
-				},
-			);
-		} catch (error) {
-			console.error('Could not clear local data', error);
-		}
+	try {
+		await clearStoredAccount(userId);
+	} catch (error) {
+		console.error('Could not clear local data', error);
 	}
 
 	getSolveDb().clear();

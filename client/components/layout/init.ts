@@ -2,8 +2,7 @@ import {addFriendships} from '@/actions/account';
 import {setGeneral} from '@/actions/general';
 import {initStatsModuleStore} from '@/actions/stats';
 import {getMe, getStore} from '@/components/store';
-import {listenForOtherTabChanges} from '@/db/persist/broadcast';
-import {disablePersistence, setActiveUserId} from '@/db/persist/database';
+import {disablePersistence, getActiveUserId, ownsLocalData} from '@/db/persist/database';
 import {loadDemoSolves} from '@/db/persist/demo';
 import {removeLegacyLocalData} from '@/db/persist/legacy';
 import {holdTabLock} from '@/db/persist/locks';
@@ -64,10 +63,9 @@ export async function initAppData(
 		return;
 	}
 
+	if (getActiveUserId() !== me.id) return;
 	removeLegacyLocalData();
-	setActiveUserId(me.id);
 	holdTabLock();
-	listenForOtherTabChanges();
 
 	// Embedded in the page by the server when available, so these usually need no requests
 	const bootstrap = getAppBootstrap();
@@ -97,6 +95,7 @@ export async function initAppData(
 
 async function initSolvesAndSessions(me: UserAccount) {
 	const local = await loadLocalSnapshot(me, LOCAL_DATA_TIMEOUT_MS);
+	if (getActiveUserId() !== me.id) return;
 	if (local) {
 		initSolveDb(local.solves);
 		initSessionDb(local.sessions);
@@ -143,8 +142,11 @@ async function initStatsModule(dispatch: Dispatch<any>, bootstrap: AppBootstrap 
 async function initSettings(userId: string, bootstrap: AppBootstrap | null) {
 	const backendSettings = (bootstrap ? bootstrap.settings : await trpc.setting.get.query()) ?? {};
 
+	if (getActiveUserId() !== userId) return;
 	const settings: SettingValue[] = [];
-	const localSettings = getAllLocalSettings(userId);
+	const localSettings = ownsLocalData(userId)
+		? getAllLocalSettings(userId)
+		: getDefaultSettings();
 	const defaultSettings = {...getDefaultSettings()};
 
 	for (const key of Object.keys(defaultSettings)) {

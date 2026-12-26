@@ -1,5 +1,11 @@
 import {postChanges} from '@/db/persist/broadcast';
-import {CubedeskDb, disablePersistence, getActiveUserId, getDatabase} from '@/db/persist/database';
+import {
+	CubedeskDb,
+	disablePersistence,
+	getActiveUserId,
+	getDatabase,
+	ownsLocalData,
+} from '@/db/persist/database';
 import {TAB_ID, withLock} from '@/db/persist/locks';
 import {waitForSolveSync} from '@/db/persist/sync-status';
 import {generateUUID} from '@/shared/code';
@@ -29,15 +35,41 @@ let writeQueue: Promise<void> = Promise.resolve();
 export function enqueueWrite(
 	label: string,
 	write: (db: CubedeskDb) => Promise<void>,
+	afterCommit?: () => void,
 ): Promise<void> {
+	const userId = getActiveUserId();
 	const run = writeQueue.then(async () => {
 		const db = getDatabase();
-		if (!db) {
+		if (!userId || !db) {
 			return;
 		}
 
 		try {
-			await write(db);
+			const committed = await db.transaction(
+				'rw',
+				[db.meta, db.pendingOps, db.solves, db.sessions],
+				async () => {
+					const meta = await db.meta.get('sync');
+					if (!ownsLocalData(userId)) return false;
+					if (meta && meta.userId !== userId) {
+						if (label !== 'snapshot') return false;
+						await db.pendingOps.clear();
+					}
+					if (!meta && label !== 'snapshot') {
+						await db.meta.put({
+							key: 'sync',
+							userId,
+							hash: null,
+							valid: false,
+							dataVersion: 0,
+							updatedAt: Date.now(),
+						});
+					}
+					await write(db);
+					return true;
+				},
+			);
+			if (committed && userId === getActiveUserId()) afterCommit?.();
 		} catch (error) {
 			await handleWriteFailure(label, error);
 		}
@@ -81,7 +113,13 @@ async function handleWriteFailure(label: string, error: unknown) {
 	}
 
 	try {
-		await getDatabase()?.meta.update('sync', {valid: false});
+		const userId = getActiveUserId();
+		if (userId)
+			await getDatabase()
+				?.meta.where('key')
+				.equals('sync')
+				.filter((meta) => meta.userId === userId)
+				.modify({valid: false});
 	} catch {
 		// The stale flag covers this
 	}
@@ -127,34 +165,35 @@ export interface LocalOp {
 export function beginOp(kind: string, localFirst: LocalChanges = {}): LocalOp {
 	const id = generateUUID();
 
-	const recorded = enqueueWrite(kind, async (db) => {
-		await db.transaction('rw', [db.pendingOps, db.solves, db.sessions], async () => {
+	const recorded = enqueueWrite(
+		kind,
+		async (db) => {
 			await db.pendingOps.add({id, tabId: TAB_ID, kind, createdAt: Date.now()});
 			await applyChanges(db, localFirst);
-		});
-		notifyOtherTabs(localFirst);
-	});
+		},
+		() => notifyOtherTabs(localFirst),
+	);
 
 	return {
 		// Don't hold up the server call for long if IndexedDB is slow. The op is still recorded in order.
 		durable: Promise.race([recorded, delay(2000)]),
 		confirm: (afterServer = {}) => {
-			enqueueWrite(kind, async (db) => {
-				await db.transaction('rw', [db.solves, db.sessions], () =>
-					applyChanges(db, afterServer),
-				);
-				notifyOtherTabs(afterServer);
-			});
+			enqueueWrite(
+				kind,
+				(db) => applyChanges(db, afterServer),
+				() => notifyOtherTabs(afterServer),
+			);
 			scheduleHashBump(id);
 		},
 		fail: (revert = {}) => {
-			enqueueWrite(kind, async (db) => {
-				await db.transaction('rw', [db.solves, db.sessions, db.meta], async () => {
+			enqueueWrite(
+				kind,
+				async (db) => {
 					await applyChanges(db, revert);
 					await db.meta.update('sync', {valid: false});
-				});
-				notifyOtherTabs(revert);
-			});
+				},
+				() => notifyOtherTabs(revert),
+			);
 			scheduleHashBump(id);
 		},
 	};
@@ -203,6 +242,8 @@ async function bumpHashForFinishedOps() {
 		// Let the confirmed changes reach the local DB before claiming it matches the server
 		await writeQueue;
 
+		const userId = getActiveUserId();
+		if (!userId) return;
 		const db = getDatabase();
 		if (!db) {
 			await trpc.user.updateOfflineHash.mutate({hash: nextHash});
@@ -212,6 +253,7 @@ async function bumpHashForFinishedOps() {
 
 		await withLock(HASH_LOCK, async () => {
 			const before = await db.meta.get('sync');
+			if (!ownsLocalData(userId) || (before && before.userId !== userId)) return;
 			const {applied} = await trpc.user.updateOfflineHash.mutate({
 				hash: nextHash,
 				expected: before?.hash ?? null,
@@ -219,6 +261,7 @@ async function bumpHashForFinishedOps() {
 
 			await db.transaction('rw', [db.meta, db.pendingOps], async () => {
 				const current = await db.meta.get('sync');
+				if (!ownsLocalData(userId) || (current && current.userId !== userId)) return;
 				if (current) {
 					// Another tab may have rewritten the local copy while the server call was in flight
 					const unchanged = !!before && current.hash === before.hash;

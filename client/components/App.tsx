@@ -3,8 +3,10 @@ import {findPage, loadPage} from '@/components/layout/Routes';
 import {setStore} from '@/components/store';
 import reducers from '@/reducers/reducers';
 import {TRPCProvider} from '@/util/api';
+import {initAccountSession} from '@/util/auth/session';
 import {hasFrameFromBundle, initSentry} from '@/util/sentry';
 import {initThemeFromLocalStorage} from '@/util/themes/theme_init';
+import {checkSession} from '@/util/trpc';
 import React from 'react';
 import {createRoot, hydrateRoot} from 'react-dom/client';
 import {HelmetProvider} from 'react-helmet-async';
@@ -20,6 +22,14 @@ initThemeFromLocalStorage(preloadedState?.account?.me?.id);
 const store = createStore(reducers, preloadedState, applyMiddleware(promise, thunk));
 
 setStore(store);
+initAccountSession(preloadedState?.account?.me?.id);
+window.addEventListener('online', checkSession);
+window.addEventListener('pageshow', (event) => {
+	if (event.persisted) checkSession();
+});
+document.addEventListener('visibilitychange', () => {
+	if (document.visibilityState === 'visible') checkSession();
+});
 
 delete window.__STORE__;
 

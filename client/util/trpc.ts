@@ -1,5 +1,6 @@
 import type {AppRouter} from '@/server/trpc/router';
-import {sessionExpiredLink} from '@/util/auth/session_expired';
+import {getActiveUserId} from '@/db/persist/database';
+import {sessionExpiredLink, sessionHeaders} from '@/util/auth/session_expired';
 import {createTRPCClient, httpBatchLink, httpLink, splitLink} from '@trpc/client';
 
 type FetchType = (url: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -35,12 +36,18 @@ export const trpc = createTRPCClient<AppRouter>({
 			condition: (op) => UNBATCHED_PATHS.has(op.path),
 			true: httpLink({
 				url: getTRPCUrl(),
+				headers: sessionHeaders,
 				fetch: getFetch(),
 			}),
 			false: httpBatchLink({
 				url: getTRPCUrl(),
+				headers: sessionHeaders,
 				fetch: getFetch(),
 			}),
 		}),
 	],
 });
+
+export function checkSession() {
+	if (getActiveUserId()) void trpc.user.me.query().catch(() => {});
+}
