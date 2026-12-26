@@ -5,7 +5,6 @@ struct SolvesHeader: View {
 	@Bindable var list: SolveListModel
 	let session: Session?
 	let openSessions: () -> Void
-	@State private var picksEvent = false
 	@State private var isCreating = false
 	@Environment(AppModel.self) private var model
 
@@ -21,12 +20,9 @@ struct SolvesHeader: View {
 
 	@ViewBuilder private var controls: some View {
 		HStack(spacing: 0) {
-			EventButton(event: selectedEvent) { picksEvent = true }
-				.sheet(isPresented: $picksEvent) {
-					EventPickerSheet(selection: list.query.eventType, filterEvents: events, selectAll: {
-						list.query.eventType = nil
-					}) { list.query.eventType = $0.id }
-				}
+			EventDropdown(event: list.query.eventType.flatMap { model.settings.event(id: $0) }, filterIDs: { list.contents?.events ?? [] }) {
+				list.query.eventType = $0?.id
+			}
 			SessionDropdown(session: session, manage: openSessions, create: { isCreating = true }) { session in
 				list.scope = session.map { .session($0.id) } ?? .everything
 			}
@@ -78,16 +74,6 @@ struct SolvesHeader: View {
 	private var count: Int { list.contents?.solves.count ?? 0 }
 
 	private var isEverythingSelected: Bool { count > 0 && list.selectedCount == count }
-
-	private var events: [EventType] {
-		(list.contents?.events ?? []).map(event)
-	}
-
-	private var selectedEvent: EventType? { list.query.eventType.map(event) }
-
-	private func event(_ id: String) -> EventType {
-		model.settings.event(id: id) ?? EventType(id: id, name: "Deleted event", scramble: "none")
-	}
 
 	private var textTitle: String {
 		let count = CountText.solves(count)

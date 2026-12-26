@@ -13,11 +13,12 @@ struct SheetPage<Content: View, Actions: View>: View {
 	}
 
 	var body: some View {
-		NavigationStack {
-			content.screenHeader {
-				ScreenHeader(title, trailing: { HStack(spacing: Spacing.s) { actions } })
-					.padding(.top, Spacing.m)
-			}
+		VStack(spacing: 0) {
+			ScreenHeader(title, trailing: { HStack(spacing: Spacing.s) { actions } })
+				.padding(.horizontal, Spacing.margin)
+				.padding(.top, Spacing.l)
+				.padding(.bottom, Spacing.s)
+			content
 		}
 		.overlay(alignment: .bottom) {
 			if model.undo.isOffered { UndoBar(count: 1, undo: model.undo.undo) }

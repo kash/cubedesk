@@ -1,35 +1,41 @@
+import CubeDeskCore
 import SwiftUI
 
 struct StatsHeader: View {
-	let event: String
-	let session: String?
-	let sessions: [StatsPicker.Option]
-	let onEvent: () -> Void
+	let filter: SolveFilter
+	let onEvent: (String?) -> Void
 	let onSession: (String?) -> Void
+	@Environment(AppModel.self) private var model
+	@State private var isCreating = false
+	@State private var isManaging = false
 
 	var body: some View {
-		let name = sessions.first { $0.id == session }?.name ?? "All sessions"
-		HStack(spacing: Spacing.s) {
-			Menu {
-				Picker("Session", selection: Binding { session } set: { onSession($0) }) {
-					Text("All sessions").tag(String?.none)
-					ForEach(sessions) { Text($0.name).tag($0.id) }
-				}
-			} label: {
-				PickerLabel(name)
+		HStack(spacing: 0) {
+			EventDropdown(event: filter.eventType.flatMap { model.settings.event(id: $0) }, filterIDs: eventIDs) {
+				onEvent($0?.id)
 			}
-			.menuStyle(.button)
-			.accessibilityLabel("Session, \(name)")
-			.accessibilityHint("Changes the session")
-			Button(action: onEvent) { PickerLabel(event) }
-				.accessibilityLabel("Event, \(event)")
-				.accessibilityHint("Changes the event")
-				.layoutPriority(1)
+			SessionDropdown(
+				session: filter.sessionID.flatMap { model.library.session(id: $0) },
+				manage: { isManaging = true }, create: { isCreating = true }
+			) { onSession($0?.id) }
 			Spacer(minLength: 0)
 		}
-		.buttonStyle(.outline)
 		.frame(height: ControlHeight.compact)
 		.padding(.top, Spacing.xs)
 		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+		.navigationDestination(isPresented: $isManaging) {
+			SessionsScreen {
+				onSession($0?.id)
+				isManaging = false
+			}
+		}
+		.sheet(isPresented: $isCreating) {
+			NewSessionSheet { onSession(model.library.currentSession?.id) }
+		}
+	}
+
+	private func eventIDs() -> [String] {
+		if let id = filter.sessionID { return model.library.eventTypes(inSession: id) }
+		return model.library.eventsSolved.map(\.eventType)
 	}
 }

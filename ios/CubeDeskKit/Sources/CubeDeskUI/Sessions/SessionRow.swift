@@ -9,6 +9,7 @@ struct SessionRow: View {
 	var figure: (name: String, time: Double)?
 	var isCurrent = false
 	var hasLine = false
+	var showsMenu = false
 	@Environment(AppModel.self) private var model
 	@Environment(\.dynamicTypeSize) private var typeSize
 
@@ -25,6 +26,7 @@ struct SessionRow: View {
 				.fixedSize()
 			}
 		}
+		.padding(.trailing, showsMenu ? ControlHeight.small : 0)
 		.padding(.horizontal, Self.outset)
 		.padding(.vertical, Spacing.m)
 		.frame(minHeight: 68)

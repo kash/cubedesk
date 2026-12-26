@@ -10,38 +10,35 @@ struct LastSolveModule: View {
 	}
 
 	private func details(_ solve: Solve) -> some View {
-		Button { model.sheet = .solve(solve.id) } label: {
-			HStack(spacing: Spacing.l) {
-				VStack(alignment: .leading, spacing: Spacing.s) {
-					HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
-						Text(TimeFormat.string(solve.time, decimals: model.decimals))
-							.font(Numerals.font(size: 34))
-							.foregroundStyle(solve.dnf ? Palette.red : Palette.text)
-							.contentTransition(.numericText())
-						if solve.plusTwo {
-							Text("+2").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.orange)
-						}
+		HStack(spacing: Spacing.l) {
+			VStack(alignment: .leading, spacing: Spacing.s) {
+				HStack(alignment: .firstTextBaseline, spacing: Spacing.s) {
+					Text(TimeFormat.string(solve.time, decimals: model.decimals))
+						.font(Numerals.font(size: 34))
+						.foregroundStyle(solve.dnf ? Palette.red : Palette.text)
+						.contentTransition(.numericText())
+						.moduleValue { model.sheet = .solve(solve.id) }
+						.contextMenu { SolveMenu(model: model, solve: solve) }
+					if solve.plusTwo {
+						Text("+2").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.orange)
 					}
-					.lineLimit(1)
-					.minimumScaleFactor(0.5)
-					Text(solve.scramble)
-						.font(model.font.font(size: 13, relativeTo: .footnote))
-						.foregroundStyle(Palette.secondaryText)
-						.lineSpacing(3)
-						.lineLimit(5)
 				}
-				.frame(maxWidth: .infinity, alignment: .leading)
-				ScrambleDrawingView(
-					scramble: solve.scramble, scrambleTypeID: model.settings.event(id: solve.eventType)?.scramble ?? "none",
-					frontOnly: true
-				)
-				.frame(maxWidth: 92, maxHeight: 92)
+				.lineLimit(1)
+				.minimumScaleFactor(0.5)
+				Text(solve.scramble)
+					.font(model.font.font(size: 13, relativeTo: .footnote))
+					.foregroundStyle(Palette.secondaryText)
+					.lineSpacing(3)
+					.lineLimit(5)
 			}
-			.frame(maxHeight: .infinity)
-			.contentShape(.rect)
+			.frame(maxWidth: .infinity, alignment: .leading)
+			ScrambleDrawingView(
+				scramble: solve.scramble, scrambleTypeID: model.settings.event(id: solve.eventType)?.scramble ?? "none",
+				frontOnly: true
+			)
+			.frame(maxWidth: 92, maxHeight: 92)
 		}
-		.buttonStyle(PressFadeStyle())
-		.contextMenu { SolveMenu(model: model, solve: solve) }
+		.frame(maxHeight: .infinity)
 		.animation(Motion.snappy, value: solve)
 	}
 }

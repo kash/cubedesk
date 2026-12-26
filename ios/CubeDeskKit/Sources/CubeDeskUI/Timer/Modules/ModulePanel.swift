@@ -94,11 +94,44 @@ struct ModulePanel: View {
 struct ModuleColumn: View {
 	let model: TimerModel
 
+	@Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+	@State private var hideAt = ContinuousClock.now.advanced(by: .seconds(3))
+	@State private var isVisible = true
+	@State private var leading: CGFloat = 0
+
 	var body: some View {
-		VStack(alignment: .trailing, spacing: Spacing.xs) {
-			ModulePicker().padding(.trailing, ModuleBox.inset - ModulePicker.padding)
-			ModuleBox(model: model)
-		}
+		ModuleBox(model: model)
+			.contentShape(.rect)
+			.simultaneousGesture(TapGesture().onEnded { reveal() })
+			.simultaneousGesture(DragGesture(minimumDistance: 5).onChanged { _ in
+				if !isVisible { reveal() }
+			}.onEnded { _ in reveal() })
+			.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { leading = $0 }
+			.overlay(alignment: .topTrailing) {
+				if isVisible || voiceOver {
+					ModulePicker(leading: leading) { reveal(for: .seconds(1)) }
+						.padding(.trailing, ModuleBox.inset - ModulePicker.padding)
+						.padding(.top, Spacing.xs)
+						.background {
+							Palette.card.opacity(0.96)
+								.padding(-20)
+								.blur(radius: 10)
+								.allowsHitTesting(false)
+						}
+						.transition(.opacity)
+				}
+			}
+			.clipShape(.rect(cornerRadius: ModuleBox.radius, style: .continuous))
+			.onAppear { reveal() }
+			.task(id: hideAt) {
+				do { try await Task.sleep(until: hideAt, clock: .continuous) } catch { return }
+				withAnimation(Motion.fade) { isVisible = false }
+			}
+	}
+
+	private func reveal(for duration: Duration = .seconds(3)) {
+		if !isVisible { withAnimation(.easeOut(duration: 0.12)) { isVisible = true } }
+		hideAt = .now.advanced(by: duration)
 	}
 }
 
@@ -121,18 +154,25 @@ struct ModuleBox: View {
 
 struct ModulePicker: View {
 	static let padding: CGFloat = 10
+	var leading: CGFloat?
+	var didChoose: () -> Void = {}
 
 	@AppStorage("timerModule") private var module = DeviceSettings.TimerModule.history
 
 	var body: some View {
-		Dropdown(sections: sections) {
-			Text(module.title)
-				.font(.system(.footnote, weight: .medium))
-				.foregroundStyle(Palette.secondaryText)
-				.lineLimit(1)
-				.padding(.horizontal, Self.padding)
-				.frame(minHeight: ControlHeight.small)
-				.contentShape(.rect)
+		Dropdown(sections: sections, leading: leading) {
+			HStack(spacing: 5) {
+				Text(module.title)
+					.font(.system(.footnote, weight: .medium))
+					.lineLimit(1)
+				Image(systemName: "chevron.down")
+					.font(.system(size: 9, weight: .semibold))
+					.opacity(0.7)
+			}
+			.foregroundStyle(leading == nil ? Palette.secondaryText : Palette.text)
+			.padding(.horizontal, Self.padding)
+			.frame(minHeight: ControlHeight.small)
+			.contentShape(.rect)
 		}
 		.accessibilityLabel("Panel, \(module.title)")
 	}
@@ -141,6 +181,7 @@ struct ModulePicker: View {
 		let items = DeviceSettings.TimerModule.defaults.map { choice in
 			DropdownItem(title: choice.title, systemImage: choice.symbol, isSelected: choice == module) {
 				withAnimation(Motion.fade) { module = choice }
+				didChoose()
 			}
 		}
 		return [DropdownSection(items: items)]

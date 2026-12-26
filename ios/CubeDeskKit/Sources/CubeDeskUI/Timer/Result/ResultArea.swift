@@ -7,7 +7,7 @@ struct ResultArea: View {
 	var body: some View {
 		VStack(spacing: 0) {
 			TimerCaption(model: model)
-				.frame(minHeight: 28)
+				.frame(minHeight: 10)
 			ZStack {
 				if model.showsChrome, !model.usesKeypad {
 					if let solve = model.latest.solve {

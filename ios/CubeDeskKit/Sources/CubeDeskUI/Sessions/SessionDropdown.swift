@@ -3,13 +3,14 @@ import SwiftUI
 
 struct SessionDropdown: View {
 	let session: Session?
-	var manage: (() -> Void)?
+	var allowsAll = true
+	let manage: () -> Void
 	let create: () -> Void
 	let select: (Session?) -> Void
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
-		let name = session?.displayName ?? (manage == nil ? "Session" : "All solves")
+		let name = session?.displayName ?? (allowsAll ? "All solves" : "Session")
 		Dropdown(sections: sections) {
 			HStack(spacing: 5) {
 				Text(name)
@@ -36,13 +37,15 @@ struct SessionDropdown: View {
 				select(option)
 			}
 		}
-		var actions = [DropdownItem(title: "New session", systemImage: "plus", action: create)]
-		if let manage {
+		let actions = [
+			DropdownItem(title: "New session", systemImage: "plus", action: create),
+			DropdownItem(title: "Manage sessions", systemImage: "folder", action: manage),
+		]
+		if allowsAll {
 			sessions.insert(DropdownItem(title: "All solves", isSelected: session == nil) {
 				Haptics.shared.select()
 				select(nil)
 			}, at: 0)
-			actions.append(DropdownItem(title: "Manage sessions", systemImage: "folder", action: manage))
 		}
 		return [DropdownSection(items: sessions), DropdownSection(items: actions)]
 	}

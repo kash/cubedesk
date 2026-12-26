@@ -15,7 +15,6 @@ struct SolvesScreen: View {
 		NavigationStack(path: $path) {
 			SolveListView(list: list, bottomInset: bottomInset) { listHeader }
 				.ignoresSafeArea(edges: [.horizontal, .bottom])
-				.overlay { message }
 				.overlay(alignment: .bottom) { undoBar }
 				.overlay(alignment: .bottom) { selectionBar }
 				.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomInset = $0 }
@@ -31,6 +30,9 @@ struct SolvesScreen: View {
 						path = []
 					}
 				}
+		}
+		.overlay {
+			if path.isEmpty { message }
 		}
 	}
 
@@ -64,7 +66,7 @@ struct SolvesScreen: View {
 
 	@ViewBuilder private var listHeader: some View {
 		VStack(spacing: Spacing.s) {
-			if let session, !isCurrent(session), !list.isSelecting {
+			if let session, !isCurrent(session), !list.isSelecting, list.contents?.solves.isEmpty == false {
 				SessionSwitch(current: model.library.currentSession?.displayName) {
 					Haptics.shared.succeed()
 					withAnimation(Motion.snappy) { model.library.switchSession(to: session.id) }
@@ -85,16 +87,39 @@ struct SolvesScreen: View {
 			if list.query.isFiltering {
 				SolvesMessage(title: "No solves match") {}
 			} else if model.library.isLoaded {
-				SolvesMessage(title: "Your solves will show up here") {
-					Button("Start timing") {
-						if let session, !isCurrent(session) { model.library.switchSession(to: session.id) }
-						model.tab = .timer
-					}
-					.buttonStyle(.outline)
+				EmptySession(isCurrent: session.map(isCurrent) ?? true) {
+					if let session, !isCurrent(session) { model.library.switchSession(to: session.id) }
+					model.tab = .timer
 				}
 			} else {
 				ProgressView()
 			}
 		}
+	}
+}
+
+private struct EmptySession: View {
+	let isCurrent: Bool
+	let start: () -> Void
+	@Environment(AppModel.self) private var model
+	@Environment(\.verticalSizeClass) private var height
+
+	var body: some View {
+		VStack(spacing: Spacing.m) {
+			EventIcon(event: model.settings.currentEvent, size: height == .compact ? 38 : 56, isLit: true)
+			Text("No solves yet")
+				.font(.system(.title3, weight: .semibold))
+				.foregroundStyle(Palette.text)
+			Button(action: start) {
+				Label(isCurrent ? "Start timing" : "Switch and start timing", systemImage: "stopwatch")
+					.font(.system(.subheadline, weight: .medium))
+					.foregroundStyle(Palette.text)
+					.padding(.horizontal, Spacing.l)
+					.frame(minHeight: ControlHeight.compact)
+					.background(Palette.raised, in: .capsule)
+			}
+			.buttonStyle(PressFadeStyle())
+		}
+		.padding(.horizontal, Spacing.margin)
 	}
 }

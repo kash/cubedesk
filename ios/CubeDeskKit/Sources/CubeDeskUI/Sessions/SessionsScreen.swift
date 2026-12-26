@@ -4,6 +4,7 @@ import SwiftUI
 struct SessionsScreen: View {
 	private static let searchThreshold = 8
 
+	var allowsAll = true
 	let onSelect: (Session?) -> Void
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
@@ -23,7 +24,7 @@ struct SessionsScreen: View {
 						.padding(.horizontal, Spacing.margin)
 						.padding(.bottom, Spacing.m)
 				}
-				if search.isEmpty, !editMode.isEditing { everything }
+				if allowsAll, search.isEmpty, !editMode.isEditing { everything }
 				let sessions = sessions
 				ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
 					row(session, before: index + 1 < sessions.count ? sessions[index + 1] : nil)
@@ -121,13 +122,23 @@ struct SessionsScreen: View {
 			SessionRow(
 				name: session.displayName, summary: store.overviews == nil ? " " : model.summary(of: overview),
 				figure: editMode.isEditing ? nil : overview?.figure, isCurrent: isCurrent,
-				hasLine: next != nil && !isCurrent && !self.isCurrent(next)
+				hasLine: next != nil && !isCurrent && !self.isCurrent(next), showsMenu: !editMode.isEditing
 			)
 		}
 		.buttonStyle(SessionRowStyle())
 		.disabled(editMode.isEditing)
+		.overlay(alignment: .trailing) {
+			if !editMode.isEditing {
+				Menu { SessionMenu(session: session, action: $action, dismiss: dismiss) } label: {
+					IconButtonLabel(systemImage: "ellipsis")
+				}
+				.buttonStyle(PressFadeStyle())
+				.padding(.trailing, Spacing.l)
+				.accessibilityLabel("Options for \(session.displayName)")
+			}
+		}
 		.contentShape(.contextMenuPreview, .rect(cornerRadius: Radius.card, style: .continuous))
-		.contextMenu { SessionMenu(session: session, action: $action) }
+		.contextMenu { SessionMenu(session: session, action: $action, dismiss: dismiss) }
 		.swipeActions(edge: .leading) {
 			if !isCurrent {
 				Button("Use") { use(session) }.tint(Color(white: 0.2))

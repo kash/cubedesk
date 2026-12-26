@@ -4,6 +4,7 @@ import SwiftUI
 struct QuickStatTile: View {
 	let block: QuickStatBlock
 	let value: String
+	let open: () -> Void
 
 	var body: some View {
 		GeometryReader { proxy in
@@ -11,11 +12,14 @@ struct QuickStatTile: View {
 				Text(block.shortLabel.isEmpty ? "single" : block.shortLabel)
 					.font(.system(size: 12, weight: .medium))
 					.foregroundStyle(Palette.secondaryText)
+					.accessibilityHidden(true)
 				Text(value)
 					.font(Numerals.font(size: valueSize(in: proxy.size)))
 					.foregroundStyle(StatColor.color(block.colorName))
 					.minimumScaleFactor(0.5)
 					.contentTransition(.numericText())
+					.moduleValue(action: open)
+					.accessibilityLabel("\(block.description()), \(value)")
 			}
 			.lineLimit(1)
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

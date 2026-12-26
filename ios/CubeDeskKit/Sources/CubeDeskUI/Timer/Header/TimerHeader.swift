@@ -15,9 +15,12 @@ struct TimerHeader: View {
 				.transition(.opacity)
 			} else {
 				HStack(spacing: 0) {
-					EventButton(event: model.event) { model.sheet = .events }
+					EventDropdown(event: model.event) { event in
+						if let event { model.settings.update { $0.eventType = event.id } }
+					}
 					SessionDropdown(
-						session: model.library.currentSession, create: { model.sheet = .newSession }
+						session: model.library.currentSession, allowsAll: false,
+						manage: { model.sheet = .sessions }, create: { model.sheet = .newSession }
 					) { session in
 						if let session { model.library.switchSession(to: session.id) }
 					}

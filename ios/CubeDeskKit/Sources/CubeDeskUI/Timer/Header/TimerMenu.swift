@@ -35,6 +35,11 @@ struct TimerMenu: View {
 				input("Smart timer", "timer", .smartTimer),
 			]),
 		]
+		if settings.inspection {
+			sections[0].items.insert(DropdownItem(title: "Inspection options", systemImage: "slider.horizontal.3") {
+				model.sheet = .inspection
+			}, at: 2)
+		}
 		if model.input == .smartCube, !model.app.environment.smartDevices.devices.isEmpty {
 			sections.append(DropdownSection(items: [
 				DropdownItem(title: "Manage smart cubes", systemImage: "slider.horizontal.3") {

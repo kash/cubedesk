@@ -11,6 +11,7 @@ enum SessionAction {
 struct SessionMenu: View {
 	let session: Session
 	@Binding var action: SessionAction?
+	let dismiss: DismissAction
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
@@ -20,7 +21,10 @@ struct SessionMenu: View {
 				withAnimation(Motion.snappy) { model.library.switchSession(to: session.id) }
 			}
 		}
-		Button("Show stats", systemImage: "chart.bar") { model.showStats(for: SolveFilter(sessionID: session.id)) }
+		Button("Show stats", systemImage: "chart.bar") {
+			dismiss()
+			model.showStats(for: SolveFilter(sessionID: session.id))
+		}
 		Button("Rename", systemImage: "pencil") { action = .rename(session) }
 		if model.library.sessions.count > 1 {
 			Button("Merge into another", systemImage: "arrow.triangle.merge") { action = .merge(session) }

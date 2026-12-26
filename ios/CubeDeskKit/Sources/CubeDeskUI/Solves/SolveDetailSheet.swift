@@ -72,7 +72,7 @@ struct SolveDetailSheet: View {
 				}
 				.frame(
 					width: min(width, proxy.size.width),
-					height: min(contentHeight + 30, 610, proxy.size.height)
+					height: min(contentHeight + 30, proxy.size.height)
 				)
 				.accessibilityAddTraits(.isModal)
 				.background(Palette.sheet)

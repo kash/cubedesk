@@ -3,7 +3,7 @@ import SwiftUI
 
 struct LayoutRow: View {
 	static let scrollID = "layout"
-	private static let pause = Duration.seconds(1.3)
+	private static let pause = Duration.seconds(0.9)
 
 	@Environment(AppModel.self) private var model
 	@State private var chosen: DeviceSettings.TimerLayout?

@@ -57,6 +57,7 @@ struct AverageDetailSheet: View {
 		} actions: {
 			IconButton("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
 		}
+		.presentationContentInteraction(.resizes)
 		.detailSheet(item: $sheet, isSolve: \.isSolve) { sheet in
 			switch sheet {
 			case .solve(let id): SolveDetailSheet(solveID: id)

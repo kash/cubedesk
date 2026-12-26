@@ -10,7 +10,6 @@ struct TimerGroup: View {
 		SettingsGroup("Timer") {
 			InputRow()
 			SettingLink("Smart cubes and timers", value: devices > 0 ? CountText.number(devices) : "", route: .devices)
-			InspectionRows()
 			DecimalsRow()
 		}
 		SettingsGroup("Solving") {

@@ -34,7 +34,7 @@ struct DropdownLayer: View {
 		let room = anchor.y == 0
 			? bounds.height - top - max(insets.bottom, Self.margin)
 			: bounds.height - bottom - max(insets.top, Self.margin)
-		let leading = max(source.minX, max(insets.leading, Self.margin))
+		let leading = max((menu.leading ?? menu.source.minX) - bounds.minX, max(insets.leading, Self.margin))
 		let trailing = max(bounds.width - source.maxX, max(insets.trailing, Self.margin))
 		let width = anchor.x == 0
 			? bounds.width - leading - max(insets.trailing, Self.margin)
@@ -52,7 +52,7 @@ struct DropdownLayer: View {
 	}
 
 	private func anchor(for menu: DropdownCenter.Menu, in bounds: CGRect) -> UnitPoint {
-		UnitPoint(x: menu.source.midX < bounds.midX ? 0 : 1, y: menu.source.midY < bounds.midY ? 0 : 1)
+		UnitPoint(x: menu.leading != nil || menu.source.midX < bounds.midX ? 0 : 1, y: menu.source.midY < bounds.midY ? 0 : 1)
 	}
 
 	private func transition(for menu: DropdownCenter.Menu, in bounds: CGRect) -> AnyTransition {
@@ -148,7 +148,9 @@ private struct DropdownRow: View {
 	var body: some View {
 		Button(action: choose) {
 			HStack(spacing: Spacing.m) {
-				if let symbol = item.systemImage {
+				if let event = item.event {
+					EventIcon(event: event, size: 22, isLit: item.isSelected)
+				} else if let symbol = item.systemImage {
 					Image(systemName: symbol)
 						.font(.system(.footnote, weight: .medium))
 						.foregroundStyle(Palette.secondaryText)

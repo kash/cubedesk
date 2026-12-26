@@ -55,9 +55,7 @@ struct CubeResetButton: View {
 			} label: {
 				Image(systemName: "arrow.counterclockwise")
 					.font(.system(size: 15, weight: .medium))
-					.foregroundStyle(Palette.text)
-					.frame(width: 34, height: 34)
-					.background(Palette.raised, in: .circle)
+					.foregroundStyle(Palette.secondaryText.opacity(0.62))
 					.frame(width: 44, height: 44)
 					.contentShape(.circle)
 			}

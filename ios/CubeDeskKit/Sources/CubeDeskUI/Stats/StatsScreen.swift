@@ -40,7 +40,7 @@ struct StatsScreen: View {
 		.environment(\.usesTwoColumns, usesTwoColumns)
 		.environment(\.statsActions, actions)
 		.onChange(of: filter, initial: true) { _, filter in actions = makeActions(for: filter) }
-		.detailSheet(item: $sheet, isSolve: \.isSolve) { sheet(for: $0, filter: filter) }
+		.detailSheet(item: $sheet, isSolve: \.isSolve) { sheet(for: $0) }
 		.task(id: Following(filter: filter, isShown: model.tab == .stats)) {
 			if model.tab == .stats { await feed.follow(filter, of: model) }
 		}
@@ -53,17 +53,11 @@ struct StatsScreen: View {
 		.onChange(of: model.settings.eventType) { scope = StatsScope() }
 	}
 
-	@ViewBuilder private func header(_ filter: SolveFilter) -> some View {
-		if isEmpty {
-			ScreenHeader("Stats")
-		} else {
-			StatsHeader(
-				event: filter.eventType.flatMap { model.settings.event(id: $0)?.name } ?? "All events",
-				session: filter.sessionID,
-				sessions: model.library.sessions.map { .init(id: $0.id, name: $0.displayName) },
-				onEvent: { sheet = .events },
-				onSession: { show(StatsScope(SolveFilter(eventType: event(filter.eventType, in: $0), sessionID: $0))) }
-			)
+	private func header(_ filter: SolveFilter) -> some View {
+		StatsHeader(filter: filter) { event in
+			show(StatsScope(SolveFilter(eventType: event, sessionID: filter.sessionID)))
+		} onSession: { id in
+			show(StatsScope(SolveFilter(eventType: event(filter.eventType, in: id), sessionID: id)))
 		}
 	}
 
@@ -108,23 +102,12 @@ struct StatsScreen: View {
 		scroll.scrollTo(edge: .top)
 	}
 
-	@ViewBuilder private func sheet(for sheet: StatsSheet, filter: SolveFilter) -> some View {
+	@ViewBuilder private func sheet(for sheet: StatsSheet) -> some View {
 		switch sheet {
-		case .events:
-			StatsPicker(
-				title: "Events",
-				options: [.init(id: nil, name: "All events")] + model.settings.eventTypes.map { .init(id: $0.id, name: $0.name) },
-				selection: filter.eventType, solves: model.library.solves(SolveFilter(sessionID: filter.sessionID)),
-				key: { $0.eventType }, knownCounts: filter.sessionID == nil ? eventCounts : nil
-			) { show(StatsScope(SolveFilter(eventType: $0, sessionID: filter.sessionID))) }
 		case .records(let records): RecordsSheet(records: records)
 		case .solve(let id): SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves): AverageDetailSheet(title: title, time: time, solves: solves)
 		}
-	}
-
-	private var eventCounts: [String: Int] {
-		Dictionary(model.library.eventsSolved.map { ($0.eventType, $0.count) }) { first, _ in first }
 	}
 
 	private func event(_ event: String?, in session: String?) -> String? {

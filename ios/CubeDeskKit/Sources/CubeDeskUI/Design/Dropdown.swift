@@ -1,8 +1,10 @@
+import CubeDeskCore
 import SwiftUI
 
 struct DropdownItem {
 	var title: String
 	var systemImage: String?
+	var event: EventType?
 	var isSelected = false
 	var isDisabled = false
 	var action: () -> Void
@@ -20,12 +22,13 @@ final class DropdownCenter {
 		let id = UUID()
 		let sections: [DropdownSection]
 		let source: CGRect
+		let leading: CGFloat?
 	}
 
 	private(set) var menu: Menu?
 
-	func show(_ sections: [DropdownSection], from source: CGRect) {
-		menu = Menu(sections: sections, source: source)
+	func show(_ sections: [DropdownSection], from source: CGRect, leading: CGFloat?) {
+		menu = Menu(sections: sections, source: source, leading: leading)
 	}
 
 	func dismiss() {
@@ -35,6 +38,7 @@ final class DropdownCenter {
 
 struct Dropdown<Label: View>: View {
 	let sections: () -> [DropdownSection]
+	var leading: CGFloat?
 	@ViewBuilder let label: Label
 	@Environment(DropdownCenter.self) private var center
 	@State private var frame = CGRect.zero
@@ -46,7 +50,7 @@ struct Dropdown<Label: View>: View {
 	}
 
 	private func open() {
-		if center.menu == nil { center.show(sections(), from: frame) }
+		if center.menu == nil { center.show(sections(), from: frame, leading: leading) }
 	}
 }
 

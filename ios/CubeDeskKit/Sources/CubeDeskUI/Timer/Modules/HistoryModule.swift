@@ -35,22 +35,20 @@ private struct HistoryRow: View {
 
 	var body: some View {
 		HStack(spacing: 0) {
-			Button { model.sheet = .solve(solve.id) } label: {
-				HStack(spacing: Spacing.m) {
-					if typeSize < .accessibility1 {
-						Text("\(number).")
-							.foregroundStyle(Palette.tertiaryText)
-							.frame(minWidth: 40, alignment: .leading)
-					}
-					Text(TimeFormat.string(solve.time, decimals: model.decimals))
-						.fontWeight(.semibold)
-						.foregroundStyle(solve.dnf ? Palette.red : Palette.text)
-					Spacer(minLength: 0)
-				}
-				.contentShape(.rect)
+			if typeSize < .accessibility1 {
+				Text("\(number).")
+					.foregroundStyle(Palette.tertiaryText)
+					.frame(minWidth: 40, alignment: .leading)
+					.padding(.trailing, Spacing.m)
+					.accessibilityHidden(true)
 			}
-			.buttonStyle(PressFadeStyle())
-			.accessibilityLabel("Solve \(number), \(TimeFormat.string(solve.time, decimals: model.decimals))")
+			Text(TimeFormat.string(solve.time, decimals: model.decimals))
+				.fontWeight(.semibold)
+				.foregroundStyle(solve.dnf ? Palette.red : Palette.text)
+				.frame(minHeight: Self.height)
+				.moduleValue { model.sheet = .solve(solve.id) }
+				.accessibilityLabel("Solve \(number), \(TimeFormat.string(solve.time, decimals: model.decimals))")
+			Spacer(minLength: 0)
 			penalty("+2", isOn: solve.plusTwo, tint: Palette.orange, .plusTwo)
 			penalty("DNF", isOn: solve.dnf, tint: Palette.red, .dnf)
 			Button { model.latest.requestDelete(solve) } label: {

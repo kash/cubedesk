@@ -50,7 +50,7 @@ final class SolveListModel {
 
 	private static let undoTime = Duration.seconds(5)
 
-	var scope = Scope.current
+	var scope = Scope.everything
 	var query = SolveQuery() {
 		didSet { if query != oldValue { selection.clear() } }
 	}

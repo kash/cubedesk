@@ -19,10 +19,17 @@ struct TimerSheets: ViewModifier {
 		switch sheet {
 		case .newSession:
 			NewSessionSheet()
-		case .events:
-			EventPickerSheet(selection: model.settings.eventType) { event in
-				model.settings.update { $0.eventType = event.id }
+		case .sessions:
+			NavigationStack {
+				SessionsScreen(allowsAll: false) { session in
+					if let session, session.id != model.library.currentSession?.id {
+						model.library.switchSession(to: session.id)
+					}
+					model.sheet = nil
+				}
 			}
+		case .inspection:
+			InspectionOptions()
 		case .solve(let id): SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves):
 			AverageDetailSheet(title: title, time: time, solves: solves)
