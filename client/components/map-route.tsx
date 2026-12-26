@@ -1,5 +1,15 @@
-import {PageContext, routes} from '@/components/layout/Routes';
-import React from 'react';
+import {
+	findPage,
+	isPageLoaded,
+	loadPage,
+	PageContext,
+	preloadPages,
+	routes,
+} from '@/components/layout/Routes';
+import {useGeneral} from '@/util/hooks/useGeneral';
+import {useMe} from '@/util/hooks/useMe';
+import {whenIdle} from '@/util/when_idle';
+import React, {useEffect, useState} from 'react';
 import {
 	generatePath,
 	matchPath,
@@ -8,6 +18,8 @@ import {
 	RouteComponentProps,
 	useLocation,
 } from 'react-router-dom';
+
+let pagesPreloaded = false;
 
 function renderPage(page: PageContext, routeProps: RouteComponentProps) {
 	const {grandparent: GrandParent, parent: Parent, child: Child} = page;
@@ -28,11 +40,64 @@ function renderPage(page: PageContext, routeProps: RouteComponentProps) {
 	);
 }
 
+function usePreloadPages(page: PageContext | undefined) {
+	const me = useMe();
+	const appLoaded = useGeneral('app_loaded');
+	const inApp = !!page && !page.standalone && (!!me || !page.renderBeforeAppLoad);
+
+	useEffect(() => {
+		if (pagesPreloaded || !appLoaded || !inApp) {
+			return;
+		}
+		pagesPreloaded = true;
+
+		const pages = routes.filter(
+			(route): route is PageContext =>
+				!('redirect' in route) &&
+				!route.standalone &&
+				(!route.restricted || !!me) &&
+				(!route.admin || !!me?.admin),
+		);
+
+		whenIdle(() => preloadPages(pages), 5000);
+	}, [appLoaded, inApp, me]);
+}
+
 export function PageRoutes() {
 	const location = useLocation();
+	const [shownLocation, setShownLocation] = useState(location);
+
+	const nextPage = findPage(location.pathname);
+	const waiting = shownLocation !== location && !!nextPage && !isPageLoaded(nextPage);
+
+	if (!waiting && nextPage && shownLocation !== location) {
+		setShownLocation(location);
+	}
+
+	useEffect(() => {
+		if (!waiting || !nextPage) {
+			return;
+		}
+
+		let cancelled = false;
+		loadPage(nextPage)
+			.catch(() => undefined)
+			.then(() => {
+				if (!cancelled) {
+					setShownLocation(location);
+				}
+			});
+
+		return () => {
+			cancelled = true;
+		};
+	}, [waiting, nextPage, location]);
+
+	const current = waiting ? shownLocation : location;
+	usePreloadPages(findPage(current.pathname));
 
 	for (const route of routes) {
-		const match = matchPath(location.pathname, {path: route.path, exact: true});
+		const match = matchPath(current.pathname, {path: route.path, exact: true});
 		if (!match) {
 			continue;
 		}
@@ -41,7 +106,14 @@ export function PageRoutes() {
 			return <Redirect to={generatePath(route.redirect, match.params)} />;
 		}
 
-		return <Route path={route.path} exact render={(props) => renderPage(route, props)} />;
+		return (
+			<Route
+				location={current}
+				path={route.path}
+				exact
+				render={(props) => renderPage(route, props)}
+			/>
+		);
 	}
 
 	return null;
