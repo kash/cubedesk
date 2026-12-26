@@ -1,3 +1,4 @@
+import {clearAuthorizationCookies} from '@/server/integrations/authorization';
 import {disconnectUserSockets} from '@/server/match/init';
 import {createNotificationPreference} from '@/server/models/notification_preference';
 import {createSetting} from '@/server/models/settings';
@@ -166,6 +167,7 @@ export const userRouter = router({
 		try {
 			await deleteUserAccount(ctx.user.id);
 			clearSessionCookie(ctx.res);
+			clearAuthorizationCookies(ctx.res);
 			return null;
 		} catch (e) {
 			throw new TRPCError({code: 'INTERNAL_SERVER_ERROR', message: 'Something went wrong on our side'});
