@@ -5,12 +5,12 @@ import {deleteAllPublishedSolves} from '@/server/models/top_solve';
 import {
 	banUserAccountForever,
 	banUserAccountUntil,
-	deleteUserAccount,
 	getUserById,
 	isUserBanned,
 	unbanUserAccount,
 	updateUserAccountWithParams,
 } from '@/server/models/user_account';
+import {deleteUserAccount} from '@/server/resources/delete_account';
 import {getAdminMetrics} from '@/server/services/admin_metrics';
 import {resolveReportsOfUserId} from '@/server/trpc/routers/report';
 import {adminProcedure, router} from '@/server/trpc/trpc';
@@ -151,7 +151,7 @@ export const adminRouter = router({
 
 	deleteUser: adminProcedure.input(userIdInput).mutation(async ({input}) => {
 		const targetUser = await getUserOrThrow(input.userId);
-		await deleteUserAccount(targetUser);
+		await deleteUserAccount(targetUser.id);
 
 		return true;
 	}),
