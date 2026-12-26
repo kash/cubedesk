@@ -6,10 +6,10 @@ import {cn} from '@/util/cn';
 import React from 'react';
 
 interface Props {
-	solve: Solve;
+	solve: Pick<Solve, 'scramble' | 'event_type'>;
 	editMode?: boolean;
 	fullPage?: boolean;
-	handleChange: React.ChangeEventHandler<HTMLTextAreaElement>;
+	handleChange?: React.ChangeEventHandler<HTMLTextAreaElement>;
 }
 
 export default function ScrambleInfo(props: Props) {

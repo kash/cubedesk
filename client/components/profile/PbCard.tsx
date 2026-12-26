@@ -1,12 +1,12 @@
 import HistoryDialog from '@/components/modules/history/HistoryDialog';
 import Scramble from '@/components/modules/scramble/ScrambleVisual';
-import SolveInfo from '@/components/solve-info/SolveInfo';
+import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import {Button} from '@/components/ui/button';
 import {Card} from '@/components/ui/card';
 import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {Spinner} from '@/components/ui/spinner';
 import {getAverage} from '@/db/solves/stats/solves/average/get-average';
-import {Solve} from '@/types/solve';
+import {PublishedSolve} from '@/types/solve';
 import {TopAverage, TopSolve} from '@/types/top-solve';
 import {PublicUserAccount} from '@/types/user';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -15,18 +15,16 @@ import {getTimeString} from '@/util/time';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 import {ArrowUpRight, Trash} from 'phosphor-react';
-import React, {useMemo, useState} from 'react';
+import React, {useState} from 'react';
 
 interface Props {
-	solves: Solve[];
+	solves: PublishedSolve[];
 	user: PublicUserAccount;
 	topRecord: TopSolve | TopAverage;
 }
 
 export default function PbCard(props: Props) {
-	const [solveInfoDialog, setSolveInfoDialog] = React.useState<React.ComponentProps<
-		typeof SolveInfo
-	> | null>(null);
+	const [selectedSolve, setSelectedSolve] = useState<PublishedSolve | null>(null);
 	const [historyDialog, setHistoryDialog] = React.useState<React.ComponentProps<
 		typeof HistoryDialog
 	> | null>(null);
@@ -41,22 +39,18 @@ export default function PbCard(props: Props) {
 	const [deleted, setDeleted] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 
-	const eventType = useMemo(() => getEventTypeInfoById(firstSolve.event_type), []);
-	const time = useMemo(() => {
-		if (single) {
-			return firstSolve.time;
-		}
-		return getAverage(solves);
-	}, []);
+	const eventType = getEventTypeInfoById(firstSolve.event_type);
+	const time = single ? firstSolve.time : getAverage(solves);
 
 	const createdAt = Number(solves[solves.length - 1].started_at);
 
 	function openSolve() {
 		if (single) {
-			setSolveInfoDialog({disabled: true, solveId: firstSolve.id});
+			setSelectedSolve(firstSolve);
 		} else {
 			setHistoryDialog({
-				solves: solves,
+				solves,
+				publicUser: user,
 				description: `Average of ${solves.length} by ${user.username}`,
 			});
 		}
@@ -157,28 +151,13 @@ export default function PbCard(props: Props) {
 				</button>
 				{actions}
 			</Card>
-			<Dialog
-				open={solveInfoDialog !== null}
+			<SolveInfoDialog
+				solve={selectedSolve}
+				publicUser={user}
 				onOpenChange={(open) => {
-					if (!open) {
-						setSolveInfoDialog(null);
-					}
+					if (!open) setSelectedSolve(null);
 				}}
-			>
-				{solveInfoDialog && (
-					<DialogContent>
-						<DialogTitle className="sr-only">Solve details</DialogTitle>
-						<SolveInfo
-							{...solveInfoDialog}
-							onComplete={() => {
-								setSolveInfoDialog((current) =>
-									current === solveInfoDialog ? null : current,
-								);
-							}}
-						/>
-					</DialogContent>
-				)}
-			</Dialog>
+			/>
 			<Dialog
 				open={historyDialog !== null}
 				onOpenChange={(open) => {

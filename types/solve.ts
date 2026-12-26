@@ -67,9 +67,23 @@ export interface Solve {
 	user?: PublicUserAccount;
 }
 
-export interface SolveMethodStep {
-	id: string;
-	solve_id: string;
+export type SolveSummary = Pick<
+	Solve,
+	'time' | 'event_type' | 'scramble' | 'dnf' | 'plus_two' | 'ended_at'
+>;
+
+export type PublishedSolve = SolveSummary & Pick<Solve, 'started_at'>;
+
+export type MatchSolve = SolveSummary & Pick<Solve, 'id' | 'user_id' | 'raw_time' | 'created_at'>;
+
+export interface SolveAnalysis extends Pick<
+	Solve,
+	'time' | 'raw_time' | 'smart_turn_count' | 'inspection_time'
+> {
+	solve_method_steps?: SolveStepSummary[];
+}
+
+export interface SolveStepSummary {
 	turn_count: number;
 	turns: string | null;
 	total_time: number | null;
@@ -77,11 +91,16 @@ export interface SolveMethodStep {
 	recognition_time: number;
 	oll_case_key: string | null;
 	pll_case_key: string | null;
-	skipped: boolean;
 	parent_name: string | null;
+	step_name: string;
+}
+
+export interface SolveMethodStep extends SolveStepSummary {
+	id: string;
+	solve_id: string;
+	skipped: boolean;
 	method_name: string;
 	step_index: number;
-	step_name: string;
 	created_at: Date;
 	solve?: Solve;
 }
