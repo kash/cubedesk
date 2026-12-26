@@ -4,6 +4,7 @@ import {createProfileView} from '@/server/models/profile_view';
 import {getUserTopAverages, getUserTopSolves} from '@/server/models/top_solve';
 import {getUserByUsername} from '@/server/models/user_account';
 import {logger} from '@/server/services/logger';
+import {allowView} from '@/server/services/rate_limit';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {imageUploadInput, prepareImage} from '@/server/util/image';
 import {serializeSolveTimestamps} from '@/server/util/serialize';
@@ -50,7 +51,10 @@ export const profileRouter = router({
 				getUserTopAverages(profileUser),
 			]);
 
-			if (ctx.user?.id !== profileUser.id) {
+			if (
+				ctx.user?.id !== profileUser.id &&
+				(await allowView('profile', profile.id, ctx.ipAddress, ctx.user?.id))
+			) {
 				createProfileView(profile, profileUser, ctx.user).catch((error) => {
 					logger.warn('Could not record profile view', {error});
 				});
