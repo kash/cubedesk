@@ -1,4 +1,5 @@
 import type {Prisma} from '@/generated/prisma/client';
+import type {Serialized} from '@/types/serialized';
 import {
 	deleteTopAverage,
 	deleteTopAverageById,
@@ -9,6 +10,7 @@ import {
 	topAverageSelect,
 	topSolveSelect,
 } from '@/server/models/top_solve';
+import {getLeaderboardGeneration} from '@/server/resources/public_deletion';
 import {createRedisKey, getOrSetCachedJson, RedisNamespace} from '@/server/services/redis';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
@@ -55,16 +57,16 @@ const leaderboardsInputSchema = z.object({
 	page: z.number().int().min(0),
 });
 
-function leaderboardCacheKey(
-	board: 'top_solves' | 'top_averages',
-	input: z.infer<typeof leaderboardsInputSchema>,
-) {
-	return createRedisKey(RedisNamespace.LEADERBOARDS, `v2:${board}:${input.eventType}:${input.page}`);
+async function cachedLeaderboard<T>(board: string, load: () => Promise<T>): Promise<Serialized<T>> {
+	const generation = await getLeaderboardGeneration();
+	if (!generation) return JSON.parse(JSON.stringify(await load()));
+	const key = createRedisKey(RedisNamespace.LEADERBOARDS, `${generation}:${board}`);
+	return getOrSetCachedJson(key, CACHE_SECONDS, load);
 }
 
 export const leaderboardsRouter = router({
 	topSolves: protectedProcedure.input(leaderboardsInputSchema).query(({ctx, input}) =>
-		getOrSetCachedJson(leaderboardCacheKey('top_solves', input), CACHE_SECONDS, async () => {
+		cachedLeaderboard(`top_solves:${input.eventType}:${input.page}`, async () => {
 			const topSolves = await ctx.prisma.topSolve.findMany({
 				where: {
 					event_type: input.eventType,
@@ -86,7 +88,7 @@ export const leaderboardsRouter = router({
 	),
 
 	topAverages: protectedProcedure.input(leaderboardsInputSchema).query(({ctx, input}) =>
-		getOrSetCachedJson(leaderboardCacheKey('top_averages', input), CACHE_SECONDS, async () => {
+		cachedLeaderboard(`top_averages:${input.eventType}:${input.page}`, async () => {
 			const topAverages = await ctx.prisma.topAverage.findMany({
 				where: {
 					event_type: input.eventType,
@@ -207,19 +209,16 @@ export const leaderboardsRouter = router({
 			}),
 		)
 		.query(({input}) =>
-			getOrSetCachedJson(
-				createRedisKey(RedisNamespace.LEADERBOARDS, `elo:${input.page}:${input.pageSize}`),
-				CACHE_SECONDS,
-				() =>
-					getPaginatedResponse<EloRatingWithUser>({
-						tableName: 'eloRating',
-						paginationArgs: input,
-						prismaPayload: {
-							where: notBannedWhere(),
-							orderBy: [{elo_333_rating: 'desc'}, {id: 'asc'}],
-							include: eloRatingWithUserInclude,
-						},
-					}),
+			cachedLeaderboard(`elo:${input.page}:${input.pageSize}`, () =>
+				getPaginatedResponse<EloRatingWithUser>({
+					tableName: 'eloRating',
+					paginationArgs: input,
+					prismaPayload: {
+						where: notBannedWhere(),
+						orderBy: [{elo_333_rating: 'desc'}, {id: 'asc'}],
+						include: eloRatingWithUserInclude,
+					},
+				}),
 			),
 		),
 });

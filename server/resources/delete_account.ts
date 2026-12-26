@@ -3,11 +3,17 @@ import {MetricLogType} from '@/server/@types/enums';
 import {getPrisma} from '@/server/database';
 import {revokeDeletedIntegration} from '@/server/integrations/oauth';
 import {disconnectUserSockets} from '@/server/match/init';
+import {
+	finishPublicDeletion,
+	preparePublicDeletion,
+	publishPublicDeletion,
+} from '@/server/resources/public_deletion';
 import {logger} from '@/server/services/logger';
 import {processUploadCleanup, queueAccountUploads} from '@/server/services/upload_cleanup';
 
 export async function deleteAccountData(tx: Prisma.TransactionClient, userId: string) {
 	await tx.$queryRaw`SELECT id FROM user_account WHERE id = ${userId} FOR UPDATE`;
+	const totals = await preparePublicDeletion(tx, userId);
 	const grants = await tx.$queryRaw<
 		Pick<Integration, 'id' | 'service_name' | 'auth_token' | 'refresh_token'>[]
 	>`
@@ -17,6 +23,7 @@ export async function deleteAccountData(tx: Prisma.TransactionClient, userId: st
 	await queueAccountUploads(tx, userId);
 	await tx.userAccount.delete({where: {id: userId}, select: {id: true}});
 	await tx.metricLog.create({data: {metric_type: MetricLogType.DELETE_USER_ACCOUNT}});
+	await finishPublicDeletion(tx, totals);
 	return grants;
 }
 
@@ -32,5 +39,18 @@ export async function deleteUserAccount(userId: string) {
 		disconnectUserSockets(userId);
 	} catch {
 		logger.error('Could not disconnect all sockets after account deletion');
+	}
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	try {
+		await Promise.race([
+			publishPublicDeletion(),
+			new Promise<never>((_, reject) => {
+				timer = setTimeout(() => reject(new Error('Deletion update timed out')), 2000);
+			}),
+		]);
+	} catch {
+		logger.error('Could not publish all account deletion changes');
+	} finally {
+		clearTimeout(timer);
 	}
 }
