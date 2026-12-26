@@ -986,3 +986,12 @@ model RecapShare {
   @@unique([user_id, year])
   @@map("recap_share")
 }
+
+model UploadCleanup {
+  storage_path String   @id
+  next_attempt DateTime @default(now())
+  attempts     Int      @default(0)
+
+  @@index([next_attempt])
+  @@map("upload_cleanup")
+}

@@ -1,39 +1,21 @@
-import type {PreparedImage} from '@/server/util/image';
 import {getPrisma} from '@/server/database';
-import {deleteObject, IMMUTABLE_CACHE_CONTROL, uploadObject} from '@/server/services/storage';
-import {generateRandomCode, generateUUID} from '@/shared/code';
+import {queueUploads, storeUpload} from '@/server/services/upload_cleanup';
+import {PreparedImage} from '@/server/util/image';
 
-export function getTimerBackground(user) {
-	return getPrisma().timerBackground.findUnique({
-		where: {
-			user_id: user.id,
-		},
+export function getTimerBackground(user: {id: string}) {
+	return getPrisma().timerBackground.findUnique({where: {user_id: user.id}});
+}
+
+export function deleteTimerBackground(background: {id: string}) {
+	return getPrisma().$transaction(async (tx) => {
+		const removed = await tx.timerBackground.delete({where: {id: background.id}});
+		await queueUploads(tx, [removed.storage_path]);
+		return removed;
 	});
 }
 
-export async function deleteTimerBackground(background) {
-	await deleteObject(background.storage_path);
-
-	return getPrisma().timerBackground.delete({
-		where: {
-			id: background.id,
-		},
-	});
-}
-
-export async function uploadTimerBackgroundWithFile(userId: string, image: PreparedImage) {
-	const path = `timer_backgrounds/${generateRandomCode(10)}.${image.extension}`;
-
-	await uploadObject(image.buffer, path, {
-		ContentType: image.mime,
-		CacheControl: IMMUTABLE_CACHE_CONTROL,
-	});
-
-	return getPrisma().timerBackground.create({
-		data: {
-			id: generateUUID(),
-			storage_path: path,
-			user_id: userId,
-		},
-	});
+export function uploadTimerBackgroundWithFile(userId: string, image: PreparedImage) {
+	return storeUpload('timer_backgrounds', image, (tx, path) =>
+		tx.timerBackground.create({data: {storage_path: path, user_id: userId}}),
+	);
 }
