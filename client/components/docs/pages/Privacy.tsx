@@ -1,4 +1,4 @@
-import {LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED} from '@/components/docs/legal';
+import {LEGAL_CONTACT_EMAIL} from '@/components/docs/legal';
 import {
 	DocHeading,
 	DocLink,
@@ -12,12 +12,12 @@ import React from 'react';
 export default function Privacy() {
 	return (
 		<>
-			<DocTitle lead={`Last updated: ${LEGAL_LAST_UPDATED}`}>Privacy Policy</DocTitle>
+			<DocTitle lead="Last updated: December 26, 2026">Privacy Policy</DocTitle>
 
 			<DocParagraph>
 				This policy explains what information CubeDesk (&quot;we&quot;, &quot;us&quot;)
-				collects when you use cubedesk.io, how we use it, who we share it with, and the
-				choices you have. We try to collect as little as we need to run a cube timer.
+				collects when you use cubedesk.io or the CubeDesk iPhone app, how we use it, who we
+				share it with, and the choices you have.
 			</DocParagraph>
 
 			<DocHeading id="what-we-collect">What we collect</DocHeading>
@@ -50,8 +50,8 @@ export default function Privacy() {
 					view counts.
 				</li>
 				<li>
-					The ID and name of any Bluetooth smart cube or timer you connect, so we can
-					reconnect to it.
+					On the website, the ID and name of a connected Bluetooth smart cube or timer so
+					we can reconnect to it.
 				</li>
 			</DocList>
 
@@ -70,7 +70,7 @@ export default function Privacy() {
 				</li>
 			</DocList>
 
-			<DocSubheading>When you use the timer without an account</DocSubheading>
+			<DocSubheading>When you use the website without an account</DocSubheading>
 			<DocParagraph>
 				If you aren&apos;t signed in, your solves are stored in your browser. We also save
 				those solves on our servers along with your IP address and a random browser ID, so
@@ -91,9 +91,38 @@ export default function Privacy() {
 			</DocList>
 
 			<DocParagraph>
-				If you use a StackMat timer, CubeDesk listens to your microphone to read the
-				timer&apos;s signal. That audio is processed in your browser and is never recorded
-				or sent to us.
+				On the website, if you use a StackMat timer, CubeDesk listens to your microphone to
+				read the timer&apos;s signal. That audio is processed in your browser and is never
+				recorded or sent to us.
+			</DocParagraph>
+
+			<DocHeading id="ios">CubeDesk on iPhone</DocHeading>
+			<DocParagraph>
+				You can time solves without an account. Guest solves stay on your iPhone until you
+				sign in or create an account. The app then adds them to that account and syncs them
+				with cubedesk.io. On a shared phone, check whose solves are on the device before
+				signing in.
+			</DocParagraph>
+			<DocParagraph>
+				The app keeps a local copy of your solves, sessions and settings so you can practice
+				offline. When you&apos;re signed in, it syncs your times, start and end times,
+				scrambles, penalties, notes, sessions, custom events and some settings with your
+				account. Changes made offline sync when you reconnect. Check your sync status in
+				Settings before logging out to avoid losing unsynced changes.
+			</DocParagraph>
+			<DocParagraph>
+				If you choose a smart cube or timer, the app uses Bluetooth to connect and remembers
+				the accessory on your phone. For smart cubes, the app also syncs the cube&apos;s
+				name and identifier (a Bluetooth address or an ID assigned by iOS) with your account
+				so you can recognize it across solves. We save turns and their timing with smart
+				cube solves for replay and analysis. You can manage devices in Settings or turn off
+				Bluetooth access in iPhone Settings.
+			</DocParagraph>
+			<DocParagraph>
+				The app stores your sign-in token in the iOS Keychain. It can remember your last
+				account after logout to make signing in again easier. Pairing details and local
+				preferences can remain on the phone after logout. The website&apos;s microphone
+				input, analytics tags and advertising cookies don&apos;t run in the native app.
 			</DocParagraph>
 
 			<DocHeading id="public-information">What other people can see</DocHeading>
@@ -108,7 +137,10 @@ export default function Privacy() {
 				</li>
 				<li>Your linked WCA results.</li>
 				<li>Times you submit to leaderboards.</li>
-				<li>Solves you share with a link.</li>
+				<li>
+					Solves you share with a link, including the time, scramble and any shared smart
+					cube analysis.
+				</li>
 				<li>Custom trainers you make public.</li>
 			</DocList>
 			<DocParagraph>
@@ -119,7 +151,10 @@ export default function Privacy() {
 
 			<DocHeading id="how-we-use-it">How we use your information</DocHeading>
 			<DocList>
-				<li>To run CubeDesk: save your solves, sync them across devices, and show your stats.</li>
+				<li>
+					To run CubeDesk: save your solves, sync them across devices, and show your
+					stats.
+				</li>
 				<li>
 					To run social features like profiles, friends, leaderboards, and 1v1 matches.
 				</li>
@@ -174,11 +209,11 @@ export default function Privacy() {
 
 			<DocHeading id="cookies">Cookies and local storage</DocHeading>
 			<DocParagraph>
-				We use a cookie to keep you signed in, and a short-lived cookie while you link a WCA
-				or Discord account. Your settings, theme, scrambles, and a local copy of your solves
-				are saved in your browser&apos;s local storage so the timer works quickly and
-				offline. The Google Ads tag described above may set its own cookies. We don&apos;t
-				use any other tracking cookies.
+				On the website, we use a cookie to keep you signed in, and a short-lived cookie
+				while you link a WCA or Discord account. Your settings, theme, scrambles, and a
+				local copy of your solves are saved in your browser&apos;s local storage so the
+				timer works quickly and offline. The Google Ads tag described above may set its own
+				cookies. We don&apos;t use any other tracking cookies.
 			</DocParagraph>
 
 			<DocHeading id="retention">How long we keep it</DocHeading>
@@ -188,9 +223,9 @@ export default function Privacy() {
 					your account exists.
 				</li>
 				<li>
-					When you delete your account from Account → Danger Zone, we delete your account
-					and the data tied to it, including your solves, sessions, profile, friends, chat
-					messages, and linked accounts.
+					Deleting your account also deletes the data tied to it,
+					including your solves, sessions, profile, friends, chat messages, and linked
+					accounts.
 				</li>
 				<li>
 					Some records can take longer to disappear from backups and from our providers&apos;
@@ -202,10 +237,14 @@ export default function Privacy() {
 			<DocHeading id="your-choices">Your choices and rights</DocHeading>
 			<DocList>
 				<li>You can edit your email, username, and profile at any time.</li>
-				<li>You can export your solves and sessions from Settings → Data.</li>
+				<li>On the website, you can export solves and sessions from Settings → Data.</li>
 				<li>You can turn off notification emails in Account → Notifications.</li>
 				<li>You can unlink WCA or Discord from Account → Linked Accounts.</li>
-				<li>You can delete your account at any time from Account → Danger Zone.</li>
+				<li>
+					To delete your account on iPhone, open Settings, tap your account, then choose
+					Delete account. On the website, go to Account → Danger Zone. Deleting your
+					account applies to both the app and website.
+				</li>
 			</DocList>
 			<DocParagraph>
 				Depending on where you live, you may also have the right to request a copy of your
