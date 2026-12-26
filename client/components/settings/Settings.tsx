@@ -25,7 +25,7 @@ export default function Settings(props: Props) {
 			</PageTitle>
 			<div
 				className={cn('mt-5 w-full pb-24', {
-					'max-w-4xl': page !== 'appearance',
+					'max-w-2xl': page !== 'appearance',
 					'max-w-[90rem]': page === 'appearance',
 				})}
 			>
