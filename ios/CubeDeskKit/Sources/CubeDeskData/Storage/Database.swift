@@ -108,6 +108,7 @@ enum DatabaseSchema {
 		CREATE INDEX outbox_record ON outbox (record_id);
 		""",
 		"CREATE TABLE merged_solves (id TEXT PRIMARY KEY NOT NULL) WITHOUT ROWID;",
+		"CREATE INDEX outbox_failed ON outbox (id) WHERE error IS NOT NULL;",
 	]
 
 	static func migrate(_ connection: SQLiteConnection) throws {

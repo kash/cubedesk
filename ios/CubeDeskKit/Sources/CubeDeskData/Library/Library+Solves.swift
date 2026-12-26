@@ -55,8 +55,10 @@ extension Library {
 	}
 
 	private func inBatches(_ ids: [String], _ operation: ([String]) -> Operation) {
+		let isLarge = ids.count > Self.largeChange
 		for start in stride(from: 0, to: ids.count, by: Self.bulkLimit) {
-			perform(operation(Array(ids[start..<min(start + Self.bulkLimit, ids.count)])))
+			perform(operation(Array(ids[start..<min(start + Self.bulkLimit, ids.count)])), inMemory: !isLarge)
 		}
+		if isLarge { reload() }
 	}
 }

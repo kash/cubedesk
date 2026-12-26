@@ -75,7 +75,7 @@ extension Database {
 			let deletedSessions = changes.deletedSessionIds.filter { !returnedSessions.contains($0) }
 			var touched = returnedSolves.union(changes.deletedSolveIds)
 
-			for solve in changes.solves { try upsert(solve, into: "solves") }
+			for solve in changes.solves { try upsert(solve, with: Self.solveUpsert) }
 			for id in changes.deletedSolveIds where !returnedSolves.contains(id) {
 				try connection.run("DELETE FROM solves WHERE id = ?", .text(id))
 			}
@@ -113,7 +113,7 @@ extension Database {
 
 	func stage(_ solves: [RemoteSolve]) throws {
 		try connection.transaction {
-			for solve in solves { try upsert(solve, into: "incoming_solves") }
+			for solve in solves { try upsert(solve, with: Self.incomingSolveUpsert) }
 		}
 	}
 
@@ -274,12 +274,19 @@ extension Database {
 		training_session_id = excluded.training_session_id
 		"""
 
-	private func upsert(_ solve: RemoteSolve, into table: String) throws {
+	private static let solveUpsert = upsert(into: "solves")
+	private static let incomingSolveUpsert = upsert(into: "incoming_solves")
+
+	private static func upsert(into table: String) -> String {
+		"""
+		INSERT INTO \(table) (\(syncedColumns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT (id) DO UPDATE SET \(syncedAssignments)
+		"""
+	}
+
+	private func upsert(_ solve: RemoteSolve, with statement: String) throws {
 		try connection.run(
-			"""
-			INSERT INTO \(table) (\(Self.syncedColumns)) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-			ON CONFLICT (id) DO UPDATE SET \(Self.syncedAssignments)
-			""",
+			statement,
 			[
 				.text(solve.id), .real(solve.time), .real(solve.raw_time ?? max(solve.time, 0)),
 				.text(solve.event_type ?? ""), .text(solve.scramble ?? ""), SQLiteValue(solve.session_id),

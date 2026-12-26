@@ -81,7 +81,15 @@ struct RemoteSmartDevice: Decodable, Sendable {
 	let internal_name: String
 	let device_id: String
 	let created_at: String
-	let solves: [RemoteID]?
+	let solves: Count?
+
+	struct Count: Decodable, Sendable {
+		let value: Int
+
+		init(from decoder: any Decoder) throws {
+			value = try decoder.unkeyedContainer().count ?? 0
+		}
+	}
 
 	var device: SmartDevice {
 		SmartDevice(
@@ -90,7 +98,7 @@ struct RemoteSmartDevice: Decodable, Sendable {
 			originalName: internal_name,
 			deviceID: device_id,
 			createdAt: ServerDate.parse(created_at) ?? .now,
-			solveCount: solves?.count ?? 0
+			solveCount: solves?.value ?? 0
 		)
 	}
 }

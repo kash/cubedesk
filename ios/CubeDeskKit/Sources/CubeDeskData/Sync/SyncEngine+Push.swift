@@ -150,7 +150,8 @@ extension SyncEngine {
 				_ = try await store.run { try await $0.complete([entry], rejected: true) }
 			}
 		default:
-			let rejected = !entry.operation.isDeletion
+			let isMissingSolve = code == "NOT_FOUND" && entry.operation.kind == .updateSolve
+			let rejected = !entry.operation.isDeletion && !isMissingSolve
 			_ = try await store.run { try await $0.complete([entry], rejected: rejected) }
 		}
 	}

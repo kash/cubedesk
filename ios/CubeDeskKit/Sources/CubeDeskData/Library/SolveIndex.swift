@@ -23,8 +23,23 @@ struct SolveIndex: Sendable {
 	init(_ solves: [Solve] = [], preparing filters: [SolveFilter] = []) {
 		solvesByID = Dictionary(minimumCapacity: solves.count)
 		for solve in solves { solvesByID[solve.id] = solve }
-		lists = [Self.everything: List(solves: solves.sorted(by: Solve.isNewer), revision: revision)]
-		for solve in solves { count(solve, 1) }
+		let sorted = solves.sorted(by: Solve.isNewer)
+		var bySession: [String: [Solve]] = [:]
+		var byEvent: [String: [Solve]] = [:]
+		for solve in sorted {
+			if let sessionID = solve.sessionID { bySession[sessionID, default: []].append(solve) }
+			if solve.fromTimer {
+				byEvent[solve.eventType, default: []].append(solve)
+				countsByEvent[solve.eventType, default: 0] += 1
+			}
+		}
+		lists = [Self.everything: List(solves: sorted, revision: revision)]
+		for (sessionID, solves) in bySession {
+			lists[SolveFilter(sessionID: sessionID, fromTimerOnly: false)] = List(solves: solves, revision: revision)
+		}
+		for (eventType, solves) in byEvent {
+			lists[SolveFilter(eventType: eventType)] = List(solves: solves, revision: revision)
+		}
 		for filter in filters { prepare(filter) }
 	}
 
@@ -57,6 +72,11 @@ struct SolveIndex: Sendable {
 				solvesByID[new.id] = new
 			}
 		}
+		for change in changes {
+			guard let new = change.new else { continue }
+			if let sessionID = new.sessionID { group(SolveFilter(sessionID: sessionID, fromTimerOnly: false)) }
+			if new.fromTimer { group(SolveFilter(eventType: new.eventType)) }
+		}
 		for filter in Array(lists.keys) {
 			var replaced: [Solve] = []
 			var removed: [Solve] = []
@@ -85,13 +105,19 @@ struct SolveIndex: Sendable {
 
 	private mutating func prepare(_ filter: SolveFilter) {
 		if lists[filter] != nil { return }
-		var source = lists[Self.everything]?.solves ?? []
-		if let sessionID = filter.sessionID,
-			let session = lists[SolveFilter(sessionID: sessionID, fromTimerOnly: false)]
-		{
-			source = session.solves
+		let source: [Solve]
+		if let sessionID = filter.sessionID {
+			source = lists[SolveFilter(sessionID: sessionID, fromTimerOnly: false)]?.solves ?? []
+		} else if let eventType = filter.eventType, filter.fromTimerOnly {
+			source = lists[SolveFilter(eventType: eventType)]?.solves ?? []
+		} else {
+			source = lists[Self.everything]?.solves ?? []
 		}
 		lists[filter] = List(solves: source.filter(filter.matches), revision: revision)
+	}
+
+	private mutating func group(_ filter: SolveFilter) {
+		if lists[filter] == nil { lists[filter] = List(solves: [], revision: revision) }
 	}
 
 	private mutating func count(_ solve: Solve, _ change: Int) {

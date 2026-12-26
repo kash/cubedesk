@@ -11,7 +11,7 @@ public final class Library {
 		public let count: Int
 	}
 
-	private static let largeChange = 2000
+	static let largeChange = 10_000
 	private static let previewCount = 1000
 
 	public private(set) var sessions: [Session] = []
@@ -91,6 +91,16 @@ public final class Library {
 		solves(SolveFilter(sessionID: id, fromTimerOnly: false)).first?.eventType
 	}
 
+	public var hasRemoteDetails: Bool {
+		client?.token != nil
+	}
+
+	public func storedDetails(for id: String) async -> SolveDetails {
+		guard let store else { return SolveDetails() }
+		await store.flush()
+		return (try? await store.database.details(ofSolve: id)) ?? SolveDetails()
+	}
+
 	public func details(for id: String) async throws -> SolveDetails {
 		guard let store else { return SolveDetails() }
 		await store.flush()
@@ -164,16 +174,20 @@ public final class Library {
 
 	func perform(_ operation: Operation) {
 		let isLarge = index.affectedCount(operation) > Self.largeChange
-		if isLarge {
-			sessions = sessions.applying(operation)
-		} else {
-			apply(operation)
-		}
-		store?.submit(operation, isApplied: !isLarge)
+		perform(operation, inMemory: !isLarge)
 		if isLarge { reload() }
 	}
 
-	private func reload() {
+	func perform(_ operation: Operation, inMemory: Bool) {
+		if inMemory {
+			apply(operation)
+		} else {
+			sessions = sessions.applying(operation)
+		}
+		store?.submit(operation, isApplied: inMemory)
+	}
+
+	func reload() {
 		guard let store else { return }
 		let filters = [
 			SolveFilter(),

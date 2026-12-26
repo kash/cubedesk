@@ -192,6 +192,10 @@ struct SyncTests {
 	@Test func incrementalIndexMatchesARebuild() {
 		var solves = SampleData.generate(solveCount: 400).solves
 		let filters = [SolveFilter(), SolveFilter(eventType: "333"), SolveFilter(sessionID: solves[0].sessionID)]
+		let unprepared = [
+			SolveFilter(eventType: "222"), SolveFilter(sessionID: "moved", fromTimerOnly: false),
+			SolveFilter(eventType: "222", sessionID: "moved"), SolveFilter(eventType: "333", sessionID: solves[0].sessionID),
+		]
 		var index = SolveIndex(solves, preparing: filters)
 
 		for size in [1, 5, 40, 120] {
@@ -201,13 +205,14 @@ struct SyncTests {
 				var new = old
 				new.penalty = .dnf
 				new.eventType = "222"
+				if offset % 4 == 1 { new.sessionID = "moved" }
 				solves.removeAll { $0.id == old.id }
 				if offset % 3 > 0 { solves.append(new) }
 				changes.append(SolveIndex.Change(old: old, new: offset % 3 > 0 ? new : nil))
 			}
 			index.apply(changes)
 			var rebuilt = SolveIndex(solves)
-			for filter in filters { #expect(index.solves(filter) == rebuilt.solves(filter)) }
+			for filter in filters + unprepared { #expect(index.solves(filter) == rebuilt.solves(filter)) }
 			#expect(index.countsByEvent.filter { $0.value > 0 } == rebuilt.countsByEvent)
 		}
 	}

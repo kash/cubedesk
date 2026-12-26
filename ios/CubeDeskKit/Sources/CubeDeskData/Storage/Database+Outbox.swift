@@ -66,7 +66,9 @@ extension Database {
 	}
 
 	func outboxCounts() throws -> OutboxCounts {
-		try connection.query("SELECT COUNT(*), COUNT(error) FROM outbox") {
+		try connection.query(
+			"SELECT (SELECT COUNT(*) FROM outbox), (SELECT COUNT(*) FROM outbox WHERE error IS NOT NULL)"
+		) {
 			OutboxCounts(pending: $0.int(0), failed: $0.int(1))
 		}.first ?? OutboxCounts()
 	}
@@ -76,13 +78,12 @@ extension Database {
 			guard let first = try sendableEntries(1).first else { return [] }
 			var batch = [first]
 			if batchingSolves, case .createSolve(let solve) = first.operation, solve.canBeImported {
-				batch = Array(
-					try sendableEntries(200).prefix { entry in
-						guard case .createSolve(let other) = entry.operation else { return false }
-						return other.canBeImported && other.session_id == solve.session_id
-							&& entry.attempts == first.attempts
-					}
-				)
+				let creations = try sendableEntries(200).prefix { $0.operation.kind == .createSolve }
+				batch = creations.filter { entry in
+					guard case .createSolve(let other) = entry.operation else { return false }
+					return other.canBeImported && other.session_id == solve.session_id
+						&& entry.attempts == first.attempts
+				}
 				if batch.count < Self.smallestImport { batch = [first] }
 			}
 			try changeAttempts(batch, by: 1)
@@ -216,7 +217,10 @@ extension Database {
 	}
 
 	private func sendableEntries(_ limit: Int) throws -> [OutboxEntry] {
-		if try outboxCounts().failed == 0 { return try entries("ORDER BY position LIMIT \(limit)") }
+		let hasFailures = try connection.query("SELECT EXISTS (SELECT 1 FROM outbox WHERE error IS NOT NULL)") {
+			$0.bool(0)
+		}
+		if hasFailures.first != true { return try entries("ORDER BY position LIMIT \(limit)") }
 
 		let failed = Set(try connection.query("SELECT id FROM outbox WHERE error IS NOT NULL") { $0.int(0) })
 		var held = HeldOperations()
