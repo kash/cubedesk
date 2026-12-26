@@ -21,6 +21,7 @@ public actor SoundEffects {
 	private var chimePlayer: AVAudioPlayer?
 	private var callPlayer: AVAudioPlayer?
 	private var lastTurn = -1
+	private var hasSession = false
 	private let isEnabled = !isMutedForTesting
 
 	private init() {}
@@ -57,9 +58,15 @@ public actor SoundEffects {
 		engine.pause()
 	}
 
+	private func useSession() {
+		guard !hasSession else { return }
+		hasSession = true
+		try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
+	}
+
 	private func load() {
 		guard voices.isEmpty else { return }
-		try? AVAudioSession.sharedInstance().setCategory(.ambient, options: .mixWithOthers)
+		useSession()
 		turns = (1...5).compactMap { Self.buffer(named: "turn-\($0)") }
 		guard let format = turns.first?.format else { return }
 		for _ in 0..<6 {
@@ -103,7 +110,7 @@ public actor SoundEffects {
 
 	private func playInspection(_ call: InspectionCall) {
 		guard isEnabled else { return }
-		load()
+		useSession()
 		callPlayer = Self.player(named: call.rawValue, extension: "mp3")
 		callPlayer?.play()
 	}

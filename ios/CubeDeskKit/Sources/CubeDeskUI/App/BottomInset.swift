@@ -29,7 +29,8 @@ final class BottomInsetController: UIViewController {
 	}
 
 	private func apply() {
-		guard let parent, parent.additionalSafeAreaInsets.bottom != height else { return }
-		parent.additionalSafeAreaInsets.bottom = height
+		guard let parent else { return }
+		if let tabs = parent.tabBarController, !tabs.isTabBarHidden { tabs.setTabBarHidden(true, animated: false) }
+		if parent.additionalSafeAreaInsets.bottom != height { parent.additionalSafeAreaInsets.bottom = height }
 	}
 }

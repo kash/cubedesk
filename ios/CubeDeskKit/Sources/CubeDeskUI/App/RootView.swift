@@ -3,7 +3,6 @@ import SwiftUI
 
 public struct RootView: View {
 	@State private var model: AppModel
-	@Environment(\.scenePhase) private var scenePhase
 	@State private var isTimerRevealed = false
 	@State private var timePlace: TimePlace?
 	@AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
@@ -12,7 +11,8 @@ public struct RootView: View {
 	public init(model: AppModel, skipsWelcome: Bool = false) {
 		_model = State(initialValue: model)
 		self.skipsWelcome = skipsWelcome
-		TimerFont.registerAll()
+		TimerFont.registerInBackground(startingWith: TimerFont(family: model.settings.device.timerFont))
+		TabIcon.renderInBackground()
 	}
 
 	private var showsWelcome: Bool { !hasSeenWelcome && !skipsWelcome }
@@ -24,7 +24,6 @@ public struct RootView: View {
 			Palette.canvas.ignoresSafeArea()
 			if model.isReady {
 				MainTabs(isVisible: isTimerVisible)
-					.transition(.opacity)
 					.environment(\.isTimerCovered, showsWelcome)
 					.opacity(isTimerVisible ? 1 : 0)
 					.allowsHitTesting(isTimerVisible)
@@ -36,16 +35,11 @@ public struct RootView: View {
 				StartFailure(message: error) { await model.start() }
 			}
 		}
-		.animation(.easeOut(duration: 0.2), value: model.isReady)
+		.animation(model.startError == nil ? .easeOut(duration: 0.2) : nil, value: model.startError)
+		.background { OrientationFollower(staysPortrait: showsWelcome) }
 		.environment(model)
 		.preferredColorScheme(.dark)
 		.task { await model.start() }
-		.onChange(of: orientation, initial: true) { AppOrientation.apply(orientation) }
-		.onChange(of: scenePhase) { if scenePhase == .active { AppOrientation.apply(orientation) } }
-	}
-
-	private var orientation: DeviceSettings.TimerLayout {
-		showsWelcome ? .portrait : model.settings.device.timerLayout
 	}
 
 	private var welcome: some View {
@@ -63,5 +57,18 @@ public struct RootView: View {
 				hasSeenWelcome = true
 			}
 		)
+	}
+}
+
+private struct OrientationFollower: View {
+	let staysPortrait: Bool
+	@Environment(AppModel.self) private var model
+	@Environment(\.scenePhase) private var scenePhase
+
+	var body: some View {
+		let orientation = staysPortrait ? .portrait : model.settings.device.timerLayout
+		Color.clear
+			.onChange(of: orientation, initial: true) { AppOrientation.apply(orientation) }
+			.onChange(of: scenePhase) { if scenePhase == .active { AppOrientation.apply(orientation) } }
 	}
 }

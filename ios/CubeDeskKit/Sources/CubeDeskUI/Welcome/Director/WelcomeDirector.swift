@@ -19,7 +19,11 @@ final class WelcomeDirector {
 	var reduceMotion = false
 	var waitsForContinue = false
 
-	@ObservationIgnored let stage = CubeStage()
+	@ObservationIgnored private(set) lazy var stage = {
+		let stage = CubeStage()
+		stage.prepareLogomark()
+		return stage
+	}()
 	@ObservationIgnored let account: any WelcomeAccountActions
 	@ObservationIgnored let haptics = Haptics.shared
 	@ObservationIgnored let sounds = SoundEffects.shared
@@ -32,7 +36,6 @@ final class WelcomeDirector {
 
 	init(account: any WelcomeAccountActions) {
 		self.account = account
-		stage.prepareLogomark()
 	}
 
 	func begin() {

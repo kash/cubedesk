@@ -1,5 +1,6 @@
 import CoreText
 import SwiftUI
+import Synchronization
 
 public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 	case robotoMono = "Roboto Mono"
@@ -24,7 +25,7 @@ public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 	public var name: String { rawValue }
 
 	public func font(size: CGFloat, weight: Weight = .regular, relativeTo style: Font.TextStyle? = nil) -> Font {
-		Self.registerAll()
+		register()
 		guard let name = postScriptName(for: weight) else {
 			let systemWeight: Font.Weight = weight == .medium ? .medium : .regular
 			if style == nil { return .system(size: size, weight: systemWeight).monospacedDigit() }
@@ -37,7 +38,7 @@ public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 	}
 
 	func uiFont(size: CGFloat, weight: Weight = .regular) -> UIFont {
-		Self.registerAll()
+		register()
 		return postScriptName(for: weight).flatMap { UIFont(name: $0, size: size) }
 			?? .monospacedDigitSystemFont(ofSize: size, weight: weight == .medium ? .medium : .regular)
 	}
@@ -50,15 +51,25 @@ public enum TimerFont: String, CaseIterable, Identifiable, Codable, Sendable {
 		}
 	}
 
-	private static let registration: Void = {
-		let names = allCases.flatMap { font in
-			[font.postScriptName(for: .regular), font.postScriptName(for: .medium)].compactMap(\.self)
+	private static let registered = Mutex<Set<TimerFont>>([])
+
+	public func register() {
+		Self.registered.withLock { registered in
+			guard registered.insert(self).inserted else { return }
+			let names = Set([postScriptName(for: .regular), postScriptName(for: .medium)].compactMap(\.self))
+			let urls = names.compactMap { Bundle.module.url(forResource: $0, withExtension: "ttf") }
+			CTFontManagerRegisterFontURLs(urls as CFArray, .process, true, nil)
 		}
-		let urls = Set(names).compactMap { Bundle.module.url(forResource: $0, withExtension: "ttf") }
-		CTFontManagerRegisterFontURLs(urls as CFArray, .process, true, nil)
-	}()
+	}
 
 	public static func registerAll() {
-		registration
+		for font in allCases { font.register() }
+	}
+
+	public static func registerInBackground(startingWith font: TimerFont) {
+		Task.detached(priority: .userInitiated) {
+			font.register()
+			registerAll()
+		}
 	}
 }

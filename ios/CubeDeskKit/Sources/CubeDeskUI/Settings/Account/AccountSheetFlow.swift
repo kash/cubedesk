@@ -30,8 +30,7 @@ final class AccountSheetFlow: AccountFlow {
 	}
 
 	func waitForPanel() async -> Bool {
-		do { try await Task.sleep(for: .seconds(0.45)) } catch { return false }
-		return true
+		true
 	}
 
 	func lookAtField(_ index: Int) {}

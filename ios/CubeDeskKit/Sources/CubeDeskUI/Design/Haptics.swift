@@ -5,25 +5,48 @@ import UIKit
 public final class Haptics {
 	public static let shared = Haptics()
 
+	private enum Pattern: Hashable {
+		case tap(strength: Float, sharp: Float)
+		case celebration
+
+		static let ready = tap(strength: 0.75, sharp: 0.85)
+		static let start = tap(strength: 0.9, sharp: 0.5)
+		static let stop = tap(strength: 1, sharp: 0.75)
+	}
+
 	private let isSupported = CHHapticEngine.capabilitiesForHardware().supportsHaptics
 	private var engine: CHHapticEngine?
+	private var isMakingEngine = false
+	private var staysReady = false
+	private var players: [Pattern: any CHHapticPatternPlayer] = [:]
 	private var holdPlayer: (any CHHapticAdvancedPatternPlayer)?
 	private let selectionGenerator = UISelectionFeedbackGenerator()
 	private let noticeGenerator = UINotificationFeedbackGenerator()
 
-	private init() {}
+	private init() {
+		Task {
+			let activations = NotificationCenter.default.notifications(named: UIApplication.didBecomeActiveNotification)
+			for await _ in activations.map({ _ in () }) { wake() }
+		}
+	}
 
 	public func prepare() {
 		selectionGenerator.prepare()
 		noticeGenerator.prepare()
-		guard isSupported, engine == nil else { return }
-		engine = try? CHHapticEngine()
-		engine?.playsHapticsOnly = true
-		engine?.isAutoShutdownEnabled = true
-		engine?.resetHandler = { [weak self] in
-			Task { @MainActor in try? await self?.engine?.start() }
+		staysReady = true
+		guard isSupported else { return }
+		if engine != nil { return wake() }
+		if isMakingEngine { return }
+		isMakingEngine = true
+		Task.detached(priority: .userInitiated) {
+			let made = try? CHHapticEngine()
+			await self.adopt(made)
 		}
-		engine?.start { _ in }
+	}
+
+	public func rest() {
+		staysReady = false
+		engine?.isAutoShutdownEnabled = true
 	}
 
 	public func holdRamp(over duration: TimeInterval) {
@@ -56,38 +79,23 @@ public final class Haptics {
 	}
 
 	public func ready() {
-		play([Self.tap(0.75, 0.85)])
+		play(.ready)
 	}
 
 	public func start() {
-		play([Self.tap(0.9, 0.5)])
+		play(.start)
 	}
 
 	public func stop() {
-		play([Self.tap(1, 0.75)])
+		play(.stop)
 	}
 
 	public func turnTick(strength: Float = 0.5) {
-		play([Self.tap(strength, 0.7)])
+		play(.tap(strength: strength, sharp: 0.7))
 	}
 
 	public func celebrate() {
-		play([
-			Self.tap(1, 0.6),
-			CHHapticEvent(
-				eventType: .hapticContinuous,
-				parameters: [
-					Self.intensity(0.45), Self.sharpness(0.1),
-					CHHapticEventParameter(parameterID: .attackTime, value: 0.02),
-					CHHapticEventParameter(parameterID: .releaseTime, value: 0.5),
-				],
-				relativeTime: 0.04,
-				duration: 0.35
-			),
-			Self.tap(0.5, 0.4, at: 0.16),
-			Self.tap(0.32, 0.35, at: 0.3),
-			Self.tap(0.18, 0.3, at: 0.46),
-		])
+		play(.celebration)
 	}
 
 	public func select() {
@@ -105,15 +113,76 @@ public final class Haptics {
 
 	private var runningEngine: CHHapticEngine? {
 		guard isSupported else { return nil }
-		if engine == nil { prepare() }
+		if engine == nil { adopt(try? CHHapticEngine()) }
 		return engine
 	}
 
-	private func play(_ events: [CHHapticEvent]) {
+	private func adopt(_ made: CHHapticEngine?) {
+		isMakingEngine = false
+		guard engine == nil, let made else { return }
+		made.playsHapticsOnly = true
+		made.isAutoShutdownEnabled = true
+		made.resetHandler = { @Sendable [weak self] in
+			Task { @MainActor in self?.restart() }
+		}
+		engine = made
+		wake()
+		for pattern in [Pattern.ready, .start, .stop] { _ = try? player(for: pattern, in: made) }
+	}
+
+	private func wake() {
+		guard staysReady, let engine else { return }
+		engine.isAutoShutdownEnabled = false
+		engine.start(completionHandler: nil)
+	}
+
+	private func restart() {
+		players = [:]
+		holdPlayer = nil
+		engine?.start(completionHandler: nil)
+	}
+
+	private func play(_ pattern: Pattern) {
 		guard let engine = runningEngine else { return }
-		guard let pattern = try? CHHapticPattern(events: events, parameters: []) else { return }
-		engine.start { _ in }
-		try? engine.makePlayer(with: pattern).start(atTime: CHHapticTimeImmediate)
+		engine.start(completionHandler: nil)
+		do {
+			try player(for: pattern, in: engine).start(atTime: CHHapticTimeImmediate)
+		} catch {
+			players[pattern] = nil
+			try? engine.start()
+			try? player(for: pattern, in: engine).start(atTime: CHHapticTimeImmediate)
+		}
+	}
+
+	private func player(for pattern: Pattern, in engine: CHHapticEngine) throws -> any CHHapticPatternPlayer {
+		if let player = players[pattern] { return player }
+		let player = try engine.makePlayer(with: CHHapticPattern(events: events(for: pattern), parameters: []))
+		players[pattern] = player
+		return player
+	}
+
+	private func events(for pattern: Pattern) -> [CHHapticEvent] {
+		switch pattern {
+		case .tap(let strength, let sharp):
+			[Self.tap(strength, sharp)]
+		case .celebration:
+			[
+				Self.tap(1, 0.6),
+				CHHapticEvent(
+					eventType: .hapticContinuous,
+					parameters: [
+						Self.intensity(0.45), Self.sharpness(0.1),
+						CHHapticEventParameter(parameterID: .attackTime, value: 0.02),
+						CHHapticEventParameter(parameterID: .releaseTime, value: 0.5),
+					],
+					relativeTime: 0.04,
+					duration: 0.35
+				),
+				Self.tap(0.5, 0.4, at: 0.16),
+				Self.tap(0.32, 0.35, at: 0.3),
+				Self.tap(0.18, 0.3, at: 0.46),
+			]
+		}
 	}
 
 	private static func tap(_ strength: Float, _ sharp: Float, at time: TimeInterval = 0) -> CHHapticEvent {

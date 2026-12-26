@@ -2,27 +2,36 @@ import CubeDeskCore
 import SwiftUI
 
 struct WelcomeView: View {
-	private let time: TimePlace?
-	private let onChoose: (EventType) -> Void
-	private let onReveal: (WelcomeResult) -> Void
-	private let onFinish: () -> Void
+	let account: any WelcomeAccountActions
+	let time: TimePlace?
+	let onChoose: (EventType) -> Void
+	let onReveal: (WelcomeResult) -> Void
+	let onFinish: () -> Void
+	@State private var director: WelcomeDirector?
 
-	@State private var director: WelcomeDirector
+	var body: some View {
+		ZStack {
+			if let director {
+				WelcomeFlow(director: director, time: time, onChoose: onChoose, onReveal: onReveal, onFinish: onFinish)
+			} else {
+				Backdrop()
+			}
+		}
+		.onAppear { if director == nil { director = WelcomeDirector(account: account) } }
+	}
+}
+
+private struct WelcomeFlow: View {
+	let director: WelcomeDirector
+	let time: TimePlace?
+	let onChoose: (EventType) -> Void
+	let onReveal: (WelcomeResult) -> Void
+	let onFinish: () -> Void
+
 	@State private var hidesTimer = true
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
 	@Environment(\.scenePhase) private var scenePhase
-
-	init(
-		account: any WelcomeAccountActions, time: TimePlace?,
-		onChoose: @escaping (EventType) -> Void, onReveal: @escaping (WelcomeResult) -> Void, onFinish: @escaping () -> Void
-	) {
-		self.time = time
-		self.onChoose = onChoose
-		self.onReveal = onReveal
-		self.onFinish = onFinish
-		_director = State(initialValue: WelcomeDirector(account: account))
-	}
 
 	var body: some View {
 		ZStack {

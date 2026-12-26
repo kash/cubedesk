@@ -8,6 +8,12 @@ enum StorageLocation: Sendable {
 
 @MainActor
 final class LocalData {
+	struct Opening: Sendable {
+		let token: String?
+		let database: Database
+		let data: StoredData
+	}
+
 	let settings: SettingsStore
 	let library: Library
 	let sync = SyncEngine()
@@ -25,6 +31,7 @@ final class LocalData {
 	private let client: APIClient
 	private let tokens: any SessionTokenStore
 	private let deviceState: DeviceStateStore
+	private var opening: Task<Opening, any Error>?
 	private var store: LocalStore?
 	private var openAccountID: String?
 	private var hasDeferredResult = false
@@ -45,16 +52,36 @@ final class LocalData {
 		library = Library(settings: settings)
 	}
 
+	@discardableResult
+	func beginOpening() -> Task<Opening, any Error> {
+		if let opening { return opening }
+		let accountID = deviceState.value.accountID
+		let account = (directory(accountID: accountID), databaseURL(accountID: accountID))
+		let guest = (directory(accountID: nil), databaseURL(accountID: nil))
+		let task = Task.detached(priority: .userInitiated) { [tokens] in
+			let token = accountID.flatMap { tokens.token(for: $0) }
+			if token == nil { tokens.removeAll() }
+			let (directory, url) = token == nil ? guest : account
+			let database = try Self.openDatabase(in: directory, at: url, recordsChanges: token != nil)
+			return Opening(token: token, database: database, data: try await database.storedData())
+		}
+		opening = task
+		return task
+	}
+
 	func start() async throws {
 		guard store == nil else { return }
 		account.remember(deviceState.value.lastAccount)
-		if let id = deviceState.value.accountID, tokens.token(for: id) != nil {
-			let known = try await open(accountID: id).account
+		let id = deviceState.value.accountID
+		let task = beginOpening()
+		opening = nil
+		let opened = try await task.value
+		if let id, opened.token != nil {
+			let known = try await open(accountID: id, opened: opened).account
 			if account.account == nil { account.restore(known ?? Account(id: id, username: "", email: "")) }
 		} else {
-			account.hasBeenLoggedOut = deviceState.value.accountID != nil
-			tokens.removeAll()
-			try await open(accountID: nil)
+			account.hasBeenLoggedOut = id != nil
+			try await open(accountID: nil, opened: opened)
 		}
 	}
 
@@ -99,22 +126,24 @@ final class LocalData {
 	}
 
 	@discardableResult
-	private func open(accountID: String?, isNew: Bool = false) async throws -> StoredData {
+	private func open(accountID: String?, isNew: Bool = false, opened: Opening? = nil) async throws -> StoredData {
 		let guestStore = openAccountID == nil ? store : nil
 		let previousAccountID = deviceState.value.accountID
 		do {
-			let database = try openDatabase(accountID: accountID)
+			let database = if let opened { opened.database } else { try await openDatabase(accountID: accountID) }
 			let guest = accountID == nil ? nil : try await guestData()
 			await setAccountID(accountID)
 
 			let data =
 				if let guest {
 					try await database.merge(guest, includingSettings: isNew)
+				} else if let opened {
+					opened.data
 				} else {
 					try await database.storedData()
 				}
 			await close()
-			await attach(LocalStore(database), data, accountID: accountID)
+			await attach(LocalStore(database), data, accountID: accountID, token: opened?.token)
 			guestStore?.lateOperations.forEach(library.perform)
 			if guest != nil { try? removeDirectory(accountID: nil) }
 			return data
@@ -142,7 +171,7 @@ final class LocalData {
 		openAccountID = nil
 	}
 
-	private func attach(_ store: LocalStore, _ data: StoredData, accountID: String?) async {
+	private func attach(_ store: LocalStore, _ data: StoredData, accountID: String?, token: String? = nil) async {
 		self.store = store
 		openAccountID = accountID
 		hasDeferredResult = false
@@ -151,15 +180,15 @@ final class LocalData {
 		smartDevices.attach(store, devices: data.smartDevices)
 		library.attach(store, sessions: data.sessions)
 		if let accountID {
-			await connect(store, accountID: accountID)
+			await connect(store, accountID: accountID, token: token)
 		} else {
 			library.client = nil
 			library.ensureCurrentSession()
 		}
 	}
 
-	private func connect(_ store: LocalStore, accountID: String) async {
-		let client = client.authorized(with: tokens.token(for: accountID))
+	private func connect(_ store: LocalStore, accountID: String, token: String? = nil) async {
+		let client = client.authorized(with: token ?? tokens.token(for: accountID))
 		library.client = client
 		sync.hooks = SyncEngine.Hooks(
 			publish: { [weak self] result in self?.publish(result, from: store) },
@@ -229,16 +258,23 @@ final class LocalData {
 		return data
 	}
 
-	private func openDatabase(accountID: String?) throws -> Database {
-		try FileManager.default.createDirectory(at: directory(accountID: accountID), withIntermediateDirectories: true)
+	private func openDatabase(accountID: String?) async throws -> Database {
+		let directory = directory(accountID: accountID)
 		let url = databaseURL(accountID: accountID)
+		return try await Task.detached(priority: .userInitiated) {
+			try Self.openDatabase(in: directory, at: url, recordsChanges: accountID != nil)
+		}.value
+	}
+
+	private nonisolated static func openDatabase(in directory: URL, at url: URL?, recordsChanges: Bool) throws -> Database {
+		try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 		do {
-			return try Database(url: url, recordsChanges: accountID != nil)
+			return try Database(url: url, recordsChanges: recordsChanges)
 		} catch let error as SQLiteError where error.isDamaged {
 			guard let url else { throw error }
 			let copy = url.deletingLastPathComponent().appending(path: "damaged-\(UUID().uuidString).sqlite")
 			try FileManager.default.moveItem(at: url, to: copy)
-			return try Database(url: url, recordsChanges: accountID != nil)
+			return try Database(url: url, recordsChanges: recordsChanges)
 		}
 	}
 

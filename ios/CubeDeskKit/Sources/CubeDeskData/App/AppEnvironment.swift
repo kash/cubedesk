@@ -29,6 +29,7 @@ public final class AppEnvironment {
 		let environment = AppEnvironment(
 			location: .directory(directory), client: APIClient(), tokens: KeychainTokenStore()
 		)
+		environment.data.beginOpening()
 		SystemEvents.forward(to: environment.sync)
 		return environment
 	}

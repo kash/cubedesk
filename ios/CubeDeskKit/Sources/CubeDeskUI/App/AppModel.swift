@@ -15,7 +15,10 @@ public final class AppModel {
 	public let environment: AppEnvironment
 	public let smartCubes: SmartCubeManager
 	public let smartTimers: SmartTimerManager
-	public var tab = AppTab.timer
+	public var tab = AppTab.timer {
+		didSet { if tab == .timer { Haptics.shared.prepare() } else { Haptics.shared.rest() } }
+	}
+
 	var fadesTabBar = false
 	var ignoresTaps = false
 	var undoLift: CGFloat = 0
@@ -27,6 +30,7 @@ public final class AppModel {
 	@ObservationIgnored private(set) lazy var undo = SolveUndo(library: library)
 	@ObservationIgnored public let scrambles = ScrambleProvider.shared
 	@ObservationIgnored private var isStarting = false
+	@ObservationIgnored let sessionOverviews = SessionOverviewStore()
 
 	public init(
 		environment: AppEnvironment,
@@ -36,6 +40,7 @@ public final class AppModel {
 		self.environment = environment
 		self.smartCubes = smartCubes
 		self.smartTimers = smartTimers
+		Task { await start() }
 	}
 
 	public var library: Library { environment.library }

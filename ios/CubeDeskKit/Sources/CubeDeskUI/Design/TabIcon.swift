@@ -1,6 +1,5 @@
 import SwiftUI
 
-@MainActor
 enum TabIcon {
 	static let timer = render { path in
 		path.addEllipse(in: CGRect(x: 4, y: 6, width: 18, height: 18))
@@ -33,6 +32,10 @@ enum TabIcon {
 		path.addLine(to: CGPoint(x: 5.6, y: 18))
 		path.move(to: CGPoint(x: 12.4, y: 18))
 		path.addLine(to: CGPoint(x: 22, y: 18))
+	}
+
+	static func renderInBackground() {
+		Task.detached(priority: .userInitiated) { _ = (timer, solves, stats, settings) }
 	}
 
 	private static func render(
