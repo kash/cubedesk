@@ -27,8 +27,8 @@ struct PenaltyPicker: View {
 			Text(title)
 				.font(.system(.footnote, weight: .semibold))
 				.foregroundStyle(selected ? tint : Palette.text)
-				.frame(minWidth: 48, minHeight: 30)
-				.background(selected ? tint.opacity(0.16) : Palette.raised, in: .capsule)
+				.frame(minWidth: 54, minHeight: 32)
+				.background(selected ? tint.opacity(0.16) : Palette.raised, in: .rect(cornerRadius: Radius.control, style: .continuous))
 				.frame(minHeight: ControlHeight.compact)
 				.contentShape(.rect)
 		}

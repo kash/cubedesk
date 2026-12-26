@@ -8,9 +8,25 @@ struct DetailRow: View {
 
 	var body: some View {
 		if let action {
-			Button(action: action) { row }
-				.buttonStyle(PressFadeStyle())
-				.accessibilityHint("Changes the \(label.lowercased())")
+			Button(action: action) {
+				VStack(alignment: .leading, spacing: Spacing.xs) {
+					labelText.font(.system(.footnote))
+					HStack(spacing: Spacing.s) {
+						valueText
+						Spacer(minLength: 0)
+						Image(systemName: "chevron.down")
+							.font(.system(size: 11, weight: .medium))
+							.foregroundStyle(Palette.secondaryText)
+					}
+				}
+				.font(.system(.callout))
+				.frame(maxHeight: .infinity, alignment: .leading)
+				.padding(.horizontal, Spacing.m)
+				.padding(.vertical, 10)
+				.background(Palette.surface, in: .rect(cornerRadius: Radius.tile, style: .continuous))
+			}
+			.buttonStyle(PressFadeStyle())
+			.accessibilityHint("Changes the \(label.lowercased())")
 		} else {
 			row
 		}
@@ -39,16 +55,9 @@ struct DetailRow: View {
 	}
 
 	private var valueText: some View {
-		HStack(spacing: 7) {
-			Text(value)
-				.fontWeight(.medium)
-				.foregroundStyle(Palette.text)
-				.lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
-			if action != nil {
-				Image(systemName: "chevron.down")
-					.font(.system(size: 11, weight: .medium))
-					.foregroundStyle(Palette.secondaryText)
-			}
-		}
+		Text(value)
+			.fontWeight(.medium)
+			.foregroundStyle(Palette.text)
+			.lineLimit(typeSize.isAccessibilitySize ? 3 : 2)
 	}
 }

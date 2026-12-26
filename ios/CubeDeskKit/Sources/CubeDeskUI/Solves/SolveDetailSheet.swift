@@ -28,7 +28,6 @@ struct SolveDetailSheet: View {
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@Environment(\.dynamicTypeSize) private var typeSize
-	@State private var contentHeight: CGFloat = 550
 	@State private var drag: CGFloat = 0
 	@State private var details: SolveDetails?
 	@State private var hasAskedServer = false
@@ -39,7 +38,8 @@ struct SolveDetailSheet: View {
 	var body: some View {
 		let solve = model.library.solve(id: solveID)
 		GeometryReader { proxy in
-			let width = typeSize.isAccessibilitySize ? proxy.size.width : max(280, proxy.size.width * 0.75)
+			let width = min(proxy.size.width, 780)
+			let columns = verticalSizeClass == .compact && width >= 550 && !typeSize.isAccessibilitySize
 			ZStack(alignment: .bottom) {
 				Color.black.opacity(0.74)
 					.ignoresSafeArea()
@@ -47,43 +47,32 @@ struct SolveDetailSheet: View {
 					.accessibilityHidden(true)
 				VStack(spacing: 0) {
 					Capsule().fill(Palette.pressed).frame(width: 36, height: 5)
-						.frame(maxWidth: .infinity, minHeight: 30)
+						.frame(maxWidth: .infinity, minHeight: 24)
 						.contentShape(.rect)
 						.onTapGesture { dismiss() }
 						.gesture(pull)
 						.accessibilityLabel("Close solve")
 						.accessibilityAddTraits(.isButton)
 						.accessibilityAction { dismiss() }
-					ScrollViewReader { scroll in
-						ScrollView {
-							if let solve {
-								content(solve, scroll)
-									.onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
-							} else {
-								Text("This solve was deleted")
-									.foregroundStyle(Palette.secondaryText)
-									.padding(.top, 120)
-							}
-						}
-						.scrollDismissesKeyboard(.interactively)
-						.scrollIndicators(.hidden)
-						.scrollBounceBehavior(.basedOnSize)
+					if let solve {
+						content(solve, width: width - 2 * Spacing.margin, columns: columns)
+					} else {
+						Text("This solve was deleted")
+							.foregroundStyle(Palette.secondaryText)
+							.padding(.vertical, Spacing.xxl)
 					}
 				}
-				.frame(
-					width: min(width, proxy.size.width),
-					height: min(contentHeight + 30, proxy.size.height)
-				)
+				.frame(width: width)
 				.accessibilityAddTraits(.isModal)
-				.background(Palette.sheet)
-				.clipShape(.rect(cornerRadius: 32, style: .continuous))
-				.overlay {
-					RoundedRectangle(cornerRadius: 32, style: .continuous)
-						.strokeBorder(Palette.line, lineWidth: 1).allowsHitTesting(false)
+				.background {
+					UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
+						.fill(Color(hex: 0x1C1C1F))
+						.shadow(color: .black.opacity(0.3), radius: 20, y: 6)
+						.ignoresSafeArea(edges: .bottom)
 				}
-				.shadow(color: .black.opacity(0.3), radius: 20, y: 6)
 				.offset(y: drag)
 			}
+			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
 		}
 		.presentationBackground(.clear)
 		.accessibilityAction(.escape) { dismiss() }
@@ -119,30 +108,37 @@ struct SolveDetailSheet: View {
 			}
 	}
 
-	private func content(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
+	private func content(_ solve: Solve, width: CGFloat, columns: Bool) -> some View {
 		Group {
-			if verticalSizeClass == .compact {
-				HStack(alignment: .top, spacing: Spacing.xxl) {
-					VStack(spacing: Spacing.xl) {
-						heading(solve)
-						facts(solve, scroll)
+			if columns {
+				let columnWidth = (width - Spacing.xl) / 2
+				HStack(spacing: Spacing.xl) {
+					DetailScroll { scroll in
+						VStack(spacing: Spacing.m) {
+							heading(solve)
+							facts(solve, scroll, width: columnWidth)
+						}
 					}
-					VStack(spacing: Spacing.xl) {
-						ScrambleSection(solve: solve, typeID: scrambleType(solve), font: font)
-						smartSection(solve, scroll)
+					DetailScroll { scroll in
+						scramble(solve, scroll, width: columnWidth)
 					}
 				}
 			} else {
-				VStack(spacing: Spacing.m) {
+				VStack(spacing: 0) {
 					heading(solve)
-					ScrambleSection(solve: solve, typeID: scrambleType(solve), font: font)
-					smartSection(solve, scroll)
-					facts(solve, scroll)
+						.fixedSize(horizontal: false, vertical: true)
+					DetailScroll { scroll in
+						VStack(spacing: 0) {
+							scramble(solve, scroll, width: width)
+								.padding(.top, Spacing.m)
+							facts(solve, scroll, width: width)
+						}
+					}
 				}
 			}
 		}
-		.padding(.horizontal, Spacing.l)
-		.padding(.bottom, Spacing.l)
+		.padding(.horizontal, Spacing.margin)
+		.padding(.bottom, Spacing.s)
 		.sheet(item: $sheet) { sheet in
 			switch sheet {
 			case .event:
@@ -163,39 +159,61 @@ struct SolveDetailSheet: View {
 		}
 	}
 
-	private func heading(_ solve: Solve) -> some View {
-		VStack(spacing: Spacing.xs) {
-			HStack(spacing: Spacing.xs) {
-				share(solve)
-				DetailTime(
-					text: TimeFormat.string(solve.time, decimals: decimals), font: font,
-					color: solve.dnf ? Palette.danger : Palette.text
-				)
-				more(solve)
+	private func scramble(_ solve: Solve, _ scroll: ScrollViewProxy, width: CGFloat) -> some View {
+		VStack(spacing: 0) {
+			ScrambleSection(solve: solve, typeID: scrambleType(solve), font: font, width: width) {
+				withAnimation(Motion.smooth) { scroll.scrollTo(ScrambleSection.movesID, anchor: .top) }
 			}
-			SolveContext(solve: solve, decimals: decimals).text
-				.font(.system(.footnote))
-				.monospacedDigit()
-				.multilineTextAlignment(.center)
-				.foregroundStyle(Palette.secondaryText)
-				.contentTransition(.opacity)
+			if solve.isSmartCube {
+				smartSection(solve, scroll)
+					.padding(.bottom, Spacing.m)
+			}
+		}
+	}
+
+	private func heading(_ solve: Solve) -> some View {
+		VStack(spacing: Spacing.m) {
+			HStack(spacing: Spacing.m) {
+				VStack(alignment: .leading, spacing: Spacing.xs) {
+					DetailTime(
+						text: TimeFormat.string(solve.time, decimals: decimals), font: font,
+						color: solve.dnf ? Palette.danger : Palette.text
+					)
+					SolveContext(solve: solve, decimals: decimals).text
+						.font(.system(.footnote))
+						.monospacedDigit()
+						.foregroundStyle(Palette.secondaryText)
+						.contentTransition(.opacity)
+				}
+				.frame(maxWidth: .infinity, alignment: .leading)
+				share(solve)
+					.background(Palette.surface, in: .circle)
+				more(solve)
+					.background(Palette.surface, in: .circle)
+			}
+			Hairline()
 		}
 		.contentShape(.rect)
 		.simultaneousGesture(pull)
 	}
 
-	private func facts(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
-		VStack(spacing: 0) {
-			DetailRow(label: "Event", value: model.settings.event(id: solve.eventType)?.name ?? "Deleted event") {
-				sheet = .event
+	private func facts(_ solve: Solve, _ scroll: ScrollViewProxy, width: CGFloat) -> some View {
+		let stacked = typeSize.isAccessibilitySize
+		let layout = stacked ? AnyLayout(VStackLayout(spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.s))
+		return VStack(spacing: 0) {
+			layout {
+				DetailRow(label: "Event", value: model.settings.event(id: solve.eventType)?.name ?? "Deleted event") {
+					sheet = .event
+				}
+				.frame(width: stacked ? nil : width * 0.36)
+				DetailRow(
+					label: "Session", value: solve.sessionID.flatMap { model.library.session(id: $0)?.displayName } ?? "None"
+				) {
+					sheet = .session
+				}
 			}
-			Hairline()
-			DetailRow(
-				label: "Session", value: solve.sessionID.flatMap { model.library.session(id: $0)?.name } ?? "None"
-			) {
-				sheet = .session
-			}
-			Hairline()
+			.fixedSize(horizontal: false, vertical: true)
+			.padding(.bottom, Spacing.xs)
 			PenaltyPicker(penalty: solve.penalty) { model.library.setPenalty($0, forSolve: solveID) }
 			if let inspection = details?.inspectionTime ?? solve.inspectionTime {
 				Hairline()
@@ -211,24 +229,20 @@ struct SolveDetailSheet: View {
 			}
 			.id(Self.notesID)
 		}
-		.padding(.horizontal, Spacing.m)
-		.background(Palette.surface, in: .rect(cornerRadius: Radius.card))
 	}
 
 	@ViewBuilder private func smartSection(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
-		if solve.isSmartCube {
-			if let details {
-				SmartSolveSection(
-					solve: solve, details: details, decimals: decimals, font: font, awaitsSteps: !hasAskedServer
-				) {
-					withAnimation(Motion.smooth) { scroll.scrollTo(Self.replayID, anchor: .top) }
-				} retry: {
-					loads += 1
-				}
-				.id(Self.replayID)
-			} else {
-				Color.clear.frame(height: 480)
+		if let details {
+			SmartSolveSection(
+				solve: solve, details: details, decimals: decimals, font: font, awaitsSteps: !hasAskedServer
+			) {
+				withAnimation(Motion.smooth) { scroll.scrollTo(Self.replayID, anchor: .top) }
+			} retry: {
+				loads += 1
 			}
+			.id(Self.replayID)
+		} else {
+			Color.clear.frame(height: 480)
 		}
 	}
 
@@ -275,5 +289,24 @@ struct SolveDetailSheet: View {
 	private func delete() {
 		dismiss()
 		model.undo.delete(solveID)
+	}
+}
+
+private struct DetailScroll<Content: View>: View {
+	@ViewBuilder let content: (ScrollViewProxy) -> Content
+	@State private var height: CGFloat?
+
+	var body: some View {
+		ScrollViewReader { scroll in
+			ScrollView {
+				content(scroll)
+					.frame(maxWidth: .infinity)
+					.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
+			}
+			.frame(maxHeight: height)
+			.scrollDismissesKeyboard(.interactively)
+			.scrollIndicators(.hidden)
+			.scrollBounceBehavior(.basedOnSize)
+		}
 	}
 }

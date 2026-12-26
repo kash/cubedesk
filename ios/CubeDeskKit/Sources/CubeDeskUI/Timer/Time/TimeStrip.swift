@@ -11,13 +11,14 @@ struct TimeStrip: UIViewRepresentable {
 	let font: TimerFont
 	let color: Color
 	var maximumSize: CGFloat = 104
+	var leading = false
 
 	func makeUIView(context: Context) -> TimeStripView {
 		TimeStripView()
 	}
 
 	func updateUIView(_ view: TimeStripView, context: Context) {
-		view.update(content: content, font: font, tint: color, maximumSize: maximumSize)
+		view.update(content: content, font: font, tint: color, maximumSize: maximumSize, leading: leading)
 	}
 
 	static func dismantleUIView(_ view: TimeStripView, coordinator: ()) {
@@ -33,6 +34,7 @@ final class TimeStripView: UIView {
 	private var tint = Color.white
 	private var color = UIColor.white
 	private var maximumSize: CGFloat = 104
+	private var leading = false
 	private var glyphs: DigitGlyphs?
 	private var template = ""
 	private var templateBounds = CGSize.zero
@@ -51,7 +53,11 @@ final class TimeStripView: UIView {
 		nil
 	}
 
-	func update(content: TimeStrip.Content, font: TimerFont, tint: Color, maximumSize: CGFloat) {
+	func update(content: TimeStrip.Content, font: TimerFont, tint: Color, maximumSize: CGFloat, leading: Bool) {
+		if self.leading != leading {
+			self.leading = leading
+			shownColor = nil
+		}
 		if font != timerFont || maximumSize != self.maximumSize {
 			timerFont = font
 			self.maximumSize = maximumSize
@@ -112,7 +118,7 @@ final class TimeStripView: UIView {
 
 		let previous = Array(shownText)
 		let keepsLook = !resized && color == shownColor && previous.count == text.count
-		var x = (bounds.width - glyphs.width(of: text)) / 2
+		var x = leading ? 0 : (bounds.width - glyphs.width(of: text)) / 2
 		let top = bounds.midY + glyphs.font.capHeight / 2 - glyphs.font.ascender
 		for (index, character) in text.enumerated() {
 			let layer = layer(at: index)

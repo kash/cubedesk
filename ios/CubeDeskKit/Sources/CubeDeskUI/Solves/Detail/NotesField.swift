@@ -12,7 +12,11 @@ struct NotesField: View {
 	@FocusState private var isFocused: Bool
 
 	var body: some View {
-		HStack(alignment: .firstTextBaseline, spacing: Spacing.m) {
+		HStack(spacing: Spacing.m) {
+			Image(systemName: "square.and.pencil")
+				.font(.system(.callout))
+				.foregroundStyle(Palette.secondaryText)
+				.accessibilityHidden(true)
 			TextField("Add a note", text: $text, axis: .vertical)
 				.font(.system(.callout))
 				.foregroundStyle(Palette.text)
@@ -27,8 +31,8 @@ struct NotesField: View {
 					.transition(.opacity)
 			}
 		}
-		.padding(.vertical, Spacing.m)
-		.frame(minHeight: 50)
+		.padding(.vertical, Spacing.s)
+		.frame(minHeight: ControlHeight.compact)
 		.contentShape(.rect)
 		.onTapGesture { isFocused = true }
 		.animation(Motion.fade, value: isFocused)
