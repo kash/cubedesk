@@ -5,18 +5,13 @@ import {
 	linkOAuthAccount,
 	RevokedIntegrationError,
 	revokeIntegration,
+	wcaProfileKey,
 } from '@/server/integrations/oauth';
 import {getWcaStats} from '@/server/integrations/wca';
 import {getIntegration} from '@/server/models/integration';
-import {
-	createRedisKey,
-	getOrSetCachedJson,
-	getRedisPubClient,
-	RedisNamespace,
-} from '@/server/services/redis';
+import {getOrSetCachedJson, getRedisPubClient} from '@/server/services/redis';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {SafeIntegration, safeIntegrationSelect, WcaAccount} from '@/types/integration';
-import {createHash} from 'node:crypto';
 import {z} from 'zod';
 
 const integrationTypeInput = z.object({
@@ -54,8 +49,7 @@ async function getPublicWcaProfile(userId: string) {
 	const integration = await getIntegration({id: userId}, 'wca');
 	if (!integration) return null;
 
-	const version = createHash('sha256').update(integration.auth_token).digest('base64url');
-	const key = createRedisKey(RedisNamespace.WCA_PROFILE, `${integration.id}:${version}`);
+	const key = wcaProfileKey(integration);
 	const pending = pendingProfiles.get(key.key);
 	if (pending) return pending;
 
