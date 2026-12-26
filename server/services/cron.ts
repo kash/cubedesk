@@ -3,6 +3,7 @@ import {refreshAdminMetrics} from '@/server/services/admin_metrics';
 import {logger} from '@/server/services/logger';
 import {runRetention} from '@/server/services/retention';
 import {initSiteMapGeneration} from '@/server/services/sitemap';
+import {processUploadCleanup} from '@/server/services/upload_cleanup';
 
 const SECOND = 1000;
 const HOUR = 60 * 60 * SECOND;
@@ -21,6 +22,8 @@ function scheduleEvery(intervalMs: number, task: () => void) {
 }
 
 export function initCronJobs() {
+	void processUploadCleanup();
+	scheduleEvery(60 * SECOND, processUploadCleanup);
 	void runRetention();
 	scheduleEvery(24 * HOUR, runRetention);
 	void refreshAdminMetrics();
