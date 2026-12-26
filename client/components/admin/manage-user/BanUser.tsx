@@ -1,3 +1,4 @@
+import {useRefreshReports} from '@/components/admin/reports/reportList';
 import Checkbox from '@/components/common/Checkbox';
 import ButtonError from '@/components/common/inputs/Error';
 import NativeSelectField from '@/components/common/inputs/NativeSelectField';
@@ -23,6 +24,7 @@ interface Props {
 
 export default function BanUser(props: Props) {
 	const fieldId = React.useId();
+	const refreshReports = useRefreshReports();
 
 	const {user} = props;
 
@@ -100,6 +102,7 @@ export default function BanUser(props: Props) {
 			setLoading(false);
 		}
 
+		void refreshReports();
 		toastSuccess(`Banned ${user.username} for ${durationText}`);
 		props.onComplete?.();
 	}
