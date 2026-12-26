@@ -1,6 +1,5 @@
 import {getSettingsByUserId, resetSetting, updateSettings} from '@/server/models/settings';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
-import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
 const settingInputSchema = z
@@ -23,23 +22,15 @@ const settingInputSchema = z
 		timer_decimal_points: z.number().int(),
 		event_type: z.string(),
 		session_id: z.string(),
-		beta_tester: z.boolean(),
 	})
 	.partial();
 
 export const settingRouter = router({
 	get: protectedProcedure.query(({ctx}) => getSettingsByUserId(ctx.user.id)),
 
-	set: protectedProcedure.input(settingInputSchema).mutation(async ({ctx, input}) => {
-		if (!Object.keys(input).length) {
-			throw new TRPCError({
-				code: 'BAD_REQUEST',
-				message: 'Please provide a key and a value',
-			});
-		}
-
-		return updateSettings(ctx.user.id, input);
-	}),
+	set: protectedProcedure
+		.input(settingInputSchema)
+		.mutation(({ctx, input}) => updateSettings(ctx.user.id, input)),
 
 	reset: protectedProcedure.mutation(({ctx}) => resetSetting(ctx.user.id)),
 });

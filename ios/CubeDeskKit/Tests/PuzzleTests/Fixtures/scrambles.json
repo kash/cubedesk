@@ -1,0 +1,214 @@
+{
+	"222": [
+		{
+			"scramble": "R' U' R F' R2 F U2 R2 U' R2 U'",
+			"colors": "W B W W O R O O B G W Y R R G G Y B Y B G R Y O"
+		},
+		{
+			"scramble": "U F R U' R U' R2 U2 F R' U2",
+			"colors": "G Y O W W G O Y W R R B B R W Y G R O B B O Y G"
+		},
+		{
+			"scramble": "R' U' R U' R2 U' F' U2 R' U R'",
+			"colors": "R O R W W Y O O B G W B R Y W G G B R B G O Y Y"
+		},
+		{
+			"scramble": "U2 R' F' U' R F U' R U' R' F",
+			"colors": "R G Y W W R O R G O B O G R G W W B O B Y Y Y B"
+		}
+	],
+	"333": [
+		{
+			"scramble": "B' D2 R2 F2 D2 F D2 B L2 F U2 R D2 U2 B D' U' R2 F' R'",
+			"colors": "W Y O R W W O R B G Y W R O B R B R B B W W G Y Y G B R R Y G R B O W R G O O O B G G O Y G W Y Y Y O B G W"
+		},
+		{
+			"scramble": "F2 B U' D2 R' D2 B' R' U2 F2 U' F2 D' R2 L2 B2 R2 D2 R' F",
+			"colors": "G G B R W Y B O G R W Y Y O R G Y B O B O B G B Y W B Y R W W R O W R W R O Y W B B G G R R G O O Y G W Y O"
+		},
+		{
+			"scramble": "R D F' L U2 B' L2 U2 D2 L' U B2 R2 U' B2 U' L2 U2 L2",
+			"colors": "O O W R W W Y G O G B B Y O G R Y G R W B Y G B O W R Y O B O R R W B W O G Y Y B O R R G W R B B Y W Y G G"
+		},
+		{
+			"scramble": "U' R B' R' U' F' R' D2 R2 D2 F U2 B2 R2 B' D2 B U2 B L'",
+			"colors": "R R B G W Y Y G G Y O O Y O B G R W B W O O G B O G O Y O R Y R W W R B Y Y G B B G R W R B R G W Y B W O W"
+		}
+	],
+	"444": [
+		{
+			"scramble": "R F D' R L2 F' D' F2 L' F2 B2 D F2 D2 R2 F2 R2 D F2 B' Uw2 Fw2 L' B' U2 L2 Uw2 B D2 Rw2 Fw2 R Uw R' D' Rw2 Uw' B' Fw U' F' B2 Rw' Uw2 Rw'",
+			"colors": "W B R R B R O W Y G G Y W W R Y O O B G G B G G Y O W B B G R W R G W R Y Y Y W W B W O G G B O G O R B G Y Y W G G W W G R O Y W Y O B O O R O B B B O B R R R O Y Y Y B R O G R W R W Y Y B O"
+		},
+		{
+			"scramble": "F2 L' U2 B2 U2 R' B L U R' L' F' L' D F2 B' U2 Fw2 R Fw2 R' F2 U' Rw2 Fw2 L F2 Uw2 L' U' Fw' L U R2 Uw2 Rw' Fw L2 Fw2 D Rw2 U",
+			"colors": "Y Y R B Y R W O Y Y Y B W R R O O B O G O B B Y B R W G Y Y G W R G G W B R R R W G W R G W W B B O W W W O Y O W W O Y O R R B R Y G G G G B B G O B W Y B W R O G B Y O Y G B O G O Y G O R R"
+		},
+		{
+			"scramble": "U L B2 D2 R2 L2 B D2 R2 F B R' L F D2 B' D R' L2 D Rw2 B2 Uw2 Fw2 D' Fw2 U' B' R2 D' Rw2 F L U R2 Uw2 Rw' Fw' L2 F2 U2 Fw' Uw'",
+			"colors": "Y Y W B R R W W R O G B B R Y G O B Y R Y W B W G G G W B R W Y Y G O R G W Y O B B Y O G Y G O W R B W B B W Y B R O O B G O G R R B G G R O O W Y B Y O W G Y R B O W R O R R Y Y G G O W O W"
+		},
+		{
+			"scramble": "L B2 D2 R B2 L2 B2 U2 R D' B' L' U R' F B2 R F Uw2 F2 R Fw2 L Rw2 Fw2 L U D' L' D Uw2 Fw' U2 F2 Rw2 Fw Uw' Fw' Uw' F R' Uw2 L2 Fw",
+			"colors": "Y O B Y O B O B Y B R B W Y O W O G G G Y R G Y Y Y O O W G R G R R W R R G O B W W B R R G W R B Y Y O O Y Y G G W O Y B B B W B W B G W R G O G G B O O W R O Y O R Y G R W R W Y W R G W B B"
+		}
+	],
+	"555": [
+		{
+			"scramble": "F' Fw' U2 F' L' U2 Rw R2 Lw' Fw B' Bw L Lw2 Rw' B' Fw' D2 U' B' Rw R' B D' Fw2 F' Uw2 Dw U2 Fw' F2 U2 Lw L2 D2 B2 Lw2 U' Fw' B Bw' Uw2 B R' Fw D2 B Rw2 Bw' Fw2 Dw2 Fw2 L2 B2 D2 Fw Uw R D2 Uw",
+			"colors": "R R O G G R W O R O G B W W O B O R G G R B Y G G B B W Y B R W O O G Y Y O B B O B O Y O G B O B O W W O Y O O Y B W O R G G R Y Y B Y O O Y W G W R Y R W W W B Y R Y G R G R W B W G W B G Y O R R B O O B W Y R R B B Y W R B Y B Y G G G Y W G G Y R B G Y R G W R Y R B G O Y W W R O G W Y W B R W O"
+		},
+		{
+			"scramble": "Fw2 R2 L2 Uw' F' Uw' R D2 B2 D' Uw R' B2 F' Rw R' Dw2 R2 Fw' Rw R2 Dw Bw2 Fw' Rw2 B Bw' Rw L U2 Lw' U' R' B' Bw' L Fw2 D' Uw R Fw Uw2 D F' Dw' R' D' B2 F2 Rw' R Dw' Rw Lw F' Dw' Lw B' Uw' U",
+			"colors": "W O B B W W G R B G G Y W W W Y Y O G G W R R R G B G W B G R Y B B W B W O O G B O B G O Y R B B B R B Y Y Y O B R R O Y B G G B Y O Y W Y Y W O R O R O R Y O W R W B R R R R G O B Y Y R R G O G W O G O Y Y R B W G O G W O B R O W R O W O B B G Y O R R Y G Y W G G W G W W Y B R Y Y Y O G B G O W W"
+		},
+		{
+			"scramble": "Rw' R' Fw2 L' R' Rw2 Bw' D2 Lw R D2 U Lw' U2 Uw' D2 Bw' Dw2 L2 Dw2 Uw2 L F' Bw2 Lw2 F Dw2 Lw U' Rw2 Dw2 U' B R2 L2 Dw Bw U2 D Lw' U2 Dw B' Uw Fw' R Rw Bw2 L U' F2 Uw' L' Rw R' Uw' F Rw' R B",
+			"colors": "B B G R Y O B W G G O R W O Y R Y B Y O O B W W Y R G W G Y R O G W O G O O W O R Y B W B B W Y O O G W B G B W Y O R B B G G Y O O W R O G B Y O O W R Y G R R Y R Y B B Y Y R W B Y R Y O W G Y B R R G W R O W R B G G Y R B B W W B G O W W G O R Y Y W R G G O Y R B O G R R Y R Y G B G G B O B W W W"
+		},
+		{
+			"scramble": "U Uw L' Dw' D2 R2 B U Rw2 U2 L2 Bw' B2 F' U D2 Lw' Uw' Fw2 U Rw2 Uw2 L' U2 Lw R' Fw' U2 Bw Rw2 Lw2 D' L2 Rw' Lw' B2 Fw Lw' Bw' D' Fw F' Bw2 L Dw' Uw2 D Bw Dw' Bw U Lw2 Dw R' Uw' R Dw' Uw' Bw2 U",
+			"colors": "B Y B O O B Y W O G G G W G Y R R Y G G R O G B O Y Y O B G B O W Y W R R O Y B O B R R O W G Y G B Y W W Y B B R O R O R W G B B B O G W R W R Y W W Y Y G W Y W Y Y W W Y Y R W W G G B Y Y B Y R R O G Y O R R R W R B O O B B O G G G O W G W W B B G O B O G R O O O B O R G Y B W R B R G Y R W W R G"
+		}
+	],
+	"666": [
+		{
+			"scramble": "3Fw' Bw' Uw2 U' R' Dw2 Lw L2 Dw' 3Fw Bw' F Uw Rw2 3Rw' R' F' L2 R' 3Uw' Bw Lw' D Rw' 3Rw2 L' Dw2 3Rw Lw2 L' Rw2 U2 Lw L2 Fw2 B2 L2 3Fw' 3Rw' Fw 3Fw' R2 D R' Rw 3Rw2 Lw Uw2 U' Rw2 3Fw2 F2 Fw2 D2 Rw2 3Uw Lw Rw L2 Fw Bw2 D2 Fw Uw' L' 3Uw R Dw 3Uw2 F Bw2 3Rw' F' U 3Rw F' R' L2 Lw 3Fw2",
+			"colors": "B O W B O Y W G W O R G G G W R B Y B R B G Y G O O O R Y Y R G Y R G Y W B R R Y B W O O B G W B W G G B O W O Y W O O W W G G Y R O R R W B W W Y G Y Y B B W B O G B G G O B Y R B W R W Y Y W W R G R B G O G O G Y R B Y O R O R B W B G R B B Y O O G O O G Y R W R B W G Y G G B O B R W B W O R W O W W G B B G R W R W Y Y R Y R B Y O O R Y R O G R B W B R Y O Y W W O R O Y W R B O B W O Y R G Y B O B R Y Y R G Y O G G Y W G Y G"
+		},
+		{
+			"scramble": "Bw2 F2 Uw2 3Fw' L' Bw' D Uw2 R2 D' Bw R' L2 3Fw' D Dw' U2 3Rw2 D' Uw L2 3Uw Dw2 D' B2 Fw L' 3Rw R Bw2 Fw' Dw' Uw' Lw' U' 3Fw L2 U' Rw Lw 3Rw F2 Rw Bw' B' Fw' 3Rw' Bw2 D2 R' L Dw' Rw R F' 3Rw' Uw 3Fw' B' Fw U2 L2 U' D' Fw' 3Rw 3Fw Lw U Dw Bw2 Dw2 F L' Dw2 3Rw L2 U 3Uw2 3Fw",
+			"colors": "B B G W B R O O Y O G B B R Y R B G W R G Y O W Y R G O Y B B R B B R R Y G R O B O B W W Y W G G R B W O Y O Y B W Y Y Y O G R B O O G W B R R W W O R G G R R B O O B R Y Y R R W R Y O O B W Y B O G Y G G G G W O Y Y O G Y O B Y G W R Y B R B O W W G B G B R B B W W W B Y W B Y G Y R G W W R R R R W G W W R R O Y O R Y O Y O G W W Y G O G G B R O O Y Y O Y W Y W B W O W W B B R G O G Y G O R O R G B R O O G W G B Y G Y G B W W"
+		},
+		{
+			"scramble": "Lw' L' 3Fw2 F' 3Uw' R2 Bw' Rw2 3Rw F Rw2 Fw 3Fw' B2 F' R2 3Rw' L2 Fw2 Rw2 Bw2 L D' Bw2 F2 Fw L2 3Uw Bw' Lw2 3Rw2 3Fw' 3Rw L2 Uw2 Rw R Uw2 L U' Bw2 3Fw Uw' Bw 3Fw' R 3Uw Lw2 3Fw Lw' Fw2 Bw' Dw' 3Rw Fw' Lw' F 3Rw' Bw F 3Uw2 Uw 3Rw2 Fw' Rw2 Dw' F2 3Fw2 Bw' R2 Bw Dw' 3Uw2 3Rw2 Fw' D 3Rw Fw2 Bw2 B'",
+			"colors": "W G W R O O Y Y G G Y Y Y G G Y B O B B R Y Y B G W Y G W R O Y B R O G B B B W R B B B Y O B G G O R R G G O R W O W B W B W G G R G O Y R B O Y O O G G Y W R O B W W O B O B R B W W G O W G B O R W G G B B O G R G R Y R W G Y B G R B O W O B B B R R Y O W G Y W R W G Y R O O R R G O Y G Y B R Y R G Y Y G Y R Y O W Y O W G B Y W W G B R R W B O R W O Y O R W Y Y Y Y W W R W R G W W Y B O Y Y O O G R R R G O O B O B W W B W R B"
+		},
+		{
+			"scramble": "U R Lw' Rw' Fw2 F2 Bw Rw B2 D2 L2 Lw' Bw2 F' B Fw2 L' 3Fw' Lw2 3Uw D2 Uw2 Dw' U2 3Rw 3Uw' 3Fw' Bw2 Dw Lw2 Fw2 F' R2 Dw' 3Rw' F2 B Uw' 3Fw' Fw' U Uw' Dw2 Rw Fw' U2 3Uw F L' Rw Fw B2 Rw 3Rw' L' Uw Fw' Bw' 3Uw2 R B2 Lw2 3Rw' 3Fw2 3Rw2 F2 3Uw2 Uw F' U' Dw2 3Fw Bw 3Rw2 Dw' B U' D Dw2 Bw2",
+			"colors": "G G O Y Y B Y O O G G O Y W G Y G B Y B G R G G R W W O G G G W O B G O O B G O G O B R B G O R W B W O O B O R O W Y B B O B Y Y R G Y G G O Y Y B B W W B Y W B Y Y B R G Y B R W Y G G G W G Y B O Y W G R B B W W G Y W R Y W O R R B R Y O R R O Y W O Y W B B B O Y B O Y W O W W R R W B W O R B R W B R R Y B W W O O W Y G W G B W O G G R Y W O O R B Y G Y Y B Y R B O R G B W B G R O R R Y O Y W R R R W W G G R G Y R R O R O R W"
+		}
+	],
+	"777": [
+		{
+			"scramble": "3Fw' 3Bw' 3Uw2 F' 3Bw' 3Rw2 F 3Bw2 Dw' B L' Lw 3Rw F2 Fw' 3Uw' Lw' U2 3Bw' 3Fw' L 3Rw' F Dw' Lw2 3Fw' F2 D Bw2 3Lw' L2 D2 Uw L2 B2 F2 R2 L' 3Fw' R 3Dw' U2 D 3Uw' Uw 3Fw2 D Bw2 Dw' Rw2 3Bw2 R2 Bw2 L2 Fw2 F D Rw 3Rw2 Uw 3Uw2 D2 F L' 3Fw' 3Bw Dw Uw 3Rw2 3Bw Uw2 3Dw' Bw' Rw U Dw' 3Fw' 3Uw2 3Bw F2 3Dw2 D2 B R2 F' 3Uw' Uw' 3Fw2 R2 B' 3Fw Fw2 D2 Rw Uw2 L' 3Fw2 Bw' R Bw",
+			"colors": "R R B Y W R W Y O B G B W G G B W G R O O Y G W W B W W G O R O Y O O Y B R O R G B Y G G B G B G W R Y B W R O G G O R W B W G B W O G G W R O O O G Y B G W B B B O G Y B O R W Y W R R R B G Y O B O W W Y W O G O Y G G B W B O G W R W R O W Y G R W Y O R Y Y Y Y W G Y Y B Y O O B W Y R R G W Y W Y O B O O O R Y W Y R B Y G W R B R Y G R O R B B W R G R R G R W B G R G B Y B R Y B R W Y R G W O O O B B Y Y R Y G R R R W O G B B R G O G B R B Y B Y O Y G W R O W G Y G W B Y R R O O R Y W O B G B Y G O O O Y Y R O O B O B O G Y R B W Y Y O W W W Y W W R O B G W R B W G B W Y G B G G"
+		},
+		{
+			"scramble": "3Fw2 Uw2 F2 B' 3Uw' 3Bw' L Bw2 Rw2 R' 3Fw B' D2 3Dw' Bw 3Lw' U2 B2 D' 3Bw U2 3Rw Lw2 Fw' 3Bw2 B 3Uw' Fw 3Dw Rw2 B' 3Bw' Dw' 3Dw' 3Bw' Rw D2 3Rw' Fw U R Fw2 3Fw R' U' 3Fw' Lw' D2 Dw2 B' U L' 3Lw B L' B' Dw B' L' 3Fw L2 3Uw2 Lw' D' Uw' 3Lw Rw 3Fw B 3Bw L2 Dw2 3Uw Bw' L2 3Bw U2 3Bw Rw2 L 3Dw' D 3Fw' Dw' 3Uw2 3Lw' D' Rw2 Dw Rw2 3Uw' Lw' Uw B' Dw D' 3Dw' R' F2 3Fw2",
+			"colors": "G R G R B O G Y G Y O Y O O Y O O R B O O B Y B W G R B O G G R O B G B B O Y W Y R Y G O O W G B W B R W B R O R R R G W Y G O R W G W G O G G O O W G O B O G Y O G R G B G O R O G Y Y G B G O R B O G Y O Y O R R W R O O Y W Y Y B Y W B B B W G Y R R Y G R W G O Y R G R G B Y G W W B O R W W W Y R Y G W Y B W O O W W B Y W W B W Y W Y B B R G R W G R B G B G O Y G R O Y W O G O W Y O W O R W R W R B R W Y R B W B W R R B W R B B O W Y B O Y R Y B Y O R B R B B Y W G R O G Y B W W G B B R Y G W B O B W W B G R Y W B G R Y Y B R W R Y O W G Y O O Y R B Y R O Y Y B G G R W G G W O Y"
+		},
+		{
+			"scramble": "R' 3Rw' L2 3Lw' 3Uw' 3Bw2 3Dw' Uw2 3Fw U D2 B F' 3Rw2 R' Dw2 L' F2 Uw2 F2 Bw2 Fw 3Uw' Rw2 3Bw2 R Fw2 3Uw Rw' Bw2 3Lw2 F' 3Rw Rw2 Dw2 3Rw L Rw2 3Uw L' Fw2 Dw B' Uw F' Fw Uw Bw2 Uw 3Dw' 3Uw2 3Rw' R' Fw 3Bw' Rw' R 3Uw' Fw 3Rw F2 3Rw Fw2 F' L2 Bw' Lw2 Uw2 3Uw' 3Fw2 F L' U2 3Fw2 U' Uw 3Uw 3Fw2 Lw2 F' Fw2 3Rw' 3Bw2 3Rw' L2 3Fw2 3Bw L2 3Fw2 3Rw2 Lw B 3Fw Lw2 3Dw2 U2 Dw2 R2 F' R2",
+			"colors": "B G O O R Y W G R W Y O O Y Y R W R R R R B W O W G Y Y Y W G R O Y G Y W R G G W G R W O Y W B G O O R W B B W O O Y B W R W W G Y Y R O G G B B O O O Y W O W Y B W W W B B R G Y Y R O O W Y R Y G R G R G W Y B Y W R B B O R O O G G Y R G O G G Y B G G O W W W Y B B B B G R O W O Y R B B B W R R R B W G B Y Y W W G O G B O B R G Y G R W R R B W Y W Y R W R R W O B W Y G G G B O R O O O G O G B B B R Y W G R R R R G Y G B O G B O O Y W B G G W B G O W Y B O W R G G O W R O R Y O O B Y G R W R O O R B Y R B Y W W G O Y Y B B Y R R B Y B O G Y B Y O O Y Y Y G W O B G B B R G W B Y W"
+		},
+		{
+			"scramble": "Uw Dw 3Dw' Lw' 3Rw2 F2 Dw 3Bw F2 R2 3Bw2 D' 3Fw2 L' 3Uw F2 3Bw' Fw' Rw2 Bw Lw2 U2 Lw' B2 D U' F' 3Uw2 R 3Dw2 Bw2 R' U2 Dw' Bw' Rw2 D 3Lw' 3Fw' 3Dw' U 3Lw' R2 Rw D' Uw2 3Rw Lw 3Fw' 3Lw L Fw2 U R' 3Lw' Rw U' B' 3Bw2 3Lw Fw2 3Bw2 L' 3Lw2 R2 U2 Dw2 Rw Dw' B' Dw2 B L 3Dw2 D' Dw L' Bw Uw2 Fw2 3Dw' 3Rw' D Rw' 3Dw' Fw' 3Lw 3Dw2 Bw 3Dw B2 F 3Dw' U2 L 3Uw R' 3Lw 3Dw2 Fw",
+			"colors": "O R O O O O B Y R G G W B B R B R G R R W W Y O W Y G O G B Y R B B B R Y Y Y R W R B B Y B G O B W B Y R W B W W G Y Y R Y Y Y W R B Y O B R B W O G W Y B W Y B G B R W O W W B W O O R G O W O R R Y R Y O W R O B W R W G O Y G B O G B Y G O O G Y O R G G W W O Y W W B Y O G G B G G R O G B Y Y G Y B G W Y G W Y R G R R G O O B W R R G G Y R G R W O B G R G R B O R R G O B R G W B B B G W O G Y Y G G G Y Y O B O O G W G O W W R O B W W B R B Y W G W R R O R W R Y Y Y O B O G W W O B Y W W W G Y R R Y O W R B W R O R B O Y Y R W B G Y B W R R W B Y O O O Y Y G O O G Y G O B G B Y B"
+		}
+	],
+	"333bl": [
+		{
+			"scramble": "B R B U B2 R' B2 R' D' B' R2 D2 F2 D2 F2 R B2 L D2 B2 Rw2",
+			"colors": "B Y R W Y G Y G W O B B Y O G Y R Y R R R W B Y O Y O B O W G R O B W O G B Y B G O W W R G R W B W O G R G"
+		},
+		{
+			"scramble": "L2 U2 L2 B2 U' L2 B2 L2 D F L' D U B' L' U' L2 R2 F2 L' Uw",
+			"colors": "Y W R B W W B R R B R O B G O G R G W G W B R W Y O R G G Y O B G Y B R B R O Y O Y W G W O Y G Y Y W O O B"
+		},
+		{
+			"scramble": "L2 B2 U2 L2 U L F B' R' F R2 D2 B2 R2 D2 B' D2 F L2 B' Rw2",
+			"colors": "Y W G O Y O G G R O W W R O O O O O O W B G B Y B Y Y W Y R B R Y R R Y W B G G G W G G B W R B B W B Y R R"
+		},
+		{
+			"scramble": "F2 R2 B2 R2 U' L2 U2 L2 U' B' D F R D L2 F D F2 D F2 Uw'",
+			"colors": "B B O O W O G Y G R G R W B G G B Y W R W Y O R R O R O Y B B G G Y B O Y Y W R R R B W O B W G O Y W Y G W"
+		}
+	],
+	"pyram": [
+		{
+			"scramble": "R B U' R B R' L B' L B L' u l' r' b'",
+			"colors": "G Y G R Y G Y R R R G R R R B Y B Y B B Y B G B G R G R G Y Y B Y B B G"
+		},
+		{
+			"scramble": "U' L R L U' B R' L' U' R' L l' r b'",
+			"colors": "G G R R B G B Y G Y G R Y B R G R B B R B Y Y B Y Y B Y B Y G R G R G R"
+		},
+		{
+			"scramble": "L' R' U' B' R' B' R' B L' U' L u l' r b'",
+			"colors": "Y Y R B R R G Y B Y B B Y G B G G Y G G Y Y R G B R R R B B R G G B Y R"
+		},
+		{
+			"scramble": "U' R' B L' B' L U L' B U' B u l' b",
+			"colors": "B B R G Y G B Y R Y G R R B R G B Y Y R B R Y B Y R G Y Y G B G G B G R"
+		}
+	],
+	"skewb": [
+		{
+			"scramble": "B L' U' B R U' L U' L' B' L'",
+			"colors": "B B B W W O Y O W R W G G R O Y R Y O W R O R G G G B B Y Y"
+		},
+		{
+			"scramble": "R L R B U' L R' L R' L' U'",
+			"colors": "B R Y W R R B G O B W Y G O B O R O Y W Y B Y W O G W G G R"
+		},
+		{
+			"scramble": "B' L B' R' B' R' U' B' R' L' U'",
+			"colors": "Y O B W B W G W R W G R G R B O R Y B Y R O Y O W B Y G O G"
+		},
+		{
+			"scramble": "R B' R L R B R' B L U' L'",
+			"colors": "R R W W Y O B R W O B G G Y O Y R R G B W B Y G Y G B O O W"
+		}
+	],
+	"sq1": [
+		{
+			"scramble": "(3,-4) / (-3,0) / (-3,-3) / (3,0) / (1,-5) / (0,-1) / (6,-3) / (-5,-3) / (-1,0) / (3,-4) / (0,-2) / (5,0)",
+			"colors": "Y R B W G W O B W R Y O Y O G W B R Y G W O W B Y R W R G Y B W G O Y G R Y B O O B R O G R"
+		},
+		{
+			"scramble": "(0,-1) / (4,1) / (6,0) / (-1,-1) / (-2,-5) / (0,-3) / (-1,0) / (-3,0) / (0,-3) / (-4,0) / (-5,-4) / (3,0) / (6,-4)",
+			"colors": "Y R B W B Y O Y O G Y G W O B Y G R Y B W R W O W B R W R G W G O W G Y B O Y R O B R R G O"
+		},
+		{
+			"scramble": "(-2,0) / (0,-3) / (-4,-1) / (0,-3) / (-2,-5) / (5,-4) / (-5,0) / (-3,0) / (-1,0) / (4,0) / (-2,0) / (-2,0) / (-4,0) / (-2,0)",
+			"colors": "Y B O Y O G Y R B W R W O B Y B W O W G W B Y R W R G Y G R W G O Y O W B R Y G O B R O G R"
+		},
+		{
+			"scramble": "(-2,0) / (3,0) / (-3,3) / (2,-1) / (-2,-5) / (-4,0) / (0,-3) / (4,0) / (-1,0) / (-1,-5) / (4,0) / (0,-3) / (-2,0) /",
+			"colors": "W R G W O Y B O Y R W O B Y G R Y O Y G W B Y B W G O W B R W R Y O G Y R B W G O B R O G R"
+		}
+	],
+	"clock": [
+		{
+			"scramble": "UR3+ DR6+ DL1- UL6+ U3+ R5+ D2- L5+ ALL0+ y2 U2- R0+ D2- L1+ ALL2+"
+		},
+		{
+			"scramble": "UR4- DR2+ DL2+ UL6+ U6+ R3+ D5- L2+ ALL1- y2 U6+ R5- D3+ L4- ALL3-"
+		},
+		{
+			"scramble": "UR3+ DR6+ DL2+ UL3- U3- R2+ D3+ L4- ALL2- y2 U2- R5+ D4+ L0+ ALL2+"
+		},
+		{
+			"scramble": "UR2- DR1+ DL3+ UL3+ U2+ R2+ D1+ L2- ALL5+ y2 U4- R1- D3- L5+ ALL3+"
+		}
+	],
+	"minx": [
+		{
+			"scramble": "R++ D-- R++ D-- R++ D++ R-- D++ R-- D-- U' R-- D-- R++ D-- R-- D-- R-- D-- R++ D-- U' R-- D-- R++ D-- R++ D++ R-- D-- R++ D-- U' R++ D++ R++ D++ R++ D++ R-- D-- R++ D++ U R-- D-- R-- D++ R-- D-- R-- D++ R-- D++ U R++ D-- R++ D++ R++ D++ R-- D++ R++ D++ U R-- D-- R-- D-- R-- D++ R++ D-- R-- D-- U'",
+			"colors": "R R LB PI LB PI W R G O W B GR O PU PU W W R GR PU Y PU GR PU O PI R GR R DG W B O DG G Y W G CR LB B CR R GR B R PU LB Y G DG W O DG CR CR DG PU PI LB Y GR CR LB PU LB W R G GR B PI GR Y B GR B O O LB R CR B G GR PI CR B G DG LB O PI G GR Y W PI W PI Y CR R Y CR DG PU CR G DG O PI Y PI DG DG B G B O CR Y O W LB G PU PU Y DG LB"
+		},
+		{
+			"scramble": "R-- D-- R-- D-- R-- D++ R++ D-- R++ D-- U' R++ D++ R-- D++ R++ D-- R-- D++ R++ D++ U R++ D++ R-- D++ R-- D-- R++ D-- R-- D++ U R++ D++ R-- D-- R-- D-- R++ D-- R-- D++ U R++ D-- R-- D++ R-- D++ R-- D++ R-- D++ U R++ D++ R++ D++ R++ D-- R-- D-- R-- D++ U R++ D-- R-- D-- R++ D-- R-- D-- R-- D-- U'",
+			"colors": "R DG G B PU GR PI Y G PU PU CR CR B GR O LB W G Y Y LB G PI PU DG O W DG PI GR PI O LB B GR LB W B LB Y CR O Y Y W R O GR PU LB O CR R W B GR DG O O PI R CR B R DG G CR PU Y G R Y PU DG LB PI R DG CR W O W O LB CR G B LB W W Y PI CR LB PU B GR G Y G Y DG GR B W PI B PU GR DG R PI B W DG R LB GR G CR PU CR PI O PI GR DG G PU R R"
+		},
+		{
+			"scramble": "R++ D-- R-- D++ R++ D-- R++ D-- R-- D-- U' R++ D-- R-- D-- R++ D++ R-- D-- R-- D-- U' R-- D-- R-- D-- R-- D-- R-- D++ R-- D++ U R++ D-- R++ D++ R++ D++ R++ D++ R-- D-- U' R-- D-- R++ D++ R-- D-- R++ D++ R-- D-- U' R-- D++ R-- D-- R++ D++ R++ D-- R-- D++ U R-- D-- R-- D++ R-- D-- R-- D++ R-- D-- U'",
+			"colors": "W B LB DG PU DG GR O W W DG GR O O Y GR W DG PI R G CR G CR CR W Y G Y R O G LB W B O PU LB R Y GR CR W PU DG G PI O B PU PI PU B DG W B G R R PU CR W PU R LB R O O B LB CR B O B B B G DG PI G PI LB PI G W G CR Y PU Y PI LB G R PI GR PU DG O R GR GR Y CR GR W PU Y DG GR Y LB LB GR PI CR DG CR LB O PI PU Y DG PI CR Y R LB GR R B"
+		},
+		{
+			"scramble": "R-- D++ R++ D++ R-- D-- R++ D-- R++ D-- U' R++ D++ R++ D++ R++ D-- R-- D-- R++ D++ U R-- D++ R++ D-- R++ D++ R-- D++ R-- D++ U R-- D++ R-- D-- R-- D-- R++ D-- R-- D++ U R-- D++ R++ D-- R-- D++ R++ D-- R++ D-- U' R++ D++ R-- D-- R-- D-- R-- D++ R++ D++ U R-- D-- R-- D++ R-- D-- R-- D-- R-- D-- U'",
+			"colors": "DG B G G DG G PU W G R R R W W DG O Y R LB GR Y PI Y LB GR PU DG CR LB PI GR CR CR PU R CR O PI PU PU B LB Y DG PI PU O G DG O O CR DG PI W LB CR W DG B B LB G G Y B PI DG O R PI CR B PI LB O O B B GR GR Y DG Y GR W DG PU R Y PI B G LB O R R PU LB CR GR PU R B PU G LB GR W GR Y LB W W CR O Y O CR PI G W GR R G B GR CR PI PU W Y"
+		}
+	]
+}

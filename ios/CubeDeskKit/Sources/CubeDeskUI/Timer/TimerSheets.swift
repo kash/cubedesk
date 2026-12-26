@@ -1,0 +1,44 @@
+import CubeDeskCore
+import SwiftUI
+
+struct TimerSheets: ViewModifier {
+	@Bindable var model: TimerModel
+
+	func body(content: Content) -> some View {
+		@Bindable var latest = model.latest
+		content
+			.detailSheet(item: $model.sheet, isSolve: \.isSolve, content: sheet)
+			.alert("Delete this solve?", isPresented: $latest.solveToDelete.isPresent(), presenting: latest.solveToDelete) { id in
+				Button("Cancel", role: .cancel) {}
+				Button("Delete", role: .destructive) { latest.delete(id) }
+			}
+	}
+
+	@ViewBuilder
+	private func sheet(_ sheet: TimerSheet) -> some View {
+		switch sheet {
+		case .newSession:
+			NewSessionSheet()
+		case .sessions:
+			NavigationStack {
+				SessionsScreen(allowsAll: false) { session in
+					if let session, session.id != model.library.currentSession?.id {
+						model.library.switchSession(to: session.id)
+					}
+					model.sheet = nil
+				}
+			}
+		case .inspection:
+			InspectionOptions()
+		case .solve(let id): SolveDetailSheet(solveID: id)
+		case .average(let title, let time, let solves):
+			AverageDetailSheet(title: title, time: time, solves: solves)
+		case .connectCube:
+			ConnectCubeSheet(cube: model.cube)
+		case .connectTimer:
+			ConnectTimerSheet(manager: model.smartTimer.manager)
+		case .manageCubes:
+			ManageDevicesSheet()
+		}
+	}
+}

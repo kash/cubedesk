@@ -23,7 +23,6 @@ export interface AllSettings {
 	confirm_delete_solve: boolean;
 	use_space_with_smart_cube: boolean;
 	require_period_in_manual_time_entry: boolean;
-	beta_tester: boolean;
 	event_type: string;
 	session_id: string;
 	custom_event_types: CustomEventType[];
@@ -73,7 +72,6 @@ const defaultSettings: AllSettings = {
 	confirm_delete_solve: false,
 	use_space_with_smart_cube: false,
 	require_period_in_manual_time_entry: false,
-	beta_tester: false,
 	event_type: '333',
 	session_id: '',
 	locked_scramble: null,
