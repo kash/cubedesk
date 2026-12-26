@@ -273,7 +273,7 @@ model AdView {
   created_at              DateTime     @default(now())
   pathname                String
   last_session_started_at DateTime     @default(now())
-  user                    UserAccount? @relation(fields: [user_id], references: [id], onDelete: SetDefault)
+  user                    UserAccount? @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([ad_key])
@@ -430,7 +430,7 @@ model EmailLog {
   vars       String
   created_at DateTime     @default(now())
   email      String
-  user       UserAccount? @relation(fields: [user_id], references: [id], onDelete: SetDefault)
+  user       UserAccount? @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@map("email_log")
