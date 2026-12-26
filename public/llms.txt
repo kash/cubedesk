@@ -1,0 +1,24 @@
+# CubeDesk
+
+> CubeDesk is a free, open-source speedcubing timer. Cubers can time solves, track averages, practice algorithms, and race friends in live 1v1 matches.
+
+You can try the timer without signing in. A free account saves your solves and syncs them across devices.
+
+## Getting started
+
+- [Speedcubing timer](https://www.cubedesk.io/): Generate a scramble and time a solve.
+- [About CubeDesk](https://www.cubedesk.io/about): How CubeDesk began and why all features are free.
+- [CubeDesk vs csTimer](https://www.cubedesk.io/cubedesk-vs-cstimer): Compare solve storage, statistics, algorithm training, and offline access.
+
+## Guides
+
+- [Migrate from csTimer](https://www.cubedesk.io/guides/migrate-from-cstimer): Import sessions, times, penalties, scrambles, and comments.
+- [Supported devices](https://www.cubedesk.io/supported-devices): Check which smart cubes, Bluetooth timers, and StackMat timers work with CubeDesk.
+- [Troubleshoot Bluetooth](https://www.cubedesk.io/guides/bluetooth-troubleshooting): Check browser support, fix pairing problems, and recalibrate a smart cube.
+- [Connect a World Cube Association account](https://www.cubedesk.io/guides/connect-wca-account): Show official results, rankings, and competition history on your profile.
+
+## Optional
+
+- [Source code](https://github.com/kash/cubedesk)
+- [Privacy policy](https://www.cubedesk.io/privacy)
+- [Terms of service](https://www.cubedesk.io/terms)
