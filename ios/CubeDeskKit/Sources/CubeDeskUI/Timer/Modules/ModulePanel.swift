@@ -93,23 +93,22 @@ struct ModulePanel: View {
 
 struct ModuleColumn: View {
 	let model: TimerModel
+	let trailingInset: CGFloat
 
 	@Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-	@State private var hideAt = ContinuousClock.now.advanced(by: .seconds(3))
+	@Environment(DropdownCenter.self) private var dropdowns
+	@State private var pickerID = UUID()
+	@State private var hideAt: ContinuousClock.Instant?
 	@State private var isVisible = true
 	@State private var leading: CGFloat = 0
 
 	var body: some View {
+		let isOpen = dropdowns.menu?.id == pickerID
 		ModuleBox(model: model)
-			.contentShape(.rect)
-			.simultaneousGesture(TapGesture().onEnded { reveal() })
-			.simultaneousGesture(DragGesture(minimumDistance: 5).onChanged { _ in
-				if !isVisible { reveal() }
-			}.onEnded { _ in reveal() })
 			.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { leading = $0 }
-			.overlay(alignment: .topTrailing) {
-				if isVisible || voiceOver {
-					ModulePicker(leading: leading) { reveal(for: .seconds(1)) }
+			.overlay {
+				if isVisible || isOpen || voiceOver {
+					ModulePicker(leading: leading, id: pickerID)
 						.padding(.trailing, ModuleBox.inset - ModulePicker.padding)
 						.padding(.top, Spacing.xs)
 						.background {
@@ -118,12 +117,24 @@ struct ModuleColumn: View {
 								.blur(radius: 10)
 								.allowsHitTesting(false)
 						}
+						.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+						.clipShape(RoundedRectangle(cornerRadius: ModuleBox.radius, style: .continuous).inset(by: 1))
 						.transition(.opacity)
 				}
 			}
-			.clipShape(.rect(cornerRadius: ModuleBox.radius, style: .continuous))
+			.padding(.trailing, trailingInset)
+			.contentShape(.rect)
+			.simultaneousGesture(TapGesture().onEnded { reveal() })
+			.simultaneousGesture(DragGesture(minimumDistance: 5).onChanged { _ in
+				if !isVisible { reveal() }
+			}.onEnded { _ in reveal() })
+			.padding(.trailing, -trailingInset)
 			.onAppear { reveal() }
-			.task(id: hideAt) {
+			.onChange(of: isOpen) {
+				if !isOpen { reveal(for: .seconds(1)) }
+			}
+			.task(id: isOpen ? nil : hideAt) {
+				guard !isOpen, let hideAt else { return }
 				do { try await Task.sleep(until: hideAt, clock: .continuous) } catch { return }
 				withAnimation(Motion.fade) { isVisible = false }
 			}
@@ -155,12 +166,12 @@ struct ModuleBox: View {
 struct ModulePicker: View {
 	static let padding: CGFloat = 10
 	var leading: CGFloat?
-	var didChoose: () -> Void = {}
+	var id: UUID?
 
 	@AppStorage("timerModule") private var module = DeviceSettings.TimerModule.history
 
 	var body: some View {
-		Dropdown(sections: sections, leading: leading) {
+		Dropdown(sections: sections, leading: leading, id: id) {
 			HStack(spacing: 5) {
 				Text(module.title)
 					.font(.system(.footnote, weight: .medium))
@@ -181,7 +192,6 @@ struct ModulePicker: View {
 		let items = DeviceSettings.TimerModule.defaults.map { choice in
 			DropdownItem(title: choice.title, systemImage: choice.symbol, isSelected: choice == module) {
 				withAnimation(Motion.fade) { module = choice }
-				didChoose()
 			}
 		}
 		return [DropdownSection(items: items)]

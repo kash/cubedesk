@@ -57,6 +57,12 @@ struct DropdownLayer: View {
 
 	private func transition(for menu: DropdownCenter.Menu, in bounds: CGRect) -> AnyTransition {
 		if reduceMotion { return .opacity }
+		if menu.leading != nil {
+			return .asymmetric(
+				insertion: .offset(y: -Self.gap).combined(with: .opacity),
+				removal: .opacity
+			)
+		}
 		return .asymmetric(
 			insertion: .scale(scale: 0.94, anchor: anchor(for: menu, in: bounds)).combined(with: .opacity),
 			removal: .opacity

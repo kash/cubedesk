@@ -15,7 +15,7 @@ struct LandscapeTimer: View {
 						.frame(width: layout.panelWidth)
 						.padding(.bottom, Spacing.s)
 				} else if !model.settings.focusMode {
-					ModuleColumn(model: model)
+					ModuleColumn(model: model, trailingInset: layout.trailingInset + Spacing.s)
 						.frame(width: layout.panelWidth)
 						.fadesWhileTiming(model)
 						.padding(.vertical, Spacing.s)

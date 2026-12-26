@@ -15,6 +15,12 @@ struct SessionRow: View {
 
 	var body: some View {
 		HStack(spacing: Spacing.l) {
+			if isCurrent, showsMenu {
+				Image(systemName: "checkmark")
+					.font(.system(.subheadline, weight: .semibold))
+					.foregroundStyle(Palette.text)
+					.accessibilityHidden(true)
+			}
 			lines(name, summary, alignment: .leading)
 				.frame(maxWidth: .infinity, alignment: .leading)
 			if let figure {

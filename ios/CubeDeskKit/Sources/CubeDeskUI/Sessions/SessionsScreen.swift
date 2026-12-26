@@ -10,7 +10,6 @@ struct SessionsScreen: View {
 	@Environment(\.dismiss) private var dismiss
 	@State private var action: SessionAction?
 	@State private var isCreating = false
-	@State private var editMode = EditMode.inactive
 	@State private var search = ""
 	@State private var isTitleVisible = true
 	@ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 28
@@ -19,18 +18,18 @@ struct SessionsScreen: View {
 		List {
 			Group {
 				title
-				if model.library.sessions.count > Self.searchThreshold, !editMode.isEditing {
+				if model.library.sessions.count > Self.searchThreshold {
 					SearchField(prompt: "Search sessions", text: $search)
 						.padding(.horizontal, Spacing.margin)
 						.padding(.bottom, Spacing.m)
 				}
-				if allowsAll, search.isEmpty, !editMode.isEditing { everything }
+				if allowsAll, search.isEmpty { everything }
 				let sessions = sessions
 				ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
 					row(session, before: index + 1 < sessions.count ? sessions[index + 1] : nil)
 				}
-					.onMove(perform: move)
-					.moveDisabled(!editMode.isEditing)
+				.onMove(perform: move)
+				.moveDisabled(!search.isEmpty || sessions.count < 2)
 				if sessions.isEmpty, !search.isEmpty {
 					Text("No sessions match")
 						.font(.system(.body))
@@ -47,7 +46,6 @@ struct SessionsScreen: View {
 		.environment(\.defaultMinListRowHeight, 0)
 		.scrollContentBackground(.hidden)
 		.scrollDismissesKeyboard(.immediately)
-		.environment(\.editMode, $editMode)
 		.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 40 } action: { _, isVisible in
 			withAnimation(Motion.fade) { isTitleVisible = isVisible }
 		}
@@ -61,16 +59,7 @@ struct SessionsScreen: View {
 		HStack(spacing: Spacing.s) {
 			IconButton("Back", systemImage: "chevron.left") { dismiss() }
 			Spacer()
-			if editMode.isEditing {
-				IconButton("Done", systemImage: "checkmark") { withAnimation(Motion.snappy) { editMode = .inactive } }
-			} else {
-				if model.library.sessions.count > 1, search.isEmpty {
-					IconButton("Reorder", systemImage: "arrow.up.arrow.down") {
-						withAnimation(Motion.snappy) { editMode = .active }
-					}
-				}
-				IconButton("New session", systemImage: "plus") { isCreating = true }
-			}
+			IconButton("New session", systemImage: "plus") { isCreating = true }
 		}
 		.frame(height: ControlHeight.compact)
 		.overlay {
@@ -121,24 +110,19 @@ struct SessionsScreen: View {
 		return Button { onSelect(session) } label: {
 			SessionRow(
 				name: session.displayName, summary: store.overviews == nil ? " " : model.summary(of: overview),
-				figure: editMode.isEditing ? nil : overview?.figure, isCurrent: isCurrent,
-				hasLine: next != nil && !isCurrent && !self.isCurrent(next), showsMenu: !editMode.isEditing
+				figure: overview?.figure, isCurrent: isCurrent,
+				hasLine: next != nil && !isCurrent && !self.isCurrent(next), showsMenu: true
 			)
 		}
 		.buttonStyle(SessionRowStyle())
-		.disabled(editMode.isEditing)
 		.overlay(alignment: .trailing) {
-			if !editMode.isEditing {
-				Menu { SessionMenu(session: session, action: $action, dismiss: dismiss) } label: {
-					IconButtonLabel(systemImage: "ellipsis")
-				}
-				.buttonStyle(PressFadeStyle())
-				.padding(.trailing, Spacing.l)
-				.accessibilityLabel("Options for \(session.displayName)")
+			Menu { SessionMenu(session: session, action: $action, dismiss: dismiss) } label: {
+				IconButtonLabel(systemImage: "ellipsis")
 			}
+			.buttonStyle(PressFadeStyle())
+			.padding(.trailing, Spacing.l)
+			.accessibilityLabel("Options for \(session.displayName)")
 		}
-		.contentShape(.contextMenuPreview, .rect(cornerRadius: Radius.card, style: .continuous))
-		.contextMenu { SessionMenu(session: session, action: $action, dismiss: dismiss) }
 		.swipeActions(edge: .leading) {
 			if !isCurrent {
 				Button("Use") { use(session) }.tint(Color(white: 0.2))
@@ -157,6 +141,7 @@ struct SessionsScreen: View {
 	}
 
 	private func move(_ source: IndexSet, to destination: Int) {
+		guard search.isEmpty else { return }
 		var ids = model.library.sessions.map(\.id)
 		ids.move(fromOffsets: source, toOffset: destination)
 		model.library.reorderSessions(ids)

@@ -19,7 +19,7 @@ struct DropdownSection {
 @Observable
 final class DropdownCenter {
 	struct Menu: Identifiable {
-		let id = UUID()
+		let id: UUID
 		let sections: [DropdownSection]
 		let source: CGRect
 		let leading: CGFloat?
@@ -27,8 +27,8 @@ final class DropdownCenter {
 
 	private(set) var menu: Menu?
 
-	func show(_ sections: [DropdownSection], from source: CGRect, leading: CGFloat?) {
-		menu = Menu(sections: sections, source: source, leading: leading)
+	func show(_ menu: Menu) {
+		self.menu = menu
 	}
 
 	func dismiss() {
@@ -39,6 +39,7 @@ final class DropdownCenter {
 struct Dropdown<Label: View>: View {
 	let sections: () -> [DropdownSection]
 	var leading: CGFloat?
+	var id: UUID?
 	@ViewBuilder let label: Label
 	@Environment(DropdownCenter.self) private var center
 	@State private var frame = CGRect.zero
@@ -50,7 +51,8 @@ struct Dropdown<Label: View>: View {
 	}
 
 	private func open() {
-		if center.menu == nil { center.show(sections(), from: frame, leading: leading) }
+		guard center.menu == nil else { return }
+		center.show(DropdownCenter.Menu(id: id ?? UUID(), sections: sections(), source: frame, leading: leading))
 	}
 }
 
