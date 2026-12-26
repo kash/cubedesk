@@ -16,6 +16,7 @@ struct StatsScreen: View {
 	@State private var sheet: StatsSheet?
 	@State private var scrubber = Scrubber()
 	@State private var scroll = ScrollPosition(edge: .top)
+	@State private var actions = StatsActions()
 
 	private var isEmpty: Bool { model.library.isLoaded && model.library.count() == 0 }
 
@@ -37,7 +38,8 @@ struct StatsScreen: View {
 			.screenHeader { header(filter).dims(while: scrubber) }
 		}
 		.environment(\.usesTwoColumns, usesTwoColumns)
-		.environment(\.statsActions, actions(for: filter))
+		.environment(\.statsActions, actions)
+		.onChange(of: filter, initial: true) { _, filter in actions = makeActions(for: filter) }
 		.sheet(item: $sheet) { sheet(for: $0, filter: filter) }
 		.task(id: Following(filter: filter, isShown: model.tab == .stats)) {
 			if model.tab == .stats { await feed.follow(filter, of: model) }
@@ -112,13 +114,17 @@ struct StatsScreen: View {
 			StatsPicker(
 				title: "Events",
 				options: [.init(id: nil, name: "All events")] + model.settings.eventTypes.map { .init(id: $0.id, name: $0.name) },
-				selection: filter.eventType, solves: model.library.solves(),
-				key: { [id = filter.sessionID] in id == nil || $0.sessionID == id ? $0.eventType : nil }
+				selection: filter.eventType, solves: model.library.solves(SolveFilter(sessionID: filter.sessionID)),
+				key: { $0.eventType }, knownCounts: filter.sessionID == nil ? eventCounts : nil
 			) { show(StatsScope(SolveFilter(eventType: $0, sessionID: filter.sessionID))) }
 		case .records(let records): RecordsSheet(records: records)
 		case .solve(let id): SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves): AverageDetailSheet(title: title, time: time, solves: solves)
 		}
+	}
+
+	private var eventCounts: [String: Int] {
+		Dictionary(model.library.eventsSolved.map { ($0.eventType, $0.count) }) { first, _ in first }
 	}
 
 	private func event(_ event: String?, in session: String?) -> String? {
@@ -127,7 +133,7 @@ struct StatsScreen: View {
 		return events.contains(event) ? event : events.first
 	}
 
-	private func actions(for filter: SolveFilter) -> StatsActions {
+	private func makeActions(for filter: SolveFilter) -> StatsActions {
 		StatsActions(
 			openSolve: { sheet = .solve(id: $0) },
 			openRecord: { moment, kind in

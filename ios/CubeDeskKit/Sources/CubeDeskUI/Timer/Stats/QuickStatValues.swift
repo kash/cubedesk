@@ -9,8 +9,10 @@ struct QuickStatValues {
 		statistics(for: block).value.flatMap(block.value)
 	}
 
-	func text(for block: QuickStatBlock) -> String {
-		TimeFormat.string(value(of: block)?.time, decimals: model.decimals)
+	func text(for block: QuickStatBlock, else shown: String?) -> String {
+		guard let statistics = statistics(for: block).value else { return shown ?? TimeFormat.string(nil) }
+		if let shown, !block.isTracked(in: statistics) { return shown }
+		return TimeFormat.string(block.value(in: statistics)?.time, decimals: model.decimals)
 	}
 
 	func open(_ block: QuickStatBlock) {

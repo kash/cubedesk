@@ -15,6 +15,8 @@ struct EventReport: Sendable {
 	let habits: SolvingHabits
 
 	init(_ statistics: SolveStatistics, now: Date = .now, calendar: Calendar = .current) {
+		var statistics = statistics
+		statistics.track(Set(Self.averageCounts))
 		solveCount = statistics.solveCount
 		single = StatRecord(
 			kind: .single, best: statistics.bestSingle?.time,

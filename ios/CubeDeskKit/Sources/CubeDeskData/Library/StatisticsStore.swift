@@ -73,7 +73,7 @@ final class StatisticsStore {
 		if entries.count >= Self.capacity, let oldest = entries.values.min(by: { $0.lastUse < $1.lastUse }) {
 			entries[oldest.filter] = nil
 		}
-		let entry = LiveStatistics(filter: filter, averageCounts: Self.defaultAverages)
+		let entry = LiveStatistics(filter: filter, averageCounts: filter.eventType == nil ? [] : Self.defaultAverages)
 		entries[filter] = entry
 		return entry
 	}
@@ -111,20 +111,8 @@ extension LiveStatistics {
 	fileprivate func update(with changes: [SolveIndex.Change]) -> Bool {
 		guard var statistics = value else { return false }
 		value = nil
-		for change in changes {
-			let isApplied =
-				switch (change.old, change.new) {
-				case (let old?, let new?): statistics.replace(old, with: new)
-				case (let old?, nil): statistics.remove(old)
-				case (nil, let new?): statistics.insert(new)
-				case (nil, nil): true
-				}
-			if !isApplied {
-				value = statistics
-				return false
-			}
-		}
+		let isApplied = statistics.apply(changes.map { ($0.old, $0.new) })
 		value = statistics
-		return true
+		return isApplied
 	}
 }

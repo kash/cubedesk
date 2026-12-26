@@ -14,10 +14,13 @@ struct StatsPicker: View {
 	let selection: String?
 	let solves: [Solve]
 	let key: @Sendable (Solve) -> String?
+	var knownCounts: [String: Int]?
 	let onSelect: (String?) -> Void
-	@State private var counts: [String: Int]?
+	@State private var foundCounts: [String: Int]?
 	@State private var search = ""
 	@Environment(\.dismiss) private var dismiss
+
+	private var counts: [String: Int]? { knownCounts ?? foundCounts }
 
 	private var solved: [Option] {
 		guard counts != nil else { return [] }
@@ -44,8 +47,9 @@ struct StatsPicker: View {
 		.presentationDragIndicator(.visible)
 		.presentationBackground(Palette.sheet)
 		.task {
+			if knownCounts != nil { return }
 			let (solves, key) = (solves, key)
-			counts = await Task.detached(priority: .userInitiated) {
+			foundCounts = await Task.detached(priority: .userInitiated) {
 				solves.reduce(into: [:]) { counts, solve in
 					if let id = key(solve) { counts[id, default: 0] += 1 }
 				}

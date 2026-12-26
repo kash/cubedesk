@@ -32,11 +32,10 @@ struct GraphModule: View {
 	}
 
 	private func reload() async {
-		if isReady { try? await Task.sleep(for: .milliseconds(350)) }
-		guard !Task.isCancelled, let statistics = model.library.statistics(model.filter).value else { return }
+		guard let statistics = model.library.statistics(model.filter).value else { return }
 		let trend = await Self.trend(of: statistics)
 		guard !Task.isCancelled else { return }
-		points = trend
+		if trend != points { points = trend }
 		isReady = true
 	}
 

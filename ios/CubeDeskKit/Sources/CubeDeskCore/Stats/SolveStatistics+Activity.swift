@@ -3,14 +3,12 @@ import Foundation
 extension SolveStatistics {
 	public func dailyCounts(days: Int, now: Date = .now, calendar: Calendar = .current) -> [DayCount] {
 		let today = calendar.startOfDay(for: now)
-		return (0..<max(days, 0)).reversed().compactMap { daysAgo in
-			guard
-				let day = calendar.date(byAdding: .day, value: -daysAgo, to: today),
-				let nextDay = calendar.date(byAdding: .day, value: 1, to: day)
-			else { return nil }
-			let start = history.dates.firstIndex(sortedNotBelow: day.timeIntervalSinceReferenceDate)
-			let end = history.dates.firstIndex(sortedNotBelow: nextDay.timeIntervalSinceReferenceDate)
-			return DayCount(day: day, count: end - start)
+		let starts = (1 - max(days, 0)...1).compactMap { calendar.date(byAdding: .day, value: $0, to: today) }
+		let index = { (date: Date) in history.dates.firstIndex(sortedNotBelow: date.timeIntervalSinceReferenceDate) }
+		return zip(starts, starts.dropFirst()).map { day, next in
+			let isFullDay = next.timeIntervalSince(day) == 86_400
+			let end = isFullDay ? next : calendar.date(byAdding: .day, value: 1, to: day) ?? next
+			return DayCount(day: day, count: index(end) - index(day))
 		}
 	}
 

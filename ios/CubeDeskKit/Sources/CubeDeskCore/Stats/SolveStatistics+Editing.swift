@@ -3,38 +3,57 @@ extension SolveStatistics {
 
 	@discardableResult
 	public mutating func insert(_ solve: Solve) -> Bool {
-		guard filter.matches(solve) else { return true }
-		let index = history.insertionIndex(for: solve)
-		guard isInline(index) else { return false }
-		add(solve, at: index)
-		updateTrackers(from: index)
-		return true
+		apply([(nil, solve)])
 	}
 
 	@discardableResult
 	public mutating func remove(_ solve: Solve) -> Bool {
-		guard filter.matches(solve), let index = history.index(of: solve) else { return true }
-		guard isInline(index) else { return false }
-		subtract(solve, at: index)
-		updateTrackers(from: index)
-		return true
+		apply([(solve, nil)])
 	}
 
 	@discardableResult
 	public mutating func replace(_ old: Solve, with new: Solve) -> Bool {
-		guard filter.matches(old), let oldIndex = history.index(of: old) else { return insert(new) }
-		guard filter.matches(new) else { return remove(old) }
+		apply([(old, new)])
+	}
+
+	@discardableResult
+	public mutating func apply(_ changes: [(old: Solve?, new: Solve?)]) -> Bool {
+		var firstChange: Int?
+		var isApplied = true
+		for change in changes where isApplied {
+			isApplied = edit(change.old, change.new, firstChange: &firstChange)
+		}
+		if let firstChange { updateTrackers(from: firstChange) }
+		return isApplied
+	}
+
+	private mutating func edit(_ old: Solve?, _ new: Solve?, firstChange: inout Int?) -> Bool {
+		let new = new.flatMap { filter.matches($0) ? $0 : nil }
+		guard let old, filter.matches(old), let oldIndex = history.index(of: old) else {
+			guard let new else { return true }
+			let index = history.insertionIndex(for: new)
+			guard isInline(index) else { return false }
+			add(new, at: index)
+			firstChange = min(firstChange ?? index, index)
+			return true
+		}
+		guard let new else {
+			guard isInline(oldIndex) else { return false }
+			subtract(old, at: oldIndex)
+			firstChange = min(firstChange ?? oldIndex, oldIndex)
+			return true
+		}
 		if hasSameStatistics(old, new) {
 			history.updateDetails(of: new, at: oldIndex)
 			return true
 		}
 
 		let keepsPlace = old.startedAt == new.startedAt
-		let firstChange = keepsPlace ? oldIndex : min(oldIndex, history.insertionIndex(for: new))
-		guard isInline(firstChange) else { return false }
+		let index = keepsPlace ? oldIndex : min(oldIndex, history.insertionIndex(for: new))
+		guard isInline(index) else { return false }
 		subtract(old, at: oldIndex)
 		add(new, at: keepsPlace ? oldIndex : history.insertionIndex(for: new))
-		updateTrackers(from: firstChange)
+		firstChange = min(firstChange ?? index, index)
 		return true
 	}
 

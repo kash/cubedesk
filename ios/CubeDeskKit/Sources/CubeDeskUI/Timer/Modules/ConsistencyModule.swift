@@ -7,11 +7,11 @@ struct ConsistencyModule: View {
 	let model: TimerModel
 
 	var body: some View {
-		let days = model.library.statistics(model.filter).value?.dailyCounts(days: Self.days) ?? []
-		if days.contains(where: { $0.count > 0 }) {
+		let days = model.library.statistics(model.filter).value?.dailyCounts(days: Self.days)
+		if let days, days.contains(where: { $0.count > 0 }) {
 			ModuleBars(bars: days.enumerated().map { bar(for: $1, at: $0) })
 		} else {
-			ModulePlaceholder(model: model, text: "No solves in the last two weeks")
+			ModulePlaceholder(model: model, text: days == nil ? "" : "No solves in the last two weeks")
 		}
 	}
 

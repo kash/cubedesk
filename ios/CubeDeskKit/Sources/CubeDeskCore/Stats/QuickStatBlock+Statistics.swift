@@ -30,6 +30,11 @@ extension QuickStatBlock {
 		}
 	}
 
+	public func isTracked(in statistics: SolveStatistics) -> Bool {
+		statType == .single || sortBy == .current || averageCount < 3
+			|| statistics.trackedAverageCounts.contains(averageCount)
+	}
+
 	public var shortLabel: String {
 		var parts: [String] = []
 		if session { parts.append("ses.") }

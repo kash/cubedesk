@@ -36,17 +36,17 @@ struct ActivityYear: Identifiable, Hashable, Sendable {
 			day.count == 0 ? 0 : 1 + thresholds.count { day.count > $0 }
 		}
 
-		months = days.indices
-			.filter { $0 == 0 || calendar.component(.day, from: days[$0].day) == 1 }
-			.map { index in
-				let month = calendar.component(.month, from: days[index].day)
-				let monthDays = days[index...].prefix { calendar.component(.month, from: $0.day) == month }
-				return Month(
-					start: days[index].day,
-					firstWeek: (blankDays + index + 6) / 7,
-					activity: DailyActivity(Array(monthDays))
-				)
-			}
+		var months: [Month] = []
+		var index = 0
+		while index < days.count {
+			let start = days[index].day
+			guard let length = calendar.range(of: .day, in: .month, for: start)?.count else { break }
+			let end = min(days.count, index + length - calendar.component(.day, from: start) + 1)
+			let activity = DailyActivity(Array(days[index..<end]))
+			months.append(Month(start: start, firstWeek: (blankDays + index + 6) / 7, activity: activity))
+			index = end
+		}
+		self.months = months
 	}
 
 	static func all(in statistics: SolveStatistics, now: Date, calendar: Calendar) -> [ActivityYear] {
@@ -72,6 +72,7 @@ struct ActivityYear: Identifiable, Hashable, Sendable {
 				let end = calendar.date(byAdding: .day, value: -1, to: next),
 				let dayCount = calendar.dateComponents([.day], from: start, to: next).day
 			else { continue }
+			if statistics.solveCount(since: start) == statistics.solveCount(since: next) { continue }
 			let days = statistics.dailyCounts(days: dayCount, now: end, calendar: calendar)
 			if days.contains(where: { $0.count > 0 }) {
 				years.append(ActivityYear(id: year, title: String(year), days: days, calendar: calendar))

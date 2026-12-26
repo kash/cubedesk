@@ -11,7 +11,8 @@ struct DistributionModule: View {
 		let buckets = statistics?.timeDistribution(columns: Self.columns) ?? []
 		let latest = statistics?.newestSolve?.time ?? -1
 		if buckets.isEmpty {
-			ModulePlaceholder(model: model, text: "Finish a solve to see how your times spread out")
+			let text = statistics == nil ? "" : "Finish a solve to see how your times spread out"
+			ModulePlaceholder(model: model, text: text)
 		} else {
 			ModuleBars(bars: buckets.map { bar(for: $0, latest: latest) })
 		}

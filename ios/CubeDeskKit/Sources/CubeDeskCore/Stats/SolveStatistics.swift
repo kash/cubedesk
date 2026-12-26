@@ -1,10 +1,17 @@
 import Foundation
 
 public struct SolveStatistics: Sendable {
+	private enum Part {
+		case sortedTimes([Double])
+		case tracker(AverageTracker)
+	}
+
+	private static let parallelSolveCount = 2000
+
 	public let filter: SolveFilter
 
 	var history = SolveHistory()
-	var sortedTimes: [Double]
+	var sortedTimes: [Double] = []
 	var totals = SolveTotals()
 	var singles = SingleTracker()
 	var averages: [AverageTracker] = []
@@ -16,18 +23,34 @@ public struct SolveStatistics: Sendable {
 			history.append(solve)
 			totals.add(solve)
 		}
-		sortedTimes = history.times.filter { $0 < .infinity }
-		sortedTimes.sort()
-		singles.update(from: 0, times: history.times)
-		track(averageCounts)
+		let times = history.times
+		let counts = Self.largestFirst(averageCounts)
+		let parts = Parallel.map(counts.count + 1, when: times.count >= Self.parallelSolveCount) { index in
+			index < counts.count
+				? Part.tracker(AverageTracker(count: counts[index], times: times))
+				: Part.sortedTimes(times.filter { $0 < .infinity }.sorted())
+		}
+		for part in parts {
+			switch part {
+			case .sortedTimes(let sorted): sortedTimes = sorted
+			case .tracker(let tracker): averages.append(tracker)
+			}
+		}
+		singles.update(from: 0, times: times)
 	}
 
 	public var trackedAverageCounts: Set<Int> { Set(averages.map(\.count)) }
 
 	public mutating func track(_ averageCounts: Set<Int>) {
-		for count in averageCounts.subtracting(trackedAverageCounts) where count >= 3 {
-			averages.append(AverageTracker(count: count, times: history.times))
+		let times = history.times
+		let counts = Self.largestFirst(averageCounts.subtracting(trackedAverageCounts))
+		averages += Parallel.map(counts.count, when: times.count >= Self.parallelSolveCount) { index in
+			AverageTracker(count: counts[index], times: times)
 		}
+	}
+
+	private static func largestFirst(_ averageCounts: Set<Int>) -> [Int] {
+		averageCounts.filter { $0 >= 3 }.sorted(by: >)
 	}
 
 	public var solveCount: Int { history.count }
