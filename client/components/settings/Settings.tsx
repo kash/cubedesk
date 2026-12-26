@@ -19,19 +19,17 @@ export default function Settings(props: Props) {
 	const page = useRouteMatch().path.split('/').pop();
 
 	return (
-		<div className="@container w-full">
-			<div className="mx-auto w-full max-w-4xl py-4 sm:py-8">
-				<PageTitle pageName="Settings">
-					<HorizontalNav tabId={page} tabs={TABS} />
-				</PageTitle>
-				<div
-					className={cn('mt-5 w-full pb-24', {
-						'ml-[calc((min(100cqw,56rem)_-_min(100cqw,80rem))/2)] w-[min(100cqw,80rem)]':
-							page === 'appearance',
-					})}
-				>
-					{children}
-				</div>
+		<div className="w-full py-4 sm:py-8">
+			<PageTitle pageName="Settings">
+				<HorizontalNav tabId={page} tabs={TABS} />
+			</PageTitle>
+			<div
+				className={cn('mt-5 w-full pb-24', {
+					'max-w-4xl': page !== 'appearance',
+					'max-w-[90rem]': page === 'appearance',
+				})}
+			>
+				{children}
 			</div>
 		</div>
 	);
