@@ -3,17 +3,15 @@ import SwiftUI
 
 struct AccountSheet: View {
 	let step: AccountStep
+	var usesRememberedAccount = true
 	@Environment(AppModel.self) private var model
-
-	init(step: AccountStep = .signUp) {
-		self.step = step
-	}
 
 	var body: some View {
 		AccountSheetContent(
 			flow: AccountSheetFlow(account: WelcomeAccount(store: model.account), step: step),
-			remembered: model.account.remembered
+			remembered: usesRememberedAccount ? model.account.remembered : nil
 		)
+		.modifier(GuestImportPrompt(account: model.account))
 	}
 }
 

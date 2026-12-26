@@ -4,7 +4,8 @@ import UIKit
 
 @MainActor
 enum SystemEvents {
-	static func forward(to sync: SyncEngine) {
+	static func forward(to environment: AppEnvironment) {
+		let sync = environment.sync
 		Task { [weak sync] in
 			var wasConnected = true
 			for await path in NWPathMonitor() {
@@ -16,14 +17,18 @@ enum SystemEvents {
 		observe(UIApplication.didBecomeActiveNotification) { [weak sync] in
 			sync?.didBecomeActive()
 		}
-		observe(UIApplication.didEnterBackgroundNotification) { [weak sync] in
-			guard let sync else { return }
+		observe(UIApplication.didEnterBackgroundNotification) { [weak environment] in
+			guard let environment else { return }
 			var identifier = UIBackgroundTaskIdentifier.invalid
 			identifier = UIApplication.shared.beginBackgroundTask {
 				UIApplication.shared.endBackgroundTask(identifier)
 				identifier = .invalid
 			}
-			await sync.finishPendingWork()
+			if environment.account.isGuest {
+				await environment.library.store?.flush()
+			} else {
+				await environment.sync.finishPendingWork()
+			}
 			if identifier != .invalid { UIApplication.shared.endBackgroundTask(identifier) }
 		}
 	}

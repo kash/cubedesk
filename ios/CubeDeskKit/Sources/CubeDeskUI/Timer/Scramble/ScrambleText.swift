@@ -19,8 +19,6 @@ struct ScrambleText: View {
 					.frame(minHeight: scramble.isGenerating ? largest * 2.9 : nil)
 			} else {
 				ScrambleLines(tokens: scramble.tokens, typeID: scramble.typeID, font: model.font, largest: largest, width: $width)
-					.id(scramble.text)
-					.transition(change)
 					.accessibilityElement(children: .ignore)
 					.accessibilityLabel("Scramble, \(scramble.speech)")
 					.accessibilityHint("Copies the scramble")
@@ -30,9 +28,8 @@ struct ScrambleText: View {
 					.accessibilityIdentifier("scramble")
 			}
 		}
-		.animation(Motion.fade, value: scramble.text)
+		.animation(nil, value: scramble.text)
 		.offset(x: model.scrambleSlide * 0.7)
-		.opacity(1 - min(abs(model.scrambleSlide) / 240, 0.5))
 		.opacity(model.pressedAction == .copyScramble ? 0.6 : 1)
 		.overlay(alignment: .top) {
 			Group {
@@ -52,14 +49,5 @@ struct ScrambleText: View {
 			model.touches.scrambleRegion = $0.insetBy(dx: 0, dy: -Spacing.m)
 		}
 		.onChange(of: model.engine.isActive, initial: true) { scramble.setTimerRunning(model.engine.isActive) }
-	}
-
-	private var change: AnyTransition {
-		let step = CGFloat(model.scrambleStep)
-		if step == 0 { return .opacity }
-		return .asymmetric(
-			insertion: .offset(x: -step * 44).combined(with: .opacity),
-			removal: .offset(x: step * 44).combined(with: .opacity)
-		)
 	}
 }

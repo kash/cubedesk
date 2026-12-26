@@ -3,7 +3,7 @@ import SwiftUI
 
 struct RecordsSheet: View {
 	let records: [PersonalRecord]
-	@State private var openedSolve: String?
+	@State private var openedSolve: PersonalRecord?
 
 	var body: some View {
 		NavigationStack {
@@ -11,7 +11,7 @@ struct RecordsSheet: View {
 				LazyVStack(spacing: 0) {
 					ForEach(records) { record in
 						if record.id != records.first?.id { Hairline() }
-						RecordRow(record: record, isStanding: record.id == records.first?.id) { openedSolve = $0 }
+						RecordRow(record: record, isStanding: record.id == records.first?.id) { _ in openedSolve = record }
 					}
 				}
 				.padding(.horizontal, Spacing.margin)
@@ -22,8 +22,6 @@ struct RecordsSheet: View {
 			}
 		}
 		.presentationDragIndicator(.visible)
-		.fullScreenCover(isPresented: $openedSolve.isPresent()) {
-			if let openedSolve { SolveDetailSheet(solveID: openedSolve) }
-		}
+		.solveCover(item: $openedSolve) { SolveDetailSheet(solveID: $0.solveID) }
 	}
 }

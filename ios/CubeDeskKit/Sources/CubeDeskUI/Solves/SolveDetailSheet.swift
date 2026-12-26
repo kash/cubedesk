@@ -13,51 +13,63 @@ extension View {
 			} set: { item.wrappedValue = $0 }
 		}
 		return sheet(item: selection(false), content: content)
-			.fullScreenCover(item: selection(true), content: content)
+			.solveCover(item: selection(true), content: content)
+	}
+
+	func solveCover<Item: Identifiable, Content: View>(
+		item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Content
+	) -> some View {
+		background {
+			Color.clear
+				.fullScreenCover(item: item, content: content)
+				.transaction { $0.disablesAnimations = true }
+		}
 	}
 }
 
 struct SolveDetailSheet: View {
-	private enum Sheet: Identifiable, Hashable {
-		case event, session, text, link(URL)
-		var id: Self { self }
-	}
-
 	let solveID: String
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@Environment(\.dynamicTypeSize) private var typeSize
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+	@State private var isOpen = false
 	@State private var drag: CGFloat = 0
 	@State private var details: SolveDetails?
 	@State private var hasAskedServer = false
 	@State private var loads = 0
-	@State private var sheet: Sheet?
 	@State private var confirmsDelete = false
-	@State private var isSharing = false
-	@State private var shareError: String?
+	@State private var isCreatingSession = false
+	@State private var sessionName = ""
+	@State private var notes = ""
 
 	var body: some View {
 		let solve = model.library.solve(id: solveID)
 		GeometryReader { proxy in
 			let width = min(proxy.size.width, 780)
 			let columns = verticalSizeClass == .compact && width >= 550 && !typeSize.isAccessibilitySize
+			let isLowered = !isOpen && !reduceMotion
+			let bottom = proxy.safeAreaInsets.bottom
+			let translation = drag
 			ZStack(alignment: .bottom) {
-				Color.black.opacity(0.74)
+				Color.black.opacity(isOpen ? 0.55 * max(0, 1 - drag / proxy.size.height) : 0)
 					.ignoresSafeArea()
-					.onTapGesture { dismiss() }
+					.animation(.easeOut(duration: 0.22), value: isOpen)
+					.onTapGesture { close() }
 					.accessibilityHidden(true)
 				VStack(spacing: 0) {
 					Capsule().fill(Palette.pressed).frame(width: 36, height: 5)
-						.frame(maxWidth: .infinity, minHeight: 24)
+						.frame(maxWidth: .infinity, minHeight: 32)
 						.contentShape(.rect)
-						.onTapGesture { dismiss() }
+						.onTapGesture { close() }
 						.gesture(pull)
 						.accessibilityLabel("Close solve")
 						.accessibilityAddTraits(.isButton)
-						.accessibilityAction { dismiss() }
+						.accessibilityAction { close() }
 					if let solve {
-						content(solve, width: width - 2 * Spacing.margin, columns: columns)
+						content(solve, width: width - 2 * Spacing.sheetMargin, columns: columns)
 					} else {
 						Text("This solve was deleted")
 							.foregroundStyle(Palette.secondaryText)
@@ -66,29 +78,19 @@ struct SolveDetailSheet: View {
 				}
 				.frame(width: width)
 				.accessibilityAddTraits(.isModal)
-				.background {
-					UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
-						.fill(Color(hex: 0x1C1C1F))
-						.shadow(color: .black.opacity(0.3), radius: 20, y: 6)
-						.ignoresSafeArea(edges: .bottom)
+				.background { glass.ignoresSafeArea(edges: .bottom) }
+				.opacity(reduceMotion && !isOpen ? 0 : 1)
+				.visualEffect { content, geometry in
+					content.offset(y: isLowered ? geometry.size.height + bottom : translation)
 				}
-				.offset(y: drag)
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
 		}
 		.presentationBackground(.clear)
-		.accessibilityAction(.escape) { dismiss() }
-		.task(id: isSharing) {
-			guard isSharing else { return }
-			defer { isSharing = false }
-			do {
-				let url = try await model.library.shareURL(for: solveID)
-				if !Task.isCancelled { sheet = .link(url) }
-			} catch APIError.rejected(code: "NOT_FOUND", message: _) {
-				shareError = "Sync this solve before sharing a link."
-			} catch {
-				if !Task.isCancelled { shareError = error.localizedDescription }
-			}
+		.dropdownHost()
+		.accessibilityAction(.escape) { close() }
+		.onAppear {
+			withAnimation(reduceMotion ? Motion.fade : Motion.panel) { isOpen = true }
 		}
 		.task(id: loads) {
 			let library = model.library
@@ -108,6 +110,25 @@ struct SolveDetailSheet: View {
 		}
 	}
 
+	private var glass: some View {
+		let shape = UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
+		return shape
+			.fill(.ultraThinMaterial)
+			.overlay(shape.fill(Palette.sheet.opacity(reduceTransparency ? 1 : 0.22)))
+			.overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
+			.shadow(color: .black.opacity(0.3), radius: 20, y: 6)
+	}
+
+	private func close(deleting: Bool = false) {
+		guard isOpen else { return }
+		withAnimation(.easeIn(duration: 0.22), completionCriteria: .removed) {
+			isOpen = false
+		} completion: {
+			dismiss()
+			if deleting { model.undo.delete(solveID) }
+		}
+	}
+
 	private var pull: some Gesture {
 		DragGesture(minimumDistance: 12, coordinateSpace: .global)
 			.onChanged { value in
@@ -115,7 +136,7 @@ struct SolveDetailSheet: View {
 			}
 			.onEnded { value in
 				if drag > 0, value.predictedEndTranslation.height > 140 {
-					dismiss()
+					close()
 				} else {
 					withAnimation(Motion.snappy) { drag = 0 }
 				}
@@ -130,7 +151,7 @@ struct SolveDetailSheet: View {
 					DetailScroll { scroll in
 						VStack(spacing: Spacing.m) {
 							heading(solve)
-							facts(solve, scroll, width: columnWidth)
+							facts(solve, scroll)
 						}
 					}
 					DetailScroll { scroll in
@@ -145,39 +166,31 @@ struct SolveDetailSheet: View {
 						VStack(spacing: 0) {
 							scramble(solve, scroll, width: width)
 								.padding(.top, Spacing.m)
-							facts(solve, scroll, width: width)
+							facts(solve, scroll)
 						}
 					}
 				}
 			}
 		}
-		.padding(.horizontal, Spacing.margin)
+		.padding(.horizontal, Spacing.sheetMargin)
 		.padding(.bottom, Spacing.s)
-		.sheet(item: $sheet) { sheet in
-			switch sheet {
-			case .event:
-				EventPickerSheet(selection: solve.eventType) { event in
-					model.library.updateSolve(solveID) { $0.eventType = event.id }
-				}
-			case .session:
-				SessionPickerSheet(selection: solve.sessionID, makesNewCurrent: false, title: "Move to session") { session in
-					model.library.updateSolve(solveID) { $0.sessionID = session.id }
-				}
-			case .text:
-				SolveTextSheet(title: "Solve", solves: [solve])
-			case .link(let url):
-				SolveLinkSheet(url: url)
+		.alert("New session", isPresented: $isCreatingSession) {
+			TextField("Session name", text: $sessionName)
+			Button("Cancel", role: .cancel) {}
+			Button("Create") {
+				let session = model.library.createSession(name: trimmedName, makeCurrent: false)
+				model.library.updateSolve(solveID) { $0.sessionID = session.id }
 			}
-		}
-		.alert("Couldn’t share this solve", isPresented: $shareError.isPresent(), presenting: shareError) { _ in
-			Button("OK", role: .cancel) {}
-		} message: { message in
-			Text(message)
+			.disabled(trimmedName.isEmpty)
 		}
 		.alert("Delete this solve?", isPresented: $confirmsDelete) {
 			Button("Cancel", role: .cancel) {}
-			Button("Delete", role: .destructive, action: delete)
+			Button("Delete", role: .destructive) { close(deleting: true) }
 		}
+	}
+
+	private var trimmedName: String {
+		String(sessionName.trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
 	}
 
 	private func scramble(_ solve: Solve, _ scroll: ScrollViewProxy, width: CGFloat) -> some View {
@@ -193,9 +206,9 @@ struct SolveDetailSheet: View {
 	}
 
 	private func heading(_ solve: Solve) -> some View {
-		VStack(spacing: Spacing.m) {
-			HStack(spacing: Spacing.m) {
-				VStack(alignment: .leading, spacing: Spacing.xs) {
+		VStack(spacing: Spacing.l) {
+			HStack(alignment: .top, spacing: Spacing.m) {
+				VStack(alignment: .leading, spacing: Spacing.s) {
 					DetailTime(
 						text: TimeFormat.string(solve.time, decimals: decimals), font: font,
 						color: solve.dnf ? Palette.danger : Palette.text
@@ -207,45 +220,53 @@ struct SolveDetailSheet: View {
 						.contentTransition(.opacity)
 				}
 				.frame(maxWidth: .infinity, alignment: .leading)
-				share
-					.background(Palette.surface, in: .circle)
-				more(solve)
-					.background(Palette.surface, in: .circle)
+				HStack(spacing: Spacing.s) {
+					SolveShareButton(solve: solve, notes: notes)
+					more(solve)
+				}
+				.frame(height: 48)
 			}
+			.padding(.top, Spacing.s)
 			Hairline()
 		}
 		.contentShape(.rect)
 		.simultaneousGesture(pull)
 	}
 
-	private func facts(_ solve: Solve, _ scroll: ScrollViewProxy, width: CGFloat) -> some View {
-		let stacked = typeSize.isAccessibilitySize
-		let layout = stacked ? AnyLayout(VStackLayout(spacing: Spacing.s)) : AnyLayout(HStackLayout(spacing: Spacing.s))
-		return VStack(spacing: 0) {
-			layout {
-				DetailRow(label: "Event", value: model.settings.event(id: solve.eventType)?.name ?? "Deleted event") {
-					sheet = .event
-				}
-				.frame(width: stacked ? nil : width * 0.36)
-				DetailRow(
-					label: "Session", value: solve.sessionID.flatMap { model.library.session(id: $0)?.displayName } ?? "None"
-				) {
-					sheet = .session
+	private func facts(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
+		VStack(spacing: 0) {
+			DetailRow(label: "Event") {
+				EventDropdown(event: model.settings.event(id: solve.eventType), isInHeader: false) { event in
+					guard let event else { return }
+					model.library.updateSolve(solveID) { $0.eventType = event.id }
 				}
 			}
-			.fixedSize(horizontal: false, vertical: true)
-			.padding(.bottom, Spacing.xs)
+			Hairline()
+			DetailRow(label: "Session") {
+				SessionDropdown(
+					session: solve.sessionID.flatMap { model.library.session(id: $0) },
+					allowsAll: false, isInHeader: false,
+					create: {
+						sessionName = ""
+						isCreatingSession = true
+					}
+				) { session in
+					guard let session else { return }
+					model.library.updateSolve(solveID) { $0.sessionID = session.id }
+				}
+			}
+			Hairline()
 			PenaltyPicker(penalty: solve.penalty) { model.library.setPenalty($0, forSolve: solveID) }
 			if let inspection = details?.inspectionTime ?? solve.inspectionTime {
 				Hairline()
-				DetailRow(label: "Inspection", value: TimeFormat.duration(inspection, decimals: 1))
+				DetailRow(label: "Inspection") { Text(TimeFormat.duration(inspection, decimals: 1)) }
 			}
 			if let name = details?.smartDeviceName {
 				Hairline()
-				DetailRow(label: "Smart cube", value: name)
+				DetailRow(label: "Smart cube") { Text(name) }
 			}
 			Hairline()
-			NotesField(solve: solve, savedNotes: details?.notes) {
+			NotesField(solve: solve, savedNotes: details?.notes, text: $notes) {
 				withAnimation(Motion.smooth) { scroll.scrollTo(Self.notesID, anchor: .center) }
 			}
 			.id(Self.notesID)
@@ -270,29 +291,12 @@ struct SolveDetailSheet: View {
 	private static let replayID = "replay"
 	private static let notesID = "notes"
 
-	@ViewBuilder private var share: some View {
-		if isSharing {
-			ProgressView().frame(width: 44, height: 44)
-		} else if model.library.hasRemoteDetails {
-			Menu {
-				Button("Share public link", systemImage: "link") { isSharing = true }
-				Button("Share as text", systemImage: "text.alignleft") { sheet = .text }
-			} label: {
-				IconButtonLabel(systemImage: "square.and.arrow.up")
-			}
-			.buttonStyle(PressFadeStyle())
-			.accessibilityLabel("Share")
-		} else {
-			IconButton("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
-		}
-	}
-
 	private func more(_ solve: Solve) -> some View {
 		Menu {
 			Button("Copy scramble", systemImage: "doc.on.doc") { UIPasteboard.general.string = solve.scramble }
 				.disabled(solve.scramble.isEmpty)
 			Button("Delete solve", systemImage: "trash", role: .destructive) {
-				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { delete() }
+				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { close(deleting: true) }
 			}
 		} label: {
 			IconButtonLabel(systemImage: "ellipsis")
@@ -308,21 +312,6 @@ struct SolveDetailSheet: View {
 	private func scrambleType(_ solve: Solve) -> String {
 		model.settings.event(id: solve.eventType)?.scramble ?? ""
 	}
-
-	private func delete() {
-		dismiss()
-		model.undo.delete(solveID)
-	}
-}
-
-private struct SolveLinkSheet: UIViewControllerRepresentable {
-	let url: URL
-
-	func makeUIViewController(context: Context) -> UIActivityViewController {
-		UIActivityViewController(activityItems: [url], applicationActivities: nil)
-	}
-
-	func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 private struct DetailScroll<Content: View>: View {

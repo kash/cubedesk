@@ -23,7 +23,6 @@ final class TimerModel {
 	private(set) var pressedAction: TimerAction?
 	private(set) var hasCopiedScramble = false
 	private(set) var scrambleSlide: CGFloat = 0
-	private(set) var scrambleStep = 0
 	var isOnScreen = false {
 		didSet { if isOnScreen != oldValue { followSettings() } }
 	}
@@ -287,15 +286,8 @@ extension TimerModel {
 			return
 		}
 		Haptics.shared.select()
-		scrambleStep = distance < 0 ? -1 : 1
-		withAnimation(Motion.snappy) {
-			scrambleSlide = 0
-			if distance < 0 { scramble.advance() } else { scramble.goBack() }
-		}
-		Task {
-			try? await Task.sleep(for: .milliseconds(450))
-			scrambleStep = 0
-		}
+		scrambleSlide = 0
+		if distance < 0 { scramble.advance() } else { scramble.goBack() }
 	}
 
 	private func ignoreTapsBriefly() {

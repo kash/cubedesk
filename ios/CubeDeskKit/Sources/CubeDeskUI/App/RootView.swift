@@ -57,6 +57,7 @@ public struct RootView: View {
 				hasSeenWelcome = true
 			}
 		)
+		.modifier(GuestImportPrompt(account: model.account))
 	}
 }
 

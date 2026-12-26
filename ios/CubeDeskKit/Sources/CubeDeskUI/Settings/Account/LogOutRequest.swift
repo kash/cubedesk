@@ -18,7 +18,7 @@ final class LogOutRequest {
 		if let error { return error }
 		return unsent == 0
 			? "Your solves stay safe in your account. They'll be back when you log in."
-			: "If you log out now, \(unsent == 1 ? "it" : "they") will be lost. Connect to the internet and wait a moment to keep \(unsent == 1 ? "it" : "them")."
+			: "Unsynced changes will stay on this iPhone. Log back in to this account to finish syncing."
 	}
 
 	func prepare(_ sync: SyncEngine) {

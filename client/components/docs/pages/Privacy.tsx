@@ -98,17 +98,17 @@ export default function Privacy() {
 
 			<DocHeading id="ios">CubeDesk on iPhone</DocHeading>
 			<DocParagraph>
-				You can time solves without an account. Guest solves stay on your iPhone until you
-				sign in or create an account. The app then adds them to that account and syncs them
-				with cubedesk.io. On a shared phone, check whose solves are on the device before
-				signing in.
+				You can time solves without an account. Guest solves stay on your iPhone. When you
+				sign in or create an account, you can choose to import them into that account and
+				sync them with cubedesk.io. If you skip the import, you can see those solves again
+				when you log out.
 			</DocParagraph>
 			<DocParagraph>
 				The app keeps a local copy of your solves, sessions and settings so you can practice
 				offline. When you&apos;re signed in, it syncs your times, start and end times,
 				scrambles, penalties, notes, sessions, custom events and some settings with your
-				account. Changes made offline sync when you reconnect. Check your sync status in
-				Settings before logging out to avoid losing unsynced changes.
+				account. Changes made offline sync when you reconnect. If you log out before sync
+				finishes, pending changes stay on this iPhone until you log back into that account.
 			</DocParagraph>
 			<DocParagraph>
 				If you choose a smart cube or timer, the app uses Bluetooth to connect and remembers
