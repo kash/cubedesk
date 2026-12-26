@@ -1,4 +1,3 @@
-import type {ReadStream} from 'fs';
 import {deleteImage, uploadImageWithFile} from '@/server/models/image';
 import {getOrCreateUserProfile, updateUserProfile} from '@/server/models/profile';
 import {createProfileView} from '@/server/models/profile_view';
@@ -6,9 +5,9 @@ import {getUserTopAverages, getUserTopSolves} from '@/server/models/top_solve';
 import {getUserByUsername} from '@/server/models/user_account';
 import {logger} from '@/server/services/logger';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
+import {imageUploadInput, prepareImage} from '@/server/util/image';
 import {serializeSolveTimestamps} from '@/server/util/serialize';
 import {TRPCError} from '@trpc/server';
-import {Readable} from 'stream';
 import {z} from 'zod';
 
 const profileText = z.string().max(250).nullish();
@@ -28,28 +27,21 @@ const profileInput = z.object({
 	twitter_link: profileLink,
 });
 
-const uploadInput = z.object({
-	fileName: z.string().min(1),
-	data: z.string().min(1),
-});
-
-function base64FileStream(data: string) {
-	const buffer = Buffer.from(data, 'base64');
-	return () => Readable.from(buffer) as unknown as ReadStream;
-}
-
 export const profileRouter = router({
 	get: publicProcedure
 		.input(
 			z.object({
 				username: z.string(),
-			})
+			}),
 		)
 		.query(async ({ctx, input}) => {
 			const profileUser = await getUserByUsername(input.username);
 
 			if (!profileUser) {
-				throw new TRPCError({code: 'NOT_FOUND', message: 'Could not find user with username'});
+				throw new TRPCError({
+					code: 'NOT_FOUND',
+					message: 'Could not find user with username',
+				});
 			}
 
 			const [profile, topSolves, topAverages] = await Promise.all([
@@ -86,7 +78,7 @@ export const profileRouter = router({
 		.input(
 			z.object({
 				input: profileInput,
-			})
+			}),
 		)
 		.mutation(async ({ctx, input}) => {
 			const profile = await getOrCreateUserProfile(ctx.user);
@@ -95,39 +87,25 @@ export const profileRouter = router({
 			return getOrCreateUserProfile(ctx.user);
 		}),
 
-	uploadPfp: protectedProcedure.input(uploadInput).mutation(async ({ctx, input}) => {
+	uploadPfp: protectedProcedure.input(imageUploadInput).mutation(async ({ctx, input}) => {
+		const upload = await prepareImage(input.data, 400);
 		const profile = await getOrCreateUserProfile(ctx.user);
-		if (profile.pfp_image_id && profile.pfp_image) {
+		const image = await uploadImageWithFile(ctx.user.id, upload);
+		await updateUserProfile(profile, {pfp_image_id: image.id});
+		if (profile.pfp_image) {
 			await deleteImage(profile.pfp_image);
 		}
-
-		const image = await uploadImageWithFile(ctx.user, input.fileName, base64FileStream(input.data), {
-			width: 400,
-			height: 400,
-		});
-
-		await updateUserProfile(profile, {
-			pfp_image_id: image.id,
-		});
-
 		return image;
 	}),
 
-	uploadHeader: protectedProcedure.input(uploadInput).mutation(async ({ctx, input}) => {
+	uploadHeader: protectedProcedure.input(imageUploadInput).mutation(async ({ctx, input}) => {
+		const upload = await prepareImage(input.data, 1700);
 		const profile = await getOrCreateUserProfile(ctx.user);
-		if (profile.header_image_id && profile.header_image) {
+		const image = await uploadImageWithFile(ctx.user.id, upload);
+		await updateUserProfile(profile, {header_image_id: image.id});
+		if (profile.header_image) {
 			await deleteImage(profile.header_image);
 		}
-
-		const image = await uploadImageWithFile(ctx.user, input.fileName, base64FileStream(input.data), {
-			width: 1700,
-			height: 1700,
-		});
-
-		await updateUserProfile(profile, {
-			header_image_id: image.id,
-		});
-
 		return image;
 	}),
 });
