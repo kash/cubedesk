@@ -2,6 +2,11 @@ import type {Integration, Prisma} from '@/generated/prisma/client';
 import {MetricLogType} from '@/server/@types/enums';
 import {getPrisma} from '@/server/database';
 import {revokeDeletedIntegration} from '@/server/integrations/oauth';
+import {
+	prepareMatchDeletion,
+	pruneEmptyMatches,
+	publishMatchDeletion,
+} from '@/server/match/account-deletion';
 import {disconnectUserSockets} from '@/server/match/init';
 import {
 	finishPublicDeletion,
@@ -13,6 +18,7 @@ import {processUploadCleanup, queueAccountUploads} from '@/server/services/uploa
 
 export async function deleteAccountData(tx: Prisma.TransactionClient, userId: string) {
 	await tx.$queryRaw`SELECT id FROM user_account WHERE id = ${userId} FOR UPDATE`;
+	const matches = await prepareMatchDeletion(tx, userId);
 	const totals = await preparePublicDeletion(tx, userId);
 	const grants = await tx.$queryRaw<
 		Pick<Integration, 'id' | 'service_name' | 'auth_token' | 'refresh_token'>[]
@@ -22,13 +28,14 @@ export async function deleteAccountData(tx: Prisma.TransactionClient, userId: st
 	`;
 	await queueAccountUploads(tx, userId);
 	await tx.userAccount.delete({where: {id: userId}, select: {id: true}});
+	await pruneEmptyMatches(tx, matches);
 	await tx.metricLog.create({data: {metric_type: MetricLogType.DELETE_USER_ACCOUNT}});
 	await finishPublicDeletion(tx, totals);
-	return grants;
+	return {grants, matches};
 }
 
 export async function deleteUserAccount(userId: string) {
-	const grants = await getPrisma().$transaction(
+	const {grants, matches} = await getPrisma().$transaction(
 		(tx) => deleteAccountData(tx, userId),
 		{timeout: 60_000},
 	);
@@ -43,7 +50,7 @@ export async function deleteUserAccount(userId: string) {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	try {
 		await Promise.race([
-			publishPublicDeletion(),
+			Promise.all([publishMatchDeletion(matches), publishPublicDeletion()]),
 			new Promise<never>((_, reject) => {
 				timer = setTimeout(() => reject(new Error('Deletion update timed out')), 2000);
 			}),

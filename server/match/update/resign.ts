@@ -1,6 +1,6 @@
 import {emitMatchUpdate} from '@/server/match/update/send';
 import {sendMatchUpdateById} from '@/server/match/update/standings';
-import {updateMatch} from '@/server/models/match';
+import {endMatchIfActive} from '@/server/models/match';
 import {updateMatchParticipant} from '@/server/models/match_participation';
 import {FullMatch, Match} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
@@ -20,10 +20,14 @@ export async function resignMatch(match: Match, user: PublicUserAccount, forfeit
 		data.resigned = true;
 	}
 
-	await updateMatchParticipant(match, user, data, {
+	const {count} = await updateMatchParticipant(match, user, data, {
 		lost: false,
 		won: false,
+		match: {ended_at: null},
 	});
+	if (!count) {
+		return;
+	}
 
 	if (forfeit) {
 		emitMatchUpdate('opponentForfeitedMatch', match, user);
@@ -47,10 +51,9 @@ export async function abortMatch(match: FullMatch, user: PublicUserAccount) {
 		aborted: true,
 	};
 
-	await updateMatch(match, {
-		ended_at: new Date(),
-		aborted: true,
-	});
+	if (!(await endMatchIfActive(match, {ended_at: new Date(), aborted: true}))) {
+		return;
+	}
 	await updateMatchParticipant(match, user, data, {
 		won: false,
 		lost: false,

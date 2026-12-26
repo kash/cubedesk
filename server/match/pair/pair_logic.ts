@@ -6,7 +6,6 @@ import {getUserEloRatingByEventType} from '@/server/models/elo_rating';
 import {acquireRedisLock, createRedisKey, RedisNamespace} from '@/server/services/redis';
 import {GameType} from '@/shared/match/consts';
 import {GameOptionsInput} from '@/types/match';
-import {MatchLobby} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 import {Socket} from 'socket.io';
 
@@ -17,7 +16,7 @@ export async function joinLobby(
 	client: Socket,
 	user: PublicUserAccount,
 	playerCount: number,
-	gameOptions: GameOptionsInput
+	gameOptions: GameOptionsInput,
 ) {
 	const eventType = gameOptions?.event_type || '333';
 	const {elo} = await getUserEloRatingByEventType(user.id, eventType);
@@ -48,14 +47,6 @@ export async function removeMatchLobbyRecordsByClientId(clientId: string) {
 	return getPrisma().matchLobby.deleteMany({
 		where: {
 			client_id: clientId,
-		},
-	});
-}
-
-async function deleteMatchLobbyRecord(record: MatchLobby) {
-	return getPrisma().matchLobby.delete({
-		where: {
-			id: record.id,
 		},
 	});
 }
@@ -101,31 +92,29 @@ async function matchPlayersByGameType(gameType: GameType) {
 	const recs = await fetchMatchLobbyRecords(gameType);
 	const {pair, remove} = await getPlayerPairsByGameType(gameType, recs);
 
-	const playerPairs: ReturnType<typeof pairPlayersInRoom>[] = [];
-	for (const p of pair) {
-		const client1 = await getClientById(p[0].client_id);
-		const client2 = await getClientById(p[1].client_id);
-
-		if (!client1 || !client2) {
-			continue;
-		}
-
-		playerPairs.push(
-			pairPlayersInRoom(gameType, [client1, client2], {
-				event_type: '333',
-				game_type: GameType.HEAD_TO_HEAD,
-			})
-		);
+	const pairedIds = new Set(pair.flat().map((row) => row.id));
+	const stale = remove.filter((row) => !pairedIds.has(row.id));
+	if (stale.length) {
+		await getPrisma().matchLobby.deleteMany({where: {id: {in: stale.map((row) => row.id)}}});
 	}
 
-	await Promise.allSettled(playerPairs);
-
-	const removeRecs: ReturnType<typeof deleteMatchLobbyRecord>[] = [];
-	for (const r of remove) {
-		removeRecs.push(deleteMatchLobbyRecord(r));
-	}
-
-	await Promise.all(removeRecs);
-
+	await Promise.allSettled(
+		pair.map(async ([a, b]) => {
+			const [first, second] = await Promise.all([
+				getClientById(a.client_id),
+				getClientById(b.client_id),
+			]);
+			if (!first || !second) return;
+			await pairPlayersInRoom(
+				gameType,
+				[first, second],
+				{
+					event_type: '333',
+					game_type: GameType.HEAD_TO_HEAD,
+				},
+				{lobbyIds: [a.id, b.id]},
+			);
+		}),
+	);
 	return pair;
 }

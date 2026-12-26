@@ -29,7 +29,7 @@ export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: M
 
 		// Client has been in lobby for too long
 		const msInLobby = now.getTime() - rec.created_at.getTime();
-		if (msInLobby > MAX_TIME_IN_LOBBY_MS) {
+		if (msInLobby > MAX_TIME_IN_LOBBY_MS || !clientsInLobbyIds.has(rec.client_id)) {
 			processedUserIds[rec.user_id] = rec;
 			continue;
 		}

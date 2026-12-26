@@ -457,6 +457,7 @@ model MatchSession {
 model Match {
   id               String             @id @default(uuid())
   winner_id        String?
+  winner_deleted   Boolean            @default(false)
   created_at       DateTime           @default(now())
   link_code        String             @unique
   match_session_id String

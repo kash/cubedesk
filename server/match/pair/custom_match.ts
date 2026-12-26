@@ -43,13 +43,10 @@ export async function matchPlayersInCustomMatch(
 	const clients = await getClientsInRoom(matchRoomName);
 	const matchType = getMatchTypeByMatch(match);
 
-	const paired = await pairPlayersInRoom(
-		matchType.params().eventName,
-		clients,
-		null,
-		match.match_session,
+	const paired = await pairPlayersInRoom(matchType.params().eventName, clients, null, {
+		session: match.match_session,
 		match,
-	);
+	});
 	if (!paired) {
 		await sendMatchUpdateById(match.id);
 	}
