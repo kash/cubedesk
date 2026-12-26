@@ -12,6 +12,7 @@ import {
 } from '@/server/models/solve';
 import {createSolveView} from '@/server/models/solve_view';
 import {updateUserAccountWithParams} from '@/server/models/user_account';
+import {allowView} from '@/server/services/rate_limit';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {serializeSolveTimestamps} from '@/server/util/serialize';
 import {
@@ -165,7 +166,10 @@ export const solveRouter = router({
 				throw new TRPCError({code: 'NOT_FOUND'});
 			}
 
-			if (!ctx.user || ctx.user.id !== solve.user_id) {
+			if (
+				ctx.user?.id !== solve.user_id &&
+				(await allowView('solve', solve.id, ctx.ipAddress, ctx.user?.id))
+			) {
 				await createSolveView(ctx.user, solve);
 			}
 

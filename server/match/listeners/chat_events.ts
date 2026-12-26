@@ -4,6 +4,8 @@ import {SocketClient} from '@/server/match/init';
 import {onProtectedSocketEvent, socketIdSchema} from '@/server/match/socket_event';
 import {emitMatchUpdate} from '@/server/match/update/send';
 import {createChatMessage} from '@/server/models/chat_message';
+import {allowRequest} from '@/server/services/rate_limit';
+import {getClientIp} from '@/server/util/client_ip';
 import {generateUUID} from '@/shared/code';
 import {z} from 'zod';
 
@@ -21,6 +23,7 @@ export function listenForChatEvents(client: SocketClient) {
 		'playerSentChatMessage',
 		z.tuple([chatMessageSchema]),
 		async (user, data) => {
+			if (!(await allowRequest('chat', getClientIp(client.request), user.id))) return;
 			const {matchId, message, rawMessage, badWords} = data;
 
 			const match = await getParticipantMatchRef(user, matchId);
