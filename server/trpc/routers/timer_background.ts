@@ -1,10 +1,12 @@
-import type {ReadStream} from 'fs';
-import {deleteTimerBackground, getTimerBackground, uploadTimerBackgroundWithFile} from '@/server/models/timer_background';
+import {
+	deleteTimerBackground,
+	getTimerBackground,
+	uploadTimerBackgroundWithFile,
+} from '@/server/models/timer_background';
 import {logger} from '@/server/services/logger';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
+import {imageUploadInput, prepareImage} from '@/server/util/image';
 import {TRPCError} from '@trpc/server';
-import {Readable} from 'stream';
-import {z} from 'zod';
 
 export const timerBackgroundRouter = router({
 	delete: protectedProcedure.mutation(async ({ctx}) => {
@@ -17,33 +19,21 @@ export const timerBackgroundRouter = router({
 		return background;
 	}),
 
-	// GraphQL multipart uploads are gone; files arrive as base64 (images are
-	// resized server-side, so payloads stay small)
-	upload: protectedProcedure
-		.input(
-			z.object({
-				fileName: z.string().min(1),
-				data: z.string().min(1),
-			})
-		)
-		.mutation(async ({ctx, input}) => {
-			const buffer = Buffer.from(input.data, 'base64');
-			const fileStream = () => Readable.from(buffer) as unknown as ReadStream;
+	upload: protectedProcedure.input(imageUploadInput).mutation(async ({ctx, input}) => {
+		const upload = await prepareImage(input.data, 2000);
+		const background = await getTimerBackground(ctx.user);
+		if (background) {
+			await deleteTimerBackground(background);
+		}
 
-			const background = await getTimerBackground(ctx.user);
-			if (background) {
-				await deleteTimerBackground(background);
-			}
-
-			try {
-				await uploadTimerBackgroundWithFile(ctx.user, input.fileName, fileStream);
-			} catch (e) {
-				logger.warn('Failed to upload timer background', {
-					error: e,
-				});
-				throw new TRPCError({code: 'INTERNAL_SERVER_ERROR', message: (e as Error).message});
-			}
-
-			return getTimerBackground(ctx.user);
-		}),
+		try {
+			return await uploadTimerBackgroundWithFile(ctx.user.id, upload);
+		} catch (error) {
+			logger.warn('Failed to upload timer background', {error});
+			throw new TRPCError({
+				code: 'INTERNAL_SERVER_ERROR',
+				message: 'Could not save timer background.',
+			});
+		}
+	}),
 });

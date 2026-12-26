@@ -34,6 +34,7 @@ export const EVENT_TYPES = {
 	clock: getEventType('clock', 'Clock', 'clock'),
 	skewb: getEventType('skewb', 'Skewb', 'skewb'),
 	minx: getEventType('minx', 'Megaminx', 'minx'),
+	fto: getEventType('fto', 'FTO', 'fto'),
 	'333mirror': getEventType('333mirror', '3x3 Mirror', '333', 3),
 	'222oh': getEventType('222oh', '2x2 One-Handed', '222', 2),
 	'333oh': getEventType('333oh', '3x3 One-Handed', '333', 3),

@@ -9,6 +9,8 @@ import {logger} from '@/server/services/logger';
 import {TRPCError} from '@trpc/server';
 import {createHash} from 'node:crypto';
 
+const INSERT_BATCH_SIZE = 1000;
+
 export interface ImportInput {
 	attemptId: string;
 	source: 'cstimer' | 'cubedesk';
@@ -96,12 +98,17 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 				const sessions = await tx.session.createMany({
 					data: input.sessions.map((session) => ({...session, user_id: userId, rev})),
 				});
-				const solves = await tx.solve.createMany({
-					data: prepareImportedSolves(userId, input.solves).map((solve) => ({
-						...solve,
-						rev,
-					})),
-				});
+				let savedSolves = 0;
+				for (let i = 0; i < input.solves.length; i += INSERT_BATCH_SIZE) {
+					const batch = input.solves.slice(i, i + INSERT_BATCH_SIZE);
+					const {count} = await tx.solve.createMany({
+						data: prepareImportedSolves(userId, batch).map((solve) => ({
+							...solve,
+							rev,
+						})),
+					});
+					savedSolves += count;
+				}
 				const ordered = await tx.session.findMany({
 					where: {user_id: userId},
 					orderBy: [{order: 'asc'}, {created_at: 'desc'}, {id: 'asc'}],
@@ -111,7 +118,7 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 					await tx.session.update({where: {id: session.id}, data: {order, rev}});
 				}
 				await bumpOfflineHash(tx, userId);
-				if (solves.count > 0)
+				if (savedSolves > 0)
 					await tx.userFeatureState.upsert({
 						where: {user_id: userId},
 						create: {user_id: userId, import_prompt_hidden: true},
@@ -122,7 +129,7 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 					data: {
 						status: 'succeeded',
 						saved_sessions: sessions.count,
-						saved_solves: solves.count,
+						saved_solves: savedSolves,
 						completed_at: new Date(),
 					},
 				});

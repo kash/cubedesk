@@ -2,7 +2,9 @@ import Empty from '@/components/common/Empty';
 import Face from '@/components/modules/scramble/Face';
 import PuzzleSvg from '@/components/modules/scramble/PuzzleSvg';
 import {getEventTypeInfoById, getScrambleTypeById} from '@/util/cubes/util';
+import {layoutFto} from '@/util/scramble/visual/fto';
 import {PuzzleVisual} from '@/util/scramble/visual/geometry';
+import {layoutMegaminx} from '@/util/scramble/visual/megaminx';
 import {layoutPyraminx} from '@/util/scramble/visual/pyraminx';
 import {layoutSkewb} from '@/util/scramble/visual/skewb';
 import {layoutSquare1} from '@/util/scramble/visual/square1';
@@ -16,13 +18,22 @@ export const COLOR_MAP = {
 	B: '#246BFD',
 	Y: '#FFFF49',
 	W: '#FFFFFF',
+	P: '#B14CFF',
+	S: '#9AA0A8',
 	D: '#3F464F',
+	darkGreen: '#00965A',
+	lime: '#ABF542',
+	cream: '#FFDBA0',
+	pink: '#FF83C6',
+	sky: '#60D5FF',
 };
 
 const PUZZLE_LAYOUTS: Record<
 	string,
 	(scramble: string, frontFace: boolean) => PuzzleVisual | null
 > = {
+	fto: layoutFto,
+	megaminx: layoutMegaminx,
 	pyraminx: layoutPyraminx,
 	skewb: layoutSkewb,
 	square1: layoutSquare1,

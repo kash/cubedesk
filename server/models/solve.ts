@@ -2,7 +2,7 @@ import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {BULK_SYNC_TX, recordDeletions, withSyncRev} from '@/server/models/sync';
 import {publicUserInclude} from '@/server/models/user_account';
-import {generateRandomCode, generateUUID} from '@/shared/code';
+import {generateId, generateUUID} from '@/shared/code';
 import {sanitizeSolve} from '@/shared/solve';
 import {Solve, SolveInput} from '@/types/solve';
 import {UserAccount} from '@/types/user';
@@ -38,44 +38,60 @@ export const miniSolveSelect = {
 	ended_at: true,
 } satisfies Prisma.SolveSelect;
 
-const solvePageInclude = {
-	user: publicUserInclude,
-	smart_device: true,
-};
+export const solveSummarySelect = {
+	time: true,
+	event_type: true,
+	scramble: true,
+	dnf: true,
+	plus_two: true,
+	ended_at: true,
+} satisfies Prisma.SolveSelect;
 
-export function getSolveByShareCode(shareCode) {
+export function getSolveByShareCode(shareCode: string) {
 	return getPrisma().solve.findUnique({
-		where: {
-			share_code: shareCode,
+		where: {share_code: shareCode},
+		select: {
+			...solveSummarySelect,
+			id: true,
+			user_id: true,
+			is_smart_cube: true,
+			raw_time: true,
+			smart_turns: true,
+			smart_turn_count: true,
+			inspection_time: true,
+			user: {
+				select: {
+					username: true,
+					verified: true,
+					profile: {select: {pfp_image: {select: {storage_path: true}}}},
+				},
+			},
 		},
-		include: solvePageInclude,
 	});
 }
 
-export function getBasicSolve(id) {
+export function getBasicSolve(id: string, userId: string) {
 	return getPrisma().solve.findUnique({
-		where: {
-			id,
-		},
+		where: {id, user_id: userId},
+		omit: {share_code: true},
 	});
 }
 
-export function getSolve(id) {
+export function getOwnedSolve(id: string, userId: string) {
 	return getPrisma().solve.findUnique({
-		where: {
-			id,
-		},
-		include: solvePageInclude,
+		where: {id, user_id: userId},
+		include: {user: publicUserInclude, smart_device: true},
 	});
 }
 
-export function updateSolveLiteral(id, data) {
-	return getPrisma().solve.update({
-		where: {
-			id,
-		},
-		data,
+export async function shareSolve(id: string, userId: string) {
+	const where = {id, user_id: userId};
+	const db = getPrisma();
+	await db.solve.updateMany({
+		where: {...where, share_code: null},
+		data: {share_code: generateId(22)},
 	});
+	return db.solve.findUnique({where, select: {share_code: true}});
 }
 
 // Solve inputs use null for "absent", but Prisma's non-nullable columns
@@ -106,9 +122,7 @@ export function updateSolve(userId: string, id: string, solve: Partial<SolveInpu
 
 	return withSyncRev(userId, (tx, rev) =>
 		tx.solve.update({
-			where: {
-				id,
-			},
+			where: {id, user_id: userId},
 			data: {
 				...toSolveWriteData(solve),
 				plus_two: solve.plus_two ?? false,
@@ -126,7 +140,6 @@ export function prepareImportedSolves(userId: string, solves: SolveInput[]) {
 		let solve = solves[i];
 		const id = generateUUID();
 		solve = sanitizeSolve(solve);
-		const shareCode = generateRandomCode(8);
 
 		data.push({
 			...toSolveWriteData(solve),
@@ -136,7 +149,6 @@ export function prepareImportedSolves(userId: string, solves: SolveInput[]) {
 			ended_at: Number.isFinite(solve.ended_at) ? solve.ended_at : null,
 			id,
 			user_id: userId,
-			share_code: shareCode,
 		});
 	}
 
@@ -147,7 +159,6 @@ export function createSolve(user: UserAccount, input: SolveInput) {
 	const id = input.id || uniqid('s-');
 
 	const solve = sanitizeSolve(input);
-	const shareCode = generateRandomCode(8);
 
 	return withSyncRev(user.id, (tx, rev) =>
 		tx.solve.create({
@@ -155,7 +166,6 @@ export function createSolve(user: UserAccount, input: SolveInput) {
 				...toSolveWriteData(solve),
 				time: requireSolveTime(solve),
 				id,
-				share_code: shareCode,
 				user_id: user.id,
 				rev,
 			},
@@ -166,9 +176,7 @@ export function createSolve(user: UserAccount, input: SolveInput) {
 export function deleteSolve(solve: Pick<Solve, 'id' | 'user_id'>) {
 	return withSyncRev(solve.user_id, async (tx, rev) => {
 		const deleted = await tx.solve.delete({
-			where: {
-				id: solve.id,
-			},
+			where: {id: solve.id, user_id: solve.user_id},
 		});
 		await recordDeletions(tx, solve.user_id, 'solve', [solve.id], rev);
 

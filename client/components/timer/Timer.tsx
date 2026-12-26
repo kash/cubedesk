@@ -11,6 +11,7 @@ import HeaderControl from '@/components/timer/header-control/HeaderControl';
 import {initTimer} from '@/components/timer/helpers/init';
 import {listenForPbEvents} from '@/components/timer/helpers/pb';
 import {stopAllTimers} from '@/components/timer/helpers/timers';
+import {useBottomLayoutFits} from '@/components/timer/helpers/useBottomLayoutFits';
 import {
 	smartCubeSelected,
 	smartTimerSelected,
@@ -25,7 +26,6 @@ import {RootState} from '@/reducers/reducers';
 import {Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
-import {useWindowListener} from '@/util/hooks/useListener';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
 import {getStorageURL} from '@/util/storage';
@@ -91,9 +91,12 @@ export default function Timer(props: TimerProps) {
 	const manualEntry = useSettings('manual_entry');
 	let timerLayout = props.timerLayout || useSettings('timer_layout');
 
-	const [heightSmall, setHeightSmall] = useState(false);
+	const bottomLayout = useBottomLayoutFits(
+		timerLayout === 'bottom' && !mobileMode && !focusMode && !loading && !timerStore.timeStartedAt,
+		timerStore.scramble,
+	);
 
-	if (timerLayout === 'bottom' && heightSmall && !mobileMode) {
+	if (timerLayout === 'bottom' && !bottomLayout.fits && !mobileMode) {
 		timerLayout = 'right';
 	}
 
@@ -145,13 +148,11 @@ export default function Timer(props: TimerProps) {
 
 	// Event listeners for single and AVG PBs
 	listenForPbEvents(context);
-	useWindowListener('resize', windowResize);
 
 	// Initiating timer stuff
 	useEffect(() => {
 		toggleHtmlOverflow('hidden');
 		initTimer(dispatch, context);
-		windowResize();
 
 		setLoading(false);
 
@@ -173,14 +174,6 @@ export default function Timer(props: TimerProps) {
 		}
 	}
 
-	function windowResize() {
-		if (window.innerHeight <= 780 && !heightSmall) {
-			setHeightSmall(true);
-		} else if (window.innerHeight > 780 && heightSmall) {
-			setHeightSmall(false);
-		}
-	}
-
 	const isSmart = smartCubeSelected(context);
 	const isSmartTimer = smartTimerSelected();
 	let smartDevicePanel: ReactNode = null;
@@ -199,18 +192,23 @@ export default function Timer(props: TimerProps) {
 	}
 
 	const sideLayout = timerLayout === 'left' || timerLayout === 'right';
+	const sideBySide = sideLayout && !context.focusMode;
 	const mainClass = clsx(
-		'relative flex w-full select-none items-center justify-center',
+		'relative w-full select-none',
 		mobileMode && 'select-none [-webkit-touch-callout:none] [-webkit-user-select:none]',
-		sideLayout && 'short:!h-full !h-[calc(100vh_-_70px)]',
 		{
+			'flex items-center justify-center': !sideBySide,
+			'short:grid-rows-[1fr_auto_1fr] grid h-full grid-cols-[minmax(0,1fr)] grid-rows-[3fr_auto_5fr]':
+				sideBySide,
+			'short:!h-full !h-[calc(100vh_-_70px)]': sideLayout && context.focusMode,
 			// When there's lots of room on mobile, sit a bit above center so the gap under the header isn't so big
 			'items-center-safe pb-[22vh]':
 				mobileMode && !mobileManualEntry && (context.focusMode || hideMobileTimerFooter),
 		},
 	);
 	const mainCenterClass = clsx('flex w-full flex-col items-center', {
-		'short:mt-0 -mt-[15vh]': sideLayout,
+		'row-start-2': sideBySide,
+		'short:mt-0 -mt-[15vh]': sideLayout && context.focusMode,
 		'-mt-[10vh]': context.focusMode && !mobileMode,
 		'[view-transition-name:timer-main]': mobileMode,
 	});
@@ -221,8 +219,8 @@ export default function Timer(props: TimerProps) {
 	});
 
 	const timeBar = (
-		<div data-timer-main className={mainClass}>
-			<div className={mainCenterClass}>
+		<div ref={bottomLayout.mainRef} data-timer-main className={mainClass}>
+			<div ref={bottomLayout.contentRef} className={mainCenterClass}>
 				<TimerScramble />
 				<div className={mainTimeClass}>
 					<TimeDisplay />
@@ -278,6 +276,7 @@ export default function Timer(props: TimerProps) {
 					<KeyWatcher>
 						<HeaderControl />
 						<div
+							ref={bottomLayout.gridRef}
 							className={clsx(
 								'z-10 box-border grid h-[calc(100vh_-_55px)] w-full gap-[15px]',
 								context.focusMode && !mobileMode
@@ -300,6 +299,7 @@ export default function Timer(props: TimerProps) {
 									// Fill the space below the header instead of a fixed viewport height
 									'!h-auto min-h-0 flex-1 grid-cols-[minmax(0,1fr)]': mobileMode,
 									'short:h-[calc(100dvh_-_66px)]': sideLayout,
+									'short:pt-0 pt-[21px]': sideBySide,
 								},
 							)}
 						>

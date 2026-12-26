@@ -1,5 +1,5 @@
 import Avatar from '@/components/common/avatar/Avatar';
-import CopyText from '@/components/common/CopyText';
+import {copyText} from '@/components/common/CopyText';
 import HorizontalNav from '@/components/common/HorizontalNav';
 import Loading from '@/components/common/Loading';
 import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
@@ -20,67 +20,47 @@ import {getFullFormattedDate} from '@/util/dates';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
-import {Bluetooth, Cube} from 'phosphor-react';
-import React, {ReactNode, useEffect, useState} from 'react';
+import {toastError, toastSuccess} from '@/util/toast';
+import {Bluetooth, Copy, Cube} from 'phosphor-react';
+import React, {ReactNode, useState} from 'react';
 
 interface Props {
 	onComplete?: () => void;
 	solveId: string;
 	solve?: Solve;
 	disabled?: boolean;
-	fullPage?: boolean;
 }
 
 export default function SolveInfo(props: Props) {
-	const {solveId, disabled, fullPage, onComplete} = props;
+	const {solveId, disabled, onComplete} = props;
 	const deletion = useSolveDeletion(onComplete);
 	const timerFontFamily = useSettings('timer_font_family');
 
-	const initialSolve = props.solve ?? fetchSolve(solveId) ?? undefined;
-	const demoSolve = initialSolve?.demo_mode;
-
 	const [page, setPage] = useState('scramble');
-	const [loading, setLoading] = useState(!demoSolve);
-	const [solve, setSolve] = useState<Solve | undefined>(initialSolve);
-	const [loadError, setLoadError] = useState(false);
 	const [editMode, setEditMode] = useState(false);
-	const [dbSolve, setDbSolve] = useState<Solve | null>(() => fetchSolve(solveId));
-
-	const utils = api.useUtils();
-
-	const solveDbVersion = useSolveDb();
-	useEffect(() => {
-		setDbSolve(fetchSolve(solveId));
-	}, [solveId, solveDbVersion]);
-	useEffect(() => {
-		if (demoSolve) {
-			return;
-		}
-
-		updateSolve();
-	}, []);
-
+	useSolveDb();
+	const dbSolve = fetchSolve(solveId);
+	const localSolve = dbSolve ?? props.solve;
+	const demoSolve = localSolve?.demo_mode;
+	const details = api.solve.get.useQuery(
+		{id: solveId},
+		{enabled: !demoSolve, retry: false, refetchOnWindowFocus: false, gcTime: 0},
+	);
+	const solve = demoSolve ? localSolve : details.data;
 	const user = solve?.user;
+	const share = api.solve.share.useMutation();
 
-	function updateSolve() {
-		const localSolve = fetchSolve(solveId);
-		if (localSolve?.demo_mode || demoSolve) {
-			setDbSolve(localSolve);
-			setSolve(localSolve ?? initialSolve);
-			setLoading(false);
-			return;
+	async function copyShareLink() {
+		try {
+			const existingCode = share.variables?.id === solveId ? share.data : null;
+			const code =
+				solve?.share_code ?? existingCode ?? (await share.mutateAsync({id: solveId}));
+			if (await copyText(window.location.origin + '/solve/' + code)) {
+				toastSuccess('Share link copied');
+			}
+		} catch (error) {
+			toastError(error);
 		}
-
-		setLoadError(false);
-		setLoading(true);
-		utils.solve.get
-			.fetch({id: solveId})
-			.then((res) => {
-				setDbSolve(fetchSolve(solveId));
-				setSolve(res as unknown as Solve);
-			})
-			.catch(() => setLoadError(true))
-			.finally(() => setLoading(false));
 	}
 
 	function togglePlusTwo() {
@@ -116,14 +96,14 @@ export default function SolveInfo(props: Props) {
 	}
 
 	function toggleEditMode() {
-		if (editMode) {
-			updateSolve();
+		if (editMode && !demoSolve) {
+			void details.refetch();
 		}
 
 		setEditMode(!editMode);
 	}
 
-	if (loading) {
+	if (!demoSolve && details.isFetching) {
 		return (
 			<div className="relative pt-5">
 				<Loading />
@@ -131,11 +111,11 @@ export default function SolveInfo(props: Props) {
 		);
 	}
 
-	if (loadError) {
+	if (!demoSolve && details.isError) {
 		return (
 			<div className="text-text flex flex-col items-center gap-4 py-8">
 				<p>Could not load this solve. Please try again.</p>
-				<Button variant="secondary" onClick={updateSolve}>
+				<Button variant="secondary" onClick={() => details.refetch()}>
 					{'Try again'}
 				</Button>
 			</div>
@@ -149,7 +129,7 @@ export default function SolveInfo(props: Props) {
 
 	const plusTwo = effSolve.plus_two;
 	const dnf = effSolve.dnf;
-	const eventType = solve.event_type;
+	const eventType = solve.event_type ?? '';
 	const endedAt = new Date(Number(solve.ended_at));
 	const isSmartCube = solve.is_smart_cube;
 	const smartDevice = solve.smart_device;
@@ -158,7 +138,7 @@ export default function SolveInfo(props: Props) {
 
 	const childBody = {
 		editMode,
-		solve,
+		solve: {...solve, event_type: eventType, scramble: solve.scramble ?? ''},
 		handleChange,
 	};
 
@@ -254,76 +234,12 @@ export default function SolveInfo(props: Props) {
 		},
 	];
 
-	if (fullPage) {
-		const sections = [
-			{id: 'scramble', title: 'Scramble', body: <ScrambleInfo {...childBody} fullPage />},
-			...(isSmartCube
-				? [
-						{id: 'solution', title: 'Solution', body: <SolutionInfo {...childBody} />},
-						{id: 'stats', title: 'Stats', body: <StatsInfo {...childBody} />},
-					]
-				: []),
-			...(solve.notes
-				? [{id: 'notes', title: 'Notes', body: <NotesInfo {...childBody} />}]
-				: []),
-		];
-
-		return (
-			<div className="flex flex-col">
-				<div className="border-button flex flex-col items-center gap-6 border-b-2 pb-8 lg:flex-row lg:gap-12">
-					<h2
-						className="text-text m-0 text-[4.3rem] leading-none font-medium lg:text-[6rem]"
-						style={{fontFamily: timerFontFamily + ', monospace'}}
-					>
-						{time}
-					</h2>
-					<div className="flex flex-col items-center gap-3 lg:items-start">
-						{!demoSolve && user && (
-							<Avatar small user={user} hideBadges profile={user.profile} />
-						)}
-						<div className="flex flex-row flex-wrap items-center justify-center gap-2.5">
-							{isSmartCube ? (
-								<Badge size="button" variant="info" title="Smart cube">
-									{smartDevice?.name}
-									<Bluetooth />
-								</Badge>
-							) : null}
-							<Badge variant="secondary" size="button">
-								{getEventTypeInfoById(eventType)?.name ?? eventType}
-								<Cube weight="bold" />
-							</Badge>
-							{plusTwoButton}
-							{dnfButton}
-						</div>
-						<span className="text-text/60 text-sm">
-							{getFullFormattedDate(endedAt)}
-						</span>
-					</div>
-				</div>
-				{sections.map((section) => (
-					<section
-						key={section.id}
-						className="border-button flex flex-col gap-5 border-b-2 py-8 last:border-b-0 last:pb-0"
-					>
-						<h3 className="text-text m-0 text-lg font-semibold">{section.title}</h3>
-						{section.body}
-					</section>
-				))}
-			</div>
-		);
-	}
-
-	let shareLink: ReactNode = null;
-	if (typeof window !== 'undefined' && !demoSolve && solve.share_code) {
-		shareLink = (
-			<CopyText
-				buttonProps={{
-					children: 'Share Link',
-				}}
-				text={window.location.origin + '/solve/' + solve.share_code}
-			/>
-		);
-	}
+	const shareLink = !demoSolve && (
+		<Button variant="secondary" onClick={copyShareLink} disabled={share.isPending}>
+			Share Link
+			<Copy weight="bold" aria-hidden="true" />
+		</Button>
+	);
 
 	const eventTypeInfo = getEventTypeInfoById(eventType);
 
@@ -345,9 +261,7 @@ export default function SolveInfo(props: Props) {
 						{time}
 					</h2>
 					<div className="border-button mx-auto mt-5 mb-[25px] flex w-full flex-col items-center border-b-2 pb-[25px]">
-						{!demoSolve && user && (
-							<Avatar small user={user} hideBadges profile={user.profile} />
-						)}
+						{!demoSolve && user && <Avatar small user={user} hideBadges />}
 						<div className="mt-[15px] flex flex-row items-center gap-2.5">
 							{isSmartCube ? (
 								<Badge size="button" variant="info" title="Smart cube">
