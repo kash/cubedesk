@@ -116,8 +116,8 @@ export const solveRouter = router({
 	create: protectedProcedure.input(solveInputSchema).mutation(async ({ctx, input}) => {
 		const {user} = ctx;
 
-		const existing = input.id ? await getBasicSolve(input.id) : null;
-		if (existing?.user_id === user.id) {
+		const existing = input.id ? await getBasicSolve(input.id, user.id) : null;
+		if (existing) {
 			return serializeSolveTimestamps(existing);
 		}
 
