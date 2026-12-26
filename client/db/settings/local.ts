@@ -1,13 +1,12 @@
-import { getMe } from "@/components/store";
+import {getMe} from '@/components/store';
+import {ownsLocalData} from '@/db/persist/database';
 import {AllSettings, getDefaultSettings} from '@/db/settings/query';
 import {getLocalStorage, setLocalStorageObject} from '@/util/data/local_storage';
 import {migrateDefaultDarkTheme} from '@/util/themes/theme_migration';
 
 export function getAllLocalSettings(userId: string): AllSettings {
-	clearDemoUserSettings();
-
 	const settingsVal = getLocalStorage('settings');
-	let output: AllSettings = getDefaultSettings();
+	let output: AllSettings = {...getDefaultSettings()};
 
 	if (settingsVal && typeof settingsVal === 'object') {
 		const userSettings = settingsVal[userId];
@@ -32,14 +31,19 @@ export function getAllLocalSettings(userId: string): AllSettings {
 	return output;
 }
 
-export function setLocalSettingValue<T extends keyof AllSettings>(key: T, value: AllSettings[T]): void {
+export function setLocalSettingValue<T extends keyof AllSettings>(
+	key: T,
+	value: AllSettings[T],
+): void {
 	const me = getMe();
 	const userId = me?.id || 'demo';
 
-	const allSettingsVal = getLocalStorage('settings');
+	if (me && !ownsLocalData(userId)) return;
 	const localSettings = getAllLocalSettings(userId);
 	localSettings[key] = value;
 
+	const allSettingsVal = getLocalStorage('settings');
+	if (!allSettingsVal?.[userId]) return;
 	allSettingsVal[userId] = localSettings;
 
 	setLocalStorageObject('settings', allSettingsVal);
@@ -58,10 +62,10 @@ function migrateLocalSettings(settings: AllSettings): AllSettings {
 	return output;
 }
 
-function clearDemoUserSettings() {
+export function clearLocalSettings(userId: string) {
 	const settingsVal = getLocalStorage('settings');
-	if (settingsVal && settingsVal?.demo) {
-		delete settingsVal.demo;
+	if (settingsVal?.[userId]) {
+		delete settingsVal[userId];
 		setLocalStorageObject('settings', settingsVal);
 	}
 }

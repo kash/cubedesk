@@ -1,6 +1,7 @@
 import {SocketConst} from '@/client/shared/socket_costs';
 import {ClientToServerEvents, ServerToClientEvents} from '@/shared/match/socketio.types';
 import {toastError} from '@/util/toast';
+import {checkSession} from '@/util/trpc';
 import {io, Socket} from 'socket.io-client';
 
 // Connected on first use instead of on page load, so visitors who never use live features don't connect
@@ -18,9 +19,17 @@ export function initSocketIO() {
 
 	socket.on('connect', onReconnect);
 	socket.on('disconnect', onDisconnect);
+	socket.on('connect_error', (error) => {
+		if (error.message === 'Invalid session') checkSession();
+	});
 }
 
-function onDisconnect() {
+function onDisconnect(reason: Socket.DisconnectReason) {
+	if (reason === 'io server disconnect') {
+		setTimeout(() => {
+			if (!isSocketConnected()) checkSession();
+		}, 500);
+	}
 	if (isSocketConnected()) {
 		return;
 	}
@@ -39,6 +48,7 @@ function onReconnect() {
 		return;
 	}
 
+	checkSession();
 	socketClient().emit('rejoinMyRooms');
 }
 

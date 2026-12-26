@@ -5,7 +5,7 @@ import {getMe} from '@/server/util/auth';
 import {getClientIp} from '@/server/util/client_ip';
 import {TRPCError} from '@trpc/server';
 
-const BANNED_ALLOWED_PATHS = ['auth.logOut'];
+const BANNED_ALLOWED_PATHS = ['auth.logOut', 'user.deleteAccount'];
 
 export async function createTRPCContext({
 	req,
@@ -14,6 +14,11 @@ export async function createTRPCContext({
 }: Pick<CreateExpressContextOptions, 'req' | 'res'> &
 	Partial<Pick<CreateExpressContextOptions, 'info'>>) {
 	const user = await getMe(req);
+	const expectedUserId = req.headers['x-cubedesk-user-id'];
+	if (expectedUserId && expectedUserId !== user?.id) {
+		throw new TRPCError({code: 'UNAUTHORIZED', message: 'Please sign in again'});
+	}
+
 	const ipAddress = getClientIp(req);
 	const bannedAllowed =
 		!!info?.calls.length &&

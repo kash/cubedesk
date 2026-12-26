@@ -1,11 +1,12 @@
+import DeleteAccountButton from '@/components/account/DeleteAccountButton';
 import {Button} from '@/components/ui/button';
 import {logOut} from '@/util/auth/logout';
 import {getDateFromNow} from '@/util/dates';
+import {useMe} from '@/util/hooks/useMe';
 import {Warning} from 'phosphor-react';
-import {useSelector} from 'react-redux';
 
 export default function Banned() {
-	const me = useSelector((state: any) => state.account.me);
+	const me = useMe();
 
 	let bannedText;
 	if (me.banned_forever) {
@@ -18,7 +19,7 @@ export default function Banned() {
 				banned
 			</p>
 		);
-	} else {
+	} else if (me.banned_until) {
 		const until = getDateFromNow(me.banned_until);
 		bannedText = (
 			<p>
@@ -39,7 +40,7 @@ export default function Banned() {
 	}
 
 	return (
-		<div className="bg-background fixed top-0 left-0 z-[100000000] flex h-screen w-screen items-center justify-center">
+		<div className="bg-background flex min-h-screen items-center justify-center py-6">
 			<div className="flex w-[95%] max-w-[500px] flex-col items-center">
 				<Warning className="text-error mb-[15px] text-[2rem]" weight="bold" />
 				<h4 className="text-text mt-[5px] mb-5 text-[1.3rem]">Account banned</h4>
@@ -54,9 +55,12 @@ export default function Banned() {
 						kash@cubedesk.io
 					</a>
 				</p>
-				<Button variant="secondary" onClick={logOut}>
-					{'Log out'}
-				</Button>
+				<div className="mt-5 flex flex-wrap justify-center gap-3">
+					<Button variant="secondary" size="lg" onClick={logOut}>
+						Log out
+					</Button>
+					<DeleteAccountButton />
+				</div>
 			</div>
 		</div>
 	);

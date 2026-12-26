@@ -9,6 +9,7 @@ import {emitEvent} from '@/util/event_handler';
  * in-memory copies. A tab never receives its own messages.
  */
 type DbChangeMessage =
+	| {type: 'session-ended'; userId: string}
 	| {
 			type: 'changes';
 			userId: string;
@@ -28,8 +29,12 @@ function getChannel(): BroadcastChannel | null {
 		return null;
 	}
 
-	channel ??= new BroadcastChannel('cubedesk-db');
-	return channel;
+	try {
+		channel ??= new BroadcastChannel('cubedesk-db');
+		return channel;
+	} catch {
+		return null;
+	}
 }
 
 export function postChanges(solveIds: string[], sessionIds: string[]) {
@@ -56,20 +61,28 @@ function postMessage(message: DbChangeMessage) {
 	}
 }
 
-export function listenForOtherTabChanges() {
+export function postSessionEnded(userId: string) {
+	postMessage({type: 'session-ended', userId});
+}
+
+export function listenForOtherTabChanges(onSessionEnded: () => void) {
 	const broadcastChannel = getChannel();
 	if (!broadcastChannel) {
 		return;
 	}
 
 	broadcastChannel.onmessage = (event: MessageEvent<DbChangeMessage>) => {
+		if (event.data.type === 'session-ended') {
+			if (event.data.userId === getActiveUserId()) onSessionEnded();
+			return;
+		}
 		applyOtherTabMessage(event.data).catch((e) => {
 			console.error('Could not apply changes from another tab', e);
 		});
 	};
 }
 
-async function applyOtherTabMessage(message: DbChangeMessage) {
+async function applyOtherTabMessage(message: Exclude<DbChangeMessage, {type: 'session-ended'}>) {
 	const db = getDatabase();
 	if (!db || message.userId !== getActiveUserId()) {
 		return;
@@ -77,16 +90,19 @@ async function applyOtherTabMessage(message: DbChangeMessage) {
 
 	if (message.type === 'replaced') {
 		const [solves, sessions] = await db.transaction('r', [db.solves, db.sessions], () =>
-			Promise.all([db.solves.toArray(), db.sessions.toArray()])
+			Promise.all([db.solves.toArray(), db.sessions.toArray()]),
 		);
+		if (message.userId !== getActiveUserId()) return;
 		initSolveDb(solves);
 		initSessionDb(sessions);
 		return;
 	}
 
 	const [solves, sessions] = await db.transaction('r', [db.solves, db.sessions], () =>
-		Promise.all([db.solves.bulkGet(message.solveIds), db.sessions.bulkGet(message.sessionIds)])
+		Promise.all([db.solves.bulkGet(message.solveIds), db.sessions.bulkGet(message.sessionIds)]),
 	);
+
+	if (message.userId !== getActiveUserId()) return;
 
 	// Records missing from the local DB were deleted
 	message.solveIds.forEach((id, i) => {

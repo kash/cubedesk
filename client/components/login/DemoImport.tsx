@@ -10,6 +10,7 @@ import {getEventTypeName} from '@/util/cubes/util';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {trpc} from '@/util/trpc';
+import {TRPCClientError} from '@trpc/client';
 import React, {createContext, useContext, useEffect, useRef, useState} from 'react';
 
 type Completion = {mode: 'login' | 'signup'; redirect: string};
@@ -32,7 +33,13 @@ export function DemoImportProvider({children}: {children: React.ReactNode}) {
 	const checkedLeftovers = useRef(false);
 
 	useEffect(() => {
-		if (!me || !appLoaded || checkedLeftovers.current) return;
+		if (
+			!me ||
+			!appLoaded ||
+			checkedLeftovers.current ||
+			window.location.pathname === '/account/danger-zone'
+		)
+			return;
 		checkedLeftovers.current = true;
 		void loadDemoSolves().then((solves) => {
 			if (solves.length)
@@ -107,7 +114,11 @@ export function DemoSolveImportDialog({
 		setLoadError(false);
 		try {
 			setSessions(await trpc.session.list.query());
-		} catch {
+		} catch (error) {
+			if (error instanceof TRPCClientError && error.data?.code === 'FORBIDDEN') {
+				window.location.replace('/');
+				return;
+			}
 			setLoadError(true);
 		} finally {
 			setLoading(false);
@@ -115,7 +126,7 @@ export function DemoSolveImportDialog({
 	}
 	useEffect(() => {
 		if (pending.mode === 'login') void loadSessions();
-	}, []);
+	}, [pending.mode]);
 
 	async function importSolves() {
 		if (inFlight.current) return;
