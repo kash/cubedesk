@@ -7,7 +7,6 @@ struct SessionsScreen: View {
 	let onSelect: (Session?) -> Void
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
-	@State private var store = SessionOverviewStore()
 	@State private var action: SessionAction?
 	@State private var isCreating = false
 	@State private var editMode = EditMode.inactive
@@ -52,7 +51,7 @@ struct SessionsScreen: View {
 			withAnimation(Motion.fade) { isTitleVisible = isVisible }
 		}
 		.screenHeader { header }
-		.task(id: model.library.revision(SolveFilter())) { await store.refresh(from: model.library) }
+		.task(id: model.library.revision(SolveFilter())) { store.refresh(from: model.library) }
 		.sessionActions($action)
 		.sheet(isPresented: $isCreating) { NewSessionSheet() }
 	}
@@ -102,6 +101,8 @@ struct SessionsScreen: View {
 		}
 		.buttonStyle(SessionRowStyle())
 	}
+
+	private var store: SessionOverviewStore { model.sessionOverviews }
 
 	private var sessions: [Session] {
 		search.isEmpty

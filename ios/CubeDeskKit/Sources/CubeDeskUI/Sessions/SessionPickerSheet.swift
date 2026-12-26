@@ -12,7 +12,6 @@ struct SessionPickerSheet: View {
 	let onSelect: (Session) -> Void
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
-	@State private var store = SessionOverviewStore()
 	@State private var search = ""
 	@State private var isNaming = false
 	@State private var name = ""
@@ -32,7 +31,7 @@ struct SessionPickerSheet: View {
 		.presentationDetents([.medium, .large])
 		.presentationDragIndicator(.visible)
 		.presentationBackground(Palette.sheet)
-		.task(id: model.library.revision(SolveFilter())) { await store.refresh(from: model.library) }
+		.task(id: model.library.revision(SolveFilter())) { store.refresh(from: model.library) }
 	}
 
 	private var header: some View {
@@ -106,6 +105,8 @@ struct SessionPickerSheet: View {
 	private func hasLine(below index: Int, in sessions: [Session]) -> Bool {
 		index + 1 < sessions.count && ![sessions[index].id, sessions[index + 1].id].contains(selectedID)
 	}
+
+	private var store: SessionOverviewStore { model.sessionOverviews }
 
 	private var showsSearch: Bool { model.library.sessions.count > Self.searchThreshold }
 

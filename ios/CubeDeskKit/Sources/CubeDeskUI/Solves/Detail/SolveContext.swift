@@ -30,8 +30,11 @@ struct SolveContext {
 	}
 
 	private var isBestSingle: Bool {
-		guard let best = library.statistics(SolveFilter(eventType: solve.eventType)).value?.bestSingle else { return false }
-		return best.solve.id == solve.id
+		guard solve.fromTimer, solve.time > 0 else { return false }
+		return !library.solves(SolveFilter(eventType: solve.eventType)).contains { other in
+			guard !other.dnf, other.time > 0 else { return false }
+			return other.time < solve.time || (other.time == solve.time && Solve.isNewer(solve, other))
+		}
 	}
 
 	private var averageBefore: Double? {

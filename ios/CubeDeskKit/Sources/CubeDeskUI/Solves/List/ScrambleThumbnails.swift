@@ -22,6 +22,7 @@ final class ScrambleThumbnails {
 	private nonisolated static let roundness: CGFloat = 0.16
 
 	private let entries = NSCache<NSString, Entry>()
+	private var renders: [Key: Task<UIImage?, Never>] = [:]
 	private var prefetches: [Key: Task<Void, Never>] = [:]
 
 	init() {
@@ -34,8 +35,12 @@ final class ScrambleThumbnails {
 
 	func image(_ key: Key) async -> UIImage? {
 		if let image = cached(key) { return image }
-		let image = await Self.render(key)
-		if !Task.isCancelled { entries.setObject(Entry(image), forKey: Self.name(key)) }
+		if let render = renders[key] { return await render.value }
+		let render = Task { await Self.render(key) }
+		renders[key] = render
+		let image = await render.value
+		renders[key] = nil
+		entries.setObject(Entry(image), forKey: Self.name(key))
 		return image
 	}
 
@@ -57,7 +62,6 @@ final class ScrambleThumbnails {
 
 	@concurrent
 	private nonisolated static func render(_ key: Key) async -> UIImage? {
-		if Task.isCancelled { return nil }
 		guard
 			let drawing = ScrambleDrawing.make(
 				scrambleTypeID: key.scrambleType, scramble: key.scramble, frontOnly: true

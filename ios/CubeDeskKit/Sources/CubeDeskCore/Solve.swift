@@ -92,6 +92,10 @@ public struct Solve: Identifiable, Hashable, Sendable {
 		hasher.combine(storage.fields.id)
 	}
 
+	public func isIdentical(to other: Solve) -> Bool {
+		storage === other.storage
+	}
+
 	private mutating func set<Value>(_ field: WritableKeyPath<Fields, Value>, _ value: Value) {
 		var fields = storage.fields
 		fields[keyPath: field] = value

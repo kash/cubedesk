@@ -62,6 +62,7 @@ struct AverageDetailSheet: View {
 		.task(id: model.library.revision) {
 			let current = solves.count > Self.refreshLimit
 				? solves : solves.map { model.library.solve(id: $0.id) ?? $0 }
+			if summary?.solves == current { return }
 			let updated = await AverageSummary.make(current, original: solves, time: time)
 			if !Task.isCancelled { withAnimation(summary == nil ? nil : Motion.snappy) { summary = updated } }
 		}

@@ -40,6 +40,7 @@ final class SolveListModel {
 
 	struct Deletion {
 		let ids: [String]
+		fileprivate let hidden: Set<String>
 	}
 
 	private static let undoTime = Duration.seconds(5)
@@ -64,6 +65,7 @@ final class SolveListModel {
 
 	private var hiddenRevision = 0
 	@ObservationIgnored private var hiddenIDs: Set<String> = []
+	@ObservationIgnored private var shown: RefreshKey?
 	@ObservationIgnored private var recordsRevision: Int?
 	@ObservationIgnored private var undoTimer: Task<Void, Never>?
 
@@ -80,7 +82,6 @@ final class SolveListModel {
 	}
 
 	func follow(_ library: Library, settings: SettingsStore) async {
-		var shown: RefreshKey?
 		while !Task.isCancelled {
 			let (changes, signal) = AsyncStream.makeStream(of: Void.self)
 			let key = withObservationTracking {
@@ -89,10 +90,10 @@ final class SolveListModel {
 			} onChange: {
 				signal.finish()
 			}
-			if key != shown {
+			if key != shown, !update(to: key, from: library) {
 				await refresh(from: library, settings: settings)
-				shown = key
 			}
+			refreshRecords(from: library)
 			for await _ in changes {}
 		}
 	}
@@ -103,11 +104,22 @@ final class SolveListModel {
 		if query.sessionID != session?.id { query = SolveQuery(sessionID: session?.id) }
 	}
 
+	private var shownSolves: SolveFilter { SolveFilter(sessionID: query.sessionID) }
+
 	private func refreshKey(for library: Library) -> RefreshKey {
 		RefreshKey(
-			query: query, revision: library.revision(SolveFilter()), hiddenRevision: hiddenRevision,
+			query: query, revision: library.revision(shownSolves), hiddenRevision: hiddenRevision,
 			day: Calendar.current.startOfDay(for: .now)
 		)
+	}
+
+	private func update(to key: RefreshKey, from library: Library) -> Bool {
+		guard let contents, let shown, hiddenIDs.isEmpty, key.query == shown.query, key.day == shown.day,
+			key.hiddenRevision == shown.hiddenRevision,
+			let updated = contents.updated(with: library.solves(shownSolves))
+		else { return false }
+		show(updated, for: key)
+		return true
 	}
 
 	func refresh(from library: Library, settings: SettingsStore) async {
@@ -116,22 +128,30 @@ final class SolveListModel {
 		var query = query
 		query.eventType = query.eventType.map { settings.event(id: $0)?.id ?? $0 }
 
-		let revision = library.revision(SolveFilter())
-		let solves = library.solves()
-		let updated = await Self.contents(solves, query, hiddenIDs)
+		let updated = await Self.contents(library.solves(shownSolves), query, hiddenIDs)
 		if Task.isCancelled || key != refreshKey(for: library) { return }
+		show(updated, for: key)
+	}
+
+	private func show(_ updated: SolveListContents, for key: RefreshKey) {
 		let retired = contents
 		contents = updated
+		shown = key
 		Task.detached(priority: .utility) {
 			try? await Task.sleep(for: .seconds(1))
 			_ = retired
 		}
+	}
 
-		if recordsRevision == revision { return }
-		let found = await Self.records(solves)
-		if Task.isCancelled { return }
+	private func refreshRecords(from library: Library) {
+		let revision = library.revision(SolveFilter())
+		if revision == recordsRevision { return }
 		recordsRevision = revision
-		if found.solveIDs != records.solveIDs { records = found }
+		let solves = library.solves()
+		Task {
+			let found = await Self.records(solves)
+			if revision == recordsRevision, found.solveIDs != records.solveIDs { records = found }
+		}
 	}
 
 	func setPenalty(_ penalty: Solve.Penalty, for target: Target, in library: Library) {
@@ -166,14 +186,16 @@ final class SolveListModel {
 
 	func deleteSelection(from model: AppModel) {
 		model.undo.finish()
-		changeSelection { [self] in delete($0, in: model.library) }
+		changeSelection { [self] ids in
+			delete(Deletion(ids: ids, hidden: await Self.set(ids)), in: model.library)
+		}
 	}
 
-	private func delete(_ ids: [String], in library: Library) {
+	private func delete(_ deleted: Deletion, in library: Library) {
 		finishDeletion(in: library)
-		hiddenIDs.formUnion(ids)
+		hiddenIDs = hiddenIDs.isEmpty ? deleted.hidden : hiddenIDs.union(deleted.hidden)
 		hiddenRevision += 1
-		withAnimation(Motion.snappy) { deletion = Deletion(ids: ids) }
+		withAnimation(Motion.snappy) { deletion = deleted }
 		undoTimer = Task {
 			try? await Task.sleep(for: Self.undoTime)
 			if !Task.isCancelled { finishDeletion(in: library) }
@@ -183,7 +205,7 @@ final class SolveListModel {
 	func undoDelete() {
 		guard let deletion else { return }
 		undoTimer?.cancel()
-		hiddenIDs.subtract(deletion.ids)
+		if hiddenIDs.count == deletion.hidden.count { hiddenIDs = [] } else { hiddenIDs.subtract(deletion.hidden) }
 		hiddenRevision += 1
 		withAnimation(Motion.snappy) { self.deletion = nil }
 	}
@@ -195,13 +217,13 @@ final class SolveListModel {
 		library.deleteSolves(deletion.ids)
 	}
 
-	private func changeSelection(_ change: @escaping @MainActor ([String]) -> Void) {
+	private func changeSelection(_ change: @escaping @MainActor ([String]) async -> Void) {
 		guard let contents, !isWorking else { return }
 		let selection = selection
 		isWorking = true
 		Task {
 			let ids = await Self.ids(selection, contents)
-			change(ids)
+			await change(ids)
 			isWorking = false
 			withAnimation(Motion.snappy) { isSelecting = false }
 		}
@@ -221,5 +243,9 @@ final class SolveListModel {
 
 	private nonisolated static func ids(_ selection: SolveSelection, _ contents: SolveListContents) async -> [String] {
 		await Task.detached(priority: .userInitiated) { selection.ids(in: contents.solves) }.value
+	}
+
+	private nonisolated static func set(_ ids: [String]) async -> Set<String> {
+		await Task.detached(priority: .userInitiated) { Set(ids) }.value
 	}
 }

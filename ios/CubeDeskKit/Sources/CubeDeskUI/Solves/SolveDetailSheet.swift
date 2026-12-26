@@ -13,6 +13,7 @@ struct SolveDetailSheet: View {
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@State private var details: SolveDetails?
+	@State private var hasAskedServer = false
 	@State private var loads = 0
 	@State private var sheet: Sheet?
 	@State private var confirmsDelete = false
@@ -44,8 +45,20 @@ struct SolveDetailSheet: View {
 			if let solve { actions(solve) }
 		}
 		.task(id: loads) {
-			let loaded = try? await model.library.details(for: solveID)
-			withAnimation(Motion.fade) { details = loaded ?? details ?? SolveDetails() }
+			let library = model.library
+			if details == nil {
+				let stored = await library.storedDetails(for: solveID)
+				withAnimation(Motion.fade) {
+					details = stored
+					hasAskedServer = !library.hasRemoteDetails
+				}
+			}
+			guard library.hasRemoteDetails else { return }
+			let loaded = try? await library.details(for: solveID)
+			withAnimation(Motion.fade) {
+				details = loaded ?? details
+				hasAskedServer = true
+			}
 		}
 	}
 
@@ -147,7 +160,9 @@ struct SolveDetailSheet: View {
 	@ViewBuilder private func smartSection(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
 		if solve.isSmartCube {
 			if let details {
-				SmartSolveSection(solve: solve, details: details, decimals: decimals, font: font) {
+				SmartSolveSection(
+					solve: solve, details: details, decimals: decimals, font: font, awaitsSteps: !hasAskedServer
+				) {
 					withAnimation(Motion.smooth) { scroll.scrollTo(Self.replayID, anchor: .top) }
 				} retry: {
 					loads += 1

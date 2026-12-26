@@ -7,6 +7,7 @@ struct SmartSolveSection: View {
 	let details: SolveDetails
 	let decimals: Int
 	let font: TimerFont
+	let awaitsSteps: Bool
 	let showReplay: () -> Void
 	let retry: () -> Void
 	@Environment(AppModel.self) private var model
@@ -29,7 +30,7 @@ struct SmartSolveSection: View {
 							replay?.seek(to: phase.start)
 							showReplay()
 						}
-					} else if details.shareURL == nil {
+					} else if details.shareURL == nil, !awaitsSteps {
 						missingSteps
 					}
 				}
