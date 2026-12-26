@@ -1,12 +1,14 @@
+import {useRefreshReports} from '@/components/admin/reports/reportList';
 import Avatar from '@/components/common/avatar/Avatar';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {Spinner} from '@/components/ui/spinner';
-import {ReportSummary as ReportSummaryData, ReportWithUsers} from '@/types/report';
+import {ReportSummary as ReportSummaryData, ReportWithCreator} from '@/types/report';
 import {Serialized} from '@/types/serialized';
+import {api} from '@/util/api';
 import {getDateFromNow} from '@/util/dates';
-import {trpc} from '@/util/trpc';
-import React, {useState} from 'react';
+import {toastError} from '@/util/toast';
+import React from 'react';
 
 interface Props {
 	reportSummary: Serialized<ReportSummaryData>;
@@ -15,8 +17,11 @@ interface Props {
 export default function ReportSummary(props: Props) {
 	const {reportSummary} = props;
 
-	const [resolving, setResolving] = useState(false);
-	const [resolved, setResolved] = useState(false);
+	const refreshReports = useRefreshReports();
+	const resolve = api.report.resolve.useMutation({
+		onSuccess: refreshReports,
+		onError: toastError,
+	});
 
 	const rows = reportSummary.reports.map((report, index) => (
 		<SingleReport
@@ -40,22 +45,6 @@ export default function ReportSummary(props: Props) {
 		</div>
 	);
 
-	async function markAsResolved() {
-		setResolving(true);
-		try {
-			await trpc.report.resolve.mutate({
-				userId: reportSummary.user.id,
-			});
-			setResolved(true);
-		} finally {
-			setResolving(false);
-		}
-	}
-
-	if (resolved) {
-		return null;
-	}
-
 	return (
 		<div className="border-tmo-module/20 bg-module mb-5 box-border w-full rounded-[3px] border-2 p-[15px]">
 			<div className="relative min-h-[150px] w-full">
@@ -67,12 +56,12 @@ export default function ReportSummary(props: Props) {
 				<div className="absolute right-0 bottom-0">
 					<Button
 						variant="default"
-						onClick={markAsResolved}
-						disabled={resolving}
-						aria-busy={resolving}
+						onClick={() => resolve.mutate({userId: reportSummary.user.id})}
+						disabled={resolve.isPending}
+						aria-busy={resolve.isPending}
 					>
-						{'Mark as Resolve'}
-						{resolving ? <Spinner aria-hidden="true" /> : null}
+						Mark as resolved
+						{resolve.isPending ? <Spinner aria-hidden="true" /> : null}
 					</Button>
 				</div>
 			</div>
@@ -81,7 +70,7 @@ export default function ReportSummary(props: Props) {
 }
 
 interface SingleReportProps {
-	report: Serialized<ReportWithUsers>;
+	report: Serialized<ReportWithCreator>;
 	showBorder: boolean;
 }
 

@@ -1,16 +1,14 @@
 import type {Prisma} from '@/generated/prisma/client';
-import {PublicUser, publicUserSelect} from '@/types/user';
+import type {PublicUser} from '@/types/user';
 
-export const reportInclude = {
-	created_by: {
-		select: publicUserSelect,
-	},
-	reported_user: {
-		select: publicUserSelect,
-	},
-} satisfies Prisma.ReportInclude;
+export const reportSelect = {
+	id: true,
+	created_at: true,
+	reason: true,
+	created_by: {select: {username: true}},
+} satisfies Prisma.ReportSelect;
 
-export type ReportWithUsers = Prisma.ReportGetPayload<{include: typeof reportInclude}>;
+export type ReportWithCreator = Prisma.ReportGetPayload<{select: typeof reportSelect}>;
 
 // Unresolved reports grouped per reported user
 export interface ReportSummary {
@@ -18,5 +16,5 @@ export interface ReportSummary {
 	count: number;
 	first_report: Date;
 	last_report: Date;
-	reports: ReportWithUsers[];
+	reports: ReportWithCreator[];
 }

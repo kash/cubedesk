@@ -1,37 +1,21 @@
+import {REPORT_LIST_ID} from '@/components/admin/reports/reportList';
 import ReportSummary from '@/components/admin/reports/ReportSummary';
-import Empty from '@/components/common/Empty';
-import Loading from '@/components/common/Loading';
-import {ReportSummary as ReportSummaryData} from '@/types/report';
-import {Serialized} from '@/types/serialized';
+import PaginatedList from '@/components/common/PaginatedList';
 import {trpc} from '@/util/trpc';
-import React, {useEffect, useState} from 'react';
+import React from 'react';
 
 export default function Reports() {
-	const [reports, setReports] = useState<Serialized<ReportSummaryData>[] | null>(null);
-
-	useEffect(() => {
-		trpc.report.list.query().then((res) => {
-			setReports(res);
-		});
-	}, []);
-
-	if (!reports) {
-		return (
-			<div className="mx-auto w-full max-w-[700px]">
-				<Loading />
-			</div>
-		);
-	} else if (!reports.length) {
-		return (
-			<div className="mx-auto w-full max-w-[700px]">
-				<Empty text="No reports to review" />
-			</div>
-		);
-	}
-
-	const rows = reports.map((report) => (
-		<ReportSummary reportSummary={report} key={report.last_report} />
-	));
-
-	return <div className="mx-auto w-full max-w-[700px]">{rows}</div>;
+	return (
+		<div className="mx-auto w-full max-w-[700px]">
+			<PaginatedList
+				listId={REPORT_LIST_ID}
+				pageSize={10}
+				fetchData={({page, pageSize}) => trpc.report.list.query({page, pageSize})}
+				getItemRow={(summary) => (
+					<ReportSummary key={summary.user.id} reportSummary={summary} />
+				)}
+				emptyText="No reports to review"
+			/>
+		</div>
+	);
 }
