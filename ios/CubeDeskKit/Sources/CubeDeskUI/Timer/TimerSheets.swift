@@ -3,21 +3,11 @@ import SwiftUI
 
 struct TimerSheets: ViewModifier {
 	@Bindable var model: TimerModel
-	@State private var sessionName = ""
 
 	func body(content: Content) -> some View {
 		@Bindable var latest = model.latest
 		content
-			.sheet(item: $model.sheet, content: sheet)
-			.alert("New session", isPresented: $model.isNamingSession) {
-				TextField("Name", text: $sessionName)
-				Button("Cancel", role: .cancel) { sessionName = "" }
-				Button("Create") {
-					model.createSession(named: sessionName)
-					sessionName = ""
-				}
-				.disabled(sessionName.allSatisfy(\.isWhitespace))
-			}
+			.detailSheet(item: $model.sheet, isSolve: \.isSolve, content: sheet)
 			.alert("Delete this solve?", isPresented: $latest.solveToDelete.isPresent(), presenting: latest.solveToDelete) { id in
 				Button("Cancel", role: .cancel) {}
 				Button("Delete", role: .destructive) { latest.delete(id) }
@@ -27,12 +17,13 @@ struct TimerSheets: ViewModifier {
 	@ViewBuilder
 	private func sheet(_ sheet: TimerSheet) -> some View {
 		switch sheet {
+		case .newSession:
+			NewSessionSheet()
 		case .events:
 			EventPickerSheet(selection: model.settings.eventType) { event in
 				model.settings.update { $0.eventType = event.id }
 			}
-		case .solve(let id):
-			SolveDetailSheet(solveID: id)
+		case .solve(let id): SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves):
 			AverageDetailSheet(title: title, time: time, solves: solves)
 		case .connectCube:

@@ -7,21 +7,34 @@ struct PenaltyPicker: View {
 
 	var body: some View {
 		HStack(spacing: Spacing.s) {
-			choice("OK", .none, tint: Palette.white, label: "No penalty")
+			Text("Penalties")
+				.font(.system(.callout))
+				.foregroundStyle(Palette.secondaryText)
+			Spacer(minLength: 0)
 			choice("+2", .plusTwo, tint: Palette.orange, label: "Plus two")
 			choice("DNF", .dnf, tint: Palette.red, label: "Did not finish")
 		}
+		.frame(minHeight: 50)
 		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
 	}
 
 	private func choice(_ title: String, _ value: Solve.Penalty, tint: Color, label: String) -> some View {
-		Button(title) {
-			if value == penalty { return }
+		let selected = penalty == value
+		return Button {
 			Haptics.shared.select()
-			withAnimation(Motion.snappy) { select(value) }
+			withAnimation(Motion.snappy) { select(selected ? .none : value) }
+		} label: {
+			Text(title)
+				.font(.system(.footnote, weight: .semibold))
+				.foregroundStyle(selected ? tint : Palette.text)
+				.frame(minWidth: 48, minHeight: 30)
+				.background(selected ? tint.opacity(0.16) : Palette.raised, in: .capsule)
+				.frame(minHeight: ControlHeight.compact)
+				.contentShape(.rect)
 		}
-		.buttonStyle(ToggleButtonStyle(isOn: value == penalty, tint: tint))
+		.buttonStyle(PressFadeStyle())
 		.accessibilityLabel(label)
-		.accessibilityAddTraits(value == penalty ? .isSelected : [])
+		.accessibilityAddTraits(selected ? .isSelected : [])
+		.accessibilityHint(selected ? "Removes the penalty" : "Applies the penalty")
 	}
 }

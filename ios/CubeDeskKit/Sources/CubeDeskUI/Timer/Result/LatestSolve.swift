@@ -45,6 +45,10 @@ final class LatestSolve {
 		}
 	}
 
+	func dismissRecord() {
+		best = nil
+	}
+
 	func forget() {
 		saved = nil
 		isSaved = false
@@ -65,6 +69,12 @@ final class LatestSolve {
 
 	private func celebrate(_ personalBest: PersonalBest, _ solve: Solve) {
 		withAnimation(Motion.smooth) { best = Record(kind: personalBest, time: solve.time, eventType: solve.eventType) }
+		let id = solve.id
+		Task { [weak self] in
+			try? await Task.sleep(for: .seconds(3))
+			guard let self, saved?.id == id else { return }
+			withAnimation(Motion.fade) { dismissRecord() }
+		}
 		Haptics.shared.celebrate()
 		if settings.pbConfetti { confettiBursts += 1 }
 	}

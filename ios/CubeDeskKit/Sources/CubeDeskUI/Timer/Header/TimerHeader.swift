@@ -15,15 +15,12 @@ struct TimerHeader: View {
 				.transition(.opacity)
 			} else {
 				HStack(spacing: 0) {
-					Button { model.sheet = .events } label: {
-						EventIcon(event: model.event, size: 26)
-							.frame(width: 36, height: ControlHeight.small, alignment: .leading)
-							.contentShape(.rect.inset(by: -4))
+					EventButton(event: model.event) { model.sheet = .events }
+					SessionDropdown(
+						session: model.library.currentSession, create: { model.sheet = .newSession }
+					) { session in
+						if let session { model.library.switchSession(to: session.id) }
 					}
-					.buttonStyle(PressFadeStyle())
-					.accessibilityLabel("Event, \(model.event.name)")
-					.accessibilityHint("Changes the event")
-					TimerSessionMenu(model: model)
 					Spacer(minLength: Spacing.s)
 					TimerModes(model: model)
 					TimerAttention(model: model)

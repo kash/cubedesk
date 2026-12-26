@@ -8,29 +8,42 @@ struct ModulePanel: View {
 	let contentHeight: CGFloat
 	@State private var isOpen = UserDefaults.standard.bool(forKey: openKey)
 	@State private var drag: CGFloat = 0
+	@State private var isSettling = false
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+	private var progress: CGFloat {
+		min(1, max(0, (isOpen ? 1 : 0) - drag / contentHeight))
+	}
 
 	var body: some View {
 		VStack(spacing: 0) {
-			HStack(spacing: 0) {
-				if isOpen {
-					ModulePicker().transition(.opacity)
-					Spacer(minLength: 0)
-					caret("chevron.down", "Hide panel").transition(.drift(y: 8))
+			GeometryReader { frame in
+				ZStack(alignment: .leading) {
+					handle
+					ModulePicker()
+						.padding(.leading, ModuleBox.inset - ModulePicker.padding)
+						.offset(x: reduceMotion ? 0 : (1 - progress) * 24)
+						.opacity(progress)
+						.allowsHitTesting(isOpen)
+						.accessibilityHidden(!isOpen)
+					caret
+						.offset(x: (frame.size.width - ControlHeight.compact) * (1 + progress) / 2)
 				}
 			}
-			.frame(maxWidth: .infinity, minHeight: ControlHeight.small)
-			.padding(.leading, ModuleBox.inset - ModulePicker.padding)
-			.background { handle }
-			if isOpen {
-				ModuleBox(model: model)
-					.frame(height: max(contentHeight - drag, 60))
-					.padding(.top, Spacing.xs)
-					.transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+			.frame(height: ControlHeight.small)
+			ZStack {
+				if isOpen || drag != 0 || isSettling {
+					ModuleBox(model: model)
+						.frame(height: contentHeight)
+						.transition(.identity)
+				}
 			}
-		}
-		.overlay(alignment: .bottom) {
-			if !isOpen { caret("chevron.up", "Show panel").transition(.drift(y: -8)) }
+			.frame(maxWidth: .infinity)
+			.frame(height: contentHeight * progress, alignment: .top)
+			.clipShape(.rect(cornerRadius: ModuleBox.radius, style: .continuous))
+			.scaleEffect(x: reduceMotion ? 1 : 0.65 + 0.35 * progress, y: 1, anchor: .bottom)
+			.padding(.top, Spacing.xs * progress)
+			.allowsHitTesting(isOpen)
 		}
 		.padding(.horizontal, Spacing.margin)
 		.padding(.bottom, Spacing.m)
@@ -41,9 +54,10 @@ struct ModulePanel: View {
 		Color.clear.contentShape(.rect).gesture(pull).accessibilityHidden(true)
 	}
 
-	private func caret(_ symbol: String, _ label: String) -> some View {
+	private var caret: some View {
 		Button { setOpen(!isOpen) } label: {
-			Image(systemName: symbol)
+			Image(systemName: "chevron.up")
+				.scaleEffect(x: 1, y: 1 - 2 * progress)
 				.font(.system(.footnote, weight: .medium))
 				.foregroundStyle(Palette.secondaryText)
 				.frame(width: ControlHeight.compact, height: ControlHeight.small)
@@ -51,34 +65,29 @@ struct ModulePanel: View {
 		}
 		.buttonStyle(PressFadeStyle())
 		.simultaneousGesture(pull)
-		.accessibilityLabel(label)
+		.accessibilityLabel(isOpen ? "Hide panel" : "Show panel")
 	}
 
 	private var pull: some Gesture {
-		DragGesture(minimumDistance: 6)
+		DragGesture(minimumDistance: 6, coordinateSpace: .global)
 			.onChanged { value in
-				if isOpen {
-					drag = max(value.translation.height, -24)
-				} else if value.translation.height < -28 {
-					setOpen(true)
-				}
+				drag = isOpen ? max(0, value.translation.height) : min(0, value.translation.height)
 			}
 			.onEnded { value in
-				guard isOpen else { return }
-				let isClosing = value.predictedEndTranslation.height > contentHeight * 0.45
-				withAnimation(motion) {
-					drag = 0
-					if isClosing { isOpen = false }
-				}
+				let travel = value.predictedEndTranslation.height
+				setOpen(isOpen ? travel < contentHeight * 0.45 : travel < -contentHeight * 0.35)
 			}
 	}
 
-	private var motion: Animation { reduceMotion ? Motion.fade : Motion.panel }
-
 	private func setOpen(_ open: Bool) {
-		guard open != isOpen else { return }
-		Haptics.shared.select()
-		withAnimation(motion) { isOpen = open }
+		if open != isOpen { Haptics.shared.select() }
+		isSettling = true
+		withAnimation(reduceMotion ? nil : Motion.panel, completionCriteria: .removed) {
+			isOpen = open
+			drag = 0
+		} completion: {
+			isSettling = false
+		}
 	}
 }
 
@@ -95,7 +104,7 @@ struct ModuleColumn: View {
 
 struct ModuleBox: View {
 	static let inset: CGFloat = 18
-	private static let radius: CGFloat = 24
+	static let radius: CGFloat = 24
 
 	let model: TimerModel
 	@AppStorage("timerModule") private var module = DeviceSettings.TimerModule.history
@@ -130,7 +139,7 @@ struct ModulePicker: View {
 
 	private func sections() -> [DropdownSection] {
 		let items = DeviceSettings.TimerModule.defaults.map { choice in
-			DropdownItem(title: choice.title, isSelected: choice == module) {
+			DropdownItem(title: choice.title, systemImage: choice.symbol, isSelected: choice == module) {
 				withAnimation(Motion.fade) { module = choice }
 			}
 		}
@@ -139,6 +148,19 @@ struct ModulePicker: View {
 }
 
 extension DeviceSettings.TimerModule {
+	var symbol: String {
+		switch self {
+		case .history: "list.bullet"
+		case .stats: "chart.bar"
+		case .scramble: "cube"
+		case .lastSolve: "stopwatch"
+		case .timeDistribution: "chart.bar.xaxis"
+		case .consistency: "calendar"
+		case .solveGraph: "chart.xyaxis.line"
+		case .none: "minus"
+		}
+	}
+
 	var title: String {
 		switch self {
 		case .history: "Solves"

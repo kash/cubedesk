@@ -21,6 +21,11 @@ final class SolveListModel {
 		case event(Target)
 		case text(title: String, solves: [Solve])
 
+		var isSolve: Bool {
+			if case .solve = self { return true }
+			return false
+		}
+
 		var id: String {
 			switch self {
 			case .solve(let id): id

@@ -9,11 +9,13 @@ enum TabIcon {
 		path.addLine(to: CGPoint(x: 15.4, y: 2.6))
 	}
 
-	static let solves = render(dots: [CGPoint(x: 6.4, y: 4.2), CGPoint(x: 20, y: 9.6), CGPoint(x: 7.4, y: 16), CGPoint(x: 18.4, y: 22)]) { path in
-		path.move(to: CGPoint(x: 6.4, y: 4.2))
-		path.addLine(to: CGPoint(x: 20, y: 9.6))
-		path.addLine(to: CGPoint(x: 7.4, y: 16))
-		path.addLine(to: CGPoint(x: 18.4, y: 22))
+	static let solves = render { path in
+		for y: CGFloat in [6, 13, 20] {
+			path.move(to: CGPoint(x: 3, y: y))
+			path.addLine(to: CGPoint(x: 4, y: y))
+			path.move(to: CGPoint(x: 9, y: y))
+			path.addLine(to: CGPoint(x: 23, y: y))
+		}
 	}
 
 	static let stats = render { path in
@@ -39,7 +41,7 @@ enum TabIcon {
 	}
 
 	private static func render(
-		dots: [CGPoint] = [], rings: [CGPoint] = [], _ draw: (inout Path) -> Void
+		rings: [CGPoint] = [], _ draw: (inout Path) -> Void
 	) -> Image {
 		var path = Path()
 		draw(&path)
@@ -52,7 +54,6 @@ enum TabIcon {
 			canvas.setLineJoin(.round)
 			canvas.addPath(path.cgPath)
 			canvas.strokePath()
-			for dot in dots { canvas.fillEllipse(in: CGRect(x: dot.x - 2.7, y: dot.y - 2.7, width: 5.4, height: 5.4)) }
 		}
 		return Image(uiImage: image.withRenderingMode(.alwaysTemplate))
 	}

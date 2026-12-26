@@ -20,7 +20,6 @@ final class TimerModel {
 
 	var keypad = TimeKeypad()
 	var sheet: TimerSheet?
-	var isNamingSession = false
 	private(set) var pressedAction: TimerAction?
 	private(set) var hasCopiedScramble = false
 	private(set) var scrambleSlide: CGFloat = 0
@@ -122,11 +121,11 @@ extension TimerModel {
 		engine.onEvent = { [weak self] in self?.handle($0) }
 		touches.acceptsHolds = { [weak self] in
 			guard let self else { return false }
-			return input == .touch && !usesKeypad && sheet == nil && !isNamingSession
+			return input == .touch && !usesKeypad && sheet == nil
 		}
 		touches.acceptsTaps = { [weak self] in
 			guard let self else { return false }
-			return showsChrome && !app.ignoresTaps && sheet == nil && !isNamingSession
+			return showsChrome && !app.ignoresTaps && sheet == nil
 		}
 		touches.onPress = { [weak self] in self?.pressedAction = $0 }
 		touches.onTap = { [weak self] in self?.perform($0) }
@@ -312,7 +311,10 @@ extension TimerModel {
 		UIPasteboard.general.string = scramble.text
 		copies += 1
 		let copy = copies
-		withAnimation(Motion.snappy) { hasCopiedScramble = true }
+		withAnimation(Motion.snappy) {
+			latest.dismissRecord()
+			hasCopiedScramble = true
+		}
 		Task {
 			try? await Task.sleep(for: .seconds(1.4))
 			if copy == copies { withAnimation(Motion.fade) { hasCopiedScramble = false } }
@@ -336,9 +338,5 @@ extension TimerModel {
 			Haptics.shared.select()
 			withAnimation(Motion.focus) { settings.update { $0.focusMode = isOn } }
 		}
-	}
-
-	func createSession(named name: String) {
-		library.createSession(name: name, eventType: context.eventType)
 	}
 }

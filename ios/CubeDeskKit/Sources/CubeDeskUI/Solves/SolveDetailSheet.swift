@@ -2,6 +2,21 @@ import CubeDeskCore
 import CubeDeskData
 import SwiftUI
 
+extension View {
+	func detailSheet<Item: Identifiable, Content: View>(
+		item: Binding<Item?>, isSolve: @escaping (Item) -> Bool, @ViewBuilder content: @escaping (Item) -> Content
+	) -> some View {
+		func selection(_ solve: Bool) -> Binding<Item?> {
+			Binding {
+				guard let value = item.wrappedValue, isSolve(value) == solve else { return nil }
+				return value
+			} set: { item.wrappedValue = $0 }
+		}
+		return sheet(item: selection(false), content: content)
+			.fullScreenCover(item: selection(true), content: content)
+	}
+}
+
 struct SolveDetailSheet: View {
 	private enum Sheet: Identifiable {
 		case event, session, text
@@ -12,38 +27,66 @@ struct SolveDetailSheet: View {
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
+	@Environment(\.dynamicTypeSize) private var typeSize
+	@State private var contentHeight: CGFloat = 550
+	@State private var drag: CGFloat = 0
 	@State private var details: SolveDetails?
 	@State private var hasAskedServer = false
 	@State private var loads = 0
 	@State private var sheet: Sheet?
 	@State private var confirmsDelete = false
-	@State private var isTimeHidden = false
 
 	var body: some View {
 		let solve = model.library.solve(id: solveID)
-		SheetPage(title(solve)) {
-			ScrollViewReader { scroll in
-				ScrollView {
-					if let solve {
-						content(solve, scroll)
-					} else {
-						Text("This solve was deleted")
-							.font(.system(.callout))
-							.foregroundStyle(Palette.secondaryText)
-							.frame(maxWidth: .infinity)
-							.padding(.top, 120)
+		GeometryReader { proxy in
+			let width = typeSize.isAccessibilitySize ? proxy.size.width : max(280, proxy.size.width * 0.75)
+			ZStack(alignment: .bottom) {
+				Color.black.opacity(0.74)
+					.ignoresSafeArea()
+					.onTapGesture { dismiss() }
+					.accessibilityHidden(true)
+				VStack(spacing: 0) {
+					Capsule().fill(Palette.pressed).frame(width: 36, height: 5)
+						.frame(maxWidth: .infinity, minHeight: 30)
+						.contentShape(.rect)
+						.onTapGesture { dismiss() }
+						.gesture(pull)
+						.accessibilityLabel("Close solve")
+						.accessibilityAddTraits(.isButton)
+						.accessibilityAction { dismiss() }
+					ScrollViewReader { scroll in
+						ScrollView {
+							if let solve {
+								content(solve, scroll)
+									.onGeometryChange(for: CGFloat.self, of: \.size.height) { contentHeight = $0 }
+							} else {
+								Text("This solve was deleted")
+									.foregroundStyle(Palette.secondaryText)
+									.padding(.top, 120)
+							}
+						}
+						.scrollDismissesKeyboard(.interactively)
+						.scrollIndicators(.hidden)
+						.scrollBounceBehavior(.basedOnSize)
 					}
 				}
-				.scrollDismissesKeyboard(.interactively)
-				.scrollIndicators(.hidden)
-				.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 72 } action: {
-					let isHidden = $1
-					withAnimation(Motion.fade) { isTimeHidden = isHidden }
+				.frame(
+					width: min(width, proxy.size.width),
+					height: min(contentHeight + 30, 610, proxy.size.height)
+				)
+				.accessibilityAddTraits(.isModal)
+				.background(Palette.sheet)
+				.clipShape(.rect(cornerRadius: 32, style: .continuous))
+				.overlay {
+					RoundedRectangle(cornerRadius: 32, style: .continuous)
+						.strokeBorder(Palette.line, lineWidth: 1).allowsHitTesting(false)
 				}
+				.shadow(color: .black.opacity(0.3), radius: 20, y: 6)
+				.offset(y: drag)
 			}
-		} actions: {
-			if let solve { actions(solve) }
 		}
+		.presentationBackground(.clear)
+		.accessibilityAction(.escape) { dismiss() }
 		.task(id: loads) {
 			let library = model.library
 			if details == nil {
@@ -62,9 +105,18 @@ struct SolveDetailSheet: View {
 		}
 	}
 
-	private func title(_ solve: Solve?) -> String {
-		guard let solve, isTimeHidden else { return "Solve" }
-		return TimeFormat.string(solve.time, decimals: decimals)
+	private var pull: some Gesture {
+		DragGesture(minimumDistance: 12, coordinateSpace: .global)
+			.onChanged { value in
+				if value.translation.height > abs(value.translation.width) { drag = value.translation.height }
+			}
+			.onEnded { value in
+				if drag > 0, value.predictedEndTranslation.height > 140 {
+					dismiss()
+				} else {
+					withAnimation(Motion.snappy) { drag = 0 }
+				}
+			}
 	}
 
 	private func content(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
@@ -81,7 +133,7 @@ struct SolveDetailSheet: View {
 					}
 				}
 			} else {
-				VStack(spacing: Spacing.xl + Spacing.s) {
+				VStack(spacing: Spacing.m) {
 					heading(solve)
 					ScrambleSection(solve: solve, typeID: scrambleType(solve), font: font)
 					smartSection(solve, scroll)
@@ -89,9 +141,8 @@ struct SolveDetailSheet: View {
 				}
 			}
 		}
-		.padding(.horizontal, Spacing.margin)
-		.padding(.top, Spacing.l)
-		.padding(.bottom, Spacing.xxl)
+		.padding(.horizontal, Spacing.l)
+		.padding(.bottom, Spacing.l)
 		.sheet(item: $sheet) { sheet in
 			switch sheet {
 			case .event:
@@ -113,30 +164,28 @@ struct SolveDetailSheet: View {
 	}
 
 	private func heading(_ solve: Solve) -> some View {
-		VStack(spacing: 0) {
-			DetailTime(
-				text: TimeFormat.string(solve.time, decimals: decimals), font: font,
-				color: solve.dnf ? Palette.danger : Palette.text
-			)
-			SolveContext(solve: solve, library: model.library, decimals: decimals).text
-				.font(.system(.subheadline))
+		VStack(spacing: Spacing.xs) {
+			HStack(spacing: Spacing.xs) {
+				share(solve)
+				DetailTime(
+					text: TimeFormat.string(solve.time, decimals: decimals), font: font,
+					color: solve.dnf ? Palette.danger : Palette.text
+				)
+				more(solve)
+			}
+			SolveContext(solve: solve, decimals: decimals).text
+				.font(.system(.footnote))
 				.monospacedDigit()
 				.multilineTextAlignment(.center)
 				.foregroundStyle(Palette.secondaryText)
 				.contentTransition(.opacity)
-				.padding(.top, Spacing.s)
-			PenaltyPicker(penalty: solve.penalty) { model.library.setPenalty($0, forSolve: solveID) }
-				.padding(.top, Spacing.xl)
 		}
+		.contentShape(.rect)
+		.simultaneousGesture(pull)
 	}
 
 	private func facts(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
 		VStack(spacing: 0) {
-			NotesField(solve: solve, savedNotes: details?.notes) {
-				withAnimation(Motion.smooth) { scroll.scrollTo(Self.notesID, anchor: .center) }
-			}
-			.id(Self.notesID)
-			Hairline()
 			DetailRow(label: "Event", value: model.settings.event(id: solve.eventType)?.name ?? "Deleted event") {
 				sheet = .event
 			}
@@ -146,6 +195,8 @@ struct SolveDetailSheet: View {
 			) {
 				sheet = .session
 			}
+			Hairline()
+			PenaltyPicker(penalty: solve.penalty) { model.library.setPenalty($0, forSolve: solveID) }
 			if let inspection = details?.inspectionTime ?? solve.inspectionTime {
 				Hairline()
 				DetailRow(label: "Inspection", value: TimeFormat.duration(inspection, decimals: 1))
@@ -154,7 +205,14 @@ struct SolveDetailSheet: View {
 				Hairline()
 				DetailRow(label: "Smart cube", value: name)
 			}
+			Hairline()
+			NotesField(solve: solve, savedNotes: details?.notes) {
+				withAnimation(Motion.smooth) { scroll.scrollTo(Self.notesID, anchor: .center) }
+			}
+			.id(Self.notesID)
 		}
+		.padding(.horizontal, Spacing.m)
+		.background(Palette.surface, in: .rect(cornerRadius: Radius.card))
 	}
 
 	@ViewBuilder private func smartSection(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
@@ -177,7 +235,7 @@ struct SolveDetailSheet: View {
 	private static let replayID = "replay"
 	private static let notesID = "notes"
 
-	@ViewBuilder private func actions(_ solve: Solve) -> some View {
+	@ViewBuilder private func share(_ solve: Solve) -> some View {
 		if let url = details?.shareURL {
 			Menu {
 				ShareLink("Share link", item: url)
@@ -190,6 +248,9 @@ struct SolveDetailSheet: View {
 		} else {
 			IconButton("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
 		}
+	}
+
+	private func more(_ solve: Solve) -> some View {
 		Menu {
 			Button("Copy scramble", systemImage: "doc.on.doc") { UIPasteboard.general.string = solve.scramble }
 				.disabled(solve.scramble.isEmpty)

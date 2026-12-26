@@ -45,6 +45,9 @@ struct ReplayView: View {
 			withAnimation(Motion.snappy) { showsFlat.toggle() }
 		}
 		.accessibilityAddTraits(.isButton)
+		.overlay(alignment: .bottomTrailing) {
+			if !showsFlat { CubeResetButton(stage: replay.stage) }
+		}
 		.accessibilityHint(showsFlat ? "Shows the cube" : "Shows all sides")
 	}
 

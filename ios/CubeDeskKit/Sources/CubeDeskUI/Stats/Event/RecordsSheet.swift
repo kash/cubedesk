@@ -22,7 +22,7 @@ struct RecordsSheet: View {
 			}
 		}
 		.presentationDragIndicator(.visible)
-		.sheet(isPresented: $openedSolve.isPresent()) {
+		.fullScreenCover(isPresented: $openedSolve.isPresent()) {
 			if let openedSolve { SolveDetailSheet(solveID: openedSolve) }
 		}
 	}

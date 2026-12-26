@@ -40,7 +40,7 @@ struct StatsScreen: View {
 		.environment(\.usesTwoColumns, usesTwoColumns)
 		.environment(\.statsActions, actions)
 		.onChange(of: filter, initial: true) { _, filter in actions = makeActions(for: filter) }
-		.sheet(item: $sheet) { sheet(for: $0, filter: filter) }
+		.detailSheet(item: $sheet, isSolve: \.isSolve) { sheet(for: $0, filter: filter) }
 		.task(id: Following(filter: filter, isShown: model.tab == .stats)) {
 			if model.tab == .stats { await feed.follow(filter, of: model) }
 		}

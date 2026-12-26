@@ -5,6 +5,11 @@ struct AverageDetailSheet: View {
 	private enum Sheet: Identifiable {
 		case solve(String), text
 
+		var isSolve: Bool {
+			if case .solve = self { return true }
+			return false
+		}
+
 		var id: String {
 			switch self {
 			case .solve(let id): id
@@ -52,7 +57,7 @@ struct AverageDetailSheet: View {
 		} actions: {
 			IconButton("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
 		}
-		.sheet(item: $sheet) { sheet in
+		.detailSheet(item: $sheet, isSolve: \.isSolve) { sheet in
 			switch sheet {
 			case .solve(let id): SolveDetailSheet(solveID: id)
 			case .text:

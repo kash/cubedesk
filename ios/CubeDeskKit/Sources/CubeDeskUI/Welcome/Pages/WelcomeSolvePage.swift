@@ -7,7 +7,7 @@ struct WelcomeSolvePage: View {
 		VStack(spacing: Spacing.xl) {
 			ZStack {
 				if director.beat == .solved {
-					RecordLabel(title: "New 3x3 single PB")
+					ScrambleNotice(title: "New 3x3 single PB", symbol: "trophy.fill")
 						.transition(.opacity)
 				} else if let line {
 					Text(line)

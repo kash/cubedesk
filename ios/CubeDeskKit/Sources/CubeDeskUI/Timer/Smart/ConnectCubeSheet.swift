@@ -18,6 +18,7 @@ struct ConnectCubeSheet: View {
 				if let stage { CubeView(stage: stage) }
 			}
 			.frame(width: size, height: size)
+			.overlay(alignment: .bottomTrailing) { if let stage { CubeResetButton(stage: stage) } }
 		} content: {
 			content
 		}

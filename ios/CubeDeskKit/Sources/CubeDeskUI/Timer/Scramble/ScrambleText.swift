@@ -35,17 +35,22 @@ struct ScrambleText: View {
 		.opacity(1 - min(abs(model.scrambleSlide) / 240, 0.5))
 		.opacity(model.pressedAction == .copyScramble ? 0.6 : 1)
 		.overlay(alignment: .top) {
-			if model.hasCopiedScramble {
-				CopiedLabel()
-					.fixedSize()
-					.offset(y: -42)
-					.transition(.opacity.combined(with: .offset(y: 6)))
+			Group {
+				if model.hasCopiedScramble {
+					ScrambleNotice(title: "Copied", symbol: "checkmark")
+				} else if let record = model.latest.record {
+					ScrambleNotice(title: record.title(eventName: model.event.name), symbol: "trophy.fill")
+				}
 			}
+			.fixedSize(horizontal: false, vertical: true)
+			.offset(y: -42)
+			.allowsHitTesting(false)
+			.accessibilityHidden(true)
+			.transition(.drift(y: 6))
 		}
 		.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: {
 			model.touches.scrambleRegion = $0.insetBy(dx: 0, dy: -Spacing.m)
 		}
-		.onDisappear { model.touches.scrambleRegion = .zero }
 		.onChange(of: model.engine.isActive, initial: true) { scramble.setTimerRunning(model.engine.isActive) }
 	}
 
@@ -56,23 +61,5 @@ struct ScrambleText: View {
 			insertion: .offset(x: -step * 44).combined(with: .opacity),
 			removal: .offset(x: step * 44).combined(with: .opacity)
 		)
-	}
-}
-
-private struct CopiedLabel: View {
-	var body: some View {
-		HStack(spacing: 6) {
-			Image(systemName: "checkmark")
-				.font(.system(size: 11, weight: .bold))
-				.foregroundStyle(Palette.green)
-			Text("Copied")
-				.font(.system(.footnote, weight: .medium))
-				.foregroundStyle(Palette.text)
-		}
-		.padding(.horizontal, 12)
-		.frame(height: 30)
-		.background(Palette.sheet, in: .capsule)
-		.overlay { Capsule().strokeBorder(Palette.border, lineWidth: 1) }
-		.accessibilityHidden(true)
 	}
 }

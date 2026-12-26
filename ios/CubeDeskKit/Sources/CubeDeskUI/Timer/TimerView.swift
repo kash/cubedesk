@@ -46,7 +46,7 @@ struct TimerView: View {
 	}
 
 	private var listensToKeyboard: Bool {
-		hasKeyboard && model.isOnScreen && model.sheet == nil && !model.isNamingSession && !isCovered
+		hasKeyboard && model.isOnScreen && model.sheet == nil && !isCovered
 	}
 }
 

@@ -32,6 +32,9 @@ struct ScramblePuzzle: View {
 			withAnimation(Motion.snappy) { showsFlat.toggle() }
 		}
 		.accessibilityAddTraits(size == nil ? [] : .isButton)
+		.overlay(alignment: .bottomTrailing) {
+			if !showsFlat, size != nil, let cubeStage { CubeResetButton(stage: cubeStage) }
+		}
 		.accessibilityHint(size == nil ? "" : showsFlat ? "Shows the cube" : "Shows all sides")
 	}
 

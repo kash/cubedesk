@@ -43,6 +43,31 @@ public struct CubeView: View {
 	}
 }
 
+struct CubeResetButton: View {
+	let stage: CubeStage
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+	var body: some View {
+		if stage.orbitState.canReset {
+			Button {
+				Haptics.shared.select()
+				stage.resetOrbit(animated: !reduceMotion)
+			} label: {
+				Image(systemName: "arrow.counterclockwise")
+					.font(.system(size: 15, weight: .medium))
+					.foregroundStyle(Palette.text)
+					.frame(width: 34, height: 34)
+					.background(Palette.raised, in: .circle)
+					.frame(width: 44, height: 44)
+					.contentShape(.circle)
+			}
+			.buttonStyle(PressFadeStyle())
+			.accessibilityLabel("Reset cube orientation")
+			.transition(.opacity.animation(.easeOut(duration: 0.15)))
+		}
+	}
+}
+
 extension CGSize {
 	static func - (a: CGSize, b: CGSize) -> CGSize {
 		CGSize(width: a.width - b.width, height: a.height - b.height)

@@ -22,6 +22,7 @@ struct SmartCubePanel: View {
 			}
 			.aspectRatio(1, contentMode: .fit)
 			.frame(maxHeight: .infinity)
+			.overlay(alignment: .bottomTrailing) { if isVisible { CubeResetButton(stage: cube.stage) } }
 		} status: {
 			status.fadesWhileTiming(model)
 		}

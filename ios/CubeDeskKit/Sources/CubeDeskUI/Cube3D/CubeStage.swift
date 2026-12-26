@@ -4,6 +4,11 @@ import SwiftUI
 
 @MainActor
 public final class CubeStage {
+	@Observable
+	final class OrbitState {
+		var canReset = false
+	}
+
 	private struct Placement {
 		var x = SpringValue(0, response: 0.7, damping: 0.86)
 		var y = SpringValue(0, response: 0.7, damping: 0.86)
@@ -53,6 +58,8 @@ public final class CubeStage {
 	private var orbit = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
 	private var orbitVelocity = SIMD2<Float>.zero
 	private var orbitRest: Float = 0
+	let orbitState = OrbitState()
+	private var isReturning = false
 	private var isOrbiting = false
 	private var heldTarget: simd_quatf?
 	private var held = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
@@ -188,7 +195,9 @@ public extension CubeStage {
 	}
 
 	func beginOrbit() {
+		isReturning = false
 		isOrbiting = true
+		orbitState.canReset = returnsToAngle
 		orbitVelocity = .zero
 	}
 
@@ -205,6 +214,14 @@ public extension CubeStage {
 			SIMD2(repeating: -14),
 			SIMD2(repeating: 14)
 		)
+		wake()
+	}
+
+	internal func resetOrbit(animated: Bool) {
+		orbitVelocity = .zero
+		isReturning = true
+		orbitState.canReset = false
+		if !animated { orbit = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1) }
 		wake()
 	}
 
@@ -329,6 +346,10 @@ extension CubeStage {
 		queue.advance(by: time, on: lattice)
 		advanceSprings(by: time)
 		advanceOrbit(by: time)
+		if !isOrbiting, (isReturning || orbitState.canReset), !needsOrbitReturn, simd_length(orbitVelocity) <= 0.01 {
+			isReturning = false
+			if orbitState.canReset { orbitState.canReset = false }
+		}
 		advanceHeld(by: time)
 		applyPose()
 		countSteadyFrame(lasting: time)
@@ -395,10 +416,10 @@ extension CubeStage {
 			return
 		}
 		orbitRest += time
-		guard orbitRest > 0.9 else { return }
+		guard isReturning || orbitRest > 0.9 else { return }
 		let identity = simd_quatf(ix: 0, iy: 0, iz: 0, r: orbit.real < 0 ? -1 : 1)
 		let ramp = min((orbitRest - 0.9) / 0.8, 1)
-		orbit = simd_slerp(orbit, identity, 1 - exp(-3.2 * ramp * time))
+		orbit = simd_slerp(orbit, identity, 1 - exp(-(isReturning ? 26 : 3.2 * ramp) * time))
 	}
 
 	private func rotateOrbit(by angles: SIMD2<Float>) {

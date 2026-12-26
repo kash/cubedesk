@@ -22,7 +22,7 @@ struct SolvesScreen: View {
 				.background { TabBarFader(isHidden: list.isSelecting) }
 				.screenHeader {
 					SolvesHeader(
-						list: list, session: session, openSessions: { path = [.sessions] }, showStats: showStats
+						list: list, session: session, openSessions: { path = [.sessions] }
 					)
 				}
 				.navigationDestination(for: Page.self) { _ in

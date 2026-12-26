@@ -5,7 +5,8 @@ struct SolvesHeader: View {
 	@Bindable var list: SolveListModel
 	let session: Session?
 	let openSessions: () -> Void
-	let showStats: () -> Void
+	@State private var picksEvent = false
+	@State private var isCreating = false
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
@@ -19,20 +20,19 @@ struct SolvesHeader: View {
 	}
 
 	@ViewBuilder private var controls: some View {
-		Button(action: openSessions) { PickerLabel(name) }
-			.accessibilityLabel("Session, \(name)")
-			.accessibilityHint("Shows your sessions")
-		if events.count > 1 || list.query.eventType != nil {
-			Menu {
-				Picker("Event", selection: event) {
-					Text("All events").tag(String?.none)
-					ForEach(events, id: \.self) { id in Text(eventName(id)).tag(Optional(id)) }
+		HStack(spacing: 0) {
+			EventButton(event: selectedEvent) { picksEvent = true }
+				.sheet(isPresented: $picksEvent) {
+					EventPickerSheet(selection: list.query.eventType, filterEvents: events, selectAll: {
+						list.query.eventType = nil
+					}) { list.query.eventType = $0.id }
 				}
-			} label: {
-				PickerLabel(list.query.eventType.map(eventName) ?? "All events")
+			SessionDropdown(session: session, manage: openSessions, create: { isCreating = true }) { session in
+				list.scope = session.map { .session($0.id) } ?? .everything
 			}
-			.menuStyle(.button)
-			.accessibilityLabel("Event, \(list.query.eventType.map(eventName) ?? "all events")")
+			.sheet(isPresented: $isCreating) {
+				NewSessionSheet { list.scope = .current }
+			}
 		}
 		Spacer(minLength: 0)
 		SolveFilterMenu(list: list)
@@ -66,7 +66,6 @@ struct SolvesHeader: View {
 				Button("View as text", systemImage: "text.alignleft") {
 					list.sheet = .text(title: textTitle, solves: list.contents?.solves ?? [])
 				}
-				Button("Show stats", systemImage: "chart.bar", action: showStats)
 			}
 			.disabled(count == 0)
 		} label: {
@@ -76,22 +75,18 @@ struct SolvesHeader: View {
 		.accessibilityLabel("More")
 	}
 
-	private var name: String { session?.displayName ?? "All solves" }
-
 	private var count: Int { list.contents?.solves.count ?? 0 }
 
 	private var isEverythingSelected: Bool { count > 0 && list.selectedCount == count }
 
-	private var events: [String] { list.contents?.events ?? [] }
-
-	private var event: Binding<String?> {
-		Binding { list.query.eventType } set: { event in
-			withAnimation(Motion.snappy) { list.query.eventType = event }
-		}
+	private var events: [EventType] {
+		(list.contents?.events ?? []).map(event)
 	}
 
-	private func eventName(_ id: String) -> String {
-		model.settings.event(id: id)?.name ?? "Deleted event"
+	private var selectedEvent: EventType? { list.query.eventType.map(event) }
+
+	private func event(_ id: String) -> EventType {
+		model.settings.event(id: id) ?? EventType(id: id, name: "Deleted event", scramble: "none")
 	}
 
 	private var textTitle: String {
