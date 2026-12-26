@@ -100,7 +100,7 @@ function normalize(v: Vec3): Vec3 {
 	return [v[0] / len, v[1] / len, v[2] / len];
 }
 
-function rotate(v: Vec3, axis: Vec3, angle: number): Vec3 {
+export function rotate(v: Vec3, axis: Vec3, angle: number): Vec3 {
 	const [x, y, z] = axis;
 	const cos = Math.cos(angle);
 	const sin = Math.sin(angle);
