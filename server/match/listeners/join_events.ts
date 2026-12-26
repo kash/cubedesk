@@ -12,6 +12,8 @@ import {rematchPlayers} from '@/server/match/pair/rematch';
 import {onProtectedSocketEvent, onSocketEvent, socketIdSchema} from '@/server/match/socket_event';
 import {getClientRooms, joinRoom, leaveRoom} from '@/server/match/util';
 import {getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
+import {allowRequest} from '@/server/services/rate_limit';
+import {getClientIp} from '@/server/util/client_ip';
 import {GameType} from '@/shared/match/consts';
 import {z} from 'zod';
 
@@ -48,6 +50,7 @@ export function listenForJoinEvents(client: SocketClient) {
 	});
 
 	onSocketEvent(client, 'playerJoinedSpectateMode', idArgs, async (spectateCode) => {
+		if (!(await allowRequest('matchLookup', getClientIp(client.request)))) return;
 		const match = await getMatchBySpectateCode(spectateCode);
 
 		if (!match) {
@@ -63,6 +66,7 @@ export function listenForJoinEvents(client: SocketClient) {
 		'playerJoinedMatchByLinkCode',
 		idArgs,
 		async (user, linkCode) => {
+			if (!(await allowRequest('matchLookup', getClientIp(client.request), user.id))) return;
 			const match = await getMatchByLinkCode(linkCode);
 			if (!match) {
 				return;

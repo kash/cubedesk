@@ -18,8 +18,8 @@ extension View {
 }
 
 struct SolveDetailSheet: View {
-	private enum Sheet: Identifiable {
-		case event, session, text
+	private enum Sheet: Identifiable, Hashable {
+		case event, session, text, link(URL)
 		var id: Self { self }
 	}
 
@@ -34,6 +34,8 @@ struct SolveDetailSheet: View {
 	@State private var loads = 0
 	@State private var sheet: Sheet?
 	@State private var confirmsDelete = false
+	@State private var isSharing = false
+	@State private var shareError: String?
 
 	var body: some View {
 		let solve = model.library.solve(id: solveID)
@@ -76,6 +78,18 @@ struct SolveDetailSheet: View {
 		}
 		.presentationBackground(.clear)
 		.accessibilityAction(.escape) { dismiss() }
+		.task(id: isSharing) {
+			guard isSharing else { return }
+			defer { isSharing = false }
+			do {
+				let url = try await model.library.shareURL(for: solveID)
+				if !Task.isCancelled { sheet = .link(url) }
+			} catch APIError.rejected(code: "NOT_FOUND", message: _) {
+				shareError = "Sync this solve before sharing a link."
+			} catch {
+				if !Task.isCancelled { shareError = error.localizedDescription }
+			}
+		}
 		.task(id: loads) {
 			let library = model.library
 			if details == nil {
@@ -151,7 +165,14 @@ struct SolveDetailSheet: View {
 				}
 			case .text:
 				SolveTextSheet(title: "Solve", solves: [solve])
+			case .link(let url):
+				SolveLinkSheet(url: url)
 			}
+		}
+		.alert("Couldn’t share this solve", isPresented: $shareError.isPresent(), presenting: shareError) { _ in
+			Button("OK", role: .cancel) {}
+		} message: { message in
+			Text(message)
 		}
 		.alert("Delete this solve?", isPresented: $confirmsDelete) {
 			Button("Cancel", role: .cancel) {}
@@ -186,7 +207,7 @@ struct SolveDetailSheet: View {
 						.contentTransition(.opacity)
 				}
 				.frame(maxWidth: .infinity, alignment: .leading)
-				share(solve)
+				share
 					.background(Palette.surface, in: .circle)
 				more(solve)
 					.background(Palette.surface, in: .circle)
@@ -249,10 +270,12 @@ struct SolveDetailSheet: View {
 	private static let replayID = "replay"
 	private static let notesID = "notes"
 
-	@ViewBuilder private func share(_ solve: Solve) -> some View {
-		if let url = details?.shareURL {
+	@ViewBuilder private var share: some View {
+		if isSharing {
+			ProgressView().frame(width: 44, height: 44)
+		} else if model.library.hasRemoteDetails {
 			Menu {
-				ShareLink("Share link", item: url)
+				Button("Share public link", systemImage: "link") { isSharing = true }
 				Button("Share as text", systemImage: "text.alignleft") { sheet = .text }
 			} label: {
 				IconButtonLabel(systemImage: "square.and.arrow.up")
@@ -290,6 +313,16 @@ struct SolveDetailSheet: View {
 		dismiss()
 		model.undo.delete(solveID)
 	}
+}
+
+private struct SolveLinkSheet: UIViewControllerRepresentable {
+	let url: URL
+
+	func makeUIViewController(context: Context) -> UIActivityViewController {
+		UIActivityViewController(activityItems: [url], applicationActivities: nil)
+	}
+
+	func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
 }
 
 private struct DetailScroll<Content: View>: View {

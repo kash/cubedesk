@@ -1,11 +1,10 @@
 import {PlayerStatus} from '@/client/shared/match/types';
 import {GameContext} from '@/components/play/game/Game';
 import {MatchContext} from '@/components/play/match/Match';
-import SolveInfo from '@/components/solve-info/SolveInfo';
+import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
-import {updateSolveDb} from '@/db/solves/update';
-import {Solve} from '@/types/solve';
+import {updateMatchSolve} from '@/db/solves/update';
+import {MatchSolve} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
@@ -22,9 +21,7 @@ interface Props {
 
 // Left-most module that shows list of times
 export default function TargetTimes(props: Props) {
-	const [solveInfoDialog, setSolveInfoDialog] = React.useState<React.ComponentProps<
-		typeof SolveInfo
-	> | null>(null);
+	const [selectedSolve, setSelectedSolve] = React.useState<MatchSolve | null>(null);
 
 	const gameContext = useContext(GameContext);
 	const matchContext = useContext(MatchContext);
@@ -34,22 +31,16 @@ export default function TargetTimes(props: Props) {
 	const match = matchContext?.match ?? undefined;
 	const {timeIndex, getSolveRowInfo, solves} = gameContext;
 
-	function openSolve(solve) {
-		setSolveInfoDialog({disabled: true, solveId: solve.id});
-	}
+	const opponent = match?.participants?.find(
+		(player) => player.user_id === selectedSolve?.user_id && player.user_id !== me.id,
+	)?.user;
 
-	async function dnfSolve(solve: Solve) {
+	async function dnfSolve(solve: MatchSolve) {
 		solve.dnf = true;
-		await updateSolveDb(
-			solve,
-			{
-				dnf: true,
-			},
-			false,
-		);
+		await updateMatchSolve(solve, {dnf: true});
 
 		if (match) {
-			socketClient().emit('playedDnfSolve', match.id, solve);
+			socketClient().emit('playedDnfSolve', match.id, {time: solve.time});
 		}
 
 		const newSolves = [...gameContext.solves];
@@ -57,18 +48,12 @@ export default function TargetTimes(props: Props) {
 		gameContext.setSolves(newSolves);
 	}
 
-	async function plusTwoSolve(solve: Solve) {
+	async function plusTwoSolve(solve: MatchSolve) {
 		solve.plus_two = true;
-		await updateSolveDb(
-			solve,
-			{
-				plus_two: true,
-			},
-			false,
-		);
+		await updateMatchSolve(solve, {plus_two: true});
 
 		if (match) {
-			socketClient().emit('playerPlusTwoSolve', match.id, solve);
+			socketClient().emit('playerPlusTwoSolve', match.id, {time: solve.time});
 		}
 
 		const newSolves = [...gameContext.solves];
@@ -104,7 +89,7 @@ export default function TargetTimes(props: Props) {
 			solveInfo = (
 				<Button
 					variant="ghost"
-					onClick={() => openSolve(solve)}
+					onClick={() => setSelectedSolve(solve)}
 					className={cn(
 						'h-auto p-0 font-normal whitespace-normal hover:bg-transparent',
 						clsx(solveInfoClasses, 'text-secondary', {
@@ -119,7 +104,7 @@ export default function TargetTimes(props: Props) {
 				</Button>
 			);
 
-			if (i === timeIndex - 1) {
+			if (i === timeIndex - 1 && solve.user_id === me.id) {
 				const actionsDisabled = solve.plus_two || solve.dnf;
 				actions = (
 					<div className="flex flex-row items-center">
@@ -195,28 +180,14 @@ export default function TargetTimes(props: Props) {
 			<div className="flex h-full w-full flex-col justify-start">
 				<div className="overflow-y-auto">{body}</div>
 			</div>
-			<Dialog
-				open={solveInfoDialog !== null}
+			<SolveInfoDialog
+				solve={selectedSolve}
+				publicUser={opponent}
+				disabled
 				onOpenChange={(open) => {
-					if (!open) {
-						setSolveInfoDialog(null);
-					}
+					if (!open) setSelectedSolve(null);
 				}}
-			>
-				{solveInfoDialog && (
-					<DialogContent>
-						<DialogTitle className="sr-only">Solve details</DialogTitle>
-						<SolveInfo
-							{...solveInfoDialog}
-							onComplete={() => {
-								setSolveInfoDialog((current) =>
-									current === solveInfoDialog ? null : current,
-								);
-							}}
-						/>
-					</DialogContent>
-				)}
-			</Dialog>
+			/>
 		</>
 	);
 }

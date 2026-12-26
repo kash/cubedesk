@@ -2,13 +2,13 @@ import {reactState} from '@/@types/react';
 import {IGameContext} from '@/components/play/game/Game';
 import {ClientMatch} from '@/types/match';
 import {MatchSession} from '@/types/match';
-import {Solve} from '@/types/solve';
+import {MatchSolve} from '@/types/solve';
 
 interface ExistingMatch {
 	match: ClientMatch;
-	solves: Solve[];
+	solves: MatchSolve[];
 	timeIndex: number;
-	opponentSolves: Record<string, Solve[]>;
+	opponentSolves: Record<string, MatchSolve[]>;
 }
 
 export function updateMatchState(
@@ -25,7 +25,7 @@ export function updateMatchState(
 	const matchState = getMatchState(match, userId);
 
 	setMatch(match);
-	setSolves(matchState.solves as any);
+	setSolves(matchState.solves);
 	setTimeIndex(matchState.timeIndex);
 
 	if (!skipSettingSession && match.match_session) {
@@ -38,9 +38,9 @@ export function updateMatchState(
 }
 
 function getMatchState(match: ClientMatch, userId: string): ExistingMatch {
-	let solves: Solve[] = [];
+	let solves: MatchSolve[] = [];
 
-	const opponentSolves: Record<string, Solve[]> = {};
+	const opponentSolves: Record<string, MatchSolve[]> = {};
 
 	const players = match.participants || [];
 	const firstUserId = players.length ? players[0].user_id : null;

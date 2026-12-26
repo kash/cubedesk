@@ -1,17 +1,14 @@
 import {MatchConst} from '@/client/shared/match/consts';
 import {getSocketIO} from '@/server/match/init';
-import {
-	createRedisKey,
-	getValueFromRedis,
-	RedisNamespace,
-	setKeyInRedis,
-} from '@/server/services/redis';
-import {getMeWithCookieString} from '@/server/util/auth';
+import {getActiveSocketSession, isSessionRoom, SocketData} from '@/server/match/session';
+import {getOrCreateUserProfile} from '@/server/models/profile';
+import {getUserById} from '@/server/models/user_account';
 import {PublicUserAccount} from '@/types/user';
-import {RemoteSocket, Socket} from 'socket.io';
-import {DefaultEventsMap} from 'socket.io';
+import {DefaultEventsMap, RemoteSocket, Socket} from 'socket.io';
 
-export type SocketType = Socket | RemoteSocket<DefaultEventsMap, any>;
+export type SocketType =
+	| Socket<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, SocketData>
+	| RemoteSocket<DefaultEventsMap, SocketData>;
 
 export function getBasicUser(user: PublicUserAccount): PublicUserAccount {
 	const {
@@ -103,24 +100,26 @@ export async function getUserFromClient(client: SocketType): Promise<PublicUserA
 		return null;
 	}
 
-	const redisKey = createRedisKey(RedisNamespace.SOCKET_IO_CLIENT_USER, client.id);
-	const userJson = await getValueFromRedis(redisKey);
-	if (userJson) {
-		return JSON.parse(userJson);
+	const session = await getActiveSocketSession(client);
+	if (!session) {
+		if (client.data.session) {
+			client.disconnect(true);
+		}
+		return null;
 	}
 
-	const user = await getMeWithCookieString(client.handshake.headers.cookie);
+	if (client.data.user) {
+		return client.data.user;
+	}
+
+	const user = await getUserById(session.user_id);
 	if (!user) {
 		return null;
 	}
 
-	const basicUser = getBasicUser(user);
-
-	// Two days in seconds
-	const ONE_DAY_IN_SECONDS = 60 * 60 * 24;
-
-	await setKeyInRedis(redisKey, JSON.stringify(basicUser), ONE_DAY_IN_SECONDS);
-
+	const profile = await getOrCreateUserProfile(user);
+	const basicUser = getBasicUser({...user, profile});
+	client.data.user = basicUser;
 	return basicUser;
 }
 
@@ -158,7 +157,9 @@ export function leaveAllRooms(c: Socket) {
 	const rooms = Array.from(c.rooms);
 
 	for (const room of rooms) {
-		leaveRoom(c, room);
+		if (!isSessionRoom(room)) {
+			leaveRoom(c, room);
+		}
 	}
 }
 

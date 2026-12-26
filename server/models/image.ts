@@ -1,7 +1,7 @@
+import type {PreparedImage} from '@/server/util/image';
 import {getPrisma} from '@/server/database';
 import {logger} from '@/server/services/logger';
 import {deleteObject, IMMUTABLE_CACHE_CONTROL, uploadObject} from '@/server/services/storage';
-import {getImageBufferFromFileStream, getImageMimeType, ImageFileToBuffer} from '@/server/util/image';
 import {generateRandomCode} from '@/shared/code';
 
 export async function deleteImage(image) {
@@ -21,21 +21,18 @@ export async function deleteImage(image) {
 	}
 }
 
-export async function uploadImageWithFile(user, fileName, fileStream, options: ImageFileToBuffer) {
-	const fileType = fileName.split('.').pop().toLowerCase();
-	const name = `${generateRandomCode(10)}.${fileType}`;
-	const path = `images/${name}`;
+export async function uploadImageWithFile(userId: string, image: PreparedImage) {
+	const path = `images/${generateRandomCode(10)}.${image.extension}`;
 
-	const uploadBuffer = await getImageBufferFromFileStream(fileName, fileStream, options);
-	await uploadObject(uploadBuffer, path, {
-		ContentType: getImageMimeType(fileName),
+	await uploadObject(image.buffer, path, {
+		ContentType: image.mime,
 		CacheControl: IMMUTABLE_CACHE_CONTROL,
 	});
 
 	return getPrisma().image.create({
 		data: {
 			storage_path: path,
-			user_id: user.id,
+			user_id: userId,
 		},
 	});
 }

@@ -1,7 +1,7 @@
 import Checkbox from '@/components/common/Checkbox';
 import CopyText from '@/components/common/CopyText';
 import {Button} from '@/components/ui/button';
-import {Solve} from '@/types/solve';
+import {PublishedSolve, Solve} from '@/types/solve';
 import {getEventTypeName} from '@/util/cubes/util';
 import {getTimeString} from '@/util/time';
 import dayjs from 'dayjs';
@@ -12,7 +12,8 @@ import React, {useState} from 'react';
 interface Props {
 	time?: number;
 	description: string;
-	solves: Solve[];
+	solves: (Solve | PublishedSolve)[];
+	hideNotes?: boolean;
 	reverseOrder?: boolean;
 }
 
@@ -37,7 +38,7 @@ export default function SolvesText(props: Props) {
 
 			const solve = solves[index];
 			const eventType = getEventTypeName(solve.event_type);
-			let time = getTimeString(solve);
+			let time = getTimeString(solve.time);
 			if (!solve.dnf && solve.plus_two) {
 				time += '+';
 			}
@@ -55,7 +56,7 @@ export default function SolvesText(props: Props) {
 			if (includeScramble) add.push(solve.scramble);
 			if (includeEventType) add.push(eventType ?? solve.event_type);
 			if (includeDate) add.push(new Date(solve.ended_at ?? 0).toLocaleString());
-			if (includeNotes) add.push(solve.notes ?? '');
+			if (includeNotes && 'notes' in solve) add.push(solve.notes ?? '');
 
 			for (const a of add) {
 				if (!csv) {
@@ -149,13 +150,15 @@ export default function SolvesText(props: Props) {
 							checked={includeDate}
 						/>
 					</div>
-					<div className="w-1/2">
-						<Checkbox
-							text="Include notes"
-							onCheckedChange={() => setIncludeNotes(!includeNotes)}
-							checked={includeNotes}
-						/>
-					</div>
+					{!props.hideNotes && (
+						<div className="w-1/2">
+							<Checkbox
+								text="Include notes"
+								onCheckedChange={() => setIncludeNotes(!includeNotes)}
+								checked={includeNotes}
+							/>
+						</div>
+					)}
 					<div className="w-1/2">
 						<Checkbox
 							text="Wrap text"

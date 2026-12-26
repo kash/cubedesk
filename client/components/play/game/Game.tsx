@@ -10,10 +10,10 @@ import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {GameType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
-import {Solve} from '@/types/solve';
+import {MatchSolve} from '@/types/solve';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useMe} from '@/util/hooks/useMe';
-import React, {createContext, ReactNode, useEffect, useState} from 'react';
+import React, {createContext, ReactNode, useCallback, useEffect, useState} from 'react';
 import {useRouteMatch} from 'react-router-dom';
 
 export interface GameSolveRow {
@@ -22,7 +22,7 @@ export interface GameSolveRow {
 	indexText: string;
 	solveStatus: PlayerStatus;
 	solveTime?: number;
-	solve: Solve;
+	solve: MatchSolve;
 	targetTime?: number;
 	solveDescription?: string;
 }
@@ -38,13 +38,13 @@ export interface PlayerStatusInfo {
 export type SolveRowInfo = (
 	myId: string,
 	timeIndex: number,
-	solves: Solve[],
+	solves: MatchSolve[],
 	match?: ClientMatch,
 ) => GameSolveRow;
 export type PlayerStatusFn = (
 	myId: string,
 	timeIndex: number,
-	solves: Solve[],
+	solves: MatchSolve[],
 	match?: ClientMatch,
 ) => PlayerStatusInfo;
 
@@ -71,8 +71,8 @@ export interface IGameContext extends GameProps {
 	setTimeIndex: reactState<number>;
 	scramble: string;
 	setScramble: reactState<string>;
-	solves: Solve[];
-	setSolves: reactState<Solve[]>;
+	solves: MatchSolve[];
+	setSolves: reactState<MatchSolve[]>;
 	sessionId: string | null;
 	setSessionId: reactState<string | null>;
 	matchOpen: boolean;
@@ -121,15 +121,25 @@ export default function Game(props: GameProps) {
 	const [showTimer, setShowTimer] = useState(false);
 	const [timeIndex, setTimeIndex] = useState(0);
 	const [scramble, setScramble] = useState('');
-	const [solves, setSolves] = useState<Solve[]>([]);
+	const [solves, setSolves] = useState<MatchSolve[]>([]);
 	const [sessionId, setSessionId] = useState<string | null>(null);
 	const [matchOpen, setMatchOpen] = useState(false);
 
 	const routeMatch = useRouteMatch<MatchParams>();
 	const linkCode = routeMatch.params.linkCode;
 
+	const loadScramble = useCallback((event: string, index: number) => {
+		if (getScramble) {
+			setScramble(getScramble(index));
+			return;
+		}
+
+		const ct = getEventTypeInfoById(event);
+		void getNewScramble(ct?.scramble ?? event).then(setScramble);
+	}, [getScramble]);
+
 	useEffect(() => {
-		updateScramble();
+		loadScramble(defaultEventType, 0);
 
 		getExistingMatch(me.id, linkCode, true).then((existingMatch) => {
 			if (existingMatch) {
@@ -139,20 +149,10 @@ export default function Game(props: GameProps) {
 				setMatchOpen(true);
 			}
 		});
-	}, []);
-
-	function openSessions() {
-		setTargetSessionsDialog({gameType: gameType});
-	}
+	}, [defaultEventType, linkCode, loadScramble, me.id]);
 
 	function updateScramble() {
-		if (getScramble) {
-			setScramble(getScramble(timeIndex));
-			return;
-		}
-
-		const ct = getEventTypeInfoById(eventType);
-		void getNewScramble(ct?.scramble ?? eventType).then(setScramble);
+		loadScramble(eventType, timeIndex);
 	}
 
 	function toggleTimer() {

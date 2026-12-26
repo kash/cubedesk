@@ -2,6 +2,7 @@ import {MatchConst} from '@/client/shared/match/consts';
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {MatchCacher} from '@/server/match/update/match_cacher';
+import {solveSummarySelect} from '@/server/models/solve';
 import {publicUserInclude} from '@/server/models/user_account';
 import {generateUUID} from '@/shared/code';
 import {FullMatch, Match, MatchSession, SpectatorMatch} from '@/types/match';
@@ -39,6 +40,13 @@ function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
 			include: {
 				user: publicUserInclude,
 				solves: {
+					select: {
+						...solveSummarySelect,
+						id: true,
+						user_id: true,
+						raw_time: true,
+						created_at: true,
+					},
 					orderBy: {
 						created_at: 'asc',
 					},
@@ -103,8 +111,7 @@ async function cleanMatch(match): Promise<FullMatch | null> {
 			for (let k = 0; k < part.solves.length; k += 1) {
 				const solve = part.solves[k];
 
-				match.participants[i].solves[k].started_at = Number(solve.started_at);
-				match.participants[i].solves[k].ended_at = Number(solve.ended_at);
+				solve.ended_at = solve.ended_at === null ? null : Number(solve.ended_at);
 			}
 		}
 	}

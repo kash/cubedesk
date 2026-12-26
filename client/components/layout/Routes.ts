@@ -312,6 +312,16 @@ export async function loadPage(page: PageContext) {
 	await Promise.all(getLazyComponents(page).map((component) => component.load()));
 }
 
+export function isPageLoaded(page: PageContext) {
+	return getLazyComponents(page).every((component) => component.isLoaded());
+}
+
+export async function preloadPages(pages: PageContext[]) {
+	for (const page of pages) {
+		await loadPage(page).catch(() => undefined);
+	}
+}
+
 export function getPageSources(page: PageContext): string[] {
 	return getLazyComponents(page).map((component) => component.source);
 }
