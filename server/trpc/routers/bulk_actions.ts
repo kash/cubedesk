@@ -3,12 +3,16 @@ import {getSessionById} from '@/server/models/session';
 import {bulkDeleteSolves, bulkDnfSolves, bulkOkSolves, bulkPlusTwoSolves, bulkUpdateSolves} from '@/server/models/solve';
 import {bumpOfflineHash} from '@/server/models/user_account';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
+import {MAX_BULK_SOLVES} from '@/shared/request_limits';
 import {getDefaultEventTypes} from '@/util/cubes/util';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
 const solveIdsInput = z.object({
-	solveIds: z.array(z.string()).min(1),
+	solveIds: z
+		.array(z.string())
+		.min(1)
+		.max(MAX_BULK_SOLVES, 'Select at most 10,000 solves at a time.'),
 });
 
 // Bulk changes happen only on the server, so other clients' local copies of their solves become stale
