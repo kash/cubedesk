@@ -2,7 +2,7 @@ import GAN from '@/components/timer/smart-cube/bluetooth/gan';
 import Giiker from '@/components/timer/smart-cube/bluetooth/giiker';
 import MoYu from '@/components/timer/smart-cube/bluetooth/moyu';
 import MoYuMhc from '@/components/timer/smart-cube/bluetooth/moyu_mhc';
-import Particula from '@/components/timer/smart-cube/bluetooth/particula';
+import Particula, {GOCUBE_SERVICE} from '@/components/timer/smart-cube/bluetooth/particula';
 import QiYi from '@/components/timer/smart-cube/bluetooth/qiyi';
 import SmartCube, {
 	SmartCubeCallbacks,
@@ -54,7 +54,7 @@ const REQUEST_DEVICE_OPTIONS: RequestDeviceOptions = {
 		'battery_service',
 		'generic_access',
 		'device_information',
-		...Particula.opServices,
+		GOCUBE_SERVICE,
 
 		// GAN
 		'0000fff0-0000-1000-8000-00805f9b34fb',

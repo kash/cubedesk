@@ -15,7 +15,15 @@ qiyi_smartcube_protocol
 https://codeberg.org/Flying-Toast/qiyi_smartcube_protocol
 Copyright (c) 2026 Simon Schwartz
 
-The following license applies to the three MIT projects listed above.
+GiiKER (giiker)
+https://github.com/hakatashi/giiker
+Copyright (c) 2018 Koki Takahashi
+
+gocube-protocol
+https://github.com/oddpetersson/gocube-protocol
+Copyright (c) 2020 oddpetersson
+
+The following license applies to all MIT projects listed above.
 
 MIT License
 

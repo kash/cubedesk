@@ -1,16 +1,18 @@
 # Bluetooth cube licensing review (CD-111)
 
-The web GAN Gen 1 driver and AES table initializer have been replaced. The remaining Bluetooth port from csTimer is on iOS, tracked in [CD-114](https://linear.app/kashg/issue/CD-114/replace-the-gpl-derived-gan-gen-1-driver-on-ios). This review covers the drivers below and leaves CubeDesk's own license unchanged.
+The web GAN Gen 1 driver, GoCube / Rubik’s Connected driver and AES table initializer have been replaced. The remaining Bluetooth port from csTimer is on iOS, tracked in [CD-114](https://linear.app/kashg/issue/CD-114/replace-the-gpl-derived-gan-gen-1-driver-on-ios). This review covers the drivers below and leaves CubeDesk's own license unchanged.
 
-| Component                 | Basis                                                                      | Decision                                                        |
-| ------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| GAN Gen 1, web            | New driver from a description of device behavior                           | Keep                                                            |
-| GAN Gen 1, Swift          | Port of the previous GPLv3-derived web driver                              | Replace before a non-GPL release                                |
-| MoYu AI 2023 and MHC      | MIT adaptations                                                            | Keep both Bluetooth library notices                             |
-| MoYu32                    | Local packet handling, shared MIT transport, device constants from csTimer | Keep the code and notices                                       |
-| QiYi AI and Tornado V4 AI | Local driver, MIT protocol examples and recorded device traffic            | Keep the code and include the Schwartz notice on both platforms |
-| Web AES                   | NIST FIPS 197 forward table and computed inverse                           | Keep                                                            |
-| Swift AES                 | Apple CommonCrypto                                                         | No change needed                                                |
+| Component                       | Basis                                                                      | Decision                                                        |
+| ------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| GAN Gen 1, web                  | New driver from a description of device behavior                           | Keep                                                            |
+| GAN Gen 1, Swift                | Port of the previous GPLv3-derived web driver                              | Replace before a non-GPL release                                |
+| MoYu AI 2023 and MHC            | MIT adaptations                                                            | Keep both Bluetooth library notices                             |
+| MoYu32                          | Local packet handling, shared MIT transport, device constants from csTimer | Keep the code and notices                                       |
+| QiYi AI and Tornado V4 AI       | Local driver, MIT protocol examples and recorded device traffic            | Keep the code and include the Schwartz notice on both platforms |
+| GoCube / Rubik’s Connected, web | New driver from an MIT protocol description and device recordings          | Keep the protocol notice                                        |
+| GiiKER, web                     | MIT library adaptation                                                     | Keep the Takahashi notice                                       |
+| Web AES                         | NIST FIPS 197 forward table and computed inverse                           | Keep                                                            |
+| Swift AES                       | Apple CommonCrypto                                                         | No change needed                                                |
 
 ## Evidence
 
@@ -54,6 +56,18 @@ CubeDesk validates the codes, takes only the contiguous newer moves and emits se
 
 The web `guessMoyuMacAddresses` and `guessQiyiMacAddresses` helpers and Swift `Devices/SmartCubeFamily.swift` contain the same model prefixes as [Oliva's address list](https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/src/smartcube/attachment/mac-candidates.ts). CubeDesk tries the MY32 variants in a different order. Treat the short lists as shared device data and retain the MIT credit. The match does not identify who first observed them.
 
+## GoCube and Rubik’s Connected on web
+
+The [previous driver](https://github.com/kash/cubedesk/blob/ed594a72a28028b010da33cb85c0a75f8ee92ac3/client/components/timer/smart-cube/bluetooth/particula.ts) closely matched [csTimer’s GoCube implementation](https://github.com/cs0x7f/cstimer/blob/fc627f0970d8982c758200430bb60d7554f984b0/src/js/bluetooth.js#L526-L615). The replacement uses the [GoCube BLE specification][gocube] and recorded messages from [GoCube][go-capture] and [Rubik’s Connected][rubiks-capture]. The [Bluetooth adapter](../client/components/timer/smart-cube/bluetooth/particula.ts) subscribes to reports and requests state and battery in sequence. CubeDesk still asks the user to confirm the cube is solved.
+
+The [decoder](../client/util/gocube/protocol.ts) checks the frame length, delimiters and byte sum before reading a report. With white up and green in front, the six color codes correspond to `BFUDRL`. The specification’s unfolded diagram places red in front. To put green in front, read the top grid a quarter turn counterclockwise and the bottom grid clockwise. The four side grids stay upright.
+
+Replaying all 294 notifications from the two recordings reproduced the 70 turns and four battery readings. All eight state reports matched the positions obtained by applying the recorded turns to a solved cube in cubejs. The [CubeDesk GoCube transcript][go-transcript] also passed, including multi-turn packets. Live pairing and reconnect still need a hardware check.
+
+## GiiKER on web
+
+The [GiiKER utility](../client/components/timer/smart-cube/bluetooth/giiker_util.ts) shares code with [hakatashi/giiker](https://github.com/hakatashi/giiker/blob/9a5f8f4b1cea4b8aca074747fd43fc5638dc10ae/index.js). Both [the original license][mitgiiker] and [the fork](https://github.com/kabelbinder/giiker/blob/50db5d58e0417749fe5815e72856b90a1afa43b1/LICENSE) credit Koki Takahashi.
+
 ## Web AES initializer
 
 The [original web initializer](https://github.com/kash/cubedesk/blob/1e72156aea7f0bef62bf96dd73cdea809b528299/client/util/gan/aes.ts#L21-L39) closely resembled a [CC BY-SA 4.0 example][wiki] in its paired variables, shift sequence, rotation helper and loop termination. The development record did not establish direct copying. The initializer and rotation helper have both been removed.
@@ -63,7 +77,7 @@ The [original web initializer](https://github.com/kash/cubedesk/blob/1e72156aea7
 ## Distribution and verification
 
 - CubeDesk declares [GPL-3.0-or-later](../package.json). [csTimer's license][gpl] and [project statement][statement] identify GPLv3. Apply GPLv3 to the original port and its Swift derivative and do not assume permission for later versions. When distributing a covered build, preserve notices, identify changes and provide the license and corresponding source under [GPLv3 §§4–6 and 10](../LICENSE.md). Attribution alone does not grant proprietary rights.
-- The [web notices](../public/smart-cube-notices.txt) include the [Fedotov][mitgan], [Oliva and Fedotov][mitmulti] and [Schwartz][mitqi] grants. The [iOS acknowledgements][ios] on the separate iOS branch include the first two. Add Schwartz for the QiYi examples and describe Gen 1 as a GPLv3 port instead of grouping it under generic protocol details and an “or later” notice. The [GitHub project](https://github.com/Flying-Toast/qiyi_smartcube_protocol/blob/dec3ac226192eff7642e6c5a48e1e8c4982a77f0/README.md) points to the licensed Codeberg repository.
+- The [web notices](../public/smart-cube-notices.txt) include the [Fedotov][mitgan], [Oliva and Fedotov][mitmulti], [Schwartz][mitqi], [Takahashi][mitgiiker] and [oddpetersson][mitgo] grants. The build includes `smart-cube-notices.txt` alongside both the browser and server bundles. The [iOS acknowledgements][ios] on the separate iOS branch include the first two. Add Schwartz for the QiYi examples and describe Gen 1 as a GPLv3 port instead of grouping it under generic protocol details and an “or later” notice. The [GitHub project](https://github.com/Flying-Toast/qiyi_smartcube_protocol/blob/dec3ac226192eff7642e6c5a48e1e8c4982a77f0/README.md) points to the licensed Codeberg repository.
 
 ### Compatibility checks
 
@@ -73,6 +87,12 @@ The [original web initializer](https://github.com/kash/cubedesk/blob/1e72156aea7
 - Six [Swift protocol tests][tests] passed on macOS during the original review. The 282 recorded QiYi notifications produced matching events and writes in the web and Swift replay harnesses.
 - No live cube was available. Pairing, sustained polling and reconnect on a physical GAN356 i still need a hardware check.
 
+[gocube]: https://github.com/oddpetersson/gocube-protocol/blob/696e25e6ccb621493cb987c28cbb0877656fe425/README.md
+[mitgo]: https://github.com/oddpetersson/gocube-protocol/blob/696e25e6ccb621493cb987c28cbb0877656fe425/LICENSE
+[go-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/2077416d6c828ec926dee424cf1bbfe4c0f25a47/captures/fixture_GoCube_gocube_2026-04-14T11-43-52.json
+[rubiks-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/2077416d6c828ec926dee424cf1bbfe4c0f25a47/captures/fixture_Rubiks_Connected_gocube_2026-04-14T11-50-17.json
+[go-transcript]: https://github.com/kash/cubedesk/blob/8b306f466a616a2b17ef42f0fa5c953b8cdb070f/ios/CubeDeskKit/Tests/SmartCubeTests/Fixtures/protocols.json
+[mitgiiker]: https://github.com/hakatashi/giiker/blob/9a5f8f4b1cea4b8aca074747fd43fc5638dc10ae/LICENSE
 [qy-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/captures/fixture_QY-QYSC-S-A0E6________qiyi_2026-04-14T11-37-22.json
 [xmd-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/captures/fixture_XMD-TornadoV4-i-034C__qiyi_2026-04-14T11-46-25.json
 [wiki]: https://en.wikipedia.org/w/index.php?title=Rijndael_S-box&oldid=1375216810
