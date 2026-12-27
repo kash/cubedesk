@@ -197,6 +197,14 @@ final class LocalData {
 		} else {
 			library.client = nil
 			library.ensureCurrentSession()
+			let sessionID = UUID().uuidString
+			let guestClient = client.authorized(with: nil)
+			store.onOperation = { [weak store] operation in
+				guard case .createSolve = operation, store?.writeError == nil else { return }
+				Task {
+					try? await guestClient.mutate("demoSolve.create", ["demo_session_id": sessionID])
+				}
+			}
 		}
 	}
 

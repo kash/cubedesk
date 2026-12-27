@@ -98,10 +98,10 @@ export default function Privacy() {
 
 			<DocHeading id="ios">CubeDesk on iPhone</DocHeading>
 			<DocParagraph>
-				You can time solves without an account. Guest solves stay on your iPhone. When you
-				sign in or create an account, you can choose to import them into that account and
-				sync them with cubedesk.io. If you skip the import, you can see those solves again
-				when you log out.
+				When you save a guest solve, the app sends a random session ID so we can count
+				guest solves. Your times, scrambles and notes stay on your iPhone unless you choose
+				to import your solves when you sign in or create an account. If you skip the import,
+				you can see those solves again when you log out.
 			</DocParagraph>
 			<DocParagraph>
 				The app keeps a local copy of your solves, sessions and settings so you can practice
