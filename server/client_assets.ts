@@ -64,9 +64,9 @@ export interface ClientEntryAssets {
 	cssFiles: string[];
 }
 
-export function getClientEntryAssets(): ClientEntryAssets | null {
+export function getClientEntryAssets(source = ENTRY_SOURCE): ClientEntryAssets | null {
 	const chunks = getManifest();
-	const entry = chunks?.[ENTRY_SOURCE];
+	const entry = chunks?.[source];
 	if (!entry) {
 		return null;
 	}

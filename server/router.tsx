@@ -234,6 +234,27 @@ export function mapPathToPage() {
 		);
 	}
 
+	global.app.get('/overlay', (_req, res) => {
+		const entry = 'client/overlay.ts';
+		const script = isDev
+			? '/' + entry
+			: getAssetUri(distBase, getClientEntryAssets(entry)!.jsFile);
+		res.send(`<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="robots" content="noindex">
+	<meta name="referrer" content="no-referrer">
+	<title>CubeDesk stream timer</title>
+	<style>
+		body { margin: 0; overflow: hidden; display: grid; place-items: center; height: 100vh; background: transparent }
+		output { white-space: nowrap; font: bold min(19vw, 68vh) monospace; font-variant-numeric: tabular-nums; color: white }
+	</style>
+</head>
+<body><output></output><script type="module" src="${script}"></script></body>
+</html>`);
+	});
+
 	for (const route of routes) {
 		const routePath = route.path.replace(/\s/g, '');
 		if ('redirect' in route && route.redirect) {

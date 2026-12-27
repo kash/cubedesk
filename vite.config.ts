@@ -68,10 +68,11 @@ export default defineConfig(({command, isSsrBuild}) => {
 			outDir,
 			...(isSsrBuild ? {target: 'node24', minify: false} : {}),
 			rolldownOptions: {
-				input: path.resolve(
-					rootDir,
-					isSsrBuild ? 'server/app.ts' : 'client/components/App.tsx',
-				),
+				input: isSsrBuild
+					? path.resolve(rootDir, 'server/app.ts')
+					: ['client/components/App.tsx', 'client/overlay.ts'].map((source) =>
+							path.resolve(rootDir, source),
+						),
 				// Optional native modules that aren't installed. Bundled, Vite swaps them for empty stubs, so the
 				// try/require in ws and pg stops throwing and their pure-JS fallbacks are skipped.
 				...(isSsrBuild
