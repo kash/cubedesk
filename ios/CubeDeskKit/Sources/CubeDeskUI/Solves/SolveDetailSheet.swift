@@ -28,6 +28,8 @@ extension View {
 }
 
 struct SolveDetailSheet: View {
+	private static let openAnimation = Animation.timingCurve(0.22, 0.72, 0.22, 1, duration: 0.34)
+
 	let solveID: String
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
@@ -78,7 +80,7 @@ struct SolveDetailSheet: View {
 				}
 				.frame(width: width)
 				.accessibilityAddTraits(.isModal)
-				.background { glass.ignoresSafeArea(edges: .bottom) }
+				.background { glass.padding(.bottom, -bottom) }
 				.opacity(reduceMotion && !isOpen ? 0 : 1)
 				.visualEffect { content, geometry in
 					content.offset(y: isLowered ? geometry.size.height + bottom : translation)
@@ -90,7 +92,7 @@ struct SolveDetailSheet: View {
 		.dropdownHost()
 		.accessibilityAction(.escape) { close() }
 		.onAppear {
-			withAnimation(reduceMotion ? Motion.fade : Motion.panel) { isOpen = true }
+			withAnimation(reduceMotion ? Motion.fade : Self.openAnimation) { isOpen = true }
 		}
 		.task(id: loads) {
 			let library = model.library
@@ -138,7 +140,7 @@ struct SolveDetailSheet: View {
 				if drag > 0, value.predictedEndTranslation.height > 140 {
 					close()
 				} else {
-					withAnimation(Motion.snappy) { drag = 0 }
+					withAnimation(.smooth(duration: 0.26)) { drag = 0 }
 				}
 			}
 	}
