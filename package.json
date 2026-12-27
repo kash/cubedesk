@@ -46,10 +46,11 @@
 			"\\.(css|less)$": "identity-obj-proxy"
 		},
 		"transform": {
-			"node_modules/variables/.+\\.(j|t)sx?$": "ts-jest"
+			"node_modules/variables/.+\\.(j|t)sx?$": "ts-jest",
+			"node_modules/[^/]+/dist/.+\\.js$": "<rootDir>/server/__test__/esm-transform.mjs"
 		},
 		"transformIgnorePatterns": [
-			"node_modules/(?!variables/.*)"
+			"node_modules/(?!(\\.pnpm|variables|domutils|domhandler|domelementtype|dom-serializer|entities)/)"
 		],
 		"setupFiles": [
 			"./server/__test__/jest.setup.ts"
@@ -189,7 +190,7 @@
 		"overrides": {
 			"cubejs>npm": "-",
 			"@prisma/config>deepmerge-ts": "^8.0.2",
-			"prisma>mysql2": "^3.23.1",
+			"prisma>mysql2": "^3.25.0",
 			"@prisma/dev>@hono/node-server": "^2.1.3",
 			"@prisma/dev>valibot": "^1.4.2",
 			"body-parser@<1.20.9": "^1.20.9",
@@ -202,7 +203,10 @@
 			"terser@>=5.0.0 <5.51.3": "^5.51.3",
 			"minimatch@>=7.0.0 <11.0.8": "^11.0.8",
 			"effect@<3.22.1": "^3.22.1",
-			"hono@<4.13.16": "^4.13.16",
+			"hono@<4.13.26": "^4.13.26",
+			"htmlparser2@8>domutils": "^4.1.2",
+			"semver@>=6.0.0 <6.3.2": "^6.3.2",
+			"semver@>=7.0.0 <7.8.6": "^7.8.6",
 			"follow-redirects@<1.16.2": "^1.16.2",
 			"fast-uri@>=3.0.0 <3.1.9": "^3.1.9",
 			"source-map-js@<1.2.2": "^1.2.2",
