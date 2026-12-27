@@ -7,14 +7,12 @@ import {createChatMessage} from '@/server/models/chat_message';
 import {allowRequest} from '@/server/services/rate_limit';
 import {getClientIp} from '@/server/util/client_ip';
 import {generateUUID} from '@/shared/code';
+import {filterChatMessage} from '@/shared/match/chat_filter';
 import {z} from 'zod';
 
 const chatMessageSchema = z.object({
 	matchId: socketIdSchema,
-	matchSessionId: z.string(),
-	message: z.string().trim().min(1).max(MatchConst.MAX_CHAT_MESSAGE_LENGTH),
-	rawMessage: z.string(),
-	badWords: z.boolean(),
+	rawMessage: z.string().max(MatchConst.MAX_CHAT_MESSAGE_LENGTH).regex(/\S/),
 });
 
 export function listenForChatEvents(client: SocketClient) {
@@ -24,13 +22,14 @@ export function listenForChatEvents(client: SocketClient) {
 		z.tuple([chatMessageSchema]),
 		async (user, data) => {
 			if (!(await allowRequest('chat', getClientIp(client.request), user.id))) return;
-			const {matchId, message, rawMessage, badWords} = data;
+			const {matchId, rawMessage} = data;
 
 			const match = await getParticipantMatchRef(user, matchId);
 			if (!match) {
 				return;
 			}
 
+			const {message, badWords} = filterChatMessage(rawMessage);
 			const msgId = generateUUID();
 
 			await createChatMessage({
