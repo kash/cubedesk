@@ -104,16 +104,19 @@ export default defineConfig(({command, isSsrBuild}) => {
 				},
 		plugins: [
 			{
-				name: 'cubedesk-scramble-notices',
+				name: 'cubedesk-third-party-notices',
 				apply: 'build',
 				generateBundle() {
-					this.emitFile({
-						type: 'asset',
-						fileName: 'scramble-notices.txt',
-						source: readFileSync(
-							path.resolve(rootDir, 'client/util/scramble/NOTICE.txt'),
-						),
-					});
+					for (const [fileName, source] of [
+						['scramble-notices.txt', 'client/util/scramble/NOTICE.txt'],
+						['smart-cube-notices.txt', 'public/smart-cube-notices.txt'],
+					]) {
+						this.emitFile({
+							type: 'asset',
+							fileName,
+							source: readFileSync(path.resolve(rootDir, source)),
+						});
+					}
 				},
 			},
 			legacyCssLayerPlugin(),
