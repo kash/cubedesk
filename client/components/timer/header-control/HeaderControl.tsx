@@ -19,13 +19,13 @@ import {
 import {AllSettings} from '@/db/settings/query';
 import {setEventType, setSetting} from '@/db/settings/update';
 import {toggleSetting} from '@/db/settings/update';
+import {useFullscreen} from '@/util/hooks/useFullscreen';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useTheme} from '@/util/hooks/useTheme';
 import {isSmartCubeEvent} from '@/util/smart-cube/puzzle';
 import {useTimerHotkeys} from '@/util/timer/hotkeys';
-import screenfull from '@/util/vendor/screenfull';
 import {clsx} from 'clsx';
 import {
 	Bluetooth,
@@ -40,7 +40,7 @@ import {
 	Timer,
 	X,
 } from 'phosphor-react';
-import React, {useEffect, useState} from 'react';
+import React from 'react';
 import {Link} from 'react-router-dom';
 
 export default function HeaderControl() {
@@ -63,17 +63,7 @@ export default function HeaderControl() {
 	const inspection = useSettings('inspection');
 	const timerType = useSettings('timer_type');
 
-	const [fullScreenMode, setFullScreenMode] = useState(false);
-	useEffect(() => {
-		if (!screenfull.isEnabled) {
-			return;
-		}
-
-		const updateFullScreenState = () => setFullScreenMode(screenfull.isFullscreen);
-		updateFullScreenState();
-		screenfull.on('change', updateFullScreenState);
-		return () => screenfull.off('change', updateFullScreenState);
-	}, []);
+	const fullscreen = useFullscreen();
 
 	function toggleCreateNewSession() {
 		setCreateNewSessionDialog({});
@@ -213,9 +203,9 @@ export default function HeaderControl() {
 			options={[
 				{
 					text: 'Full Screen',
-					on: fullScreenMode,
-					hidden: !screenfull.isEnabled,
-					onClick: () => screenfull.toggle(),
+					on: fullscreen.active,
+					hidden: !fullscreen.enabled,
+					onClick: fullscreen.toggle,
 					icon: <FrameCorners />,
 				},
 				{
