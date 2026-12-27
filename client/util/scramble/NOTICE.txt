@@ -1,9 +1,5 @@
 CubeDesk scramble engine
 
-The 3x3 search and the final reduction step of 4x4 use min2phase.js 0.0.4
-under the MIT option in the package README.
-https://registry.npmjs.org/min2phase.js/0.0.4
-
 The TypeScript 4x4 search uses the three-phase reduction method described by
 Chen Shuang. The original TPR-4x4x4-Solver is available under the MIT option.
 https://github.com/cs0x7f/TPR-4x4x4-Solver/tree/e432528210ddcc4fb75586a14163b172795caa9f#license-mit

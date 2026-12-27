@@ -81,10 +81,6 @@ export async function getClientsInRoom(room: string) {
 	return getSocketIO().in(room).fetchSockets();
 }
 
-export async function getClientIdsInRoom(room: string) {
-	return getSocketIO().in(room).allSockets();
-}
-
 export function joinRoom(client: SocketType, room: string) {
 	getSocketIO().in(client.id).socketsJoin(room);
 	client.join(room);
@@ -123,11 +119,25 @@ export async function getUserFromClient(client: SocketType): Promise<PublicUserA
 	return basicUser;
 }
 
-export function differentScramblers(players: DetailedClientInfo[], eventType?: string) {
-	if (!eventType || !['222', '222oh', '444', 'skewb', 'pyram', 'sq1'].includes(eventType)) {
-		return false;
+function scrambleVersion(client: SocketType, eventType?: string) {
+	const version = client.handshake.auth?.scrambleVersion ?? 1;
+	if (!eventType) return 1;
+	if (version >= 3 && ['333', '333oh', '333mirror', '333bl', '444'].includes(eventType)) {
+		return 3;
 	}
-	const versions = players.map(({client}) => client.handshake.auth?.scrambleVersion ?? 1);
+	if (version >= 2 && ['222', '222oh', '444', 'skewb', 'pyram', 'sq1'].includes(eventType)) {
+		return 2;
+	}
+	return 1;
+}
+
+export async function getLobbyScramblers(room: string) {
+	const clients = await getClientsInRoom(room);
+	return new Map(clients.map((client) => [client.id, scrambleVersion(client, '333')]));
+}
+
+export function differentScramblers(players: DetailedClientInfo[], eventType?: string) {
+	const versions = players.map(({client}) => scrambleVersion(client, eventType));
 	return new Set(versions).size > 1;
 }
 

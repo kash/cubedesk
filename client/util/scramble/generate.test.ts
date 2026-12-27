@@ -1,9 +1,13 @@
-import samples from '@/util/scramble/fixtures/scrambles-v2.json';
+import samples from '@/util/scramble/fixtures/scrambles-v3.json';
 import {generateScramble} from '@/util/scramble/generate';
 import {generateBigCube} from '@/util/scramble/puzzles/bigcube';
 import {generateClock} from '@/util/scramble/puzzles/clock';
 import {generateCube222} from '@/util/scramble/puzzles/cube222';
-import {generateCube333, generateCube333Blind} from '@/util/scramble/puzzles/cube333';
+import {
+	generateCube333,
+	generateCube333Blind,
+	solveCube333Facelets,
+} from '@/util/scramble/puzzles/cube333';
 import {generateCube444} from '@/util/scramble/puzzles/cube444';
 import {generateMegaminx} from '@/util/scramble/puzzles/megaminx';
 import {generatePyraminx} from '@/util/scramble/puzzles/pyraminx';
@@ -16,7 +20,7 @@ import {skewbFacelets} from '@/util/scramble/visual/skewb';
 import {layoutSquare1} from '@/util/scramble/visual/square1';
 import Cube from 'cubejs';
 
-const SOLVED_333 = cubeFacelets(3, '');
+const SOLVED_333 = new Cube().asString();
 
 function shortPositions(
 	faces: string,
@@ -72,7 +76,7 @@ function moves(scramble: string): string[] {
 
 describe('generateScramble', () => {
 	it.each(Object.entries(samples))(
-		'keeps seeded %s scrambles compatible with version 2',
+		'keeps seeded %s scrambles compatible with version 3',
 		(event, fixtures) => {
 			for (const [i, sample] of fixtures.entries()) {
 				const scramble = generateScramble(event, `golden:${i}`);
@@ -112,6 +116,14 @@ describe('random-position scrambles reach the position they were generated from'
 	});
 
 	it('3x3', () => {
+		expect(solveCube333Facelets(SOLVED_333)).toBe('');
+		for (const sample of samples['333']) {
+			const cube = new Cube().move(sample.scramble);
+			const solution = solveCube333Facelets(cube.asString());
+			expect(moves(solution).length).toBeLessThanOrEqual(21);
+			expect(cube.move(solution).isSolved()).toBe(true);
+		}
+
 		const oneMoveAway = 'RUFLDB'
 			.split('')
 			.flatMap((face) => [face, `${face}2`, `${face}'`])
