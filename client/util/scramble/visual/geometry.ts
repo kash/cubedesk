@@ -151,6 +151,25 @@ export function applyPermutation(colors: string[], permutation: number[]): strin
 	return next;
 }
 
+export function simulateThirdTurns(
+	model: {stickers: Sticker[]; permutations: Record<string, number[]>},
+	scramble: string,
+): string[] | null {
+	let colors = model.stickers.map((sticker) => sticker.color);
+	for (const token of scramble.split(/\s+/).filter(Boolean)) {
+		const match = /^([a-zA-Z]+)(2?)('?)$/.exec(token);
+		if (!match || !Object.hasOwn(model.permutations, match[1])) {
+			return null;
+		}
+		const permutation = model.permutations[match[1]];
+		const turns = Boolean(match[2]) === Boolean(match[3]) ? 1 : 2;
+		for (let i = 0; i < turns; i++) {
+			colors = applyPermutation(colors, permutation);
+		}
+	}
+	return colors;
+}
+
 export function buildVisual(polygons: VisualPolygon[], options: VisualOptions): PuzzleVisual {
 	const {gap, round} = options;
 	const lines = options.lines ?? [];

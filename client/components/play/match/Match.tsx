@@ -284,7 +284,7 @@ export default function Match(props: MatchProps) {
 		},
 	};
 
-	if (timerDisabled || winnerId.current || match?.ended_at || !isSocketConnected()) {
+	if (timerDisabled || !scramble || winnerId.current || match?.ended_at || !isSocketConnected()) {
 		params.disabled = true;
 	}
 

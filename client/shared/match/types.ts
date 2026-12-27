@@ -56,6 +56,7 @@ export interface MatchInputChatMessage {
 }
 
 export interface MatchUpdate {
+	scrambleVersionMismatch?: boolean;
 	match: SpectatorMatch;
 	standings: MatchStanding[];
 	spectatorCount: number;

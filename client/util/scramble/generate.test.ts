@@ -1,41 +1,70 @@
+import samples from '@/util/scramble/fixtures/scrambles-v3.json';
 import {generateScramble} from '@/util/scramble/generate';
 import {generateBigCube} from '@/util/scramble/puzzles/bigcube';
 import {generateClock} from '@/util/scramble/puzzles/clock';
-import {generateCube222, solveCube222In} from '@/util/scramble/puzzles/cube222';
-import {generateCube333, generateCube333Blind} from '@/util/scramble/puzzles/cube333';
+import {generateCube222} from '@/util/scramble/puzzles/cube222';
+import {
+	generateCube333,
+	generateCube333Blind,
+	solveCube333Facelets,
+} from '@/util/scramble/puzzles/cube333';
 import {generateCube444} from '@/util/scramble/puzzles/cube444';
 import {generateMegaminx} from '@/util/scramble/puzzles/megaminx';
-import {generatePyraminx, solvePyraminxIn} from '@/util/scramble/puzzles/pyraminx';
-import {generateSkewb, solveSkewbIn} from '@/util/scramble/puzzles/skewb';
+import {generatePyraminx} from '@/util/scramble/puzzles/pyraminx';
+import {generateSkewb} from '@/util/scramble/puzzles/skewb';
 import {generateSquare1} from '@/util/scramble/puzzles/square1';
 import {createSeededRandom, Random} from '@/util/scramble/random';
-import {
-	applyCubeMoves,
-	applyPyraminxScramble,
-	applySkewbScramble,
-	applySquare1Scramble,
-	cubeFacelets,
-	cubeRotations,
-	toCube222State,
-} from '@/util/scramble/test_models';
+import {cubeFacelets, layoutCube} from '@/util/scramble/visual/cube';
+import {pyraminxFacelets} from '@/util/scramble/visual/pyraminx';
+import {skewbFacelets} from '@/util/scramble/visual/skewb';
+import {layoutSquare1} from '@/util/scramble/visual/square1';
 import Cube from 'cubejs';
 
-const EVENTS = [
-	'222',
-	'333',
-	'333bl',
-	'444',
-	'555',
-	'666',
-	'777',
-	'pyram',
-	'skewb',
-	'sq1',
-	'clock',
-	'minx',
-	'fto',
-];
-const SOLVED_333 = cubeFacelets(applyCubeMoves(3, ''));
+const SOLVED_333 = new Cube().asString();
+
+function shortPositions(
+	faces: string,
+	suffixes: string[],
+	depth: number,
+	replay: (scramble: string) => string | null,
+) {
+	const positions = new Set<string>();
+	function visit(sequence: string, previous: string, remaining: number) {
+		const state = replay(sequence);
+		if (!state) throw new Error(`Invalid test moves ${sequence}`);
+		positions.add(state);
+		if (!remaining) return;
+		for (const face of faces) {
+			if (face === previous) continue;
+			for (const suffix of suffixes) {
+				visit(sequence + ' ' + face + suffix, face, remaining - 1);
+			}
+		}
+	}
+	visit('', '', depth);
+	return positions;
+}
+
+function replaySquare1(scramble: string) {
+	let top = [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7];
+	let bottom = [8, 9, 9, 10, 11, 11, 12, 13, 13, 14, 15, 15];
+	let flipped = false;
+	const shift = (ring: number[], amount: number) =>
+		ring.map((_, i) => ring[(i + 12 - amount) % 12]);
+	for (const token of scramble.match(/\([^)]*\)|\//g) ?? []) {
+		if (token === '/') {
+			for (let i = 0; i < 6; i++) {
+				[top[i], bottom[i]] = [bottom[i], top[i]];
+			}
+			flipped = !flipped;
+		} else {
+			const [a, b] = token.slice(1, -1).split(',').map(Number);
+			top = shift(top, a);
+			bottom = shift(bottom, b);
+		}
+	}
+	return {top, bottom, flipped};
+}
 
 function seeds(count: number, label: string) {
 	return Array.from({length: count}, (_, i) => createSeededRandom(`${label}:${i}`));
@@ -46,14 +75,23 @@ function moves(scramble: string): string[] {
 }
 
 describe('generateScramble', () => {
-	it.each(EVENTS)('gives the same %s scramble for the same seed', (event) => {
-		const first = generateScramble(event, 'match-1:0');
-
-		expect(first).not.toBe('');
-		expect(generateScramble(event, 'match-1:0')).toBe(first);
-		expect(generateScramble(event, 'match-1:1')).not.toBe(first);
-		expect(generateScramble(event, 'match-2:0')).not.toBe(first);
-	});
+	it.each(Object.entries(samples))(
+		'keeps seeded %s scrambles compatible with version 3',
+		(event, fixtures) => {
+			for (const [i, sample] of fixtures.entries()) {
+				const scramble = generateScramble(event, `golden:${i}`);
+				expect(scramble).toBe(sample.scramble);
+				if (/^[2-7]/.test(event) && 'colors' in sample) {
+					const cube = layoutCube(scramble, Number(event[0]));
+					if (!cube) throw new Error(`Invalid ${event} preview`);
+					const colors = [cube.U, cube.L, cube.F, cube.R, cube.B, cube.D].flat();
+					expect(colors.join(' ')).toBe(sample.colors);
+				}
+			}
+			expect(generateScramble(event, 'golden:0')).toBe(fixtures[0].scramble);
+			expect(new Set(fixtures.map(({scramble}) => scramble)).size).toBe(fixtures.length);
+		},
+	);
 
 	it('gives different scrambles without a seed', () => {
 		expect(generateScramble('333')).not.toBe(generateScramble('333'));
@@ -67,21 +105,29 @@ describe('generateScramble', () => {
 
 describe('random-position scrambles reach the position they were generated from', () => {
 	it('2x2', () => {
+		const tooClose = shortPositions('URF', ['', '2', "'"], 3, (s) => cubeFacelets(2, s));
 		for (const random of seeds(15, '222')) {
 			const {scramble, state} = generateCube222(random);
 
 			expect(moves(scramble)).toHaveLength(11);
-			expect(toCube222State(applyCubeMoves(2, scramble))).toEqual(state);
-			expect(solveCube222In(state, 3)).toBeNull();
-			expect(solveCube222In(state, 11)).not.toBeNull();
+			expect(cubeFacelets(2, scramble)).toBe(state);
+			expect(tooClose.has(state)).toBe(false);
 		}
 	});
 
 	it('3x3', () => {
+		expect(solveCube333Facelets(SOLVED_333)).toBe('');
+		for (const sample of samples['333']) {
+			const cube = new Cube().move(sample.scramble);
+			const solution = solveCube333Facelets(cube.asString());
+			expect(moves(solution).length).toBeLessThanOrEqual(21);
+			expect(cube.move(solution).isSolved()).toBe(true);
+		}
+
 		const oneMoveAway = 'RUFLDB'
 			.split('')
 			.flatMap((face) => [face, `${face}2`, `${face}'`])
-			.map((move) => cubeFacelets(applyCubeMoves(3, move)));
+			.map((move) => cubeFacelets(3, move));
 
 		for (const random of seeds(20, '333')) {
 			const {scramble, facelets} = generateCube333(random);
@@ -89,7 +135,7 @@ describe('random-position scrambles reach the position they were generated from'
 			cube.move(scramble);
 
 			expect(moves(scramble).length).toBeLessThanOrEqual(21);
-			expect(cubeFacelets(applyCubeMoves(3, scramble))).toBe(facelets);
+			expect(cubeFacelets(3, scramble)).toBe(facelets);
 			expect(cube.asString()).toBe(facelets);
 			expect([SOLVED_333, ...oneMoveAway]).not.toContain(facelets);
 		}
@@ -118,15 +164,23 @@ describe('random-position scrambles reach the position they were generated from'
 			expect(turns.length).toBeLessThanOrEqual(21);
 			expect(turns.every((move) => /^[RUFLDB][2']?$/.test(move))).toBe(true);
 			expect(orientation.every((move) => /^[RUF]w[2']?$/.test(move))).toBe(true);
-			expect(cubeFacelets(applyCubeMoves(3, turns.join(' ')))).toBe(facelets);
+			expect(cubeFacelets(3, turns.join(' '))).toBe(facelets);
 
 			if (orientation.length) {
 				const lastAxis = 'RUFLDB'.indexOf(turns[turns.length - 1][0]) % 3;
 				expect(lastAxis).not.toBe('RUF'.indexOf(orientation[0][0]));
 			}
 
-			const rotated = applyCubeMoves(3, orientation.join(' '));
-			orientations.set(orientation.join(' '), rotated.map((face) => face[1][1]).join(''));
+			const rotated = cubeFacelets(3, scramble);
+			expect(rotated).toBe(
+				new Cube()
+					.move(scramble.replace(/([RUF])w/g, (_, face) => face.toLowerCase()))
+					.asString(),
+			);
+			orientations.set(
+				orientation.join(' '),
+				[4, 13, 22, 31, 40, 49].map((i) => rotated![i]).join(''),
+			);
 		}
 
 		expect(orientations.size).toBe(24);
@@ -134,14 +188,14 @@ describe('random-position scrambles reach the position they were generated from'
 	});
 
 	it('4x4', () => {
-		const rotations = cubeRotations();
+		const rotations = ['', 'x', 'x2', "x'", 'z', "z'"].flatMap((x) =>
+			['', 'y', 'y2', "y'"].map((y) => x + ' ' + y),
+		);
 		expect(rotations).toHaveLength(24);
 
 		for (const random of seeds(6, '444')) {
 			const {scramble, facelets} = generateCube444(random);
-			const reached = rotations.map((rotation) =>
-				cubeFacelets(applyCubeMoves(4, `${scramble} ${rotation}`)),
-			);
+			const reached = rotations.map((rotation) => cubeFacelets(4, `${scramble} ${rotation}`));
 
 			expect(moves(scramble).every((move) => /^[RUFLDB]w?[2']?$/.test(move))).toBe(true);
 			expect(facelets).toHaveLength(96);
@@ -150,6 +204,7 @@ describe('random-position scrambles reach the position they were generated from'
 	});
 
 	it('Pyraminx', () => {
+		const tooClose = shortPositions('ULRB', ['', "'"], 5, pyraminxFacelets);
 		for (const random of seeds(60, 'pyram')) {
 			const {scramble, state} = generatePyraminx(random);
 			const turns = moves(scramble);
@@ -158,31 +213,33 @@ describe('random-position scrambles reach the position they were generated from'
 			expect(turns.slice(0, 11).every((move) => /^[ULRB]'?$/.test(move))).toBe(true);
 			expect(turns.slice(11)).toEqual(tips);
 			expect(new Set(tips.map((move) => move[0])).size).toBe(tips.length);
-			expect(applyPyraminxScramble(scramble)).toEqual(state);
-			expect(solvePyraminxIn(state, 5, random)).toBeNull();
+			expect(pyraminxFacelets(scramble)).toBe(state);
+			expect(tooClose.has(pyraminxFacelets(turns.slice(0, 11).join(' '))!)).toBe(false);
 		}
 	});
 
 	it('Skewb', () => {
+		const tooClose = shortPositions('ULRB', ['', "'"], 6, skewbFacelets);
 		for (const random of seeds(60, 'skewb')) {
 			const {scramble, state} = generateSkewb(random);
 
 			expect(moves(scramble)).toHaveLength(11);
 			expect(moves(scramble).every((move) => /^[RULB]'?$/.test(move))).toBe(true);
-			expect(applySkewbScramble(scramble)).toEqual(state);
-			expect(solveSkewbIn(state, 6, random)).toBeNull();
+			expect(skewbFacelets(scramble)).toBe(state);
+			expect(tooClose.has(state)).toBe(false);
 		}
 	});
 
 	it('Square-1', () => {
 		for (const random of seeds(40, 'sq1')) {
 			const {scramble, state} = generateSquare1(random);
-			const turns = scramble.match(/\([^)]*\)|\//g) ?? [];
+			const turns = scramble.match(/\(-?\d+,-?\d+\)|\//g) ?? [];
 
 			expect(turns.join(' ')).toBe(scramble);
 			expect(turns.length).toBeGreaterThanOrEqual(11);
-			expect(applySquare1Scramble(scramble).equals(state)).toBe(true);
-			expect(state.isSolved()).toBe(false);
+			expect(layoutSquare1(scramble)).not.toBeNull();
+			expect(replaySquare1(scramble)).toEqual(state);
+			expect(state).not.toEqual(replaySquare1(''));
 		}
 	});
 });

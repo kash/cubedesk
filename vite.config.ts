@@ -1,6 +1,6 @@
+import {sentryVitePlugin} from '@sentry/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import {sentryVitePlugin} from '@sentry/vite-plugin';
 import {readFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -103,6 +103,19 @@ export default defineConfig(({command, isSsrBuild}) => {
 					'process.env.RESOURCES_BASE_URI': JSON.stringify(resourceBase),
 				},
 		plugins: [
+			{
+				name: 'cubedesk-scramble-notices',
+				apply: 'build',
+				generateBundle() {
+					this.emitFile({
+						type: 'asset',
+						fileName: 'scramble-notices.txt',
+						source: readFileSync(
+							path.resolve(rootDir, 'client/util/scramble/NOTICE.txt'),
+						),
+					});
+				},
+			},
 			legacyCssLayerPlugin(),
 			react(),
 			tailwindcss(),

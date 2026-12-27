@@ -8,7 +8,7 @@ import {listenForTimerEvents} from '@/components/play/match/events/timer';
 import {listenForMatchUpdates} from '@/components/play/match/events/update';
 import {listenForMatchWarnings} from '@/components/play/match/events/warnings';
 import {useMatchContext} from '@/components/play/match/Match';
-import {getMatchScramble, getNewScramble} from '@/components/timer/helpers/scramble';
+import {getMatchScramble} from '@/components/timer/helpers/scramble';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useMe} from '@/util/hooks/useMe';
 import {toastError} from '@/util/toast';
@@ -26,12 +26,14 @@ export default function Listeners(props: Props) {
 	const matchId = match?.id;
 
 	useEffect(() => {
+		setScramble(null);
+		if (!matchId) {
+			return;
+		}
 		let cancelled = false;
 		const ct = getEventTypeInfoById(eventType);
 		const scrambleTypeId = ct?.scramble ?? eventType;
-		const pending = matchId
-			? getMatchScramble(scrambleTypeId, matchId, solveIndex)
-			: getNewScramble(scrambleTypeId);
+		const pending = getMatchScramble(scrambleTypeId, matchId, solveIndex);
 
 		void pending.then((scramble) => {
 			if (!cancelled) {

@@ -83,7 +83,7 @@ export function listenForMatchUpdates() {
 		- When match has not started yet
 		 */
 		let timerDisabled = false;
-		if (solveCount > minSolves || !match.started_at) {
+		if (solveCount > minSolves || !match.started_at || data.scrambleVersionMismatch) {
 			timerDisabled = true;
 		}
 
@@ -145,6 +145,10 @@ export function listenForMatchUpdates() {
 
 			message = `Waiting for ${getPlayerCountText(playersNeeded)}...`;
 			setTimerDisabled(true);
+		}
+
+		if (data.scrambleVersionMismatch) {
+			message = 'Players are using different scramblers. Everyone should refresh this match.';
 		}
 
 		if (matchEnded) {
