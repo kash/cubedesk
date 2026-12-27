@@ -7,14 +7,18 @@ import {MatchLobby} from '@/types/match';
 describe('match players in lobby', () => {
 	test('leave one unmatched', async () => {
 		const matchLobby = testGenerateMatchLobbyRows(11);
-		const clientIdsInRoomSpy = spyOnClientIds(matchLobby);
+		const scramblersSpy = spyOnScramblers(matchLobby, [1, 3, 1, 3, 1]);
 
 		const res = await getPlayerPairsByGameType(GameType.HEAD_TO_HEAD, matchLobby);
-		expect(clientIdsInRoomSpy).toBeCalledTimes(1);
+		expect(scramblersSpy).toBeCalledTimes(1);
 
 		expect(res).not.toBeNull();
 		expect(res.remove.length).toBe(10);
 		expect(res.pair.length).toBe(5);
+		const oldClients = new Set([matchLobby[0], matchLobby[2], matchLobby[4]]);
+		for (const [a, b] of res.pair) {
+			expect(oldClients.has(a)).toBe(oldClients.has(b));
+		}
 	});
 
 	test('remove old records', async () => {
@@ -27,7 +31,7 @@ describe('match players in lobby', () => {
 		});
 
 		const matchLobby = [...oldRecs, ...validRecs];
-		spyOnClientIds(matchLobby);
+		spyOnScramblers(matchLobby);
 
 		const res = await getPlayerPairsByGameType(GameType.HEAD_TO_HEAD, matchLobby);
 
@@ -37,7 +41,7 @@ describe('match players in lobby', () => {
 
 	test('no duplicates', async () => {
 		const matchLobby = testGenerateMatchLobbyRows(100);
-		spyOnClientIds(matchLobby);
+		spyOnScramblers(matchLobby);
 
 		const res = await getPlayerPairsByGameType(GameType.HEAD_TO_HEAD, matchLobby);
 		const processedUserIds: Record<string, boolean> = {};
@@ -63,7 +67,7 @@ describe('match players in lobby', () => {
 
 			return [...arr, ...recs];
 		}, []);
-		spyOnClientIds(matchLobby);
+		spyOnScramblers(matchLobby);
 
 		const res = await getPlayerPairsByGameType(GameType.HEAD_TO_HEAD, matchLobby);
 
@@ -83,10 +87,11 @@ describe('match players in lobby', () => {
 		expect(pairsWithBigGaps).toBe(0);
 	});
 
-	function spyOnClientIds(matchLobby: MatchLobby[]) {
-		return jest.spyOn(SocketUtils, 'getClientIdsInRoom').mockImplementation(() => {
-			const clientIds = matchLobby.map((row) => row.client_id);
-			return Promise.resolve(new Set(clientIds));
+	function spyOnScramblers(matchLobby: MatchLobby[], versions: number[] = []) {
+		return jest.spyOn(SocketUtils, 'getLobbyScramblers').mockImplementation(() => {
+			return Promise.resolve(
+				new Map(matchLobby.map((row, i) => [row.client_id, versions[i] ?? 3])),
+			);
 		});
 	}
 });

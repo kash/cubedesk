@@ -1,6 +1,6 @@
 import {MatchRoom} from '@/client/shared/match/events';
 import {getLobbyRoomName} from '@/server/match/match';
-import {getClientIdsInRoom} from '@/server/match/util';
+import {getLobbyScramblers} from '@/server/match/util';
 import {GameType} from '@/shared/match/consts';
 import {MatchLobby} from '@/types/match';
 
@@ -9,6 +9,7 @@ const MAX_TIME_IN_LOBBY_MS = 5 * 60 * 1000;
 const MAX_ELO_DIFF = 900;
 
 export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: MatchLobby[]) {
+	if (!matchLobby.length) return {remove: [], pair: []};
 	const now = new Date();
 
 	const recsByElo = sortMatchLobbyRecords(matchLobby, 'elo');
@@ -17,7 +18,7 @@ export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: M
 	const playerPairs: [MatchLobby, MatchLobby][] = [];
 	const lobbyRoomName = getLobbyRoomName(gameType, MatchRoom.LOBBY);
 
-	const clientsInLobbyIds = await getClientIdsInRoom(lobbyRoomName);
+	const scramblers = await getLobbyScramblers(lobbyRoomName);
 	const processedUserIds: Record<string, MatchLobby> = {};
 
 	for (const rec of recsByWait) {
@@ -29,7 +30,7 @@ export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: M
 
 		// Client has been in lobby for too long
 		const msInLobby = now.getTime() - rec.created_at.getTime();
-		if (msInLobby > MAX_TIME_IN_LOBBY_MS || !clientsInLobbyIds.has(rec.client_id)) {
+		if (msInLobby > MAX_TIME_IN_LOBBY_MS || !scramblers.has(rec.client_id)) {
 			processedUserIds[rec.user_id] = rec;
 			continue;
 		}
@@ -62,7 +63,8 @@ export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: M
 			if (candidate.user_id === rec.user_id || processedUserIds[candidate.user_id]) {
 				continue;
 			}
-			if (clientsInLobbyIds.has(candidate.client_id)) {
+			if (scramblers.has(candidate.client_id)) {
+				if (scramblers.get(candidate.client_id) !== scramblers.get(rec.client_id)) continue;
 				pairedUser = candidate;
 				break;
 			} else {

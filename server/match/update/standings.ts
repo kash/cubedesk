@@ -10,7 +10,12 @@ import MatchTypeLogic from '@/server/match/match_types/match_type_interface';
 import {MatchCacher} from '@/server/match/update/match_cacher';
 import {updateMatchWithWinner} from '@/server/match/update/on_win';
 import {emitMatchStateUpdate} from '@/server/match/update/send';
-import {getRoomSize, getUsersInRoom} from '@/server/match/util';
+import {
+	differentScramblers,
+	getPlayersInRoom,
+	getRoomSize,
+	getUsersInRoom,
+} from '@/server/match/util';
 import {getMatchById} from '@/server/models/match';
 import {lockMatchPlayers} from '@/server/models/match_participation';
 import {FullMatch} from '@/types/match';
@@ -28,12 +33,13 @@ export async function sendMatchUpdateById(matchId: string) {
 export async function sendMatchUpdate(match: FullMatch) {
 	const matchType = getMatchTypeByMatch(match);
 
-	const [spectatorCount, playersInRoom, playersInRematchRoom] = await Promise.all([
+	const [spectatorCount, players, playersInRematchRoom] = await Promise.all([
 		getRoomSize(getMatchSpectatorsRoomName(match)),
-		getUsersInRoom(getMatchPlayersRoomName(match)),
+		getPlayersInRoom(getMatchPlayersRoomName(match)),
 		getUsersInRoom(getRematchRoomName(match)),
 	]);
 
+	const playersInRoom = players.map(({user}) => user);
 	let standings = getMatchStandings(match, matchType, playersInRoom);
 	let updatedMatch = match;
 	if (match.started_at && !match.ended_at && standings.length) {
@@ -58,6 +64,10 @@ export async function sendMatchUpdate(match: FullMatch) {
 
 	const payload: MatchUpdate = {
 		standings,
+		scrambleVersionMismatch: differentScramblers(
+			players,
+			match.match_session.game_options.event_type,
+		),
 		match: updatedMatch,
 		playersInRoomCount: playersInRoom.length,
 		playersInRematchRoom,

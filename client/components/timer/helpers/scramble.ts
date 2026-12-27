@@ -1,13 +1,14 @@
 import type {ScrambleSeed} from '@/util/scramble/generate';
 import {setTimerParam} from '@/components/timer/helpers/params';
 import {ITimerContext} from '@/components/timer/Timer';
+import {SCRAMBLE_VERSION} from '@/shared/match/consts';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {generateScrambleInWorker} from '@/util/scramble/worker';
 
 // One scramble per scramble type, generated ahead of time in a worker. The solvers build lookup tables on the first
 // scramble of each type, which takes seconds for 4x4 on phones, so scrambles are taken from here instead of being
 // generated during a tap.
-const NEXT_SCRAMBLES_KEY = 'cubedesk.nextScrambles';
+const NEXT_SCRAMBLES_KEY = `cubedesk.nextScrambles.v${SCRAMBLE_VERSION}`;
 const MAX_MATCH_SCRAMBLES = 6;
 
 const matchScrambles = new Map<string, Promise<string>>();

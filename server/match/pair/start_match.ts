@@ -4,6 +4,7 @@ import {emitMatchStateUpdate} from '@/server/match/update/send';
 import {sendMatchUpdateById} from '@/server/match/update/standings';
 import {
 	DetailedClientInfo,
+	differentScramblers,
 	getClientsInRoom,
 	getUserFromClient,
 	joinRoom,
@@ -23,12 +24,13 @@ export async function pairPlayersInRoom(
 	gameOptions: GameOptionsInput | null,
 	options: {session?: MatchSession; match?: Match; lobbyIds?: string[]} = {},
 ): Promise<boolean> {
-	const {session: existingSession, match: existingMatch, lobbyIds} = options;
+	const {match: existingMatch, lobbyIds} = options;
+	const existingSession = options.session ?? existingMatch?.match_session;
 	// Will return null if not enough users in the room
 	const clientsToAddToMatch = await getClientsToAddToMatchFromRoom(
 		gameType,
 		clientsInRoom,
-		existingSession || existingMatch?.match_session,
+		existingSession,
 	);
 
 	if (
@@ -36,6 +38,11 @@ export async function pairPlayersInRoom(
 		!clientsToAddToMatch.length ||
 		clientsToAddToMatch.some((c) => !c)
 	) {
+		return false;
+	}
+
+	const eventType = existingSession?.game_options?.event_type ?? gameOptions?.event_type;
+	if (differentScramblers(clientsToAddToMatch, eventType)) {
 		return false;
 	}
 

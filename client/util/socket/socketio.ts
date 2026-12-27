@@ -1,4 +1,5 @@
 import {SocketConst} from '@/client/shared/socket_costs';
+import {SCRAMBLE_VERSION} from '@/shared/match/consts';
 import {ClientToServerEvents, ServerToClientEvents} from '@/shared/match/socketio.types';
 import {toastError} from '@/util/toast';
 import {checkSession} from '@/util/trpc';
@@ -15,6 +16,7 @@ export function initSocketIO() {
 
 	socket = io({
 		forceNew: true,
+		auth: {scrambleVersion: SCRAMBLE_VERSION},
 	});
 
 	socket.on('connect', onReconnect);
