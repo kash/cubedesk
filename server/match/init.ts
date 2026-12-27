@@ -7,6 +7,7 @@ import Elimination from '@/server/match/match_types/elimination';
 import {genericIoListen} from '@/server/match/match_types/generic';
 import HeadToHead from '@/server/match/match_types/head_to_head';
 import MatchTypeLogic from '@/server/match/match_types/match_type_interface';
+import {initOverlay} from '@/server/match/overlay';
 import {
 	authenticateSocket,
 	bindSessionRooms,
@@ -49,6 +50,7 @@ export function initSocket(server) {
 	// ElastiCache Serverless only supports sharded pub/sub; the classic adapter needs PSUBSCRIBE
 	const socketAdaptor = createShardedAdapter(getRedisPubClient(), getRedisSubClient());
 	io.adapter(socketAdaptor);
+	initOverlay(io.of('/overlay'));
 	io.use(authenticateSocket);
 	io.on('connection', bindSessionRooms);
 
@@ -70,8 +72,10 @@ export function getSocketIO() {
 
 export function disconnectSessionSockets(sessionId: string) {
 	io?.in(sessionRoom(sessionId)).disconnectSockets(true);
+	io?.of('/overlay').in(sessionRoom(sessionId)).disconnectSockets(true);
 }
 
 export function disconnectUserSockets(userId: string) {
 	io?.in(userRoom(userId)).disconnectSockets(true);
+	io?.of('/overlay').in(userRoom(userId)).disconnectSockets(true);
 }

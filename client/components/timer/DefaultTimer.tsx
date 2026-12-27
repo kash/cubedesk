@@ -1,3 +1,4 @@
+import StreamOverlay from '@/components/timer/StreamOverlay';
 import Timer from '@/components/timer/Timer';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
@@ -18,5 +19,10 @@ export default function DefaultTimer() {
 		[loggedIn, sessionId, eventType],
 	);
 
-	return <Timer demoMode={!loggedIn} discordPrompt={loggedIn} solvesFilter={timerSolveData} />;
+	return (
+		<>
+			{loggedIn && <StreamOverlay />}
+			<Timer demoMode={!loggedIn} discordPrompt={loggedIn} solvesFilter={timerSolveData} />
+		</>
+	);
 }
