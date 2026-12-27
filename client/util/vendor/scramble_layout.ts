@@ -104,7 +104,10 @@ export type ScrambleLayout = {
 export function layoutScramble(scramble, size): ScrambleLayout | null {
 	const moves = splitScramble(scramble).map(parseMove);
 
-	const validMoves = moves.every((move) => move.depth <= Math.floor(size / 2) && DIRECTIONS.includes(move.direction));
+	const maxDepth = size === 3 ? 2 : Math.floor(size / 2);
+	const validMoves = moves.every(
+		(move) => move.depth <= maxDepth && DIRECTIONS.includes(move.direction),
+	);
 
 	if (!validMoves) {
 		return null;

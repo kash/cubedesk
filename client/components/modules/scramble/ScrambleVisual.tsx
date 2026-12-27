@@ -33,10 +33,10 @@ const PUZZLE_LAYOUTS: Record<
 	(scramble: string, frontFace: boolean) => PuzzleVisual | null
 > = {
 	fto: layoutFto,
-	megaminx: layoutMegaminx,
-	pyraminx: layoutPyraminx,
+	minx: layoutMegaminx,
+	pyram: layoutPyraminx,
 	skewb: layoutSkewb,
-	square1: layoutSquare1,
+	sq1: layoutSquare1,
 };
 
 interface Props {
