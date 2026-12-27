@@ -1,9 +1,9 @@
 import {
-	applyPermutation,
 	buildClockwisePermutation,
 	buildVisual,
 	Point,
 	PuzzleVisual,
+	simulateThirdTurns,
 	Sticker,
 	Vec3,
 } from '@/util/scramble/visual/geometry';
@@ -140,24 +140,18 @@ function getModel() {
 	return cache;
 }
 
+export function skewbFacelets(scramble: string) {
+	return simulateThirdTurns(getModel(), scramble)?.join('') ?? null;
+}
+
 export function layoutSkewb(scramble: string, frontFace = false): PuzzleVisual | null {
-	const {stickers, permutations} = getModel();
-	let colors = stickers.map((sticker) => sticker.color);
-
-	for (const token of scramble.split(/\s+/).filter(Boolean)) {
-		const match = token.match(/^([ULRB])(2?)('?)$/);
-		if (!match) {
-			return null;
-		}
-
-		const permutation = permutations[match[1]];
-		const turns = (match[2] ? 2 : 1) * (match[3] ? 2 : 1);
-		for (let i = 0; i < turns % 3; i++) {
-			colors = applyPermutation(colors, permutation);
-		}
+	const model = getModel();
+	const colors = simulateThirdTurns(model, scramble);
+	if (!colors) {
+		return null;
 	}
 
-	const polygons = stickers
+	const polygons = model.stickers
 		.map((sticker, index) => ({
 			points: sticker.polygon,
 			color: colors[index],

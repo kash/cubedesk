@@ -123,19 +123,30 @@ export async function getUserFromClient(client: SocketType): Promise<PublicUserA
 	return basicUser;
 }
 
+export function differentScramblers(players: DetailedClientInfo[], eventType?: string) {
+	if (!eventType || !['222', '222oh', '444', 'skewb', 'pyram', 'sq1'].includes(eventType)) {
+		return false;
+	}
+	const versions = players.map(({client}) => client.handshake.auth?.scrambleVersion ?? 1);
+	return new Set(versions).size > 1;
+}
+
 export async function getUsersInRoom(room: string) {
-	const users: PublicUserAccount[] = [];
+	return (await getPlayersInRoom(room)).map(({user}) => user);
+}
+
+export async function getPlayersInRoom(room: string) {
+	const players: DetailedClientInfo[] = [];
 	const clientsInRoom = await getClientsInRoom(room);
 	for (const client of clientsInRoom) {
 		try {
-			const {user} = await getDetailedClientInfo(client);
-			users.push(user);
+			players.push(await getDetailedClientInfo(client));
 		} catch {
 			// skip clients without a resolvable user
 		}
 	}
 
-	return users;
+	return players;
 }
 
 export function leaveAllMatchRooms(c: SocketType) {

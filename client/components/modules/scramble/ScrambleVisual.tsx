@@ -2,13 +2,13 @@ import Empty from '@/components/common/Empty';
 import Face from '@/components/modules/scramble/Face';
 import PuzzleSvg from '@/components/modules/scramble/PuzzleSvg';
 import {getEventTypeInfoById, getScrambleTypeById} from '@/util/cubes/util';
+import {layoutCube} from '@/util/scramble/visual/cube';
 import {layoutFto} from '@/util/scramble/visual/fto';
 import {PuzzleVisual} from '@/util/scramble/visual/geometry';
 import {layoutMegaminx} from '@/util/scramble/visual/megaminx';
 import {layoutPyraminx} from '@/util/scramble/visual/pyraminx';
 import {layoutSkewb} from '@/util/scramble/visual/skewb';
 import {layoutSquare1} from '@/util/scramble/visual/square1';
-import {layoutScramble} from '@/util/vendor/scramble_layout';
 import React, {useMemo} from 'react';
 
 export const COLOR_MAP = {
@@ -52,10 +52,6 @@ export default function ScrambleVisual(props: Props) {
 
 	const width = props.width || '100%';
 
-	function scrambleIsSupported(scrambleType) {
-		return ['222', '333', '333bl', '444', '555', '666', '777'].indexOf(scrambleType) > -1;
-	}
-
 	const ct = getEventTypeInfoById(eventType ?? '');
 	const cubeScramble = getScrambleTypeById(ct?.scramble ?? '');
 	const puzzleLayout = cubeScramble ? PUZZLE_LAYOUTS[cubeScramble.id] : undefined;
@@ -68,19 +64,11 @@ export default function ScrambleVisual(props: Props) {
 		return puzzleLayout(scramble, !!frontFace);
 	}, [puzzleLayout, scramble, frontFace]);
 
-	const visual = useMemo(() => {
-		if (!eventType || !scramble || !cubeScramble) {
-			return;
-		}
-
-		if (!scrambleIsSupported(cubeScramble.id)) {
-			return;
-		}
-
-		return layoutScramble(scramble, cubeScramble.size);
-	}, [eventType, scramble, cubeScramble]);
-
 	const cubeSize = cubeScramble?.size;
+	const visual = useMemo(
+		() => (cubeSize && scramble ? layoutCube(scramble, cubeSize) : null),
+		[cubeSize, scramble],
+	);
 
 	if (puzzleLayout) {
 		if (!puzzleVisual) {
@@ -94,8 +82,7 @@ export default function ScrambleVisual(props: Props) {
 		);
 	}
 
-	const supported = scrambleIsSupported(cubeScramble?.id);
-	if (!supported) {
+	if (!cubeSize) {
 		return <Empty text="No scramble visual available" centered compact={compact} />;
 	}
 
