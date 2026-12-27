@@ -1,25 +1,24 @@
-// GAN Gen1 smart cube connection, protocol details from csTimer (GPL-3.0) by cs0x7f
 import Aes128 from '@/util/smart-cube/aes';
 import {CubeConnection, GattQueue} from '@/util/smart-cube/connection';
 import EventStream from '@/util/smart-cube/events';
 import {
 	batteryEvent,
+	BitReader,
 	FACES,
 	moveEvent,
 	SmartCubeCommand,
 	SmartCubeEvent,
 } from '@/util/smart-cube/protocol';
 
-export const GAN_GEN1_SERVICE = '0000fff0-0000-1000-8000-00805f9b34fb';
-export const GAN_GEN1_DEVICE_INFO_SERVICE = '0000180a-0000-1000-8000-00805f9b34fb';
-const FIRMWARE_CHARACTERISTIC = '00002a28-0000-1000-8000-00805f9b34fb';
-const HARDWARE_CHARACTERISTIC = '00002a23-0000-1000-8000-00805f9b34fb';
-const FACELETS_CHARACTERISTIC = '0000fff2-0000-1000-8000-00805f9b34fb';
-const STATE_CHARACTERISTIC = '0000fff5-0000-1000-8000-00805f9b34fb';
-const BATTERY_CHARACTERISTIC = '0000fff7-0000-1000-8000-00805f9b34fb';
+function uuid(short: string) {
+	return `0000${short}-0000-1000-8000-00805f9b34fb`;
+}
 
-// Indexed by the firmware's minor version, salted with the hardware ID
-const GAN_GEN1_KEYS = [
+export const GAN_GEN1_SERVICE = uuid('fff0');
+export const GAN_GEN1_DEVICE_INFO_SERVICE = uuid('180a');
+
+const BATTERY_INTERVAL = 60_000;
+const FIRMWARE_KEYS = [
 	[
 		0xc6, 0xca, 0x15, 0xdf, 0x4f, 0x6e, 0x13, 0xb6, 0x77, 0x0d, 0xe6, 0x59, 0x3a, 0xaf, 0xba,
 		0xa2,
@@ -29,168 +28,165 @@ const GAN_GEN1_KEYS = [
 		0xf1,
 	],
 ];
-// The state only holds this many of the most recent moves
-const MOVE_HISTORY_LENGTH = 6;
-const POLL_RETRY_DELAY = 500;
-const BATTERY_POLL_INTERVAL = 60_000;
 
-/** Firmware 1.0.8 and up of 1.0.x and 1.1.x encrypt with a known key, earlier versions don't encrypt */
-async function readEncryptionKey(gatt: BluetoothRemoteGATTServer) {
+async function readCipher(gatt: BluetoothRemoteGATTServer) {
 	const info = await gatt.getPrimaryService(GAN_GEN1_DEVICE_INFO_SERVICE);
-	const firmware = await (await info.getCharacteristic(FIRMWARE_CHARACTERISTIC)).readValue();
-	const version =
-		(firmware.getUint8(0) << 16) | (firmware.getUint8(1) << 8) | firmware.getUint8(2);
-	if (version <= 0x010007 || (version & 0xfffe00) !== 0x010000) return null;
+	const firmware = await info.getCharacteristic(uuid('2a28'));
+	const version = await firmware.readValue();
+	if (version.byteLength < 3) throw new Error('Incomplete GAN firmware version');
 
-	const hardware = await (await info.getCharacteristic(HARDWARE_CHARACTERISTIC)).readValue();
-	const key = [...GAN_GEN1_KEYS[(version >> 8) & 0xff]];
-	for (let i = 0; i < 6; i++) {
-		key[i] = (key[i] + hardware.getUint8(5 - i)) & 0xff;
+	const minor = version.getUint8(1);
+	if (version.getUint8(0) !== 1 || minor > 1 || (minor === 0 && version.getUint8(2) < 8)) {
+		return null;
 	}
-	return new Aes128(new Uint8Array(key));
+
+	const systemId = await info.getCharacteristic(uuid('2a23'));
+	const id = await systemId.readValue();
+	if (id.byteLength < 6) throw new Error('Incomplete GAN system ID');
+	const key = new Uint8Array(FIRMWARE_KEYS[minor]);
+	for (let i = 0; i < 6; i++) key[i] += id.getUint8(5 - i);
+	return new Aes128(key);
 }
 
-/**
- * 8 facelets per face as 3 bit color codes, the centers aren't included. Bytes are swapped in pairs. Returns
- * null if the result isn't a valid cube.
- */
 function parseFacelets(data: Uint8Array) {
 	if (data.length < 18) return null;
+	const bytes = new Uint8Array(18);
+	for (let i = 0; i < bytes.length; i++) bytes[i] = data[i ^ 1];
+
+	const reader = new BitReader(bytes);
+	const counts = new Uint8Array(FACES.length);
 	let facelets = '';
-	for (let face = 0; face < 6; face++) {
-		const i = face * 3;
-		const bits = (data[i ^ 1] << 16) | (data[(i + 1) ^ 1] << 8) | data[(i + 2) ^ 1];
-		for (let shift = 21; shift >= 0; shift -= 3) {
-			facelets += FACES[(bits >> shift) & 7] ?? '?';
-			if (shift === 12) facelets += FACES[face];
+	let bit = 0;
+	for (let face = 0; face < FACES.length; face++) {
+		for (let sticker = 0; sticker < 9; sticker++) {
+			const color = sticker === 4 ? face : reader.bits(bit, 3);
+			if (color >= FACES.length) return null;
+			counts[color]++;
+			facelets += FACES[color];
+			if (sticker !== 4) bit += 3;
 		}
 	}
-
-	const isValid = [...FACES].every((face) => facelets.split(face).length - 1 === 9);
-	return isValid ? facelets : null;
+	return counts.every((count) => count === 9) ? facelets : null;
 }
 
-/** GAN Gen1 protocol: the original GAN356 i. The cube doesn't notify, so its state has to be polled. */
 export class GanGen1Connection implements CubeConnection {
 	readonly events = new EventStream<SmartCubeEvent>();
 	private queue = new GattQueue();
-	private polling = true;
-	/** The cube's move counter at the last poll, null until the first one */
-	private moveCount: number | null = null;
+	private detached = false;
+	private retryTimer?: ReturnType<typeof setTimeout>;
+	private nextBatteryRead = Date.now() + BATTERY_INTERVAL;
+	private counter?: number;
 	private serial = 0;
-	private lastBatteryRead = Date.now();
 
 	private constructor(
 		private device: BluetoothDevice,
-		private aes: Aes128 | null,
-		private faceletsCharacteristic: BluetoothRemoteGATTCharacteristic,
-		private stateCharacteristic: BluetoothRemoteGATTCharacteristic,
-		private batteryCharacteristic: BluetoothRemoteGATTCharacteristic,
+		private cipher: Aes128 | null,
+		private moves: BluetoothRemoteGATTCharacteristic,
+		private facelets: BluetoothRemoteGATTCharacteristic,
+		private battery: BluetoothRemoteGATTCharacteristic,
 	) {}
 
-	static async connect(device: BluetoothDevice, gatt: BluetoothRemoteGATTServer) {
-		const aes = await readEncryptionKey(gatt);
-		const service = await gatt.getPrimaryService(GAN_GEN1_SERVICE);
-		const conn = new GanGen1Connection(
-			device,
-			aes,
-			await service.getCharacteristic(FACELETS_CHARACTERISTIC),
-			await service.getCharacteristic(STATE_CHARACTERISTIC),
-			await service.getCharacteristic(BATTERY_CHARACTERISTIC),
-		);
-		device.addEventListener('gattserverdisconnected', conn.onDisconnect);
-		conn.poll();
-		return conn;
-	}
-
-	/** Cubes without a MAC address are saved with the browser's ID for them */
 	get id() {
 		return this.device.id;
 	}
 
-	/** Each message is encrypted the same way as GAN Gen2, without an IV */
-	private decrypt(value: DataView) {
-		const data = new Uint8Array(
-			value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength),
+	static async connect(device: BluetoothDevice, gatt: BluetoothRemoteGATTServer) {
+		const cipher = await readCipher(gatt);
+		const service = await gatt.getPrimaryService(GAN_GEN1_SERVICE);
+		const connection = new GanGen1Connection(
+			device,
+			cipher,
+			await service.getCharacteristic(uuid('fff5')),
+			await service.getCharacteristic(uuid('fff2')),
+			await service.getCharacteristic(uuid('fff7')),
 		);
-		if (!this.aes || data.length < 16) return data;
-		if (data.length > 16) {
-			data.set(this.aes.decryptBlock(data.subarray(data.length - 16)), data.length - 16);
-		}
-		data.set(this.aes.decryptBlock(data.subarray(0, 16)), 0);
-		return data;
+		if (!gatt.connected) throw new Error('GAN cube disconnected during setup');
+		device.addEventListener('gattserverdisconnected', connection.onDisconnect);
+		void connection.poll();
+		return connection;
 	}
 
-	private read = async (characteristic: BluetoothRemoteGATTCharacteristic) =>
-		this.decrypt(await this.queue.run(() => characteristic.readValue()));
+	private read(characteristic: BluetoothRemoteGATTCharacteristic) {
+		return this.queue.run(async () => {
+			if (this.detached) return null;
+			const view = await characteristic.readValue();
+			if (this.detached) return null;
+
+			const data = new Uint8Array(view.buffer, view.byteOffset, view.byteLength).slice();
+			if (this.cipher && data.length >= 16) {
+				if (data.length > 16) {
+					data.set(this.cipher.decryptBlock(data.subarray(-16)), data.length - 16);
+				}
+				data.set(this.cipher.decryptBlock(data.subarray(0, 16)));
+			}
+			return data;
+		});
+	}
+
+	private reportMoves(data: Uint8Array) {
+		const previous = this.counter;
+		this.counter = data[12];
+		if (previous === undefined) return;
+
+		const count = (this.counter - previous) & 0xff;
+		if (!count) return;
+
+		const history = data.subarray(13, 19);
+		for (const code of history.subarray(-count)) {
+			if (code >= 18) continue;
+			const turn = code % 3;
+			const quarters = turn === 1 ? 2 : 1;
+			for (let i = 0; i < quarters; i++) {
+				if (this.detached) return;
+				this.serial = (this.serial + 1) & 0xff;
+				this.events.emit(moveEvent(this.serial, Math.floor(code / 3), turn === 2 ? 1 : 0));
+			}
+		}
+	}
 
 	private poll = async () => {
-		while (this.polling) {
+		while (!this.detached) {
 			try {
-				this.handleState(await this.read(this.stateCharacteristic));
-				if (Date.now() - this.lastBatteryRead > BATTERY_POLL_INTERVAL) {
+				const data = await this.read(this.moves);
+				if (!data) return;
+				if (data.length < 19) break;
+				this.reportMoves(data);
+				if (Date.now() >= this.nextBatteryRead) {
 					await this.sendCubeCommand('REQUEST_BATTERY');
 				}
 			} catch {
-				// Keeps a failing read from spinning, polling stops on its own once the cube disconnects
-				await new Promise((resolve) => setTimeout(resolve, POLL_RETRY_DELAY));
+				break;
 			}
 		}
-	};
-
-	/** Byte 12 counts moves, followed by the most recent ones oldest first */
-	private handleState(state: Uint8Array) {
-		const count = state[12];
-		if (this.moveCount !== null) {
-			// Moves older than the history are lost if more were made since the last poll
-			const newMoves = Math.min((count - this.moveCount) & 0xff, MOVE_HISTORY_LENGTH);
-			for (let i = MOVE_HISTORY_LENGTH - newMoves; i < MOVE_HISTORY_LENGTH; i++) {
-				this.emitMove(state[13 + i]);
-			}
-		}
-		this.moveCount = count;
-	}
-
-	/** Each code is a face index times 3, plus 0 for clockwise, 1 for a double turn or 2 for counterclockwise */
-	private emitMove(code: number) {
-		const face = Math.floor(code / 3);
-		if (face >= FACES.length) return;
-
-		const power = code % 3;
-		// Double turns are sent as two quarter turns, like every other cube reports them
-		const turns = power === 1 ? 2 : 1;
-		for (let i = 0; i < turns; i++) {
-			this.serial = (this.serial + 1) & 0xff;
-			this.events.emit(moveEvent(this.serial, face, power === 2 ? 1 : 0));
-		}
-	}
-
-	private onDisconnect = async () => {
-		this.events.emit({type: 'DISCONNECT'});
-		await this.detach();
-	};
-
-	detach = async () => {
-		this.polling = false;
-		this.device.removeEventListener('gattserverdisconnected', this.onDisconnect);
-		this.events.clear();
+		if (!this.detached) this.retryTimer = setTimeout(this.poll, 500);
 	};
 
 	sendCubeCommand = async (command: SmartCubeCommand) => {
-		switch (command) {
-			case 'REQUEST_FACELETS': {
-				const facelets = parseFacelets(await this.read(this.faceletsCharacteristic));
-				if (facelets) this.events.emit({type: 'FACELETS', serial: this.serial, facelets});
-				return true;
-			}
-			case 'REQUEST_BATTERY': {
-				this.lastBatteryRead = Date.now();
-				const battery = await this.read(this.batteryCharacteristic);
-				this.events.emit(batteryEvent(battery[7]));
-				return true;
-			}
-			case 'REQUEST_RESET':
-				return false;
+		if (this.detached || command === 'REQUEST_RESET') return false;
+		if (command === 'REQUEST_BATTERY') {
+			this.nextBatteryRead = Date.now() + BATTERY_INTERVAL;
+			const data = await this.read(this.battery);
+			if (data && data.length >= 8) this.events.emit(batteryEvent(data[7]));
+		} else {
+			const data = await this.read(this.facelets);
+			const facelets = data && parseFacelets(data);
+			if (facelets) this.events.emit({type: 'FACELETS', serial: this.serial, facelets});
 		}
+		return true;
+	};
+
+	private onDisconnect = () => {
+		try {
+			this.events.emit({type: 'DISCONNECT'});
+		} finally {
+			void this.detach();
+		}
+	};
+
+	detach = async () => {
+		this.detached = true;
+		clearTimeout(this.retryTimer);
+		this.device.removeEventListener('gattserverdisconnected', this.onDisconnect);
+		this.events.clear();
 	};
 }

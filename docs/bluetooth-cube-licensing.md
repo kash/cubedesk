@@ -1,0 +1,97 @@
+# Bluetooth cube licensing review (CD-111)
+
+The web GAN Gen 1 driver and AES table initializer have been replaced. The remaining Bluetooth port from csTimer is on iOS, tracked in [CD-114](https://linear.app/kashg/issue/CD-114/replace-the-gpl-derived-gan-gen-1-driver-on-ios). This review covers the drivers below and leaves CubeDesk's own license unchanged.
+
+| Component                 | Basis                                                                      | Decision                                                        |
+| ------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| GAN Gen 1, web            | New driver from a description of device behavior                           | Keep                                                            |
+| GAN Gen 1, Swift          | Port of the previous GPLv3-derived web driver                              | Replace before a non-GPL release                                |
+| MoYu AI 2023 and MHC      | MIT adaptations                                                            | Keep both Bluetooth library notices                             |
+| MoYu32                    | Local packet handling, shared MIT transport, device constants from csTimer | Keep the code and notices                                       |
+| QiYi AI and Tornado V4 AI | Local driver, MIT protocol examples and recorded device traffic            | Keep the code and include the Schwartz notice on both platforms |
+| Web AES                   | NIST FIPS 197 forward table and computed inverse                           | Keep                                                            |
+| Swift AES                 | Apple CommonCrypto                                                         | No change needed                                                |
+
+## Evidence
+
+The original review compared [web main at 0cede478](https://github.com/kash/cubedesk/tree/0cede47805a62cf7123837f597d6b36d1630258d/client/util) with [iOS at 2ad91c4b](https://github.com/kash/cubedesk/tree/2ad91c4b64603558e9a9ce889d4205dfaf275289/ios/CubeDeskKit/Sources/CubeDeskSmartCube) on `kash/ios`. Paths start at `client/util` and `CubeDeskSmartCube` respectively. The web drivers are identical on those revisions.
+
+The October 4, 2026 implementation notes describe the [web change introducing Gen 1, MHC and QiYi](https://github.com/kash/cubedesk/commit/e97f3811b43a09fbdb9d38f4594b4f901088ba8c). The December 24 port used the web drivers as its reference and checked Swift behavior against web transcripts. The [Swift commit](https://github.com/kash/cubedesk/commit/b026c30a16a01de4c614d1db578e0d3e1e72cf29) includes the drivers and fixtures. The private development records establish what was consulted. The links below pin the public source comparisons.
+
+The review distinguishes implementation choices from packet fields, algorithms and other functional requirements under [17 USC §102(b)](https://www.law.cornell.edu/uscode/text/17/102) and [Copyright Office Circular 61](https://www.copyright.gov/circs/circ61.pdf). For constant comparisons, the review expanded csTimer's `KEYS` arrays using its [LZString URI decoder](https://github.com/cs0x7f/cstimer/blob/bac3a983ceab24fd24cfe4f32d327b0fb61cd879/src/js/lib/lzstring.js) and compared the integer values in order.
+
+## GAN Gen 1 · original GAN356 i
+
+The [replacement driver](../client/util/gan/gen1.ts) was written from a packet and behavior description using CubeDesk's shared APIs. It checks the three firmware fields separately. For facelets it normalizes the byte pairs once, reads a continuous stream of 48 three-bit colors with `BitReader`, supplies the six centers by sticker position and checks the color counts. State polling emits the unseen suffix of the six-turn history, expanding doubles into two quarter turns. The shared GATT queue serializes state, facelet and battery reads.
+
+### Why the iOS version still needs replacement
+
+The October 4 implementation report describes the [original web driver](https://github.com/kash/cubedesk/blob/0cede47805a62cf7123837f597d6b36d1630258d/client/util/gan/gen1.ts) as “ported from csTimer” and explicitly records taking the two firmware keys from it. The Swift port predates the web replacement.
+
+- Chen Shuang's [April 2019 parser](https://github.com/cs0x7f/cstimer/blob/6658060b55d387232bb41baec5194f6c75fd35ba/src/js/giiker.js#L230-L240) already has the paired-byte XOR indexing, descending shifts and center insertion at shift 12 found in the original web `parseFacelets`. The [later F2 loop][gan] retains that structure.
+- The [September 2019 firmware handling](https://github.com/cs0x7f/cstimer/blob/624e1e90ef97fa6953868d73d65466b8bfec2ed0/src/js/bluetooth.js#L200-L244) combines the same version mask, minor-version lookup and reversed hardware ID as the original web `readEncryptionKey`. [GanGen1Driver.swift](https://github.com/kash/cubedesk/blob/2ad91c4b64603558e9a9ce889d4205dfaf275289/ios/CubeDeskKit/Sources/CubeDeskSmartCube/Drivers/GanGen1Driver.swift#L113-L133) retains the firmware selection and byte addressing while inserting centers by sticker index.
+- Both 16-byte keys match [csTimer entries 0–1][keys] and [cubing.js key10/key11](https://github.com/cubing/cubing.js/blob/1d90023cba9a124ed6c5adabc52850a65ea4a453/src/cubing/bluetooth/smart-puzzle/gan.ts#L48-L53). The new web driver retains these two device constants for compatibility. The latter source ([MPL-2.0 or GPL-3.0-or-later](https://github.com/cubing/cubing.js/blob/1d90023cba9a124ed6c5adabc52850a65ea4a453/package.json)) corroborates the device data but cannot relicense the port.
+
+## MoYu
+
+- **AI 2023 (AiCube).** [gan/cube.ts](../client/util/gan/cube.ts) and Swift `Devices/SmartCubeDriverResolution.swift` select GAN Gen 2. The second key/IV pair matches [Fedotov's definitions][fedotov] and [csTimer entries 4–5][keys]. This is part of the [MIT adaptation](https://github.com/kash/cubedesk/commit/1e72156aea7f0bef62bf96dd73cdea809b528299), including [shared web transport](../client/util/smart-cube/connection.ts) and Swift `Protocols/SaltedCipher.swift`. Retain Fedotov's notice.
+- **WeiLong V10/V11 AI (MoYu32).** [moyu/cube.ts](../client/util/moyu/cube.ts) and Swift `Protocols/EncryptionKeys.swift` contain the same key and IV as [csTimer][moyu32] and [Oliva's MIT driver][oliva32]. The Swift header expressly credits csTimer for the MoYu key. The October 4 development record describes using a separate csTimer parser as a reference for 500 states and 500 move batches. That comparison parser was not shipped. Swift `Protocols/MoYu/MoYu32Protocol.swift` shares csTimer's six face indices, exactly reproducible by looking up each `URFDLB` letter in `FBUDLR`, as [web](../client/util/moyu/protocol.ts) does. The bit reader, serial-based event output and [V11 startup and gyro changes](https://github.com/kash/cubedesk/commit/609b4e81eb0404aee4814b93840a89942a6d60dd) support a local implementation of the [original driver](https://github.com/kash/cubedesk/commit/d9bf86561f9066e8a73164872155ad480d08d165).
+- **Original AI (MHC).** [moyu/mhc.ts](../client/util/moyu/mhc.ts) and `Drivers/MoYuMHCDriver.swift` use signed turn increments like [Oliva][mhc], unlike [csTimer's unsigned read][moyu]. The original implementation notes explicitly credit Oliva for turn decoding. Retain the same MIT notices for framing and the sticker map. CubeDesk tracks requests by command and ID and generates the solved payload. All 54 indices follow from `DLBRFU` mapped to `URFDLB`, reversing the four side faces. Swift uses ranges. Web differs from [Oliva's earlier table][v1] at zero-based positions 29 and 36. CubeDesk already had 15 and 26 on October 4, before [upstream corrected those cells on October 16](https://github.com/poliva/smartcube-web-bluetooth/commit/5dd5337004708adf11ddcd7b83eca4b42ddecd75).
+
+## QiYi AI and X-Man Tornado V4 AI
+
+[Web connection](../client/util/qiyi/cube.ts) · [web protocol](../client/util/qiyi/protocol.ts) · Swift `Protocols/QiYi/{QiYiCipher,QiYiProtocol}.swift`
+
+The fixed key matches [csTimer][qiyi], [Oliva][olivaqi] and [Flying-Toast's MIT specification][toast]. Both platforms match the specification's hello prefix, sync bytes and state request. Some example bytes have unknown significance. Preserve them for compatibility. Both generate solved stickers and use bitwise CRC-16/MODBUS instead of copying the example app's 256-entry table. Conditional acknowledgement at byte 91 follows the specification. csTimer acknowledges every state change in the reviewed version.
+
+**The ten-move limit matches both devices.** The original development record names csTimer, Flying-Toast and Oliva's Tornado recording, and identifies the specification as the source of reset. [csTimer][qiyi] also limits replay to ten. [Oliva][olivaqi] scans all eleven candidate history slots. The packet layout alone cannot distinguish these approaches.
+
+Oliva's [QiYi AI capture][qy-capture] and [Tornado V4 AI capture][xmd-capture] each contained 30 state changes. In every packet, bytes 36–45 were all `FF`. Bytes 46–90 held up to nine previous moves, each a four-byte timestamp followed by a move code. All 450 populated records matched the corresponding earlier turns. Adding the current move at byte 34 gives ten. This establishes the behavior for these recordings without assuming a universal firmware limit.
+
+CubeDesk validates the codes, takes only the contiguous newer moves and emits serial-numbered events. csTimer updates a cubie model and compares the reconstructed state. The shared count, offsets and playback order are explained by the recordings. There is no evidence of a copied history routine beyond those functional similarities.
+
+### Address lookup for MoYu32 and QiYi
+
+The web `guessMoyuMacAddresses` and `guessQiyiMacAddresses` helpers and Swift `Devices/SmartCubeFamily.swift` contain the same model prefixes as [Oliva's address list](https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/src/smartcube/attachment/mac-candidates.ts). CubeDesk tries the MY32 variants in a different order. Treat the short lists as shared device data and retain the MIT credit. The match does not identify who first observed them.
+
+## Web AES initializer
+
+The [original web initializer](https://github.com/kash/cubedesk/blob/1e72156aea7f0bef62bf96dd73cdea809b528299/client/util/gan/aes.ts#L21-L39) closely resembled a [CC BY-SA 4.0 example][wiki] in its paired variables, shift sequence, rotation helper and loop termination. The development record did not establish direct copying. The initializer and rotation helper have both been removed.
+
+[smart-cube/aes.ts](../client/util/smart-cube/aes.ts) now uses the 256 values from [NIST FIPS 197, Table 4][fips] in row order. It builds the inverse by swapping input and output indices as specified in [§5.3.2, Table 6](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf#page=31). Swift uses CommonCrypto.
+
+## Distribution and verification
+
+- CubeDesk declares [GPL-3.0-or-later](../package.json). [csTimer's license][gpl] and [project statement][statement] identify GPLv3. Apply GPLv3 to the original port and its Swift derivative and do not assume permission for later versions. When distributing a covered build, preserve notices, identify changes and provide the license and corresponding source under [GPLv3 §§4–6 and 10](../LICENSE.md). Attribution alone does not grant proprietary rights.
+- The [web notices](../public/smart-cube-notices.txt) include the [Fedotov][mitgan], [Oliva and Fedotov][mitmulti] and [Schwartz][mitqi] grants. The [iOS acknowledgements][ios] on the separate iOS branch include the first two. Add Schwartz for the QiYi examples and describe Gen 1 as a GPLv3 port instead of grouping it under generic protocol details and an “or later” notice. The [GitHub project](https://github.com/Flying-Toast/qiyi_smartcube_protocol/blob/dec3ac226192eff7642e6c5a48e1e8c4982a77f0/README.md) points to the licensed Codeberg repository.
+
+### Compatibility checks
+
+- The web Gen 1 driver passed the [GAN-1234 transcript](https://github.com/kash/cubedesk/blob/2ad91c4b64603558e9a9ce889d4205dfaf275289/ios/CubeDeskKit/Tests/SmartCubeTests/Fixtures/protocols.json) through simulated GATT reads. The same 45 data reads were replayed for firmware 1.0.7, 1.0.8, 1.0.255, 1.1.0, 1.1.255 and the unrecognized 1.2.0 fallback. Encrypted inputs were generated with Node's AES. Checks also covered 600 randomized sticker layouts, [published move and battery samples](https://github.com/cubing/cubing.js/blob/1d90023cba9a124ed6c5adabc52850a65ea4a453/src/cubing/bluetooth/docs/gan356i.md), counter wrap, dropped reads, retries, detach and reconnect.
+- All 512 forward and inverse entries matched the standard and the prior build. AES passed the standard test vector and 2,000 random key/block comparisons with Node.
+- Replaying 1,693 notifications from [nine GAN, MoYu and QiYi captures](https://github.com/poliva/smartcube-web-bluetooth/tree/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/captures) produced identical events and replies before and after the AES change. The MY33 recording lists 31 moves. Both CubeDesk builds emitted 32.
+- Six [Swift protocol tests][tests] passed on macOS during the original review. The 282 recorded QiYi notifications produced matching events and writes in the web and Swift replay harnesses.
+- No live cube was available. Pairing, sustained polling and reconnect on a physical GAN356 i still need a hardware check.
+
+[qy-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/captures/fixture_QY-QYSC-S-A0E6________qiyi_2026-04-14T11-37-22.json
+[xmd-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/captures/fixture_XMD-TornadoV4-i-034C__qiyi_2026-04-14T11-46-25.json
+[wiki]: https://en.wikipedia.org/w/index.php?title=Rijndael_S-box&oldid=1375216810
+[fips]: https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.197-upd1.pdf#page=22
+[keys]: https://github.com/cs0x7f/cstimer/blob/bac3a983ceab24fd24cfe4f32d327b0fb61cd879/src/js/hardware/gancube.js#L50-L59
+[gan]: https://github.com/cs0x7f/cstimer/blob/bac3a983ceab24fd24cfe4f32d327b0fb61cd879/src/js/hardware/gancube.js#L438-L451
+[moyu32]: https://github.com/cs0x7f/cstimer/blob/bac3a983ceab24fd24cfe4f32d327b0fb61cd879/src/js/hardware/moyu32cube.js
+[moyu]: https://github.com/cs0x7f/cstimer/blob/bac3a983ceab24fd24cfe4f32d327b0fb61cd879/src/js/hardware/moyucube.js#L70-L100
+[qiyi]: https://github.com/cs0x7f/cstimer/blob/bac3a983ceab24fd24cfe4f32d327b0fb61cd879/src/js/hardware/qiyicube.js
+[gpl]: https://github.com/cs0x7f/cstimer/blob/bac3a983ceab24fd24cfe4f32d327b0fb61cd879/LICENSE
+[statement]: https://github.com/cs0x7f/cstimer/blob/bac3a983ceab24fd24cfe4f32d327b0fb61cd879/src/lang/en-us.php#L14-L15
+[fedotov]: https://github.com/afedotov/gan-web-bluetooth/blob/65173e2cdd0fa38ef384f237f6da8d76c177ed1e/src/gan-cube-definitions.ts#L27-L36
+[mitgan]: https://github.com/afedotov/gan-web-bluetooth/blob/65173e2cdd0fa38ef384f237f6da8d76c177ed1e/LICENSE.txt
+[mitmulti]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/LICENSE.txt
+[oliva32]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/src/smartcube/protocols/moyu32.ts
+[olivaqi]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/src/smartcube/protocols/qiyi.ts
+[mhc]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/src/smartcube/protocols/moyu-mhc.ts
+[v1]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/src/smartcube/protocols/moyu-v1.ts#L16-L26
+[toast]: https://codeberg.org/Flying-Toast/qiyi_smartcube_protocol/src/commit/0c1d02eaac7097d246709fb211da58478b351863/README.md
+[mitqi]: https://codeberg.org/Flying-Toast/qiyi_smartcube_protocol/src/commit/0c1d02eaac7097d246709fb211da58478b351863/LICENSE
+[ios]: https://github.com/kash/cubedesk/blob/2ad91c4b64603558e9a9ce889d4205dfaf275289/ios/CubeDeskKit/Sources/CubeDeskUI/Settings/Acknowledgement.swift
+[tests]: https://github.com/kash/cubedesk/blob/2ad91c4b64603558e9a9ce889d4205dfaf275289/ios/CubeDeskKit/Tests/SmartCubeTests/ProtocolGoldenTests.swift

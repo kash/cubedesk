@@ -54,3 +54,5 @@ Pushing to `main` deploys to production on ECS Fargate through GitHub Actions. `
 CubeDesk is licensed under the [GPL v3 or later](LICENSE.md). You're free to use it, but anything you build on it must also be open source.
 
 I chose this license so the cubing community can build on each other's work.
+
+See the [Bluetooth cube licensing review](docs/bluetooth-cube-licensing.md) and [third-party notices](public/smart-cube-notices.txt).
