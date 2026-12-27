@@ -5,7 +5,7 @@ import {MAX_CSV_BYTES} from '@/shared/trainer/catalog';
 import {TRPCError} from '@trpc/server';
 import {getHTTPStatusCodeFromError} from '@trpc/server/http';
 import {TRPC_ERROR_CODES_BY_KEY} from '@trpc/server/rpc';
-import bodyParser from 'body-parser';
+import express from 'express';
 
 const DEFAULT_LIMIT = 512 * 1024;
 
@@ -13,7 +13,7 @@ function bodyPolicy(limit: number, adminOnly = false) {
 	return {
 		limit,
 		adminOnly,
-		parse: bodyParser.text({type: 'application/json', limit, inflate: false}),
+		parse: express.text({type: 'application/json', limit, inflate: false}),
 	};
 }
 

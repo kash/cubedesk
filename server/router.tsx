@@ -23,18 +23,12 @@ import {appRouter} from '@/server/trpc/router';
 import {TRPCProvider} from '@/util/api';
 import {generateScramble} from '@/util/scramble/generate';
 import {TRPCError} from '@trpc/server';
-import React from 'react';
 import ReactDOM from 'react-dom/server';
-import {HelmetProvider} from 'react-helmet-async';
 import {Provider} from 'react-redux';
 import {StaticRouter} from 'react-router-dom';
 import {applyMiddleware, createStore} from 'redux';
-import promise from 'redux-promise-middleware';
 import {thunk} from 'redux-thunk';
 
-// React 19 hoists <title>/<meta>/<link> tags to the start of the renderToString
-// output instead of populating the react-helmet-async context, so we lift that
-// leading block out of the body markup and inject it into the <head> ourselves.
 const HOISTED_HEAD_TAGS_PATTERN = /^(?:<title>.*?<\/title>|<(?:meta|link)\b[^>]*\/?>)+/;
 
 function extractHeadTags(markup: string): {headTags: string; bodyMarkup: string} {
@@ -140,13 +134,11 @@ async function createComponents(req, store, route: PageContext) {
 
 	const staticRouter = (
 		<StaticRouter location={req.url} context={{}}>
-			<HelmetProvider>
-				<TRPCProvider>
-					<Provider store={store}>
-						<PageRoutes />
-					</Provider>
-				</TRPCProvider>
-			</HelmetProvider>
+			<TRPCProvider>
+				<Provider store={store}>
+					<PageRoutes />
+				</Provider>
+			</TRPCProvider>
 		</StaticRouter>
 	);
 
@@ -168,7 +160,7 @@ function isPhoneRequest(req: Request) {
 
 function appUseRouteForPage(routePath, route: PageContext) {
 	global.app.all(routePath, async (req, res, next) => {
-		const store = createStore(reducers, {}, applyMiddleware(promise, thunk));
+		const store = createStore(reducers, {}, applyMiddleware(thunk));
 		if (isPhoneRequest(req)) {
 			store.dispatch(setGeneral('mobile_mode', true));
 			store.dispatch(setGeneral('force_nav_collapsed', true));

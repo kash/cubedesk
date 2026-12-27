@@ -2,12 +2,12 @@ import {setTimerDisabled} from '@/actions/timer';
 import {MatchConst} from '@/client/shared/match/consts';
 import {MatchUpdateChat} from '@/client/shared/match/types';
 import ChatMessage from '@/components/modules/chat/ChatMessage';
+import {filterChatMessage} from '@/shared/match/chat_filter';
 import {GameType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 import {socketClient} from '@/util/socket/socketio';
-import {cleanBadWords} from '@/util/strings/chat_filter';
 import React, {ReactNode, useEffect, useRef, useState} from 'react';
 import {useDispatch} from 'react-redux';
 import TextareaAutosize from 'react-textarea-autosize';
@@ -31,7 +31,6 @@ export default function ChatBox(props: Props) {
 	const {disabled, match} = props;
 
 	const [message, setMessage] = useState('');
-	const [textBoxHeight, setTextBoxHeight] = useState(25);
 	const [messageFocused, setMessageFocused] = useState(false);
 	const [messages, setMessages] = useState<MatchUpdateChat[]>(props.messages);
 
@@ -59,8 +58,7 @@ export default function ChatBox(props: Props) {
 		setMessageFocused(false);
 	}
 
-	function textBoxHeightChange(height: number) {
-		setTextBoxHeight(height);
+	function textBoxHeightChange() {
 		setTimeout(scrollToBottomOfList);
 	}
 
@@ -74,10 +72,7 @@ export default function ChatBox(props: Props) {
 		if (e.key === 'Enter' && !e.shiftKey) {
 			e.preventDefault();
 
-			const cleanMessage = cleanBadWords(message);
-			const badWords = message !== cleanMessage;
-
-			if (!cleanMessage.trim() || cleanMessage.length > MatchConst.MAX_CHAT_MESSAGE_LENGTH) {
+			if (message.length > MatchConst.MAX_CHAT_MESSAGE_LENGTH || !message.trim()) {
 				return;
 			}
 
@@ -86,9 +81,8 @@ export default function ChatBox(props: Props) {
 			socketClient().emit('playerSentChatMessage', {
 				matchId: match.id,
 				matchSessionId: match.match_session_id,
-				badWords,
 				rawMessage: message,
-				message: cleanMessage,
+				...filterChatMessage(message),
 			});
 		}
 	}

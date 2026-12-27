@@ -1,6 +1,5 @@
+import type {ReactNode} from 'react';
 import {resourceUri} from '@/util/storage';
-import React, {ReactNode} from 'react';
-import {Helmet} from 'react-helmet-async';
 
 interface Props {
 	path: string;
@@ -22,7 +21,7 @@ export default function Header(props: Props) {
 	const secureImage = props.featuredImage || DEFAULT_FEATURED_IMAGE;
 
 	return (
-		<Helmet>
+		<>
 			<title>{title}</title>
 			<meta name="description" content={description} />
 			<meta name="twitter:title" content={title} />
@@ -40,6 +39,6 @@ export default function Header(props: Props) {
 			{!props.featuredImage && <meta property="og:image:height" content="600" />}
 			{!props.featuredImage && <meta property="og:image:alt" content="CubeDesk" />}
 			{props.children}
-		</Helmet>
+		</>
 	);
 }
