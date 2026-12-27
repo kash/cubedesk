@@ -122,8 +122,8 @@ function separateWings(cube: Cube, candidates: Candidate[], {second, third, edge
 	const path: Move[] = [];
 	const wings: number[][] = [];
 
-	function collect() {
-		const match = pairedOrbits(wings[path.length]);
+	function collect(current: number[], sources?: number[]) {
+		const match = pairedOrbits(current, sources);
 		if (!match) {
 			return false;
 		}
@@ -133,20 +133,26 @@ function separateWings(cube: Cube, candidates: Candidate[], {second, third, edge
 			cube.cornerParity,
 		);
 		const state = third.state(centers, cornerParity ^ match.parity);
-		const estimate = path.length + Math.max(third.steps[state], edges(match.links));
+		const estimate = path.length + Math.max(third.steps[state], edges.steps(match.links));
 		results.push({path: path.slice(), state, links: match.links, estimate});
 		return results.length >= PAIRING_ATTEMPTS;
 	}
 
 	function search(state: number, remaining: number, last: number): boolean {
 		if (!remaining) {
-			return collect();
+			return collect(wings[path.length]);
 		}
 		const current = wings[path.length];
 		const next = (wings[path.length + 1] ??= new Array<number>(24));
 		for (const move of next2[last]) {
 			const moved = second.turn(state, move.id);
 			if (second.steps[moved] >= remaining) {
+				continue;
+			}
+			if (remaining === 1) {
+				path.push(move);
+				if (collect(current, move.wings)) return true;
+				path.pop();
 				continue;
 			}
 			for (let i = 0; i < 24; i++) {
@@ -189,10 +195,10 @@ function pairWings(candidates: Pairing[], {third, edges, next3}: Tables) {
 			if (third.steps[moved] >= remaining) {
 				continue;
 			}
-			turnLinks(links, move.id, next);
-			if (edges(next) >= remaining) {
+			if (edges.steps(links, move.id) >= remaining) {
 				continue;
 			}
+			turnLinks(links, move.id, next);
 			path.push(move);
 			if (search(next, moved, remaining - 1, move.id)) {
 				return true;
