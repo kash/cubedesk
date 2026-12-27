@@ -11,17 +11,13 @@ struct Acknowledgement: Identifiable, Hashable {
 
 	static let software = [
 		Acknowledgement(
-			name: "TNoodle", author: "World Cube Association",
-			use: "Scrambles for 2x2, Pyraminx, Skewb, Square-1 and Megaminx", license: gpl,
-			url: URL(string: "https://github.com/thewca/tnoodle-lib")!
+			name: "TPR-4x4x4-Solver", author: "Chen Shuang", use: "Three-phase method for 4x4 scrambles",
+			license: mit("Copyright (c) 2023 Chen Shuang"),
+			url: URL(string: "https://github.com/cs0x7f/TPR-4x4x4-Solver/tree/e432528210ddcc4fb75586a14163b172795caa9f#license-mit")!
 		),
 		Acknowledgement(
-			name: "csTimer", author: "Shuang Chen", use: "Scrambles for 4x4 and details of some smart cubes", license: gpl,
+			name: "csTimer", author: "Shuang Chen", use: "Details of some smart cubes", license: gpl,
 			url: URL(string: "https://github.com/cs0x7f/cstimer")!
-		),
-		Acknowledgement(
-			name: "min2phase", author: "Shuang Chen", use: "Scrambles for 3x3", license: mit("Copyright (c) 2023 Chen Shuang"),
-			url: URL(string: "https://github.com/cs0x7f/min2phase.js")!
 		),
 		Acknowledgement(
 			name: "gan-web-bluetooth", author: "Andy Fedotov", use: "Smart cubes and smart timers",

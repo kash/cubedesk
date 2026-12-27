@@ -1,42 +1,42 @@
-enum Square1Scrambler {
-	private static let minimumDistance = 11
+struct Square1Turn: Sendable {
+	static let zero = Self(top: 0, bottom: 0)
+	let top: Int
+	let bottom: Int
 
-	static func generate(using random: inout some RandomNumberGenerator) -> (scramble: String, state: Square1State) {
-		while true {
-			let state = Square1State.random(using: &random)
-			guard
-				let solution = Square1Solver.solution(for: state),
-				!Square1ShortSolver.canSolve(state, within: minimumDistance - 1)
-			else {
-				continue
-			}
-			return (scramble(inverting: solution), state)
+	var inverse: String {
+		func reverse(_ amount: Int) -> Int {
+			let turn = (12 - amount % 12) % 12
+			return turn > 6 ? turn - 12 : turn
 		}
+		let a = reverse(top)
+		let b = reverse(bottom)
+		return a == 0 && b == 0 ? "" : "(\(a),\(b))"
 	}
+}
 
-	private static func scramble(inverting solution: [Int]) -> String {
-		var parts: [String] = []
-		var top = 0
-		var bottom = 0
-		func addTurn() {
-			if top != 0 || bottom != 0 {
-				parts.append("(\(top),\(bottom))")
-			}
-			top = 0
-			bottom = 0
-		}
+enum Square1Scrambler {
+	static func generate(using random: inout some RandomNumberGenerator) -> String {
+		let graph = Square1Shapes.shared
+		while true {
+			let shape = graph.shapes[random.int(graph.shapes.count)]
+			var state = Square1Position.random(shape: shape, using: &random)
+			var route = graph.routes[state.shape]!
+			if state.tooClose(slices: route.slices) { continue }
 
-		for move in solution.reversed() {
-			if move > 0 {
-				top = move >= 6 ? 12 - move : -move
-			} else if move < 0 {
-				bottom = move <= -6 ? 12 + move : move
-			} else {
-				addTurn()
-				parts.append("/")
+			var path: [Square1Turn] = []
+			while let next = route.next {
+				path.append(route.turn)
+				state = state.sliced(route.turn)
+				route = graph.routes[next]!
 			}
+			Square1Permutations.shared.solve(state, path: &path)
+			var tokens: [String] = []
+			for i in path.indices.reversed() {
+				let turn = path[i].inverse
+				if !turn.isEmpty { tokens.append(turn) }
+				if i > 0 { tokens.append("/") }
+			}
+			return tokens.joined(separator: " ")
 		}
-		addTurn()
-		return parts.joined(separator: " ")
 	}
 }

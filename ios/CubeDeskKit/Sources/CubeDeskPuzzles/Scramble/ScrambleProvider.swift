@@ -1,7 +1,7 @@
 public actor ScrambleProvider {
 	public static let shared = ScrambleProvider()
 	private static let readyCount = 10
-	private static let queuedTypeIDs: Set<String> = ["222", "333", "333bl", "444", "skewb", "sq1"]
+	private static let queuedTypeIDs: Set<String> = ["222", "333", "333bl", "444", "pyram", "skewb", "sq1"]
 
 	private let store: ScrambleStore
 	private var generations: [String: Task<String, Never>] = [:]

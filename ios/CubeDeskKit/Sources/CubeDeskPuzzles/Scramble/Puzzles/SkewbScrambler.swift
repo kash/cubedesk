@@ -1,33 +1,27 @@
 enum SkewbScrambler {
-	private static let scrambleLength = 11
-	private static let minimumDistance = 7
-
-	static func generate(using random: inout some RandomNumberGenerator) -> (scramble: String, state: SkewbState) {
-		while true {
-			let state = SkewbState.random(using: &random)
-			guard
-				let solution = SkewbSolver.solution(for: state, length: scrambleLength, using: &random),
-				!SkewbSolver.canSolve(state, within: minimumDistance - 1, using: &random)
-			else {
-				continue
+	private static let search: ShortSearch = {
+		let faces = ["U", "L", "F", "R", "B", "D"]
+		let corners = [
+			"ULB", "UBR", "URF", "UFL", "LBU", "LUF", "LFD", "LDB",
+			"FLU", "FUR", "FRD", "FDL", "RFU", "RUB", "RBD", "RDF",
+			"BRU", "BUL", "BLD", "BDR", "DLF", "DFR", "DRB", "DBL",
+		]
+		let turns = ["ULB", "DRB", "DLF", "DBL"].map { axis in
+			let opposite = ShortSearch.rotate(axis, along: "UD", "LR", "FB")
+			return { (piece: String) in
+				let common = piece.filter { axis.contains($0) }.count
+				return common * 2 > piece.count ? ShortSearch.rotate(piece, along: axis, opposite) : piece
 			}
-			return (scramble(inverting: solution), state)
 		}
-	}
+		return ShortSearch(
+			faces: ["U", "R", "L", "B"],
+			first: .init(stickers: faces, turns: turns),
+			second: .init(stickers: corners, turns: turns),
+			minimum: 7
+		)
+	}()
 
-	private static func scramble(inverting solution: [Int]) -> String {
-		var names = ["L", "R", "B", "U"]
-		var moves: [String] = []
-		for move in solution {
-			let face = move >> 1
-			let isReversed = move & 1 == 1
-			if face == 2 {
-				for _ in 0...(move & 1) {
-					(names[0], names[1], names[3]) = (names[1], names[3], names[0])
-				}
-			}
-			moves.append(isReversed ? names[face] : names[face] + "'")
-		}
-		return moves.reversed().joined(separator: " ")
+	static func generate(using random: inout some RandomNumberGenerator) -> String {
+		search.generate(using: &random)
 	}
 }

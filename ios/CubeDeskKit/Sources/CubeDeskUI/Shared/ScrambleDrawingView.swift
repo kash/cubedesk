@@ -19,7 +19,7 @@ struct ScrambleDrawingView: View {
 					var path = Path()
 					path.addLines(polygon.points)
 					path.closeSubpath()
-					let color = GraphicsContext.Shading.color(Color(hex: polygon.color.hex))
+					let color = GraphicsContext.Shading.color(Color(hex: polygon.color.hex(for: scrambleTypeID)))
 					context.fill(path, with: color)
 					context.stroke(path, with: color, style: join)
 				}

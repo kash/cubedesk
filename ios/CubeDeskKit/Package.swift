@@ -9,7 +9,11 @@ let package = Package(
 	],
 	targets: [
 		.target(name: "CubeDeskCore"),
-		.target(name: "CubeDeskPuzzles", dependencies: ["CubeDeskCore"]),
+		.target(
+			name: "CubeDeskPuzzles",
+			dependencies: ["CubeDeskCore"],
+			swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]
+		),
 		.target(name: "CubeDeskSmartCube", dependencies: ["CubeDeskCore", "CubeDeskPuzzles"]),
 		.target(name: "CubeDeskData", dependencies: ["CubeDeskCore"]),
 		.target(

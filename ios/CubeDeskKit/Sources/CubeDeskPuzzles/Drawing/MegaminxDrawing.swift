@@ -1,101 +1,97 @@
 import CoreGraphics
+import simd
 
 enum MegaminxDrawing {
-	private struct Face {
-		let color: StickerColor
-		let center: CGPoint
-		let pointsUp: Bool
-		let firstSticker: Int
+	static let palette: [StickerColor: UInt32] = [
+		.white: 0xffffff, .gray: 0x9aa0a8, .darkGreen: 0x00965a, .green: 0xabf542,
+		.purple: 0xb14cff, .pink: 0xff83c6, .yellow: 0xffff49, .cream: 0xffdba0,
+		.blue: 0x246bfd, .lightBlue: 0x60d5ff, .red: 0xff4343, .orange: 0xff9826,
+	]
+
+	private static let step = 2 * Double.pi / 5
+	private static let fold = acos(1 / sqrt(5.0))
+	private static let apothem = cos(step / 2)
+	private static let distance = apothem / tan(fold / 2)
+	private static let spacing = 2 * apothem + 0.09
+	private static let offset = CGPoint(x: 2 * (spacing + 1) * sin(step) + 0.2, y: spacing * (1 - apothem))
+
+	private static func folded(_ point: CGPoint, angle: Double?) -> SIMD3<Double> {
+		let flat = SIMD3(point.x, -point.y, distance)
+		guard let angle else { return flat }
+		return simd_quatd(angle: fold, axis: [cos(angle), -sin(angle), 0]).act(flat)
 	}
 
-	private static let frontFace = 4
-	private static let faceScale = 0.96
-
-	private static let faces: [Face] = {
-		let side = 2 * sin(0.3 * Double.pi)
-		let step = CGVector(dx: side * cos(0.1 * .pi), dy: side * sin(0.1 * .pi))
-		let steep = CGVector(dx: side * cos(0.3 * .pi), dy: side * sin(0.3 * .pi))
-		let spacing = cos(0.1 * .pi) + step.dx + step.dy * 0.6 + cos(0.2 * .pi) + cos(0.1 * .pi)
-		let bottom = CGPoint(x: spacing, y: step.dy)
-
-		func top(_ color: StickerColor, _ dx: Double, _ dy: Double) -> Face {
-			Face(color: color, center: CGPoint(x: dx, y: dy), pointsUp: false, firstSticker: 2)
+	private static func pieces(pole: Bool, opposite: Bool) -> [[CGPoint]] {
+		let start = (pole ? 4 : 2) - (opposite ? 1 : 0)
+		let outer = (0..<5).map { i in
+			let angle = Double(start + (opposite ? -i : i)) * step + (pole ? 0 : .pi)
+			return CGPoint(x: sin(angle), y: -cos(angle))
 		}
-		func lower(_ color: StickerColor, _ dx: Double, _ dy: Double) -> Face {
-			Face(
-				color: color,
-				center: CGPoint(x: bottom.x + dx, y: bottom.y + dy),
-				pointsUp: true,
-				firstSticker: 4
-			)
+		let inner = outer.map { CGPoint(x: $0.x / 2, y: $0.y / 2) }
+		let cut = 0.25 / (1 - cos(step))
+		func towards(_ a: CGPoint, _ b: CGPoint) -> CGPoint {
+			CGPoint(x: a.x + cut * (b.x - a.x), y: a.y + cut * (b.y - a.y))
 		}
-		return [
-			Face(color: .white, center: .zero, pointsUp: true, firstSticker: 0),
-			top(.yellow, -steep.dx, -steep.dy),
-			top(.blue, steep.dx, -steep.dy),
-			top(.red, step.dx, step.dy),
-			top(.darkGreen, 0, side),
-			top(.purple, -step.dx, step.dy),
-			Face(color: .gray, center: bottom, pointsUp: false, firstSticker: 4),
-			lower(.cream, -steep.dx, steep.dy),
-			lower(.pink, -step.dx, -step.dy),
-			lower(.green, 0, -side),
-			lower(.orange, step.dx, -step.dy),
-			lower(.lightBlue, steep.dx, steep.dy),
+
+		var pieces: [[CGPoint]] = []
+		for i in 0..<5 {
+			let next = (i + 1) % 5
+			let left = towards(outer[i], outer[(i + 4) % 5])
+			let right = towards(outer[i], outer[next])
+			pieces.append([outer[i], right, inner[i], left])
+			pieces.append([right, towards(outer[next], outer[i]), inner[next], inner[i]])
+		}
+		return pieces + [inner]
+	}
+
+	private static let puzzle: StickerPuzzle = {
+		let faces: [(StickerColor, Int?)] = [
+			(.white, nil), (.yellow, 2), (.blue, 3), (.red, 4), (.darkGreen, 0), (.purple, 1),
+			(.gray, nil), (.cream, 2), (.pink, 1), (.green, 0), (.orange, 4), (.lightBlue, 3),
 		]
-	}()
-
-	static func make(scramble: String, frontOnly: Bool) -> ScrambleDrawing? {
-		var stickers = MegaminxStickers()
-		for token in scramble.split(whereSeparator: \.isWhitespace) {
-			guard stickers.apply(token) else {
-				return nil
+		var stickers: [Sticker] = []
+		for (index, face) in faces.enumerated() {
+			let (color, side) = face
+			let angle = side.map { Double($0) * step }
+			let dx = angle.map { -spacing * sin($0) } ?? 0
+			let dy = angle.map { spacing * cos($0) } ?? 0
+			let opposite = index >= 6
+			for piece in pieces(pole: side == nil, opposite: opposite) {
+				let point = CGPoint(
+					x: piece.reduce(0) { $0 + $1.x } / Double(piece.count),
+					y: piece.reduce(0) { $0 + $1.y } / Double(piece.count)
+				)
+				let center = folded(point, angle: angle)
+				let polygon = piece.map { point in
+					let x = point.x + dx
+					let y = point.y + dy
+					return opposite ? CGPoint(x: offset.x + x, y: offset.y - y) : CGPoint(x: x, y: y)
+				}
+				stickers.append(Sticker(
+					center: opposite ? -center : center, polygon: polygon, color: color, isFront: color == .darkGreen
+				))
 			}
 		}
 
-		let polygons = faces.indices
-			.filter { !frontOnly || $0 == frontFace }
-			.flatMap { polygons(of: faces[$0], colors: stickers.faces[$0].map { faces[$0].color }) }
-		return ScrambleDrawing(polygons: polygons, gap: 0.05, cornerRadius: 0.02)
-	}
+		let layer = distance * (1 + cos(fold)) / 2
+		let up = SIMD3<Double>(0, 0, 1)
+		let left = folded(.zero, angle: step)
+		return StickerPuzzle(stickers: stickers, turns: [
+			"U": StickerTurns(stickers: stickers, axis: up, threshold: layer, order: 5),
+			"D": StickerTurns(stickers: stickers, axis: -up, threshold: -layer, order: 5),
+			"R": StickerTurns(stickers: stickers, axis: -left, threshold: -layer, order: 5),
+		])
+	}()
 
-	private static func polygons(of face: Face, colors: [StickerColor]) -> [ScrambleDrawing.Polygon] {
-		let corners = (0..<5).map { index in
-			let angle = (1.3 + 0.4 * Double(index) - (face.pointsUp ? 0.2 : 0)) * .pi
-			return CGPoint(
-				x: face.center.x + cos(angle) * faceScale,
-				y: face.center.y + sin(angle) * faceScale
-			)
+	static func make(scramble: String, frontOnly: Bool) -> ScrambleDrawing? {
+		puzzle.drawing(scramble: scramble, frontOnly: frontOnly, gap: 0.045, cornerRadius: 0.025) { token in
+			switch token {
+			case "U", "R+", "D+": 1
+			case "U2", "R++", "D++": 2
+			case "U2'", "R--", "D--": 3
+			case "U'", "R-", "D-": 4
+			default: nil
+			}
 		}
-		let near = (0..<5).map { mix(corners[$0], corners[($0 + 1) % 5], 0.4) }
-		let far = (0..<5).map { mix(corners[$0], corners[($0 + 1) % 5], 0.6) }
-		let inner = (0..<5).map { index in
-			intersection(near[index], far[(index + 3) % 5], near[(index + 1) % 5], far[(index + 4) % 5])
-		}
-
-		func color(_ index: Int) -> StickerColor {
-			colors[(index + face.firstSticker) % 10]
-		}
-		var polygons: [ScrambleDrawing.Polygon] = []
-		for index in 0..<5 {
-			let corner = [corners[index], near[index], inner[index], far[(index + 4) % 5]]
-			let edge = [near[index], far[index], inner[(index + 1) % 5], inner[index]]
-			polygons.append(ScrambleDrawing.Polygon(points: corner, color: color(2 * index)))
-			polygons.append(ScrambleDrawing.Polygon(points: edge, color: color(2 * index + 1)))
-		}
-		polygons.append(ScrambleDrawing.Polygon(points: inner, color: colors[10]))
-		return polygons
-	}
-
-	private static func mix(_ a: CGPoint, _ b: CGPoint, _ amount: Double) -> CGPoint {
-		CGPoint(x: a.x + (b.x - a.x) * amount, y: a.y + (b.y - a.y) * amount)
-	}
-
-	private static func intersection(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint, _ d: CGPoint) -> CGPoint {
-		let first = CGVector(dx: b.x - a.x, dy: b.y - a.y)
-		let second = CGVector(dx: d.x - c.x, dy: d.y - c.y)
-		let cross = first.dx * second.dy - first.dy * second.dx
-		let amount = ((c.x - a.x) * second.dy - (c.y - a.y) * second.dx) / cross
-		return mix(a, b, amount)
 	}
 }

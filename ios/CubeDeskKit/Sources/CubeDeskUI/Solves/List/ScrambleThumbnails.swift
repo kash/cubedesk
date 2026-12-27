@@ -80,7 +80,7 @@ final class ScrambleThumbnails {
 		context.setLineJoin(.round)
 		context.setLineWidth(drawing.cornerRadius * 2)
 		for polygon in drawing.polygons {
-			let color = polygon.color.hex
+			let color = polygon.color.hex(for: key.scrambleType)
 			context.setFillColor(
 				red: CGFloat(color >> 16 & 0xFF) / 255, green: CGFloat(color >> 8 & 0xFF) / 255,
 				blue: CGFloat(color & 0xFF) / 255, alpha: 1

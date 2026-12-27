@@ -2,7 +2,7 @@ import Foundation
 import Synchronization
 
 final class ScrambleStore: Sendable {
-	private static let key = "cubedesk.nextScrambles"
+	private static let key = "cubedesk.nextScrambles.v3"
 
 	private let suiteName: String?
 	private let scrambles: Mutex<[String: [String]]>

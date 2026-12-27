@@ -12,6 +12,10 @@ public enum StickerColor: String, CaseIterable, Hashable, Sendable {
 	case cream = "CR"
 	case gray = "GR"
 
+	public func hex(for scrambleTypeID: String) -> UInt32 {
+		scrambleTypeID == "minx" ? MegaminxDrawing.palette[self] ?? hex : hex
+	}
+
 	public var hex: UInt32 {
 		switch self {
 		case .white: 0xf2f2f0
