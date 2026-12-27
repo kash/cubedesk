@@ -5,7 +5,7 @@ import GameTimer from '@/components/play/game/GameTimer';
 import {getExistingMatch} from '@/components/play/helpers/match';
 import {getGameMetaData} from '@/components/play/Play';
 import TargetSessions from '@/components/play/target/target-sessions/TargetSessions';
-import {getNewScramble} from '@/components/timer/helpers/scramble';
+import {getNewScramble, prepareScramble} from '@/components/timer/helpers/scramble';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {GameType} from '@/shared/match/consts';
@@ -13,7 +13,7 @@ import {ClientMatch} from '@/types/match';
 import {MatchSolve} from '@/types/solve';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useMe} from '@/util/hooks/useMe';
-import React, {createContext, ReactNode, useCallback, useEffect, useState} from 'react';
+import React, {createContext, ReactNode, useEffect, useState} from 'react';
 import {useRouteMatch} from 'react-router-dom';
 
 export interface GameSolveRow {
@@ -128,7 +128,7 @@ export default function Game(props: GameProps) {
 	const routeMatch = useRouteMatch<MatchParams>();
 	const linkCode = routeMatch.params.linkCode;
 
-	const loadScramble = useCallback((event: string, index: number) => {
+	function loadScramble(event: string, index: number) {
 		if (getScramble) {
 			setScramble(getScramble(index));
 			return;
@@ -136,23 +136,23 @@ export default function Game(props: GameProps) {
 
 		const ct = getEventTypeInfoById(event);
 		void getNewScramble(ct?.scramble ?? event).then(setScramble);
-	}, [getScramble]);
+	}
 
 	useEffect(() => {
-		loadScramble(defaultEventType, 0);
-
 		getExistingMatch(me.id, linkCode, true).then((existingMatch) => {
 			if (existingMatch) {
 				setEventType(
 					existingMatch?.match_session?.game_options?.event_type || defaultEventType,
 				);
 				setMatchOpen(true);
+			} else if (!multiplayerOnly && !getScramble && !linkCode) {
+				prepareScramble(getEventTypeInfoById(defaultEventType)?.scramble ?? defaultEventType);
 			}
 		});
-	}, [defaultEventType, linkCode, loadScramble, me.id]);
+	}, [defaultEventType, getScramble, linkCode, me.id, multiplayerOnly]);
 
 	function updateScramble() {
-		loadScramble(eventType, timeIndex);
+		if (!matchOpen && !multiplayerOnly) loadScramble(eventType, timeIndex);
 	}
 
 	function toggleTimer() {
@@ -161,7 +161,7 @@ export default function Game(props: GameProps) {
 		setTimeIndex(0);
 		setSolves([]);
 		setMatchOpen(false);
-		updateScramble();
+		if (!showTimer) loadScramble(eventType, 0);
 	}
 
 	function closeTimer() {
@@ -170,7 +170,7 @@ export default function Game(props: GameProps) {
 		setTimeIndex(0);
 		setSolves([]);
 		setMatchOpen(false);
-		updateScramble();
+		setScramble('');
 	}
 
 	// TODO FUTURE handle this on the DB side

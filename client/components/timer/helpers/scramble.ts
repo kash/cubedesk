@@ -4,6 +4,7 @@ import {ITimerContext} from '@/components/timer/Timer';
 import {SCRAMBLE_VERSION} from '@/shared/match/consts';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {generateScrambleInWorker} from '@/util/scramble/worker';
+import {getTimerStore} from '@/util/store/getTimer';
 
 // One scramble per scramble type, generated ahead of time in a worker. The solvers build lookup tables on the first
 // scramble of each type, which takes seconds for 4x4 on phones, so scrambles are taken from here instead of being
@@ -12,11 +13,22 @@ const NEXT_SCRAMBLES_KEY = `cubedesk.nextScrambles.v${SCRAMBLE_VERSION}`;
 const MAX_MATCH_SCRAMBLES = 6;
 
 const matchScrambles = new Map<string, Promise<string>>();
+const refills = new Map<string, Promise<string>>();
+let memoryScrambles: Record<string, string> | undefined;
 
-export async function getNewScramble(scrambleTypeId: string): Promise<string> {
+function takeScramble(scrambleTypeId: string): string | Promise<string> {
+	if (scrambleTypeId === 'none') return '';
 	const stored = takeStoredScramble(scrambleTypeId);
-	const scramble = stored ?? (await generateScrambleOffMainThread(scrambleTypeId));
-	scheduleNextScramble(scrambleTypeId);
+	if (stored) return stored;
+
+	const refill = refills.get(scrambleTypeId);
+	refills.delete(scrambleTypeId);
+	return refill ?? generate(scrambleTypeId);
+}
+
+export async function getNewScramble(scrambleTypeId: string) {
+	const scramble = await takeScramble(scrambleTypeId);
+	if (scramble) prepareScramble(scrambleTypeId);
 	return scramble;
 }
 
@@ -45,17 +57,7 @@ function getSeededScramble(
 		return cached;
 	}
 
-	const scramble = generateScrambleInWorker(scrambleTypeId, seed).then((result) => {
-		if (result !== null) {
-			return result;
-		}
-
-		return ahead
-			? new Promise<string>((resolve) => {
-					whenIdle(() => resolve(generateOnMainThread(scrambleTypeId, seed)));
-				})
-			: generateOnMainThread(scrambleTypeId, seed);
-	});
+	const scramble = generate(scrambleTypeId, seed, ahead);
 
 	matchScrambles.set(key, scramble);
 	scramble.catch(() => matchScrambles.delete(key));
@@ -69,14 +71,12 @@ function getSeededScramble(
 	return scramble;
 }
 
-async function generateOnMainThread(scrambleTypeId: string, seed?: ScrambleSeed): Promise<string> {
+async function generate(scrambleTypeId: string, seed?: ScrambleSeed, ahead = false) {
+	const scramble = await generateScrambleInWorker(scrambleTypeId, seed, ahead);
+	if (scramble !== null) return scramble;
+	if (ahead) await new Promise<void>((resolve) => whenIdle(resolve));
 	const {generateScramble} = await import('@/util/scramble/generate');
 	return generateScramble(scrambleTypeId, seed);
-}
-
-async function generateScrambleOffMainThread(scrambleTypeId: string) {
-	const scramble = await generateScrambleInWorker(scrambleTypeId);
-	return scramble ?? generateOnMainThread(scrambleTypeId);
 }
 
 function whenIdle(task: () => void) {
@@ -88,19 +88,30 @@ function whenIdle(task: () => void) {
 }
 
 function readStoredScrambles(): Record<string, string> {
+	if (memoryScrambles) return memoryScrambles;
 	try {
 		const stored = JSON.parse(localStorage.getItem(NEXT_SCRAMBLES_KEY) ?? '{}');
-		return stored && typeof stored === 'object' ? stored : {};
+		return stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
 	} catch {
-		return {};
+		memoryScrambles = {};
+		return memoryScrambles;
 	}
 }
 
 function writeStoredScrambles(scrambles: Record<string, string>) {
+	if (memoryScrambles) {
+		memoryScrambles = scrambles;
+		return;
+	}
 	try {
 		localStorage.setItem(NEXT_SCRAMBLES_KEY, JSON.stringify(scrambles));
 	} catch {
-		// Storage unavailable: scrambles are generated on demand instead
+		memoryScrambles = scrambles;
+		try {
+			localStorage.removeItem(NEXT_SCRAMBLES_KEY);
+		} catch {
+			return;
+		}
 	}
 }
 
@@ -126,66 +137,78 @@ function takeStoredScramble(scrambleTypeId: string): string | null {
  * a timer shows a scramble that didn't come from getNewScramble, like the one rendered by the server.
  */
 export function prepareScramble(scrambleTypeId: string) {
-	if (typeof window === 'undefined' || readStoredScrambles()[scrambleTypeId]) {
+	if (
+		typeof window === 'undefined' ||
+		scrambleTypeId === 'none' ||
+		refills.has(scrambleTypeId) ||
+		readStoredScrambles()[scrambleTypeId]
+	) {
 		return;
 	}
 
-	scheduleNextScramble(scrambleTypeId);
+	const refill = generate(scrambleTypeId, undefined, true);
+	refills.set(scrambleTypeId, refill);
+	void refill.then(
+		(scramble) => {
+			if (refills.get(scrambleTypeId) !== refill) return;
+			refills.delete(scrambleTypeId);
+			if (scramble) {
+				writeStoredScrambles({...readStoredScrambles(), [scrambleTypeId]: scramble});
+			}
+		},
+		() => {
+			if (refills.get(scrambleTypeId) === refill) refills.delete(scrambleTypeId);
+		},
+	);
 }
 
-function storeScramble(scrambleTypeId: string, scramble: string) {
-	if (scramble) {
-		writeStoredScrambles({...readStoredScrambles(), [scrambleTypeId]: scramble});
-	}
+let pendingReset: Promise<string> | undefined;
+
+export function cancelScrambleReset() {
+	pendingReset = undefined;
 }
 
-function scheduleNextScramble(scrambleTypeId: string) {
-	if (typeof window === 'undefined') {
-		return;
-	}
-
-	void generateScrambleInWorker(scrambleTypeId).then((scramble) => {
-		if (scramble !== null) {
-			storeScramble(scrambleTypeId, scramble);
-			return;
-		}
-
-		// No worker, so build it on the main thread while the browser is idle
-		whenIdle(() => {
-			void generateOnMainThread(scrambleTypeId).then((generated) =>
-				storeScramble(scrambleTypeId, generated),
-			);
-		});
-	});
-}
-
-let scrambleRequestId = 0;
-
-export function resetScramble(context: ITimerContext) {
+export function resetScramble(context: ITimerContext, recoverEmpty = false) {
+	if (recoverEmpty && pendingReset) return;
+	cancelScrambleReset();
 	const {eventType, scrambleLocked, customScrambleFunc} = context;
-	const ct = getEventTypeInfoById(eventType ?? '');
-	const requestId = ++scrambleRequestId;
 
 	if (customScrambleFunc) {
 		setTimerParam('scramble', customScrambleFunc(context));
 		return;
 	}
 
-	if (scrambleLocked) {
+	if (scrambleLocked) return;
+
+	const ct = getEventTypeInfoById(eventType ?? '');
+	const scrambleType = ct?.scramble ?? eventType ?? '333';
+	const next = takeScramble(scrambleType);
+
+	function display(scramble: string) {
+		setTimerParam('scramble', scramble);
+		if (scramble) prepareScramble(scrambleType);
+	}
+
+	if (typeof next === 'string') {
+		display(next);
 		return;
 	}
 
-	const scrambleTypeId = ct?.scramble ?? eventType ?? '333';
-	const stored = takeStoredScramble(scrambleTypeId);
-	if (stored) {
-		setTimerParam('scramble', stored);
-		scheduleNextScramble(scrambleTypeId);
-		return;
-	}
-
-	void getNewScramble(scrambleTypeId).then((scramble) => {
-		if (requestId === scrambleRequestId) {
-			setTimerParam('scramble', scramble);
-		}
-	});
+	pendingReset = next;
+	void next.then(
+		(scramble) => {
+			if (pendingReset !== next) return;
+			pendingReset = undefined;
+			if (
+				!getTimerStore('scrambleLocked') &&
+				getTimerStore('scramble') === context.scramble
+			) {
+				display(scramble);
+			}
+		},
+		(error) => {
+			if (pendingReset === next) pendingReset = undefined;
+			console.error('Could not generate scramble', error);
+		},
+	);
 }
