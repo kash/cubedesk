@@ -43,6 +43,11 @@ export default function Help() {
 			>
 				CubeDesk help
 			</DocTitle>
+			<DocParagraph>
+				You can also{' '}
+				<DocLink to="https://discord.gg/wdVbhDnsQV">join the CubeDesk Discord</DocLink>{' '}
+				to ask the community questions.
+			</DocParagraph>
 
 			<nav
 				aria-label="Help topics"
