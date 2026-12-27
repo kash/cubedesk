@@ -19,7 +19,7 @@ export default function Face({size, data, width}: Props) {
 		>
 			{data.map((color, i) => (
 				<span
-					className="bg-module box-border h-full w-full rounded-sm"
+					className="bg-module box-border h-full w-full rounded-sm !transition-none"
 					key={i}
 					style={{backgroundColor: COLOR_MAP[color]}}
 				/>

@@ -1,6 +1,6 @@
 import {COLOR_MAP} from '@/components/modules/scramble/ScrambleVisual';
 import {cn} from '@/util/cn';
-import {PuzzleVisual} from '@/util/scramble/visual/geometry';
+import {Point, PuzzleVisual} from '@/util/scramble/visual/geometry';
 import CSS from 'csstype';
 import React from 'react';
 
@@ -8,6 +8,17 @@ interface Props {
 	visual: PuzzleVisual;
 	width?: string;
 	frontFace?: boolean;
+}
+
+const pointStrings = new WeakMap<Point[], string>();
+
+function svgPoints(points: Point[]) {
+	let text = pointStrings.get(points);
+	if (text === undefined) {
+		text = points.map((point) => point.join(',')).join(' ');
+		pointStrings.set(points, text);
+	}
+	return text;
 }
 
 export default function PuzzleSvg(props: Props) {
@@ -33,7 +44,7 @@ export default function PuzzleSvg(props: Props) {
 				return (
 					<polygon
 						key={index}
-						points={polygon.points.map((point) => point.join(',')).join(' ')}
+						points={svgPoints(polygon.points)}
 						fill={color}
 						stroke={color}
 						strokeWidth={visual.round * 2}

@@ -144,7 +144,7 @@ export function buildClockwisePermutation(
 }
 
 export function applyPermutation(colors: string[], permutation: number[]): string[] {
-	const next = [...colors];
+	const next = new Array<string>(colors.length);
 	permutation.forEach((target, source) => {
 		next[target] = colors[source];
 	});
@@ -168,6 +168,30 @@ export function simulateThirdTurns(
 		}
 	}
 	return colors;
+}
+
+export function createStickerLayout(stickers: Sticker[], options: VisualOptions) {
+	function build(frontFace: boolean) {
+		const indices: number[] = [];
+		const polygons: VisualPolygon[] = [];
+		stickers.forEach((sticker, index) => {
+			if (frontFace && !sticker.front) return;
+			indices.push(index);
+			polygons.push({points: sticker.polygon, color: sticker.color});
+		});
+		return {indices, visual: buildVisual(polygons, options)};
+	}
+
+	let front: ReturnType<typeof build>;
+	let full: ReturnType<typeof build>;
+	return (colors: string[], frontFace: boolean): PuzzleVisual => {
+		const {indices, visual} = frontFace ? (front ??= build(true)) : (full ??= build(false));
+		const polygons = visual.polygons.map(({points}, i) => ({
+			points,
+			color: colors[indices[i]],
+		}));
+		return {...visual, polygons};
+	};
 }
 
 export function buildVisual(polygons: VisualPolygon[], options: VisualOptions): PuzzleVisual {
