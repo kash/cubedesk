@@ -11,7 +11,7 @@
 		"postinstall": "DATABASE_URL=${DATABASE_URL:-postgresql://placeholder} prisma generate",
 		"build": "pnpm run \"/^build:(client|server)$/\" && cp dist/.vite/manifest.json build/server/client-manifest.json",
 		"build:client": "NODE_ENV=production vite build --bypass-lock",
-		"build:server": "NODE_ENV=production vite build --ssr server/app.ts --bypass-lock",
+		"build:server": "NODE_ENV=production vite build --ssr --bypass-lock",
 		"start": "node build/server/app.cjs",
 		"server": "ts-node-dev -r tsconfig-paths/register -r ignore-styles --transpile-only --quiet --exit-child --ignore-watch client ./server/app.ts",
 		"dev": "pnpm run server",

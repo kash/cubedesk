@@ -69,7 +69,13 @@ export default defineConfig(({command, isSsrBuild}) => {
 			...(isSsrBuild ? {target: 'node24', minify: false} : {}),
 			rolldownOptions: {
 				input: isSsrBuild
-					? path.resolve(rootDir, 'server/app.ts')
+					? {
+							app: path.resolve(rootDir, 'server/app.ts'),
+							'demo-scramble': path.resolve(
+								rootDir,
+								'server/services/demo-scramble.worker.ts',
+							),
+						}
 					: ['client/components/App.tsx', 'client/overlay.ts'].map((source) =>
 							path.resolve(rootDir, source),
 						),
@@ -81,7 +87,15 @@ export default defineConfig(({command, isSsrBuild}) => {
 				output: isSsrBuild
 					? {
 							format: 'cjs',
-							entryFileNames: 'app.cjs',
+							codeSplitting: {
+								groups: [
+									{
+										name: 'cube333',
+										test: /[\\/]scramble[\\/](puzzles[\\/]cube333|random)/,
+									},
+								],
+							},
+							entryFileNames: '[name].cjs',
 							chunkFileNames: '[name]-[hash].cjs',
 						}
 					: {

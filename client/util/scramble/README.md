@@ -11,6 +11,16 @@ Use `generateScramble(type, seed)` for deterministic output. Omit the seed for a
 
 The 4×4 implementation builds its own moves and search tables. [NOTICE.txt](NOTICE.txt) identifies the published three-phase method. The build includes its MIT notice in the web and server artifacts.
 
+## Precomputation
+
+Each unseeded timer refill has one consumer. A reset can claim the in-flight result before it reaches local storage. Match rounds share a promise by puzzle and seed instead. The browser worker prioritizes visible requests over queued refills.
+
+The worker saves compact 3×3 tables and the 4×4 edge distances in IndexedDB on first use. A 4×4 also uses the 3×3 tables. The cache contains no seeds or scrambles. Each binary layout has a fixed byte count and SHA-256 digest in `tableCache.ts`. When changing table contents or layout, update the encoder, decoder and expected fingerprint together. A missing or invalid entry is rebuilt locally.
+
+The guest timer uses a separate Node worker with a small buffer of fresh 3×3 scrambles. If the buffer and waiting queue are both full or the worker is unavailable, the page loads with an empty scramble and the browser fills it. The server worker trades about 12 MB of additional memory for faster searches by packing each distance and its allowed turns into one 32-bit entry.
+
+The high byte holds the distance. The finishing search uses two ten-bit masks for moves that decrease the distance and moves that keep or decrease it. For orientation, the low 18 bits mark turns that change the distance. The next six bits mark faces with a turn that decreases it. All three turns of a face lead to positions at most one move apart, so a face with a decreasing turn cannot also have an increasing turn. Intersecting these masks preserves the same depth checks. Visiting set bits from low to high preserves the search order and node budget.
+
 ## Compatibility
 
 Version 2 changes seeded output for 2×2 (including one-handed), 4×4, Skewb, Pyraminx and Square-1. Version 3 changes 3×3 (including one-handed, Mirror and blindfolded) and the reduced 3×3 finish on 4×4. The same seeds still select the same puzzle positions as version 2. Stored solves retain their literal scramble strings. Previews replay those strings independently of the search. Cube previews rotate sticker coordinates and return each face in row order.
