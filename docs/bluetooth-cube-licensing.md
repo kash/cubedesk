@@ -1,6 +1,6 @@
 # Bluetooth cube licensing review (CD-111)
 
-The web GAN Gen 1 driver, GoCube / Rubik’s Connected driver and AES table initializer have been replaced. The remaining Bluetooth port from csTimer is on iOS, tracked in [CD-114](https://linear.app/kashg/issue/CD-114/replace-the-gpl-derived-gan-gen-1-driver-on-ios). This review covers the drivers below and leaves CubeDesk's own license unchanged.
+The web GAN Gen 1 and GoCube / Rubik’s Connected drivers, GiiKER report parser and AES table initializer have been replaced. The remaining Bluetooth port from csTimer is on iOS, tracked in [CD-114](https://linear.app/kashg/issue/CD-114/replace-the-gpl-derived-gan-gen-1-driver-on-ios). This review covers the drivers below and leaves CubeDesk's own license unchanged.
 
 | Component                       | Basis                                                                      | Decision                                                        |
 | ------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -10,7 +10,7 @@ The web GAN Gen 1 driver, GoCube / Rubik’s Connected driver and AES table init
 | MoYu32                          | Local packet handling, shared MIT transport, device constants from csTimer | Keep the code and notices                                       |
 | QiYi AI and Tornado V4 AI       | Local driver, MIT protocol examples and recorded device traffic            | Keep the code and include the Schwartz notice on both platforms |
 | GoCube / Rubik’s Connected, web | New driver from an MIT protocol description and device recordings          | Keep the protocol notice                                        |
-| GiiKER, web                     | MIT library adaptation                                                     | Keep the Takahashi notice                                       |
+| GiiKER, web                     | MIT transport and sticker mapping, new report parser                       | Keep the Takahashi notice                                       |
 | Web AES                         | NIST FIPS 197 forward table and computed inverse                           | Keep                                                            |
 | Swift AES                       | Apple CommonCrypto                                                         | No change needed                                                |
 
@@ -66,7 +66,15 @@ Replaying all 294 notifications from the two recordings reproduced the 70 turns 
 
 ## GiiKER on web
 
-The [GiiKER utility](../client/components/timer/smart-cube/bluetooth/giiker_util.ts) shares code with [hakatashi/giiker](https://github.com/hakatashi/giiker/blob/9a5f8f4b1cea4b8aca074747fd43fc5638dc10ae/index.js). Both [the original license][mitgiiker] and [the fork](https://github.com/kabelbinder/giiker/blob/50db5d58e0417749fe5815e72856b90a1afa43b1/LICENSE) credit Koki Takahashi.
+[CD-116](https://linear.app/kashg/issue/CD-116) corrects the original MIT-only assessment. The [old helpers][giiker-old] and [move conversion][giiker-move] closely matched [cubing.js][giiker-cubing]. Its [decoder change][giiker-change] dates to December 2019 and the [reviewed version][giiker-gpl] declared GPL-3.0-or-later. Both production builds at `1b0574d1` included the helpers. No separate permission was established for that code.
+
+Keep Koki Takahashi’s [MIT notice][mitgiiker] for the [Bluetooth utility](../client/components/timer/smart-cube/bluetooth/giiker_util.ts) and sticker mapping adapted from [hakatashi/giiker][giiker-mit]. The [fork’s author][giiker-fork] traces encrypted report support to an earlier [csTimer discussion][giiker-discussion]. The [matching key bytes][giiker-key] corroborate the device data. The [fork’s MIT notice](https://github.com/kabelbinder/giiker/blob/50db5d58e0417749fe5815e72856b90a1afa43b1/LICENSE) credits Takahashi separately.
+
+CubeDesk replaced the matching code with a [new parser](../client/util/giiker/protocol.ts) that reads the 16 state bytes and the latest turn from the Bluetooth view. For encrypted reports it applies the two selected key ranges to those 17 bytes. Only 32 device constants are needed because the highest index is 15 + 16 = 31. CubeDesk’s bit reader extracts the piece IDs, twists and flips directly. The timer still receives one clockwise turn for codes 1 and 2 and one counterclockwise turn for codes 3 and 9.
+
+After `pnpm build`, both SmartCube source maps contained the current driver sources. The old helpers (`probablyEncrypted`, `decryptState`, `getNibble`, `decodeState` and `giikerMoveToAlgMove`) were absent from JavaScript and source maps throughout `dist` and `build/server`. Both copies of `smart-cube-notices.txt` matched the [source notice](../public/smart-cube-notices.txt).
+
+Replaying the [i3SE capture][giiker-capture] through the compiled drivers with simulated GATT reproduced the solved initial state, all 30 moves and two battery readings. All 30 resulting states matched both the recording and cubejs. Disconnect, reconnect, cancellation during setup and all six faces with each of the four turn codes on plain reports passed. All eight [older samples][giiker-samples] produced a solved state. The first sample gives `R'` in both the old and new drivers despite the author’s white-face label. Live pairing and reconnect still need a physical cube.
 
 ## Web AES initializer
 
@@ -92,6 +100,17 @@ The [original web initializer](https://github.com/kash/cubedesk/blob/1e72156aea7
 [go-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/2077416d6c828ec926dee424cf1bbfe4c0f25a47/captures/fixture_GoCube_gocube_2026-04-14T11-43-52.json
 [rubiks-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/2077416d6c828ec926dee424cf1bbfe4c0f25a47/captures/fixture_Rubiks_Connected_gocube_2026-04-14T11-50-17.json
 [go-transcript]: https://github.com/kash/cubedesk/blob/8b306f466a616a2b17ef42f0fa5c953b8cdb070f/ios/CubeDeskKit/Tests/SmartCubeTests/Fixtures/protocols.json
+[giiker-old]: https://github.com/kash/cubedesk/blob/1b0574d1/client/components/timer/smart-cube/bluetooth/giiker_util.ts#L334-L360
+[giiker-move]: https://github.com/kash/cubedesk/blob/1b0574d1/client/components/timer/smart-cube/bluetooth/giiker_util.ts#L393-L427
+[giiker-cubing]: https://github.com/cubing/cubing.js/blob/324dfec9b3264855f06b3c11ca0286febc873dcc/src/cubing/bluetooth/smart-puzzle/giiker.ts#L76-L110
+[giiker-change]: https://github.com/cubing/cubing.js/commit/276a2f119d8f6eb0c85b662fc67fca63b245ee68
+[giiker-gpl]: https://github.com/cubing/cubing.js/blob/324dfec9b3264855f06b3c11ca0286febc873dcc/package.json#L7
+[giiker-mit]: https://github.com/hakatashi/giiker/blob/9a5f8f4b1cea4b8aca074747fd43fc5638dc10ae/index.js
+[giiker-fork]: https://github.com/hakatashi/smart-cube-timer/issues/37#issuecomment-569691211
+[giiker-discussion]: https://github.com/hakatashi/smart-cube-timer/issues/37#issuecomment-527325643
+[giiker-key]: https://github.com/kabelbinder/giiker/blob/50db5d58e0417749fe5815e72856b90a1afa43b1/index.js#L335
+[giiker-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/captures/fixture_Giiker_i3SE_giiker_2026-04-14T11-42-39.json
+[giiker-samples]: https://github.com/hakatashi/smart-cube-timer/issues/37#issuecomment-526507337
 [mitgiiker]: https://github.com/hakatashi/giiker/blob/9a5f8f4b1cea4b8aca074747fd43fc5638dc10ae/LICENSE
 [qy-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/captures/fixture_QY-QYSC-S-A0E6________qiyi_2026-04-14T11-37-22.json
 [xmd-capture]: https://github.com/poliva/smartcube-web-bluetooth/blob/44f1f091c6e980d9cc31e6d2863c4437eca3ab3c/captures/fixture_XMD-TornadoV4-i-034C__qiyi_2026-04-14T11-46-25.json
