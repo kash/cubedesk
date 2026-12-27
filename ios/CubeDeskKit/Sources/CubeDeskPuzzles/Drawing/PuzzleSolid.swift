@@ -70,22 +70,42 @@ struct PuzzleSolid {
 			let angle = Double(index) * 2 * .pi / 3
 			return SIMD3(sin(angle) * 0.9428, -1.0 / 3, cos(angle) * 0.9428)
 		}
-		let faces = [(corners[2], corners[0], StickerColor.green), (corners[0], corners[1], .red)].map { left, right, color in
-			let normal = simd_normalize(simd_cross(left - top, right - top))
-			func point(_ row: Int, _ column: Int) -> SIMD3<Double> {
-				top + (left - top) * (Double(row) / 3) + (right - left) * (Double(column) / 3)
-			}
-			var stickers: [[SIMD3<Double>]] = []
-			for row in 0..<3 {
-				for column in 0...row {
-					stickers.append([point(row, column), point(row + 1, column + 1), point(row + 1, column)])
-					if column < row { stickers.append([point(row, column), point(row, column + 1), point(row + 1, column + 1)]) }
-				}
-			}
-			return Face(color: color, normal: normal, stickers: stickers)
-		}
+		let faces = [
+			triangle(top, corners[2], corners[0], color: .green),
+			triangle(top, corners[0], corners[1], color: .red),
+		]
 		return PuzzleSolid(faces: faces, yaw: 0, pitch: 14)
 	}()
+
+	static let fto: PuzzleSolid = {
+		let top: SIMD3<Double> = [0, 1, 0]
+		let left: SIMD3<Double> = [-1, 0, 0]
+		let front: SIMD3<Double> = [0, 0, 1]
+		let faces = [
+			triangle(top, left, front, color: .white),
+			triangle(top, front, -left, color: .red),
+			triangle(-top, -left, front, color: .green),
+			triangle(-top, front, left, color: .purple),
+		]
+		return PuzzleSolid(faces: faces, yaw: -6, pitch: 10)
+	}()
+
+	private static func triangle(
+		_ top: SIMD3<Double>, _ left: SIMD3<Double>, _ right: SIMD3<Double>, color: StickerColor
+	) -> Face {
+		let normal = simd_normalize(simd_cross(left - top, right - top))
+		func point(_ row: Int, _ column: Int) -> SIMD3<Double> {
+			top + (left - top) * (Double(row) / 3) + (right - left) * (Double(column) / 3)
+		}
+		var stickers: [[SIMD3<Double>]] = []
+		for row in 0..<3 {
+			for column in 0...row {
+				stickers.append([point(row, column), point(row + 1, column + 1), point(row + 1, column)])
+				if column < row { stickers.append([point(row, column), point(row, column + 1), point(row + 1, column + 1)]) }
+			}
+		}
+		return Face(color: color, normal: normal, stickers: stickers)
+	}
 
 	static let megaminx: PuzzleSolid = {
 		let golden = (1 + 5.0.squareRoot()) / 2

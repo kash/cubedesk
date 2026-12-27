@@ -12,7 +12,7 @@ struct ScramblePuzzle: View {
 	@State private var shownScramble: String?
 
 	static func supports(_ typeID: String) -> Bool {
-		cubeSizes[typeID] != nil || ["pyram", "skewb", "sq1", "minx"].contains(typeID)
+		cubeSizes[typeID] != nil || ["pyram", "skewb", "sq1", "minx", "fto"].contains(typeID)
 	}
 
 	var body: some View {

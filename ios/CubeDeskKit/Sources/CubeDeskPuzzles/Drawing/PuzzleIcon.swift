@@ -31,6 +31,7 @@ public struct PuzzleIcon: Hashable, Sendable {
 		case "skewb": return PuzzleIcon(solid: .skewb, gap: 0.03)
 		case "sq1": return PuzzleIcon(solid: .square1, gap: 0.026)
 		case "minx": return PuzzleIcon(solid: .megaminx, gap: 0.02)
+		case "fto": return PuzzleIcon(solid: .fto, gap: 0.018)
 		case "clock": return .clock
 		default:
 			guard let size = ["222": 2, "333": 3, "444": 4, "555": 5, "666": 6, "777": 7][id] else { return nil }

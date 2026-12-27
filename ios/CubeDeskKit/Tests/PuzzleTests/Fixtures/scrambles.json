@@ -210,5 +210,23 @@
 			"scramble": "R-- D++ R++ D++ R-- D-- R++ D-- R++ D-- U' R++ D++ R++ D++ R++ D-- R-- D-- R++ D++ U R-- D++ R++ D-- R++ D++ R-- D++ R-- D++ U R-- D++ R-- D-- R-- D-- R++ D-- R-- D++ U R-- D++ R++ D-- R-- D++ R++ D-- R++ D-- U' R++ D++ R-- D-- R-- D-- R-- D++ R++ D++ U R-- D-- R-- D++ R-- D-- R-- D-- R-- D-- U'",
 			"colors": "DG B G G DG G PU W G R R R W W DG O Y R LB GR Y PI Y LB GR PU DG CR LB PI GR CR CR PU R CR O PI PU PU B LB Y DG PI PU O G DG O O CR DG PI W LB CR W DG B B LB G G Y B PI DG O R PI CR B PI LB O O B B GR GR Y DG Y GR W DG PU R Y PI B G LB O R R PU LB CR GR PU R B PU G LB GR W GR Y LB W W CR O Y O CR PI G W GR R G B GR CR PI PU W Y"
 		}
+	],
+	"fto": [
+		{
+			"scramble": "U' BR' B BL BR' U' L' U' BL' F' R' BR' BL R' L' BR U R L' B BL' F D' L R BR' U B BL U",
+			"colors": "W G GR G W W G G W R B PU R Y Y Y R Y G GR G W GR O GR GR O PU PU PU Y PU Y PU B Y R Y B R PU B R PU B W W GR G O O GR W O B B Y R B R PU B R GR GR O O O G O G W"
+		},
+		{
+			"scramble": "D' F' BR R' L' F U R' BR U BL B BR' BL' F R F' R' B' D F' D L U BL R U L' U' L",
+			"colors": "GR GR O O W W G GR G B B PU Y B PU Y R B O G GR W GR G GR W O Y Y B R R R B PU Y PU R R PU PU B PU PU B G G G W GR GR GR G W Y Y R PU B Y Y R R O O W G O W O O W"
+		},
+		{
+			"scramble": "U' BL L' BR' B' F' BL' BR U' BR' B' BR' U' B U BL' D BL U B' L' BR BL' D BR' L BL' BR BL' BR",
+			"colors": "GR W W GR GR W W W GR Y Y Y B PU R Y R PU G G O G W G G O G R Y R R R B PU Y B PU Y PU B B B Y PU R O O GR O GR G GR G GR B PU PU PU R Y B B R W O GR W G O O O W"
+		},
+		{
+			"scramble": "B R F' U' B' L U BL' L' U BL BR' R BL B BR B' U' R' BL B L' F D' F' D BL' R' BR B",
+			"colors": "W G O O W GR GR W W PU R R R PU Y Y R PU O O GR W W W GR GR O B Y R PU B R B PU Y Y Y B B PU PU Y B B GR G G GR O W G W O B R PU Y B Y PU R R O GR G GR G G G O G"
+		}
 	]
 }

@@ -18,6 +18,7 @@ public enum Scrambler {
 		case "sq1": Square1Scrambler.generate(using: &random).scramble
 		case "clock": ClockScrambler.generate(using: &random)
 		case "minx": MegaminxScrambler.generate(using: &random)
+		case "fto": FtoScrambler.generate(using: &random)
 		default: ""
 		}
 	}

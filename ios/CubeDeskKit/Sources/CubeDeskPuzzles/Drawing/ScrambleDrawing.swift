@@ -35,6 +35,7 @@ public struct ScrambleDrawing: Hashable, Sendable {
 		case "skewb": SkewbDrawing.make(scramble: scramble, frontOnly: frontOnly)
 		case "sq1": Square1Drawing.make(scramble: scramble, frontOnly: frontOnly)
 		case "minx": MegaminxDrawing.make(scramble: scramble, frontOnly: frontOnly)
+		case "fto": FtoDrawing.make(scramble: scramble, frontOnly: frontOnly)
 		default: nil
 		}
 	}

@@ -50,11 +50,7 @@ extension Library {
 	@discardableResult
 	func ensureCurrentSession() -> Session {
 		if let currentSession { return currentSession }
-		if let first = sessions.first {
-			switchSession(to: first.id)
-			return first
-		}
-		let session = addSession(name: Self.defaultName)
+		let session = sessions.first ?? addSession(name: Self.defaultName)
 		select(session.id, eventType: nil)
 		return session
 	}

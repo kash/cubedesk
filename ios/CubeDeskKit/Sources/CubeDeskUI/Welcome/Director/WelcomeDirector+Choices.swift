@@ -4,7 +4,7 @@ import SwiftUI
 
 extension WelcomeDirector {
 	static let cubeEvents = ["222", "333", "444", "555", "666", "777"].compactMap(EventType.builtIn(id:))
-	static let otherEvents = ["333oh", "333bl", "pyram", "minx", "skewb", "sq1", "clock", "222oh", "333mirror", "other"]
+	static let otherEvents = ["333oh", "333bl", "pyram", "minx", "fto", "skewb", "sq1", "clock", "222oh", "333mirror", "other"]
 		.compactMap(EventType.builtIn(id:))
 
 	static func cubeSize(for event: EventType) -> Int? {

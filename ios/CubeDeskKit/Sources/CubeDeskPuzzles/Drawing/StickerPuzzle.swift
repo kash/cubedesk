@@ -1,6 +1,6 @@
 struct StickerPuzzle: Sendable {
 	let stickers: [Sticker]
-	let turns: [Character: StickerTurns]
+	let turns: [String: StickerTurns]
 
 	func drawing(
 		scramble: String,
@@ -10,10 +10,9 @@ struct StickerPuzzle: Sendable {
 	) -> ScrambleDrawing? {
 		var colors = stickers.map(\.color)
 		for token in scramble.split(whereSeparator: \.isWhitespace) {
-			guard let name = token.first, let turn = turns[name] else {
-				return nil
-			}
-			switch token.dropFirst() {
+			let name = token.prefix(while: \.isLetter)
+			guard let turn = turns[String(name)] else { return nil }
+			switch token[name.endIndex...] {
 			case "": turn.apply(1, to: &colors)
 			case "2", "'": turn.apply(2, to: &colors)
 			case "2'": turn.apply(4, to: &colors)

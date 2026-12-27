@@ -9,7 +9,7 @@ struct ScrambleTests {
 	}
 
 	private static let typeIDs = [
-		"222", "333", "333bl", "444", "555", "666", "777", "pyram", "skewb", "sq1", "clock", "minx",
+		"222", "333", "333bl", "444", "555", "666", "777", "pyram", "skewb", "sq1", "clock", "minx", "fto",
 	]
 
 	private static func samples(_ typeID: String) throws -> [Sample] {

@@ -25,6 +25,7 @@ public struct EventType: Identifiable, Hashable, Sendable, Codable {
 		builtIn("pyram", "Pyraminx"),
 		builtIn("skewb", "Skewb"),
 		builtIn("minx", "Megaminx"),
+		builtIn("fto", "FTO"),
 		builtIn("sq1", "Square-1"),
 		builtIn("clock", "Clock"),
 		builtIn("333mirror", "3x3 Mirror", scramble: "333"),
@@ -60,6 +61,7 @@ public struct ScrambleType: Identifiable, Hashable, Sendable {
 		ScrambleType(id: "sq1", name: "Square-1"),
 		ScrambleType(id: "clock", name: "Clock"),
 		ScrambleType(id: "minx", name: "Megaminx"),
+		ScrambleType(id: "fto", name: "FTO"),
 		ScrambleType(id: "none", name: "None"),
 	]
 }

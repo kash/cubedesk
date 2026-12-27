@@ -2,7 +2,7 @@ import CoreGraphics
 
 enum SkewbDrawing {
 	private static let faceGap = 0.06
-	private static let corners: [(Character, SIMD3<Double>)] = [
+	private static let corners: [(String, SIMD3<Double>)] = [
 		("U", [-1, 1, -1]),
 		("R", [1, -1, -1]),
 		("L", [-1, -1, 1]),
@@ -18,7 +18,7 @@ enum SkewbDrawing {
 
 	private static let puzzle: StickerPuzzle = {
 		let stickers = CubeFaceLayout.all.flatMap { Self.stickers(on: $0) }
-		var turns: [Character: StickerTurns] = [:]
+		var turns: [String: StickerTurns] = [:]
 		for (name, axis) in corners {
 			turns[name] = StickerTurns(stickers: stickers, axis: axis, threshold: 0, order: 3)
 		}
