@@ -17,11 +17,11 @@ import htmlTemplate, {
 	STATE_PLACEHOLDER,
 } from '@/server/html_template';
 import {initUserAccount} from '@/server/models/store';
+import {getDemoScramble, startDemoScrambles} from '@/server/services/demo-scrambles';
 import {logger} from '@/server/services/logger';
 import {createTRPCContext} from '@/server/trpc/context';
 import {appRouter} from '@/server/trpc/router';
 import {TRPCProvider} from '@/util/api';
-import {generateScramble} from '@/util/scramble/generate';
 import {TRPCError} from '@trpc/server';
 import ReactDOM from 'react-dom/server';
 import {Provider} from 'react-redux';
@@ -125,7 +125,7 @@ async function createComponents(req, store, route: PageContext) {
 	if (demoHome) {
 		store.dispatch({
 			type: 'SET_TIMER_PARAM',
-			payload: {params: {scramble: generateScramble('333')}},
+			payload: {params: {scramble: await getDemoScramble()}},
 		});
 	}
 
@@ -225,6 +225,8 @@ export function mapPathToPage() {
 			'Client build manifest is missing. Run pnpm build before starting the server.',
 		);
 	}
+
+	startDemoScrambles();
 
 	global.app.get('/overlay', (_req, res) => {
 		const entry = 'client/overlay.ts';

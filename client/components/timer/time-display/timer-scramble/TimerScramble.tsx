@@ -1,7 +1,10 @@
 import CopyText from '@/components/common/CopyText';
-import {getStore} from '@/components/store';
 import {setTimerParam} from '@/components/timer/helpers/params';
-import {prepareScramble, resetScramble} from '@/components/timer/helpers/scramble';
+import {
+	cancelScrambleReset,
+	prepareScramble,
+	resetScramble,
+} from '@/components/timer/helpers/scramble';
 import {smartCubeMismatched, smartCubeSelected} from '@/components/timer/helpers/util';
 import SmartScramble from '@/components/timer/time-display/timer-scramble/SmartScramble';
 import {useTimerContext} from '@/components/timer/Timer';
@@ -23,7 +26,11 @@ export default function TimerScramble() {
 	const mobileMode = useGeneral('mobile_mode');
 	const savedSessionId = useSettings('session_id');
 	const sessionId = context.demoMode ? 'demo' : savedSessionId;
-	const initialScramble = useRef(context.demoMode ? context.scramble : '');
+	const selection = useRef<{
+		eventType?: string;
+		sessionId: typeof sessionId;
+		empty: boolean;
+	} | null>(null);
 	const eventType = context.eventType;
 	let timerScrambleSize = useSettings('timer_scramble_size');
 
@@ -46,31 +53,43 @@ export default function TimerScramble() {
 	const lockedScramble = useSettings('locked_scramble');
 
 	useEffect(() => {
-		const keepInitialScramble = !!initialScramble.current && eventType === '333';
-		initialScramble.current = '';
+		const previous = selection.current;
+		const changed =
+			!previous || previous.eventType !== eventType || previous.sessionId !== sessionId;
+		const empty = !context.scramble && !editScramble && !timeStartedAt && !scrambleLocked;
+		if (!changed && previous.empty === empty) return;
+		selection.current = {eventType, sessionId, empty};
+		if (!changed && !empty) return;
+
 		if (lockedScramble && !timeStartedAt) {
+			cancelScrambleReset();
 			setTimerParam('scramble', lockedScramble);
 			setTimerParam('scrambleLocked', true);
-		} else if (keepInitialScramble) {
-			// The server rendered this scramble, so get the next one ready before the solve ends
+		} else if (!previous && context.demoMode && context.scramble && eventType === '333') {
 			prepareScramble(getEventTypeInfoById(eventType)?.scramble ?? eventType);
 		} else {
-			resetScramble(context);
+			resetScramble(context, !changed);
 		}
-	}, [eventType, sessionId]);
+	}, [
+		context,
+		eventType,
+		sessionId,
+		editScramble,
+		timeStartedAt,
+		lockedScramble,
+		scrambleLocked,
+	]);
 
-	useEffect(() => {
-		// Fast Refresh can reset the parent timer after the initialization effect.
-		if (!getStore().getState().timer.scramble && !editScramble && !timeStartedAt) {
-			if (lockedScramble) {
-				setTimerParam('scramble', lockedScramble);
-			} else {
-				resetScramble(context);
-			}
-		}
-	}, [context.scramble, editScramble, timeStartedAt, lockedScramble]);
+	useEffect(
+		() => () => {
+			selection.current = null;
+			cancelScrambleReset();
+		},
+		[],
+	);
 
 	function toggleScrambleLock() {
+		cancelScrambleReset();
 		if (editScramble) {
 			setTimerParam('editScramble', false);
 		}
@@ -82,6 +101,7 @@ export default function TimerScramble() {
 	}
 
 	function toggleEditScramble() {
+		cancelScrambleReset();
 		setTimerParam('editScramble', !editScramble);
 
 		setTimeout(() => {
@@ -92,6 +112,7 @@ export default function TimerScramble() {
 	}
 
 	function handleScrambleChange(e) {
+		cancelScrambleReset();
 		e.preventDefault();
 		setTimerParam('scramble', e.target.value);
 	}

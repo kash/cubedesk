@@ -1,7 +1,14 @@
 import {cornerStickers} from '@/util/scramble/puzzles/cornerStickers';
-import {buildOrbit, rotate, shortScramble, stickerTurns} from '@/util/scramble/puzzles/shortSearch';
+import {
+	buildOrbit,
+	effortBounds,
+	rotate,
+	shortScramble,
+	stickerTurns,
+} from '@/util/scramble/puzzles/shortSearch';
 import {Random} from '@/util/scramble/random';
 
+const FACES = 'URF';
 const corners = [...cornerStickers.U, ...cornerStickers.D];
 const {U, R, F, D, L, B} = cornerStickers;
 const stickers = [U, R, F, D, L, B].flatMap(([tl, tr, br, bl]) => [tl, tr, bl, br]);
@@ -18,9 +25,16 @@ function createOrbits() {
 		return corners.indexOf(piece.slice(upOrDown) + piece.slice(0, upOrDown));
 	});
 
+	const permutations = buildOrbit(pieces.join(''), turns, 4);
+	const twists = buildOrbit(orientations.join(''), turns, 4);
 	return {
-		permutations: buildOrbit(pieces.join(''), turns, 4),
-		twists: buildOrbit(orientations.join(''), turns, 4),
+		permutations,
+		twists,
+		bounds: {
+			cost: effort,
+			first: effortBounds(permutations, FACES, effort),
+			second: effortBounds(twists, FACES, effort),
+		},
 	};
 }
 
@@ -33,12 +47,12 @@ function effort(face: string, previous: string) {
 let orbits: ReturnType<typeof createOrbits>;
 
 export function generateCube222(random: Random) {
-	const {permutations, twists} = (orbits ??= createOrbits());
+	const {permutations, twists, bounds} = (orbits ??= createOrbits());
 	const {
 		scramble,
 		first: pieces,
 		second: orientations,
-	} = shortScramble(random, 'URF', permutations, twists, 4, effort);
+	} = shortScramble(random, FACES, permutations, twists, 4, bounds);
 	const state = stickers
 		.map((_, i) => corners[Number(pieces[i])][(3 - Number(orientations[i])) % 3])
 		.join('');

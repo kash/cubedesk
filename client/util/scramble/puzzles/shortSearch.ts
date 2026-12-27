@@ -55,13 +55,50 @@ type Orbit = ReturnType<typeof buildOrbit>;
 
 const LENGTH = 11;
 
+export function effortBounds(
+	orbit: Orbit,
+	faces: string,
+	effort: (face: string, previous: string) => number,
+) {
+	const rows: Uint8Array[] = [];
+	const powers = orbit.order - 1;
+	const size = orbit.positions.length;
+	const width = faces.length + 1;
+	for (let left = 0; left <= LENGTH; left++) {
+		for (let previous = 0; previous < width; previous++) {
+			const row = new Uint8Array(size).fill(255);
+			rows.push(row);
+			if (!left) {
+				row[0] = 0;
+				continue;
+			}
+			for (let axis = 0; axis < faces.length; axis++) {
+				if (axis === previous) continue;
+				const cost = effort(faces[axis], faces[previous] ?? '');
+				const suffix = rows[(left - 1) * width + axis];
+				for (let id = 0; id < size; id++) {
+					for (let p = 0; p < powers; p++) {
+						const next = orbit.moves[id][axis * powers + p];
+						row[id] = Math.min(row[id], suffix[next] + cost);
+					}
+				}
+			}
+		}
+	}
+	return rows;
+}
+
 export function shortScramble(
 	random: Random,
 	faces: string,
 	first: Orbit,
 	second: Orbit,
 	minimum: number,
-	effort?: (face: string, previous: string) => number,
+	effort?: {
+		cost: (face: string, previous: string) => number;
+		first: Uint8Array[];
+		second: Uint8Array[];
+	},
 ) {
 	const inverse = first.order === 3 ? ["'", ''] : ["'", '2', ''];
 	const order = randomPermutation(random, first.moves[0].length);
@@ -70,7 +107,7 @@ export function shortScramble(
 			const axis = Math.floor(move / inverse.length);
 			const face = faces[axis];
 			const token = face + inverse[move % inverse.length];
-			const cost = effort?.(face, previous) ?? 0;
+			const cost = effort?.cost(face, previous) ?? 0;
 			return {move, axis, token, cost};
 		});
 		return options.filter(({axis}) => faces[axis] !== previous);
@@ -86,6 +123,10 @@ export function shortScramble(
 	): boolean {
 		if (first.distance[a] > left || second.distance[b] > left) {
 			return false;
+		}
+		if (effort && budget !== Infinity) {
+			const row = left * (faces.length + 1) + previous;
+			if (effort.first[row][a] > budget || effort.second[row][b] > budget) return false;
 		}
 		if (!left) {
 			return true;

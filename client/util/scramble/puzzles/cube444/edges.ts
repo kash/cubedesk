@@ -4,11 +4,13 @@ import {faces, moves, pairs, parity, range} from './cube';
 const MAX_DEPTH = 9;
 const EVEN_SUFFIXES = 20160;
 
-export function pairedOrbits(wings: number[]) {
+const identity = range(24);
+
+export function pairedOrbits(wings: number[], sources = identity) {
 	let occupied = 0;
 	let flipped = 0;
 	for (let i = 0; i < 12; i++) {
-		const piece = wings[i];
+		const piece = wings[sources[i]];
 		const bit = 1 << (piece % 12);
 		if (occupied & bit) {
 			return null;
@@ -20,9 +22,9 @@ export function pairedOrbits(wings: number[]) {
 		return null;
 	}
 	const other = new Uint8Array(12);
-	const permutation = wings.slice(0, 12).map((wing) => wing % 12);
+	const permutation = sources.slice(0, 12).map((source) => wings[source] % 12);
 	for (let i = 0; i < 12; i++) {
-		other[wings[12 + i] % 12] = i;
+		other[wings[sources[12 + i]] % 12] = i;
 	}
 	return {
 		links: Uint8Array.from(permutation, (piece) => other[piece]),
@@ -105,30 +107,47 @@ function makeKey() {
 		prefixIndex[i] = min === i ? groups++ : prefixIndex[min];
 	}
 
-	function key(links: Uint8Array) {
-		const head = prefix(links);
-		let best = Infinity;
+	const composedFrom = new Uint8Array((moves.length + 1) * 8 * 12);
+	const composedTo = new Uint8Array((moves.length + 1) * 8 * 12);
+	for (const move of [...phase3, {id: moves.length, wings: identity}]) {
+		const destination = destinations[move.id] ?? identity;
+		for (let s = 0; s < 8; s++) {
+			const {from, to} = symmetries[s];
+			const base = (move.id * 8 + s) * 12;
+			for (let i = 0; i < 12; i++) {
+				composedFrom[base + i] = move.wings[from[i]];
+				composedTo[base + i] = to[destination[i]];
+			}
+		}
+	}
+
+	function key(links: Uint8Array, id = moves.length) {
+		const base = id * 8 * 12;
+		const head =
+			(composedTo[base + links[composedFrom[base]]] << 12) |
+			(composedTo[base + links[composedFrom[base + 1]]] << 8) |
+			(composedTo[base + links[composedFrom[base + 2]]] << 4) |
+			composedTo[base + links[composedFrom[base + 3]]];
+		let best = EVEN_SUFFIXES;
 		for (let options = choices[head]; options; options &= options - 1) {
-			const {from, to} = symmetries[31 - Math.clz32(options & -options)];
-			let value = 0;
+			const offset = base + (31 - Math.clz32(options & -options)) * 12;
 			let remaining = unused[head];
+			let value = 0;
 			for (let i = 4; i < 10; i++) {
-				const bit = 1 << to[links[from[i]]];
+				const bit = 1 << composedTo[offset + links[composedFrom[offset + i]]];
 				value = value * (12 - i) + counts[remaining & (bit - 1)];
 				remaining ^= bit;
 			}
-			if (value < best) {
-				best = value;
-			}
+			if (value < best) best = value;
 		}
 		return prefixIndex[head] * EVEN_SUFFIXES + best;
 	}
 	return {key, size: groups * EVEN_SUFFIXES};
 }
 
-export function edgeDistances() {
+function buildEdgeDistances(cached?: Uint8Array<ArrayBuffer>) {
 	const {key, size} = makeKey();
-	const table = new Uint8Array(size / 2);
+	const table = cached ?? new Uint8Array(size / 2);
 	function lookup(value: number) {
 		return (table[value >> 1] >> (4 * (value & 1))) & 15;
 	}
@@ -136,39 +155,49 @@ export function edgeDistances() {
 		table[value >> 1] |= (depth + 1) << (4 * (value & 1));
 	}
 
-	let queue = new Uint8Array(12 * 1024);
-	queue.set(range(12));
-	set(key(queue), 0);
-	let start = 0;
-	let end = 12;
-	const next = new Uint8Array(12);
-	for (let depth = 1; depth <= MAX_DEPTH; depth++) {
-		const stop = end;
-		while (start < stop) {
-			const links = queue.subarray(start, start + 12);
-			start += 12;
-			for (const move of phase3) {
-				turnLinks(links, move.id, next);
-				const value = key(next);
-				if (lookup(value)) {
-					continue;
-				}
-				set(value, depth);
-				if (depth < MAX_DEPTH) {
-					if (end === queue.length) {
-						const larger = new Uint8Array(end * 2);
-						larger.set(queue);
-						queue = larger;
+	if (!cached) {
+		let queue = new Uint8Array(12 * 1024);
+		queue.set(range(12));
+		set(key(queue), 0);
+		let start = 0;
+		let end = 12;
+		const next = new Uint8Array(12);
+		for (let depth = 1; depth <= MAX_DEPTH; depth++) {
+			const stop = end;
+			while (start < stop) {
+				const links = queue.subarray(start, start + 12);
+				start += 12;
+				for (const move of phase3) {
+					const value = key(links, move.id);
+					if (lookup(value)) {
+						continue;
 					}
-					queue.set(next, end);
-					end += 12;
+					set(value, depth);
+					if (depth < MAX_DEPTH) {
+						turnLinks(links, move.id, next);
+						if (end === queue.length) {
+							const larger = new Uint8Array(end * 2);
+							larger.set(queue);
+							queue = larger;
+						}
+						queue.set(next, end);
+						end += 12;
+					}
 				}
 			}
 		}
 	}
-
-	return function steps(links: Uint8Array) {
-		const entry = lookup(key(links));
-		return entry ? entry - 1 : MAX_DEPTH + 1;
+	return {
+		table,
+		steps(links: Uint8Array, id?: number) {
+			const entry = lookup(key(links, id));
+			return entry ? entry - 1 : MAX_DEPTH + 1;
+		},
 	};
+}
+
+let distances: ReturnType<typeof buildEdgeDistances>;
+
+export function edgeDistances(cached?: Uint8Array<ArrayBuffer>) {
+	return (distances ??= buildEdgeDistances(cached));
 }

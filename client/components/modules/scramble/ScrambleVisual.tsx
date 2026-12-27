@@ -47,13 +47,19 @@ interface Props {
 	compact?: boolean;
 }
 
-export default function ScrambleVisual(props: Props) {
-	const {eventType, scramble, frontFace, compact} = props;
+export default function ScrambleVisual({eventType, ...props}: Props) {
+	const event = getEventTypeInfoById(eventType ?? '');
+	return <Preview {...props} scrambleType={event?.scramble ?? ''} />;
+}
+
+const Preview = React.memo(function Preview(
+	props: Omit<Props, 'eventType'> & {scrambleType: string},
+) {
+	const {scrambleType, scramble, frontFace, compact} = props;
 
 	const width = props.width || '100%';
 
-	const ct = getEventTypeInfoById(eventType ?? '');
-	const cubeScramble = getScrambleTypeById(ct?.scramble ?? '');
+	const cubeScramble = getScrambleTypeById(scrambleType);
 	const puzzleLayout = cubeScramble ? PUZZLE_LAYOUTS[cubeScramble.id] : undefined;
 
 	const puzzleVisual = useMemo(() => {
@@ -66,8 +72,8 @@ export default function ScrambleVisual(props: Props) {
 
 	const cubeSize = cubeScramble?.size;
 	const visual = useMemo(
-		() => (cubeSize && scramble ? layoutCube(scramble, cubeSize) : null),
-		[cubeSize, scramble],
+		() => (cubeSize && scramble ? layoutCube(scramble, cubeSize, frontFace) : null),
+		[cubeSize, scramble, frontFace],
 	);
 
 	if (puzzleLayout) {
@@ -119,4 +125,4 @@ export default function ScrambleVisual(props: Props) {
 			</div>
 		</div>
 	);
-}
+});
