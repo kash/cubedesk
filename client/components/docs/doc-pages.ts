@@ -17,6 +17,10 @@ const CubeDeskVsCsTimer = lazyPage(
 	() => import('@/components/docs/pages/CubeDeskVsCsTimer'),
 	'client/components/docs/pages/CubeDeskVsCsTimer',
 );
+const Help = lazyPage(
+	() => import('@/components/docs/pages/Help'),
+	'client/components/docs/pages/Help',
+);
 const MigrateFromCsTimer = lazyPage(
 	() => import('@/components/docs/pages/MigrateFromCsTimer'),
 	'client/components/docs/pages/MigrateFromCsTimer',
@@ -76,6 +80,14 @@ export const DOC_SECTIONS: DocSection[] = [
 						priceCurrency: 'USD',
 					},
 				},
+			},
+			{
+				path: '/help',
+				navTitle: 'Help',
+				title: 'Help and Support | CubeDesk',
+				description:
+					'Contact CubeDesk support, fix sign-in, sync and Bluetooth issues, export your solves or delete your account on iPhone and the web.',
+				component: Help,
 			},
 			{
 				path: '/supported-devices',
