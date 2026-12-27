@@ -7,7 +7,6 @@ struct LookGroup: View {
 	var body: some View {
 		let font = TimerFont(family: model.settings.device.timerFont)
 		SettingsGroup("Look") {
-			LayoutRow().id(LayoutRow.scrollID)
 			NavigationLink(value: SettingsRoute.timerFont) {
 				SettingRow("Timer font") {
 					Text(TimeFormat.string(12.3456, decimals: model.settings.timerDecimalPoints))
@@ -18,6 +17,7 @@ struct LookGroup: View {
 				}
 			}
 			.buttonStyle(PressFadeStyle())
+			LayoutRow().id(LayoutRow.scrollID)
 		}
 	}
 }
