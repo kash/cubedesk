@@ -19,14 +19,12 @@ import {getClientRooms, joinRoom, leaveRoom} from '@/server/match/util';
 import {getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
 import {allowRequest} from '@/server/services/rate_limit';
 import {getClientIp} from '@/server/util/client_ip';
-import {GameType} from '@/shared/match/consts';
+import {MATCH_TYPES} from '@/shared/match/consts';
 import {z} from 'zod';
 
 const gameOptionsSchema = z.object({
 	event_type: z.string(),
-	game_type: z.enum(GameType),
-	elimination_starting_time_seconds: z.number().optional(),
-	elimination_percent_change_rate: z.number().optional(),
+	game_type: z.enum(MATCH_TYPES),
 	head_to_head_target_win_count: z.number().optional(),
 	gauntlet_time_multiplier: z.number().optional(),
 });

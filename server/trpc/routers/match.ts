@@ -3,7 +3,7 @@ import {createGameOptions} from '@/server/models/game_options';
 import {createMatch, getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
 import {createMatchSession} from '@/server/models/match_session';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
-import {GameType} from '@/shared/match/consts';
+import {MATCH_TYPES} from '@/shared/match/consts';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
@@ -30,7 +30,7 @@ export const matchRouter = router({
 			z.object({
 				min_players: z.number().int().min(2).max(6),
 				max_players: z.number().int().min(2).max(6),
-				match_type: z.enum(GameType),
+				match_type: z.enum(MATCH_TYPES),
 				event_type: z.string(),
 				head_to_head_target_win_count: z.number().int().optional(),
 			}),

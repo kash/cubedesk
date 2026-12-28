@@ -8,7 +8,7 @@ import TargetSessions from '@/components/play/target/target-sessions/TargetSessi
 import {getNewScramble, prepareScramble} from '@/components/timer/helpers/scramble';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
-import {GameType} from '@/shared/match/consts';
+import {GameType, isMatchType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
 import {MatchSolve} from '@/types/solve';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -59,8 +59,6 @@ interface GameProps {
 	visual1?: ReactNode;
 	visual2?: ReactNode;
 	visual3?: (context: IGameContext) => ReactNode;
-	multiplayer?: boolean;
-	multiplayerOnly?: boolean;
 }
 
 export interface IGameContext extends GameProps {
@@ -99,7 +97,8 @@ export default function Game(props: GameProps) {
 		linkCode?: string;
 	}
 
-	const {getScramble, multiplayerOnly, defaultEventType, gameType, loaded} = props;
+	const {getScramble, defaultEventType, gameType, loaded} = props;
+	const multiplayer = isMatchType(gameType);
 	const {color, name, description, icon} = getGameMetaData(gameType);
 
 	if (!loaded) {
@@ -117,7 +116,7 @@ export default function Game(props: GameProps) {
 	const [matchOpen, setMatchOpen] = useState(false);
 
 	const routeMatch = useRouteMatch<MatchParams>();
-	const linkCode = routeMatch.params.linkCode;
+	const linkCode = multiplayer ? routeMatch.params.linkCode : undefined;
 
 	function loadScramble(event: string, index: number) {
 		if (getScramble) {
@@ -130,20 +129,27 @@ export default function Game(props: GameProps) {
 	}
 
 	useEffect(() => {
+		if (!multiplayer) {
+			if (!getScramble) {
+				prepareScramble(
+					getEventTypeInfoById(defaultEventType)?.scramble ?? defaultEventType,
+				);
+			}
+			return;
+		}
+
 		getExistingMatch(me.id, linkCode, true).then((existingMatch) => {
 			if (existingMatch) {
 				setEventType(
-					existingMatch?.match_session?.game_options?.event_type || defaultEventType,
+					existingMatch.match_session?.game_options?.event_type || defaultEventType,
 				);
 				setMatchOpen(true);
-			} else if (!multiplayerOnly && !getScramble && !linkCode) {
-				prepareScramble(getEventTypeInfoById(defaultEventType)?.scramble ?? defaultEventType);
 			}
 		});
-	}, [defaultEventType, getScramble, linkCode, me.id, multiplayerOnly]);
+	}, [defaultEventType, getScramble, linkCode, me.id, multiplayer]);
 
 	function updateScramble() {
-		if (!matchOpen && !multiplayerOnly) loadScramble(eventType, timeIndex);
+		if (!multiplayer) loadScramble(eventType, timeIndex);
 	}
 
 	function toggleTimer() {
@@ -188,22 +194,12 @@ export default function Game(props: GameProps) {
 		setSessionId,
 		matchOpen,
 		setMatchOpen,
-		multiplayerOnly,
 		linkCode,
 		closeTimer,
 		updateScramble,
 		toggleTimer,
 		retrySolve,
 	};
-
-	let playButton: ReactNode = (
-		<Button variant="default" onClick={toggleTimer} size="lg" className="w-full">
-			Play {name}
-		</Button>
-	);
-	if (multiplayerOnly) {
-		playButton = null;
-	}
 
 	return (
 		<>
@@ -220,10 +216,13 @@ export default function Game(props: GameProps) {
 							<p className="m-0 text-base leading-relaxed font-normal text-text/60">{description}</p>
 						</div>
 
-						<div className="mt-auto flex flex-col gap-2">
-							{playButton}
-							<GameChallenger />
-						</div>
+						{multiplayer ? (
+							<GameChallenger matchType={gameType} />
+						) : (
+							<Button onClick={toggleTimer} size="lg" className="w-full">
+								Play {name}
+							</Button>
+						)}
 					</div>
 				</div>
 			</GameContext.Provider>

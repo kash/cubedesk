@@ -1,4 +1,5 @@
 import {GameType} from '@/generated/prisma/client';
+import {getParticipantMatchRef} from '@/server/match/authorization';
 import {
 	createGameSession,
 	deleteGameSession,
@@ -7,6 +8,7 @@ import {
 } from '@/server/models/game_session';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
 import {serializeSolveTimestamps} from '@/server/util/serialize';
+import {isMatchType} from '@/shared/match/consts';
 import {GameSessionWithRelations} from '@/types/game';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
@@ -46,7 +48,17 @@ export const gameRouter = router({
 				matchId: z.string().nullish(),
 			}),
 		)
-		.mutation(({ctx, input}) => createGameSession(ctx.user.id, input.gameType, input.matchId)),
+		.mutation(async ({ctx, input}) => {
+			if (input.matchId != null) {
+				if (!isMatchType(input.gameType)) {
+					throw new TRPCError({code: 'BAD_REQUEST', message: 'This game is solo only'});
+				}
+				if (!(await getParticipantMatchRef(ctx.user, input.matchId))) {
+					throw new TRPCError({code: 'NOT_FOUND'});
+				}
+			}
+			return createGameSession(ctx.user.id, input.gameType, input.matchId);
+		}),
 
 	deleteSession: protectedProcedure
 		.input(

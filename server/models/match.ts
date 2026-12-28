@@ -5,6 +5,7 @@ import {lockMatchPlayers} from '@/server/models/match_participation';
 import {solveSummarySelect} from '@/server/models/solve';
 import {publicUserInclude} from '@/server/models/user_account';
 import {generateId, generateUUID} from '@/shared/code';
+import {isMatchType} from '@/shared/match/consts';
 import {FullMatch, Match, MatchSession, SpectatorMatch} from '@/types/match';
 import dayjs from 'dayjs';
 
@@ -127,8 +128,8 @@ async function cleanMatch(
 	match,
 	tx: Prisma.TransactionClient = getPrisma(),
 ): Promise<FullMatch | null> {
-	if (!match) {
-		return match;
+	if (!match || !isMatchType(match.match_session.match_type)) {
+		return null;
 	}
 	if (match.participants) {
 		for (let i = 0; i < match.participants.length; i += 1) {

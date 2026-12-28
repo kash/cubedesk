@@ -2,6 +2,7 @@ import {Prisma} from '@/generated/prisma/client';
 import {getSocketIO} from '@/server/match/init';
 import {sendMatchUpdate, sendMatchUpdateById} from '@/server/match/update/standings';
 import {logger} from '@/server/services/logger';
+import {isMatchType} from '@/shared/match/consts';
 
 type MatchDeletion = Awaited<ReturnType<typeof prepareMatchDeletion>>;
 
@@ -97,6 +98,8 @@ export async function publishMatchDeletion({cancelled}: MatchDeletion) {
 	}
 	await Promise.all(
 		cancelled.map(async (match) => {
+			const matchType = match.match_session.match_type;
+			if (!isMatchType(matchType)) return;
 			try {
 				const updated = await sendMatchUpdateById(match.id);
 				const options = match.match_session.game_options;
@@ -105,6 +108,7 @@ export async function publishMatchDeletion({cancelled}: MatchDeletion) {
 						...match,
 						match_session: {
 							...match.match_session,
+							match_type: matchType,
 							created_by_id: null,
 							game_options: options,
 						},

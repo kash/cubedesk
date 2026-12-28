@@ -1,10 +1,10 @@
+import type {MatchType} from '@/shared/match/consts';
 import {reactState} from '@/@types/react';
-import {getGameLink} from '@/components/play/helpers/links';
+import {getMatchPath} from '@/components/play/helpers/links';
 import CustomMatch from '@/components/play/match/match-popup/custom-match/CustomMatch';
 import CustomMatchOptions from '@/components/play/match/match-popup/custom-match/CustomMatchOptions';
 import JoinOptions from '@/components/play/match/match-popup/JoinOptions';
 import Lobby from '@/components/play/match/match-popup/Lobby';
-import {GameType} from '@/shared/match/consts';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 import React, {createContext, ReactNode, useContext, useState} from 'react';
 
@@ -17,7 +17,7 @@ export enum MatchPopupPage {
 
 interface Props {
 	joinLobby?: boolean;
-	matchType: GameType;
+	matchType: MatchType;
 	eventType: string;
 	minPlayers: number;
 	maxPlayers: number;
@@ -50,13 +50,9 @@ export default function MatchPopup(props: Props) {
 	const [maxPlayers, setMaxPlayers] = useState<number>(props.maxPlayers);
 	const [eventType, setEventType] = useState<string>(props.eventType);
 
-	useSocketListener(
-		'matchUpdated',
-		(data) => {
-			window.location.href = getGameLink(matchType, data.match.link_code);
-		},
-		[matchType],
-	);
+	useSocketListener('matchUpdated', (data) => {
+		if (data.match.link_code) window.location.href = getMatchPath(data.match.link_code);
+	});
 
 	const context: IMatchPopupContext = {
 		...props,

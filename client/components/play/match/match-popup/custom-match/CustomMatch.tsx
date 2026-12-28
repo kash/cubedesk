@@ -1,6 +1,6 @@
 import CopyText from '@/components/common/CopyText';
 import Loading from '@/components/common/Loading';
-import {getGameLink, getMatchUrl} from '@/components/play/helpers/links';
+import {getMatchPath, getMatchUrl} from '@/components/play/helpers/links';
 import {useMatchPopupContext} from '@/components/play/match/match-popup/MatchPopup';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
@@ -31,8 +31,8 @@ export default function CustomMatch() {
 
 	let body;
 	if (match) {
-		const matchLink = getMatchUrl(matchType, match.link_code);
-		const displayedLink = showChallengeLink ? matchLink : getMatchUrl(matchType, '●●●●●●●');
+		const matchLink = getMatchUrl(match.link_code);
+		const displayedLink = showChallengeLink ? matchLink : getMatchUrl('●●●●●●●');
 		const ct = getEventTypeInfoById(eventType);
 
 		body = (
@@ -73,11 +73,11 @@ export default function CustomMatch() {
 								size: 'lg',
 								variant: 'secondary',
 							}}
-							text={getMatchUrl(matchType, match.spectate_code)}
+							text={getMatchUrl(match.spectate_code)}
 						/>
 					)}
 					<Button variant="default" size="lg" asChild>
-						<a href={getGameLink(matchType, match.link_code)}>
+						<a href={getMatchPath(match.link_code)}>
 							{'Join Match'}
 							<ArrowRight />
 						</a>

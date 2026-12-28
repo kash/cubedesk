@@ -1,3 +1,4 @@
+import type {MatchType} from '@/shared/match/consts';
 import {reactState} from '@/@types/react';
 import {MatchConst} from '@/client/shared/match/consts';
 import {MatchUpdateChat} from '@/client/shared/match/types';
@@ -23,7 +24,6 @@ import {
 } from '@/components/ui/alert-dialog';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog';
-import {GameType} from '@/shared/match/consts';
 import {ClientMatch as MatchSchema} from '@/types/match';
 import {MatchSession} from '@/types/match';
 import {MatchSolve, Solve} from '@/types/solve';
@@ -36,7 +36,7 @@ import React, {createContext, useCallback, useContext, useEffect, useRef, useSta
 
 interface MatchProps {
 	matchPath: string;
-	matchType: GameType;
+	matchType: MatchType;
 	linkCode: string;
 	onClose: () => void;
 	minPlayers: number;
@@ -228,7 +228,7 @@ export default function Match(props: MatchProps) {
 		if (!match?.spectate_code) {
 			return;
 		}
-		const link = getMatchUrl(matchType, match.spectate_code);
+		const link = getMatchUrl(match.spectate_code);
 		if (!(await copyText(link))) return;
 		toastSuccess('Successfully copied Spectate link');
 	}
@@ -237,7 +237,7 @@ export default function Match(props: MatchProps) {
 		if (!match?.link_code) {
 			return;
 		}
-		const link = getMatchUrl(matchType, match.link_code);
+		const link = getMatchUrl(match.link_code);
 		if (!(await copyText(link))) return;
 		toastSuccess('Successfully copied Play link');
 	}

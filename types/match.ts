@@ -1,4 +1,5 @@
 import type {GameType, MatchEndReason} from '@/generated/prisma/client';
+import type {MatchType} from '@/shared/match/consts';
 import type {EloLog} from '@/types/elo';
 import type {MatchSolve} from '@/types/solve';
 import type {PublicUserAccount} from '@/types/user';
@@ -27,7 +28,7 @@ export type SpectatorMatch = Omit<FullMatch, 'link_code'> & {link_code?: string}
 export interface MatchSessionInput {
 	min_players: number;
 	max_players: number;
-	match_type: GameType;
+	match_type: MatchType;
 	event_type?: string;
 	head_to_head_target_win_count?: number;
 }
@@ -78,6 +79,7 @@ export interface FullMatch extends Match {
 }
 
 export interface FullMatchSession extends MatchSession {
+	match_type: MatchType;
 	// Every session-creation path creates game options alongside the session
 	game_options: GameOptions;
 }
@@ -111,9 +113,7 @@ export interface GameOptions {
 
 export interface GameOptionsInput {
 	event_type: string;
-	game_type: GameType;
-	elimination_starting_time_seconds?: number;
-	elimination_percent_change_rate?: number;
+	game_type: MatchType;
 	head_to_head_target_win_count?: number;
 	gauntlet_time_multiplier?: number;
 }

@@ -30,7 +30,7 @@ export default function TargetSessions(props: Props) {
 		body = (
 			<div className="max-h-[500px] overflow-y-auto">
 				{sessions.map((s) => (
-					<TargetSession key={s.id} session={s} gameType={gameType} />
+					<TargetSession key={s.id} session={s} />
 				))}
 			</div>
 		);
