@@ -8,13 +8,10 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from '@/components/ui/dialog';
-import {setSetting} from '@/db/settings/update';
 import {blitzScore, BlitzSolve, blitzTimeMs} from '@/shared/blitz';
 import {generateUUID} from '@/shared/code';
 import {GameType} from '@/shared/match/consts';
 import {api} from '@/util/api';
-import {useMe} from '@/util/hooks/useMe';
-import {useSettings} from '@/util/hooks/useSettings';
 import {getTimeString} from '@/util/time';
 import {ArrowsClockwise, Timer, Trophy} from 'phosphor-react';
 import React, {useState} from 'react';
@@ -25,10 +22,7 @@ interface Result {
 }
 
 export default function Blitz() {
-	const me = useMe();
-	const localBest = useSettings('blitz_best');
-	const accountBest = api.game.blitzBest.useQuery(undefined, {enabled: !!me});
-	const best = me ? (accountBest.data ?? 0) : localBest;
+	const {data: best = 0} = api.game.blitzBest.useQuery();
 	const utils = api.useUtils();
 	const save = api.game.finishBlitz.useMutation({
 		onSuccess: ({best}) => {
@@ -36,21 +30,9 @@ export default function Blitz() {
 		},
 	});
 	const [open, setOpen] = useState(false);
-	const [result, setResult] = useState<Result | null>(null);
 
 	function finish(solves: BlitzSolve[]) {
-		const score = blitzScore(solves);
-		setResult({solves, previousBest: me ? undefined : best});
-		if (me) {
-			save.mutate({id: generateUUID(), solves});
-		} else if (score > best) {
-			setSetting('blitz_best', score);
-		}
-	}
-
-	function reset() {
-		setResult(null);
-		save.reset();
+		save.mutate({id: generateUUID(), solves});
 	}
 
 	return (
@@ -58,7 +40,7 @@ export default function Blitz() {
 			open={open}
 			onOpenChange={(next) => {
 				setOpen(next);
-				if (!next) reset();
+				if (!next) save.reset();
 			}}
 		>
 			<GameCard gameType={GameType.BLITZ}>
@@ -76,11 +58,11 @@ export default function Blitz() {
 			</GameCard>
 			<DialogContent fullSize noPadding aria-describedby={undefined}>
 				<DialogTitle className="sr-only">Blitz</DialogTitle>
-				{result ? (
+				{save.variables ? (
 					<div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-6 px-6 py-16 text-center">
 						<BlitzResult
-							solves={result.solves}
-							previousBest={save.data?.previousBest ?? result.previousBest}
+							solves={save.variables.solves}
+							previousBest={save.data?.previousBest}
 						/>
 						{save.isPending && (
 							<p role="status" className="text-text/60 text-sm">
@@ -102,7 +84,7 @@ export default function Blitz() {
 									Back to Play
 								</Button>
 							</DialogClose>
-							<Button size="lg" className="min-[380px]:flex-1" onClick={reset}>
+							<Button size="lg" className="min-[380px]:flex-1" onClick={save.reset}>
 								<ArrowsClockwise weight="bold" /> Play again
 							</Button>
 						</div>
