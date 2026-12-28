@@ -11,6 +11,14 @@ interface RoundStatus {
 	fastestPlayer?: MatchParticipant;
 }
 
+export function getHeadToHeadTarget(match?: ClientMatch) {
+	const session = match?.match_session;
+	return (
+		(!session?.rated && session?.game_options?.head_to_head_target_win_count) ||
+		MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT
+	);
+}
+
 export function getHeadToHeadPlayerStatusInfo(
 	myId: string,
 	_timeIndex: number,
@@ -25,10 +33,7 @@ export function getHeadToHeadPlayerStatusInfo(
 		return {status, statusPrompt: 'Opponent unavailable', statusBody: '—', points: 0};
 	}
 
-	const session = match?.match_session;
-	const target =
-		(!session?.rated && session?.game_options?.head_to_head_target_win_count) ||
-		MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT;
+	const target = getHeadToHeadTarget(match);
 	let points = 0;
 	let status = PlayerStatus.Playing;
 	if (match) {
@@ -72,7 +77,7 @@ export function getHeadToHeadSolveRowInfo(
 		const other = participants[0].user_id === myId ? participants[1] : participants[0];
 		const otherSolve = other.solves?.[timeIndex];
 
-		if (otherSolve) {
+		if (otherSolve && (mySolve || !match.match_session?.rated)) {
 			info.targetTime = otherSolve.time;
 		}
 	}
@@ -112,7 +117,7 @@ export function getHeadToHeadSolveRowInfo(
 	return info;
 }
 
-function getStatusForSolveIndex(
+export function getStatusForSolveIndex(
 	timeIndex: number,
 	solves: MatchSolve[],
 	match: ClientMatch,

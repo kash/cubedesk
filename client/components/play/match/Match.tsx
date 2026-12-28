@@ -1,13 +1,14 @@
 import type {MatchType} from '@/shared/match/consts';
 import {reactState} from '@/@types/react';
 import {MatchConst} from '@/client/shared/match/consts';
-import {MatchUpdateChat} from '@/client/shared/match/types';
 import {copyText} from '@/components/common/CopyText';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
-import ChatBox from '@/components/modules/chat/ChatBox';
+import ChatBox, {useMatchChat} from '@/components/modules/chat/ChatBox';
 import History from '@/components/modules/history/History';
 import {GameContext} from '@/components/play/game/Game';
 import {getMatchUrl} from '@/components/play/helpers/links';
+import DuelPanel, {CompactScore} from '@/components/play/match/DuelPanel';
+import {getDuel} from '@/components/play/match/helpers/rounds';
 import {updateMatchState} from '@/components/play/match/helpers/state';
 import Listeners from '@/components/play/match/Listeners';
 import MatchOver from '@/components/play/match/match-over/MatchOver';
@@ -89,7 +90,9 @@ export function useMatchContext(): IMatchContext {
 }
 
 export default function Match(props: MatchProps) {
+	const resultsDialog = useRef<HTMLDivElement>(null);
 	const [showResults, setShowResults] = useState(false);
+	const [footerHidden, setFooterHidden] = useState(false);
 	const [exitAction, setExitAction] = useState<
 		'playerResignedMatch' | 'playerAbortedMatch' | null
 	>(null);
@@ -132,7 +135,9 @@ export default function Match(props: MatchProps) {
 	const canResign =
 		!!participant && !participant.lost && !spectating && !!match?.started_at && !match.ended_at;
 	const activeMatchId = canResign ? match.id : null;
-	const anySolves = match?.participants?.some((p) => p.solves?.length);
+	const anySolves = match?.participants?.some((p) => p.solves?.length || p.has_pending_solve);
+	const messages = useMatchChat(matchSession);
+	const duel = match && getDuel(match, spectating ? '' : me.id, matchSession);
 
 	useEffect(() => {
 		if (exitAction === 'playerAbortedMatch' && anySolves) {
@@ -250,6 +255,9 @@ export default function Match(props: MatchProps) {
 
 	const params: TimerProps = {
 		...timerParams,
+		mobileFooter: duel
+			? {hidden: footerHidden, onToggle: () => setFooterHidden((hidden) => !hidden)}
+			: undefined,
 		headerOptions: {
 			...timerParams.headerOptions,
 			hideManualEntry: !!match?.match_session?.rated,
@@ -267,6 +275,9 @@ export default function Match(props: MatchProps) {
 						>
 							<Flag weight="fill" /> Resign
 						</Button>
+					)}
+					{duel && match && (
+						<CompactScore match={match} duel={duel} messages={messages} />
 					)}
 					{matchOver && (
 						<Button onClick={() => setShowResults(true)}>
@@ -316,32 +327,24 @@ export default function Match(props: MatchProps) {
 		let timerBody = <div />;
 
 		if (!hideTimer) {
-			const footerModules = params.timerCustomFooterModules;
-			if (footerModules?.length) {
-				footerModules[footerModules.length - 1] = {
+			const footerModules = params.timerCustomFooterModules ?? [];
+			params.timerCustomFooterModules = [
+				...(duel ? [] : footerModules.slice(0, -1)),
+				{
 					hideAllOptions: true,
-					customBody: () => {
-						const chatMessages: MatchUpdateChat[] = (matchSession?.chat_messages || [])
-							.filter((msg) => msg.user)
-							.map((msg) => ({
-								id: msg.id,
-								message: msg.message,
-								user: msg.user!,
-							}));
-
-						return {
-							module: (
-								<ChatBox
-									matchType={matchType}
-									messages={chatMessages}
-									match={match}
-									disabled={!!spectating}
-								/>
-							),
-						};
-					},
-				};
-			}
+					customBody: () => ({
+						module: duel ? (
+							<DuelPanel match={match} duel={duel} messages={messages} />
+						) : (
+							<ChatBox
+								match={match}
+								messages={messages}
+								disabled={spectating || !participant}
+							/>
+						),
+					}),
+				},
+			];
 
 			timerBody = (
 				<Timer
@@ -363,6 +366,7 @@ export default function Match(props: MatchProps) {
 			>
 				<DialogContent
 					width={1500}
+					noPadding={!!duel}
 					overflowHidden
 					fullSize
 					hideCloseButton={canResign}
@@ -451,9 +455,19 @@ export default function Match(props: MatchProps) {
 				}}
 			>
 				{match && (
-					<DialogContent width={460}>
+					<DialogContent
+						width={duel ? 540 : 460}
+						className="my-4 rounded-2xl p-4 sm:my-8 sm:p-6"
+						onOpenAutoFocus={(event) => {
+							event.preventDefault();
+							resultsDialog.current?.focus();
+						}}
+						ref={resultsDialog}
+					>
 						<DialogTitle className="sr-only">Match results</DialogTitle>
 						<MatchOver
+							duel={duel}
+							latestMessage={messages.at(-1)}
 							match={match}
 							matchType={matchType}
 							exitMatch={exitMatch}

@@ -44,7 +44,7 @@ export function listenForMatchUpdates() {
 			!data.match.ended_at &&
 			previous.participants?.some(
 				(p) =>
-					(p.solves?.length ?? 0) >
+					(p.solves?.length ?? 0) + Number(!!p.has_pending_solve) >
 					(data.standings.find((s) => s.userId === p.user_id)?.solveCount ?? 0),
 			)
 		) {

@@ -1,6 +1,11 @@
 import {MatchConst} from '@/client/shared/match/consts';
 import {createGameOptions} from '@/server/models/game_options';
-import {createMatch, getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
+import {
+	createMatch,
+	getMatchByLinkCode,
+	getMatchBySpectateCode,
+	getVisibleMatch,
+} from '@/server/models/match';
 import {createMatchSession} from '@/server/models/match_session';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
 import {MATCH_TYPES} from '@/shared/match/consts';
@@ -15,7 +20,10 @@ export const matchRouter = router({
 				code: z.string(),
 			}),
 		)
-		.query(({input}) => getMatchByLinkCode(input.code, true)),
+		.query(async ({ctx, input}) => {
+			const match = await getMatchByLinkCode(input.code, true);
+			return match && getVisibleMatch(match, ctx.user.id);
+		}),
 
 	bySpectateCode: protectedProcedure
 		.input(

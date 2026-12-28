@@ -22,7 +22,7 @@ export function listenForSolveEvents(client: SocketClient) {
 		async (user, matchId, _startedAt, round) => {
 			if (!client.rooms.has(getMatchPlayersRoomName({id: matchId}))) return;
 			const startedAt = new Date();
-			const accepted = await getPrisma().$transaction(async (tx) => {
+			const shouldBroadcast = await getPrisma().$transaction(async (tx) => {
 				const match = await lockActiveMatch(tx, matchId, user.id);
 				const player = match?.participants.find((p) => p.user_id === user.id);
 				if (
@@ -42,9 +42,9 @@ export function listenForSolveEvents(client: SocketClient) {
 						data: {solve_started_at: startedAt},
 					});
 				}
-				return true;
+				return !match.match_session.rated;
 			});
-			if (accepted)
+			if (shouldBroadcast)
 				emitMatchUpdate('opponentStartedSolve', {id: matchId}, user, startedAt.getTime());
 		},
 	);
@@ -54,7 +54,9 @@ export function listenForSolveEvents(client: SocketClient) {
 		'playerEndedSolve',
 		z.tuple([socketIdSchema, z.number(), z.number()]),
 		async (user, matchId, endedAtUnix, finalTimeMillis) => {
-			const match = await getParticipantMatchRef(user, matchId, [MatchPhase.Active]);
+			const match = await getParticipantMatchRef(user, matchId, [MatchPhase.Active], {
+				unratedOnly: true,
+			});
 			if (match)
 				emitMatchUpdate('opponentEndedSolve', match, user, endedAtUnix, finalTimeMillis);
 		},

@@ -47,6 +47,7 @@ export interface MatchSession {
 	created_by?: PublicUserAccount;
 	participants?: MatchParticipant[];
 	chat_messages?: ChatMessage[];
+	matches?: Pick<Match, 'winner_id' | 'ended_at'>[];
 }
 
 export interface MatchParticipant {
@@ -54,6 +55,7 @@ export interface MatchParticipant {
 	match_id: string;
 	user_id: string;
 	position: number;
+	has_pending_solve?: boolean;
 	solve_started_at?: Date | null;
 	disconnected_at?: Date | null;
 	resigned: boolean;

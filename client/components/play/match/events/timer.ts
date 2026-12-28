@@ -27,7 +27,7 @@ export function listenForTimerEvents() {
 
 			// Solves saved by the timer always carry ended_at; without it (or a
 			// match) there is nothing meaningful to report to the opponent
-			if (!match || data.ended_at === null) {
+			if (!match || match.match_session?.rated || data.ended_at === null) {
 				return;
 			}
 

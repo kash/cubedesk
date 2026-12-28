@@ -55,7 +55,7 @@ export async function sendMatchUpdate(match: FullMatch) {
 	};
 
 	// Send message to client(s)
-	emitMatchStateUpdate('matchUpdated', match, payload);
+	emitMatchStateUpdate('matchUpdated', payload, players);
 
 	return payload;
 }

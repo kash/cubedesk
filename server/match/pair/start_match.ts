@@ -115,7 +115,7 @@ export async function pairPlayersInRoom(
 	// Send out the match update
 	const updatePayload = await sendMatchUpdateById(match.id);
 	if (updatePayload && !updatePayload.match.ended_at) {
-		emitMatchStateUpdate('matchStarted', match, updatePayload);
+		emitMatchStateUpdate('matchStarted', updatePayload);
 	}
 
 	return true;
