@@ -245,7 +245,7 @@ export default function TimeDisplay() {
 				'relative z-[1] flex w-full flex-col items-center justify-center p-0',
 				(smartCubeSelected(context) || smartTimerSelected()) && !mobileMode && 'w-1/2',
 				mobileMode && 'select-none',
-				context.focusMode && !mobileMode && 'h-screen !pt-0',
+				context.focusMode && !mobileMode && !context.inDialog && 'h-screen !pt-0',
 			)}
 		>
 			{body}

@@ -85,20 +85,20 @@ function participantView(race: ChallengeWithNames, host: boolean) {
 	};
 }
 
-export function createChallenge(player: ChallengePlayer, event: string, target: number) {
+export function createChallenge(userId: string, event: string, target: number) {
 	return getPrisma().friendChallenge.create({
 		data: {
 			event_type: event,
 			target,
-			...('userId' in player ? {host_id: player.userId} : {host_guest: player.guest}),
+			host_id: userId,
 		},
 		select: {id: true},
 	});
 }
 
-export async function recentChallenges(player: ChallengePlayer) {
+export async function recentChallenges(userId: string) {
 	const races = await getPrisma().friendChallenge.findMany({
-		where: membership(player),
+		where: membership({userId}),
 		orderBy: {updated_at: 'desc'},
 		take: 5,
 		...scoreboard,
@@ -106,7 +106,7 @@ export async function recentChallenges(player: ChallengePlayer) {
 	return races.map((race) => {
 		const {id, event, target, opponent, finished, myWins, theirWins} = participantView(
 			race,
-			role(race, player) === 'host',
+			race.host_id === userId,
 		);
 		return {id, event, target, opponent, finished, myWins, theirWins};
 	});

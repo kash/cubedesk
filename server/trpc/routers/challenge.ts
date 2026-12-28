@@ -8,7 +8,7 @@ import {
 	startChallengeRound,
 	submitChallengeRound,
 } from '@/server/models/friend_challenge';
-import {publicProcedure, router} from '@/server/trpc/trpc';
+import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {CHALLENGE_TARGETS, DEFAULT_CHALLENGE_TARGET} from '@/shared/match/challenge';
 import {EVENT_TYPES} from '@/util/cubes/event_types';
 import {TRPCError} from '@trpc/server';
@@ -50,7 +50,7 @@ const playerProcedure = publicProcedure.use(({ctx, next}) => {
 });
 
 export const challengeRouter = router({
-	create: publicProcedure
+	create: protectedProcedure
 		.input(
 			z.object({
 				event: z
@@ -60,12 +60,9 @@ export const challengeRouter = router({
 				target: z.literal(CHALLENGE_TARGETS).default(DEFAULT_CHALLENGE_TARGET),
 			}),
 		)
-		.mutation(({ctx, input}) => createChallenge(joinAsPlayer(ctx), input.event, input.target)),
+		.mutation(({ctx, input}) => createChallenge(ctx.user.id, input.event, input.target)),
 
-	recent: publicProcedure.query(({ctx}) => {
-		const player = currentPlayer(ctx);
-		return player ? recentChallenges(player) : [];
-	}),
+	recent: protectedProcedure.query(({ctx}) => recentChallenges(ctx.user.id)),
 
 	get: publicProcedure
 		.input(challengeInput)

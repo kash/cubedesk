@@ -20,14 +20,17 @@ type Race = Awaited<ReturnType<typeof trpc.challenge.submit.mutate>>;
 
 export default function Challenge() {
 	const {id} = useParams<{id: string}>();
+	const me = useMe();
 	return (
 		<div className="mx-auto w-full max-w-xl py-4 sm:py-8">
-			<Link
-				to={PLAY_PATH}
-				className="text-text/60 hover:text-text mb-6 inline-flex items-center gap-2 text-sm"
-			>
-				<ArrowLeft /> Back to Play
-			</Link>
+			{me && (
+				<Link
+					to={PLAY_PATH}
+					className="text-text/60 hover:text-text mb-6 inline-flex items-center gap-2 text-sm"
+				>
+					<ArrowLeft /> Back to Play
+				</Link>
+			)}
 			<ChallengePage key={id} id={id} />
 		</div>
 	);
