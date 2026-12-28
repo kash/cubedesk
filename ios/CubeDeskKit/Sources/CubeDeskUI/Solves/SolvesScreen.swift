@@ -50,7 +50,9 @@ struct SolvesScreen: View {
 
 	@ViewBuilder private var undoBar: some View {
 		if let deletion = list.deletion {
-			UndoBar(count: deletion.ids.count) { list.undoDelete() }
+			UndoBar(count: deletion.ids.count, undo: list.undoDelete) {
+				list.finishDeletion(in: model.library)
+			}
 		}
 	}
 

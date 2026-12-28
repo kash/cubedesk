@@ -69,7 +69,7 @@ private struct UndoOverlay: ViewModifier {
 		let isCompact = verticalSizeClass == .compact
 		content.overlay(alignment: isCompact ? .top : .bottom) {
 			if model.undo.isOffered {
-				UndoBar(count: 1, isCompact: isCompact, undo: model.undo.undo)
+				UndoBar(count: 1, isCompact: isCompact, undo: model.undo.undo, dismiss: model.undo.finish)
 					.padding(.bottom, !isCompact && tab == .timer ? model.undoLift : 0)
 					.opacity(model.fadesTabBar ? 0 : 1)
 					.allowsHitTesting(!model.fadesTabBar && !model.ignoresTaps)
