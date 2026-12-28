@@ -15,6 +15,7 @@ interface TimerHeaderOptions {
 	hideEventType?: boolean;
 	hideTimerType?: boolean;
 	hideSessionSelector?: boolean;
+	reserveCloseButtonSpace?: boolean;
 	customHeadersLeft?: ReactNode;
 	customHeadersRight?: ReactNode;
 }

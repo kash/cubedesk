@@ -42,7 +42,6 @@ export default function TimerScramble() {
 	const {
 		editScramble,
 		scrambleLocked,
-		notification,
 		hideScramble,
 		hideScrambleActions,
 		timeStartedAt,
@@ -190,7 +189,6 @@ export default function TimerScramble() {
 				timeStartedAt && 'pointer-events-none opacity-10',
 			)}
 		>
-			{notification}
 			<div
 				className={clsx(
 					"!text-text mb-[5px] flex w-full max-w-[1200px] flex-row items-center justify-center font-['Roboto_Mono',monospace]",

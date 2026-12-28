@@ -4,11 +4,16 @@ import {MatchStanding, MatchUpdate, PlayerStatus} from '@/client/shared/match/ty
 import {GameContext} from '@/components/play/game/Game';
 import {updateMatchState} from '@/components/play/match/helpers/state';
 import {useMatchContext} from '@/components/play/match/Match';
-import {displayTimerAlert, removeTimerNotifications} from '@/components/timer/helpers/notification';
+import {
+	displayTimerAlert,
+	removeTimerNotifications,
+	TimerAlertOptions,
+} from '@/components/timer/helpers/notification';
 import {triggerConfetti} from '@/components/timer/helpers/pb';
 import {emitEvent} from '@/util/event_handler';
 import {useMe} from '@/util/hooks/useMe';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
+import {FlagCheckered, Hourglass, Trophy, Warning} from 'phosphor-react';
 import {useContext} from 'react';
 
 export function listenForMatchUpdates() {
@@ -118,18 +123,9 @@ export function listenForMatchUpdates() {
 
 		winnerId.current = stand.userId;
 
-		if (winnerId.current === me.id) {
-			triggerConfetti();
-			displayTimerAlert({
-				variant: 'success',
-				text: 'You won!',
-			});
-		} else {
-			displayTimerAlert({
-				variant: 'warning',
-				text: `${stand.username} won`,
-			});
-		}
+		const isMe = stand.userId === me.id;
+		if (isMe) triggerConfetti();
+		displayTimerAlert({text: isMe ? 'You won!' : `${stand.username} won`, icon: Trophy});
 	}
 
 	function getPlayerCountText(count: number) {
@@ -149,32 +145,32 @@ export function listenForMatchUpdates() {
 
 		setRematchPlayers(data.playersInRematchRoom);
 
-		let message;
+		let message: TimerAlertOptions | undefined;
 
 		if (!matchStarted) {
 			const playersNeeded = minPlayers - data.playersInRoomCount;
 
-			message = `Waiting for ${getPlayerCountText(playersNeeded)}...`;
+			message = {
+				text: `Waiting for ${getPlayerCountText(playersNeeded)}...`,
+				icon: Hourglass,
+			};
 			setTimerDisabled(true);
 		}
 
 		if (data.scrambleVersionMismatch) {
-			message = 'Players are using different scramblers. Everyone should refresh this match.';
+			message = {
+				text: 'Players are using different scramblers. Everyone should refresh this match.',
+				icon: Warning,
+			};
 		}
 
 		if (matchEnded) {
-			message = `Match ended`;
+			message = {text: 'Match ended', icon: FlagCheckered};
 			setTimerDisabled(true);
 		}
 
 		if (message) {
-			displayTimerAlert(
-				{
-					variant: 'secondary',
-					text: message,
-				},
-				true,
-			);
+			displayTimerAlert(message, true);
 		} else {
 			removeTimerNotifications();
 		}

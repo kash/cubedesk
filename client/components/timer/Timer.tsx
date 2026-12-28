@@ -221,6 +221,7 @@ export default function Timer(props: TimerProps) {
 
 	const sideLayout = timerLayout === 'left' || timerLayout === 'right';
 	const sideBySide = sideLayout && !context.focusMode;
+	const notification = !timerStarted && context.notification;
 	const mainClass = clsx(
 		'relative w-full select-none',
 		mobileMode && 'select-none [-webkit-touch-callout:none] [-webkit-user-select:none]',
@@ -235,6 +236,7 @@ export default function Timer(props: TimerProps) {
 		},
 	);
 	const mainCenterClass = clsx('flex w-full flex-col items-center', {
+		'self-stretch after:flex-1': mobileMode && notification,
 		'row-start-2': sideBySide,
 		'short:mt-0 -mt-[15vh]': sideLayout && context.focusMode,
 		'-mt-[10vh]': context.focusMode && !mobileMode,
@@ -249,6 +251,11 @@ export default function Timer(props: TimerProps) {
 	const timeBar = (
 		<div ref={bottomLayout.mainRef} data-timer-main className={mainClass}>
 			<div ref={bottomLayout.contentRef} className={mainCenterClass}>
+				{notification && (
+					<div className={clsx('flex w-full items-end', mobileMode ? 'flex-1' : 'h-0')}>
+						{notification}
+					</div>
+				)}
 				<TimerScramble />
 				<div className={mainTimeClass}>
 					<TimeDisplay />

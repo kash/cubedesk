@@ -324,7 +324,13 @@ export default function HeaderControl() {
 				>
 					<div className="flex items-center gap-2.5">{leftControls}</div>
 					<div className="flex items-center justify-center">{aboutLink}</div>
-					<div className="flex items-start justify-end gap-2.5">{rightControls}</div>
+					<div
+						className={clsx('flex items-start justify-end gap-2.5', {
+							'pr-12': headerOptions.reserveCloseButtonSpace,
+						})}
+					>
+						{rightControls}
+					</div>
 				</div>
 			)}
 			<Dialog
