@@ -8,7 +8,7 @@ struct WelcomePuzzle: View {
 	@State private var stage: CubeStage?
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-	private var side: CGFloat { large ? (compact ? 192 : 252) : (compact ? 136 : 176) }
+	private var side: CGFloat { large ? (compact ? 172 : 224) : (compact ? 136 : 176) }
 	private var size: Int? {
 		if large { return 3 }
 		return event.id == "333mirror" ? nil : ScramblePuzzle.cubeSizes[event.scramble]
