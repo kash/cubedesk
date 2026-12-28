@@ -4,6 +4,7 @@ import App from '@/components/layout/App';
 import {isLazyPage, lazyPage} from '@/components/layout/lazy-page';
 import {
 	ELIMINATION_PATH,
+	getChallengeLink,
 	getGameLink,
 	getMatchSharePath,
 	PLAY_PATH,
@@ -84,6 +85,10 @@ const LoginWrapper = lazyPage(
 const OAuthService = lazyPage(
 	() => import('@/components/oauth/OAuthService'),
 	'client/components/oauth/OAuthService',
+);
+const Challenge = lazyPage(
+	() => import('@/components/play/challenge/Challenge'),
+	'client/components/play/challenge/Challenge',
 );
 const Elimination = lazyPage(
 	() => import('@/components/play/logic/Elimination'),
@@ -291,6 +296,7 @@ export const routes: (PageContext | RedirectPath)[] = [
 
 	// Play
 	route(PLAY_PATH, App, PlayWrapper, Play, false),
+	noIndex(route(getChallengeLink(':id'), null, App, Challenge, false)),
 	route(ELIMINATION_PATH, App, PlayWrapper, Elimination),
 	route(eliminationMatchPath, App, PlayWrapper, Elimination),
 	routeRedirect('/play/head-to-head', PLAY_PATH, 301),

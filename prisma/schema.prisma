@@ -48,6 +48,8 @@ model UserAccount {
   friendships                   Friendship[]            @relation("friendship_user")
   friendship_requests_sent      FriendshipRequest[]     @relation("friendship_request_from_user")
   friendships_requests_received FriendshipRequest[]     @relation("friendship_request_to_user")
+  challenges_created            FriendChallenge[]       @relation("challenge_host")
+  challenges_joined             FriendChallenge[]       @relation("challenge_friend")
   game_sessions                 GameSession[]
   image                         Image[]
   integrations                  Integration[]
@@ -434,6 +436,28 @@ model EmailLog {
 
   @@index([user_id])
   @@map("email_log")
+}
+
+model FriendChallenge {
+  id           String       @id @default(uuid())
+  updated_at   DateTime     @updatedAt
+  event_type   String
+  target       Int
+  host_id      String?
+  friend_id    String?
+  host_guest   String?
+  friend_guest String?
+  host_times   Int[]        @default([])
+  friend_times Int[]        @default([])
+  scrambles    String[]     @default([])
+  host         UserAccount? @relation("challenge_host", fields: [host_id], references: [id], onDelete: Cascade)
+  friend       UserAccount? @relation("challenge_friend", fields: [friend_id], references: [id], onDelete: Cascade)
+
+  @@index([host_id, updated_at])
+  @@index([friend_id, updated_at])
+  @@index([host_guest, updated_at])
+  @@index([friend_guest, updated_at])
+  @@map("friend_challenge")
 }
 
 model MatchSession {

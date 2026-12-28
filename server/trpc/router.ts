@@ -3,6 +3,7 @@ import {adminTrainerRouter} from '@/server/trpc/routers/admin_trainer';
 import {authRouter} from '@/server/trpc/routers/auth';
 import {badgeRouter} from '@/server/trpc/routers/badge';
 import {bulkActionsRouter} from '@/server/trpc/routers/bulk_actions';
+import {challengeRouter} from '@/server/trpc/routers/challenge';
 import {customEventTypeRouter} from '@/server/trpc/routers/custom_event_type';
 import {customTrainerRouter} from '@/server/trpc/routers/custom_trainer';
 import {demoSolveRouter} from '@/server/trpc/routers/demo_solve';
@@ -49,6 +50,7 @@ export const appRouter = router({
 	bulkActions: bulkActionsRouter,
 	game: gameRouter,
 	integration: integrationRouter,
+	challenge: challengeRouter,
 	match: matchRouter,
 	admin: adminRouter,
 	report: reportRouter,

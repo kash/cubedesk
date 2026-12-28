@@ -1,6 +1,6 @@
 import {logger} from '@/server/services/logger';
 import {join} from 'node:path';
-import {Worker} from 'node:worker_threads';
+import {MessageChannel, Worker} from 'node:worker_threads';
 
 const BUFFER_SIZE = 8;
 const MAX_WAITING = 32;
@@ -65,4 +65,28 @@ export async function getDemoScramble(): Promise<string> {
 		}
 		waiting.add(deliver);
 	});
+}
+
+let pendingChallenges = 0;
+
+export async function getChallengeScramble(scrambleType: string): Promise<string> {
+	startDemoScrambles();
+	const thread = worker;
+	if (!thread || pendingChallenges >= MAX_WAITING) return '';
+
+	pendingChallenges++;
+	const {port1, port2} = new MessageChannel();
+	try {
+		return await new Promise<string>((resolve) => {
+			const timeout = setTimeout(() => resolve(''), 10000);
+			port1.once('message', (scramble: string) => {
+				clearTimeout(timeout);
+				resolve(scramble);
+			});
+			thread.postMessage({scrambleType, reply: port2}, [port2]);
+		});
+	} finally {
+		port1.close();
+		pendingChallenges--;
+	}
 }
