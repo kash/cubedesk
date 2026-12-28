@@ -32,7 +32,6 @@ export const NAV_LINKS: NavLinkProps[] = [
 		icon: <Sword weight="bold" />,
 		match: /^\/play/,
 		link: PLAY_PATH,
-		loginRequired: true,
 	},
 	{
 		name: 'Stats',

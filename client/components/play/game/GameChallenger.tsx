@@ -41,9 +41,9 @@ export default function GameChallenger() {
 	}
 
 	let joinLobbyButton: React.ReactNode = null;
-	const challengeButton = (
+	const customMatchButton = (
 		<Button variant="ghost" onClick={() => openMatch(false)} size="lg" className="w-full">
-			{'Challenge'}
+			{'Custom match'}
 		</Button>
 	);
 
@@ -51,7 +51,7 @@ export default function GameChallenger() {
 	if (multiplayerOnly) {
 		joinLobbyButton = (
 			<Button variant="default" onClick={() => openMatch(true)} size="lg" className="w-full">
-				{'Join Lobby'}
+				{'Join ranked lobby'}
 			</Button>
 		);
 	}
@@ -60,8 +60,8 @@ export default function GameChallenger() {
 		<>
 			<div className="flex w-full flex-col justify-center gap-2">
 				{joinLobbyButton}
-				{challengeButton}
-				<ActivePlayers matchType={gameType as any} />
+				{customMatchButton}
+				<ActivePlayers matchType={gameType} />
 			</div>
 			<Dialog
 				open={matchPopupDialog !== null}
