@@ -50,7 +50,6 @@ export const NAV_LINKS: NavLinkProps[] = [
 		icon: <LadderSimple weight="bold" />,
 		match: /^\/trainer/,
 		link: '/trainer/333/OLL',
-		loginRequired: true,
 	},
 	{
 		name: 'Solves',

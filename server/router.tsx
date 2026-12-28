@@ -1,6 +1,12 @@
 import type {Request} from 'express';
 import {setGeneral} from '@/actions/general';
-import {getPageSources, loadPage, PageContext, routes} from '@/components/layout/Routes';
+import {
+	getPageSources,
+	loadPage,
+	PageContext,
+	RedirectPath,
+	routes,
+} from '@/components/layout/Routes';
 import {PageRoutes} from '@/components/map-route';
 import reducers from '@/reducers/reducers';
 import {
@@ -100,7 +106,8 @@ async function renderFullPage(page: PageContext, html: string, headTags: string,
 	let cleanState = JSON.stringify(preloadedState).replace(/</g, '\\u003c');
 	cleanState = safeStringify(cleanState);
 
-	const fallbackTitle = headTags.includes('<title') ? '' : '<title>CubeDesk</title>';
+	const fallbackTitle =
+		headTags.includes('<title') || (isDev && !html) ? '' : '<title>CubeDesk</title>';
 	const values: Record<string, string> = {
 		[STATE_PLACEHOLDER]: cleanState,
 		[PRELOAD_PLACEHOLDER]: getPreloadLinks(page),
@@ -260,7 +267,7 @@ export function mapPathToPage() {
 	}
 }
 
-function redirectPage(routePath, route) {
+function redirectPage(routePath: string, route: RedirectPath) {
 	global.app.get(routePath, (req, res) => {
 		let redirect = route.redirect;
 		const keys = Object.keys(req.params);
@@ -268,6 +275,6 @@ function redirectPage(routePath, route) {
 			redirect = redirect.replace(`:${key}`, req.params[key]);
 		}
 
-		res.status(301).redirect(redirect);
+		res.redirect(route.status, redirect);
 	});
 }

@@ -1,8 +1,7 @@
 import EventPicker from '@/components/common/EventPicker';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import SelectField from '@/components/common/inputs/SelectField';
-import {LogoBrandmark, LogoLockup} from '@/components/common/Logo';
-import AuthDialog from '@/components/login/AuthDialog';
+import GuestHeader from '@/components/layout/GuestHeader';
 import CreateNewSession from '@/components/sessions/CreateNewSession';
 import SessionSwitcher from '@/components/sessions/SessionPicker';
 import StackMatPicker from '@/components/settings/stackmat-picker/StackMatPicker';
@@ -23,7 +22,6 @@ import {useFullscreen} from '@/util/hooks/useFullscreen';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
-import {useTheme} from '@/util/hooks/useTheme';
 import {isSmartCubeEvent} from '@/util/smart-cube/puzzle';
 import {useTimerHotkeys} from '@/util/timer/hotkeys';
 import {clsx} from 'clsx';
@@ -52,13 +50,13 @@ export default function HeaderControl() {
 	> | null>(null);
 
 	const me = useMe();
-	const backgroundColor = useTheme('background_color');
-	const moduleColor = useTheme('module_color');
 	const context = useTimerContext();
 	const {focusMode, eventType} = context;
 	const headerOptions = context.headerOptions || {};
 
 	const mobileMode = useGeneral('mobile_mode');
+	const shortLandscape = useGeneral('short_landscape');
+	const compactInput = mobileMode || (!me && shortLandscape);
 	const manualEntry = useSettings('manual_entry');
 	const inspection = useSettings('inspection');
 	const timerType = useSettings('timer_type');
@@ -170,9 +168,9 @@ export default function HeaderControl() {
 		}
 	}
 
-	const showMobileTimerType = mobileMode && !headerOptions.hideTimerType;
+	const showMobileTimerType = compactInput && !headerOptions.hideTimerType;
 
-	const timerTypeDropdown = !focusMode && !headerOptions.hideTimerType && !mobileMode && (
+	const timerTypeDropdown = !focusMode && !headerOptions.hideTimerType && !compactInput && (
 		<div className="flex items-center gap-1">
 			{modeIndicators}
 			<SelectField
@@ -272,18 +270,15 @@ export default function HeaderControl() {
 		);
 	}
 
-	const authButtons = !me && (
-		<div className="flex shrink-0 items-center gap-2">
-			<AuthDialog view="login">
-				<Button variant="secondary">{'Log in'}</Button>
-			</AuthDialog>
-			<AuthDialog view="signup">
-				<Button variant="default">{'Sign up'}</Button>
-			</AuthDialog>
-		</div>
+	const showGuestHeader = !me && !focusMode;
+	const leftControls = (
+		<>
+			{!focusMode && headerOptions?.customHeadersLeft}
+			{sessionSwitcher}
+			{cubePicker}
+		</>
 	);
-
-	const aboutLink = (
+	const aboutLink = showGuestHeader && (
 		<Link
 			to="/about"
 			className="text-text/60 hover:text-text focus-visible:outline-primary rounded-sm px-2 py-1 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -291,71 +286,46 @@ export default function HeaderControl() {
 			About
 		</Link>
 	);
-
-	// On mobile, logged out users get a top bar (logo, about, and auth buttons) that mirrors the logged in mobile nav
-	const mobileLoggedOutBar = mobileMode && !me && !focusMode && (
-		<div
-			className={clsx(
-				'bg-module relative z-30 box-border flex h-[55px] w-full shrink-0 items-center justify-between px-[13px] transition-opacity duration-200 ease-in-out',
-				{'pointer-events-none opacity-10': !!context.timeStartedAt},
-			)}
-		>
-			<div className="flex items-center gap-[7px]">
-				<a
-					className="flex size-11 shrink-0 items-center justify-center rounded-md focus-visible:ring-2 focus-visible:ring-current"
-					href="/"
-					aria-label="CubeDesk home"
-				>
-					<span className="w-6">
-						<LogoBrandmark dark={!moduleColor.isDark} />
-					</span>
-				</a>
-				{aboutLink}
-			</div>
-			{authButtons}
-		</div>
+	const rightControls = (
+		<>
+			{compactInput && <div className="flex h-9 items-center">{modeIndicators}</div>}
+			{timerTypeDropdown}
+			{topRightButton}
+			{!focusMode && headerOptions?.customHeadersRight}
+		</>
+	);
+	const headerClass = clsx(
+		'top-0 z-30 transition-opacity duration-200 ease-in-out focus-within:z-[10000]',
+		mobileMode ? 'relative shrink-0' : 'absolute',
+		{'pointer-events-none opacity-10': !!context.timeStartedAt},
 	);
 
 	return (
 		<>
-			{mobileLoggedOutBar}
-			<div
-				className={clsx(
-					'top-0 z-30 box-border grid w-full grid-cols-3 justify-between p-5 transition-opacity duration-200 ease-in-out focus-within:z-[10000]',
-					context.timeStartedAt && 'pointer-events-none opacity-10',
-					!me &&
-						!mobileMode &&
-						'short:!grid-cols-[auto_minmax(0,1fr)_auto] !grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]',
-					{
-						// In mobile, the header takes up space so the timer is centered between it and the footer
-						'relative shrink-0': mobileMode,
-						'short:p-2.5 absolute': !mobileMode,
-					},
-				)}
-			>
-				<div className="flex flex-row items-center justify-start gap-2.5">
-					{!me && !mobileMode && !focusMode && (
-						<div className="mr-3 w-[120px] shrink-0">
-							<LogoLockup dark={!backgroundColor.isDark} />
-						</div>
+			{showGuestHeader && (
+				<GuestHeader
+					className={headerClass}
+					left={!mobileMode && leftControls}
+					center={!mobileMode && aboutLink}
+					right={!mobileMode && rightControls}
+				/>
+			)}
+			{(!showGuestHeader || mobileMode) && (
+				<div
+					className={clsx(
+						headerClass,
+						'box-border grid w-full grid-cols-3 justify-between p-5',
+						{
+							'!grid-cols-[auto_minmax(0,1fr)_auto]': !me && mobileMode,
+							'short:p-2.5': !mobileMode,
+						},
 					)}
-					{!focusMode && headerOptions?.customHeadersLeft}
-					{sessionSwitcher}
-					{cubePicker}
+				>
+					<div className="flex items-center gap-2.5">{leftControls}</div>
+					<div className="flex items-center justify-center">{aboutLink}</div>
+					<div className="flex items-start justify-end gap-2.5">{rightControls}</div>
 				</div>
-				{me || mobileMode ? (
-					<div className="flex flex-row items-start justify-center gap-2.5" />
-				) : (
-					<div className="flex flex-row items-center justify-center">{aboutLink}</div>
-				)}
-				<div className="flex flex-row items-start justify-end gap-2.5">
-					{mobileMode && <div className="flex h-9 items-center">{modeIndicators}</div>}
-					{timerTypeDropdown}
-					{topRightButton}
-					{!focusMode && headerOptions?.customHeadersRight}
-					{!mobileMode && !focusMode && authButtons}
-				</div>
-			</div>
+			)}
 			<Dialog
 				open={createNewSessionDialog !== null}
 				onOpenChange={(open) => {

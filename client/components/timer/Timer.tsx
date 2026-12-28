@@ -92,7 +92,11 @@ export default function Timer(props: TimerProps) {
 	let timerLayout = props.timerLayout || useSettings('timer_layout');
 
 	const bottomLayout = useBottomLayoutFits(
-		timerLayout === 'bottom' && !mobileMode && !focusMode && !loading && !timerStore.timeStartedAt,
+		timerLayout === 'bottom' &&
+			!mobileMode &&
+			!focusMode &&
+			!loading &&
+			!timerStore.timeStartedAt,
 		timerStore.scramble,
 	);
 
@@ -149,10 +153,12 @@ export default function Timer(props: TimerProps) {
 	// Event listeners for single and AVG PBs
 	listenForPbEvents(context);
 
+	const {inDialog, demoMode} = context;
+
 	// Initiating timer stuff
 	useEffect(() => {
 		toggleHtmlOverflow('hidden');
-		initTimer(dispatch, context);
+		void initTimer({inDialog, demoMode});
 
 		setLoading(false);
 
@@ -164,7 +170,7 @@ export default function Timer(props: TimerProps) {
 			});
 			toggleHtmlOverflow('unset');
 		};
-	}, []);
+	}, [dispatch, inDialog, demoMode]);
 
 	function toggleHtmlOverflow(value: string) {
 		const html = document.querySelector('html');
@@ -241,7 +247,10 @@ export default function Timer(props: TimerProps) {
 		body = (
 			<>
 				{timeBar}
-				<div ref={setMobileNumpadSlot} />
+				<div>
+					<SignupPrompt solvesFilter={context.solvesFilter} />
+					<div ref={setMobileNumpadSlot} />
+				</div>
 			</>
 		);
 	} else if (context.focusMode) {
@@ -311,7 +320,7 @@ export default function Timer(props: TimerProps) {
 			{background}
 			{(sideLayout || context.focusMode) && (
 				<div className="absolute bottom-[calc(4px_+_env(safe-area-inset-bottom))] left-0 z-20 w-full">
-					<SignupPrompt />
+					{!mobileManualEntry && <SignupPrompt solvesFilter={context.solvesFilter} />}
 					<SolveSyncNotice />
 					{context.discordPrompt && sideLayout && (
 						<div

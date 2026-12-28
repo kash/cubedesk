@@ -81,6 +81,10 @@ export function fetchSolveCount(options: FilterSolvesOptions = {}) {
 	return getSolveDb().count(options);
 }
 
+export function fetchDemoSolveCount(filter: Partial<Solve>) {
+	return fetchSolveCount({demo_mode: true, from_timer: filter.from_timer === true});
+}
+
 /**
  * Returns matching solves, newest first unless another sort is given
  */

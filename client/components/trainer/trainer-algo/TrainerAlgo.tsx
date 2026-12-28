@@ -118,7 +118,8 @@ export default function TrainerAlgo(props: Props) {
 						<div
 							className={cn('flex min-w-0 flex-1', {
 								'flex-col items-start gap-2': !isList,
-								'flex-row items-center gap-4': isList,
+								'flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4':
+									isList,
 							})}
 						>
 							<div
@@ -127,14 +128,14 @@ export default function TrainerAlgo(props: Props) {
 										isList,
 								})}
 							>
-								<div className={cn({'shrink-0 sm:w-44': isList})}>
-									<h3
-										className={cn('text-[1.2rem] leading-none', {
+								<div className={cn({'sm:w-44 sm:shrink-0': isList})}>
+									<h2
+										className={cn('mb-[5px] text-[1.2rem] leading-none', {
 											'mb-0': isList,
 										})}
 									>
 										{algo.name}
-									</h3>
+									</h2>
 									{originalBy}
 								</div>
 								<p
@@ -148,7 +149,7 @@ export default function TrainerAlgo(props: Props) {
 							</div>
 							<div
 								className={cn(
-									'relative z-10 flex shrink-0 flex-row items-center gap-2',
+									'relative z-10 flex shrink-0 flex-wrap items-center gap-2',
 									{
 										'mt-2': !isList,
 									},
