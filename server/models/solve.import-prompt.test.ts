@@ -19,6 +19,7 @@ function setup() {
 			record = {
 				...data,
 				status: 'pending',
+				started_at: new Date(),
 				saved_sessions: 0,
 				saved_solves: 0,
 				failure_code: null,
@@ -43,9 +44,9 @@ function setup() {
 			findMany: jest.fn().mockResolvedValue([{id: 'session'}]),
 			update: jest.fn(),
 		},
-		solve: {createMany: jest.fn().mockResolvedValue({count: 1})},
+		$executeRaw: jest.fn().mockResolvedValue(1),
 		userFeatureState: {upsert: jest.fn().mockResolvedValue({})},
-		userAccount: {update: jest.fn().mockResolvedValue({})},
+		userAccount: {update: jest.fn().mockResolvedValue({sync_rev: 1})},
 	};
 	const db = {importAttempt: attempt, $transaction: jest.fn(async (work) => work(tx))};
 	return {db: db as unknown as Parameters<typeof runImport>[2], tx, transaction: db.$transaction};
@@ -60,16 +61,16 @@ it.each(['cstimer', 'cubedesk'] as const)(
 			savedSessions: 1,
 			savedSolves: 1,
 		});
-		expect(tx.solve.createMany).toHaveBeenCalledWith({
-			data: [
-				expect.objectContaining({
-					bulk: true,
-					user_id: userId,
-					started_at: null,
-					ended_at: null,
-				}),
-			],
-		});
+		const [, rev, rows] = tx.$executeRaw.mock.calls[0];
+		expect(rev).toBe(1);
+		expect(JSON.parse(rows)).toEqual([
+			expect.objectContaining({
+				bulk: true,
+				user_id: userId,
+				started_at: null,
+				ended_at: null,
+			}),
+		]);
 		expect(tx.userFeatureState.upsert).toHaveBeenCalledWith({
 			where: {user_id: userId},
 			create: {user_id: userId, import_prompt_hidden: true},
@@ -80,14 +81,13 @@ it.each(['cstimer', 'cubedesk'] as const)(
 
 it('does not dismiss the prompt for a sessions-only import', async () => {
 	const {db, tx} = setup();
-	tx.solve.createMany.mockResolvedValue({count: 0});
 	await runImport(userId, {...input, solves: []}, db);
 	expect(tx.userFeatureState.upsert).not.toHaveBeenCalled();
 });
 
 it('records failures with zero saved counts and leaves the prompt alone', async () => {
 	const {db, tx} = setup();
-	tx.solve.createMany.mockRejectedValue(new Error('Private database details'));
+	tx.$executeRaw.mockRejectedValue(new Error('Private database details'));
 	await expect(runImport(userId, input, db)).resolves.toMatchObject({
 		status: 'failed',
 		failureCode: 'IMPORT_FAILED',
@@ -104,7 +104,7 @@ it('rejects references to sessions the user does not own', async () => {
 		failureCode: 'INVALID_SESSION_REFERENCE',
 	});
 	expect(tx.session.createMany).not.toHaveBeenCalled();
-	expect(tx.solve.createMany).not.toHaveBeenCalled();
+	expect(tx.$executeRaw).not.toHaveBeenCalled();
 });
 
 it('returns the existing success without importing twice', async () => {
@@ -116,8 +116,8 @@ it('returns the existing success without importing twice', async () => {
 
 it('does not execute concurrent submissions of the same attempt twice', async () => {
 	const {db, tx, transaction} = setup();
-	let finish!: (value: {count: number}) => void;
-	tx.solve.createMany.mockImplementation(
+	let finish!: (value: number) => void;
+	tx.$executeRaw.mockImplementation(
 		() =>
 			new Promise((resolve) => {
 				finish = resolve;
@@ -126,7 +126,7 @@ it('does not execute concurrent submissions of the same attempt twice', async ()
 	const first = runImport(userId, input, db);
 	await new Promise<void>((resolve) => setImmediate(resolve));
 	await expect(runImport(userId, input, db)).resolves.toMatchObject({status: 'pending'});
-	finish({count: 1});
+	finish(1);
 	await first;
 	expect(transaction).toHaveBeenCalledTimes(1);
 });
