@@ -2,9 +2,11 @@ import {getMatchPath} from '@/components/play/helpers/links';
 import {useLobby} from '@/components/play/match/match-popup/useLobby';
 import WarmupTimer, {WarmupStats} from '@/components/play/match/match-popup/WarmupTimer';
 import {Button} from '@/components/ui/button';
-import {DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog';
+import {useDialogBlocked} from '@/components/ui/dialog';
+import {isPopupOpen} from '@/components/ui/popup';
 import {RootState} from '@/reducers/reducers';
 import {cn} from '@/util/cn';
+import {useWindowListener} from '@/util/hooks/useListener';
 import {Check, CheckCircle, Clock, Lightning, Sword} from 'phosphor-react';
 import React, {useEffect, useRef, useState} from 'react';
 import {useSelector} from 'react-redux';
@@ -22,7 +24,8 @@ const endMessages = {
 
 export default function Lobby({onClose}: {onClose: () => void}) {
 	const history = useHistory();
-	const dialog = useRef<HTMLDivElement>(null);
+	const panel = useRef<HTMLDivElement>(null);
+	const blocked = useDialogBlocked();
 	const [times, setTimes] = useState<number[]>([]);
 	const active = useSelector(({timer}: RootState) =>
 		Boolean(
@@ -55,6 +58,30 @@ export default function Lobby({onClose}: {onClose: () => void}) {
 		};
 	}, [found]);
 
+	useEffect(() => {
+		const opener = document.activeElement;
+		panel.current?.focus({preventScroll: true});
+		return () => {
+			if (opener instanceof HTMLElement && opener.isConnected) {
+				opener.focus({preventScroll: true});
+			}
+		};
+	}, []);
+
+	useWindowListener('keydown', (event: KeyboardEvent) => {
+		if (
+			event.key !== 'Escape' ||
+			event.repeat ||
+			event.defaultPrevented ||
+			active ||
+			blocked ||
+			isPopupOpen()
+		)
+			return;
+		event.preventDefault();
+		cancelSearch();
+	});
+
 	function finishWarmup(time: number) {
 		setTimes((current) => [...current, time]);
 		ready();
@@ -66,7 +93,7 @@ export default function Lobby({onClose}: {onClose: () => void}) {
 			return;
 		}
 		cancel();
-		dialog.current?.focus();
+		panel.current?.focus();
 	}
 
 	const title = found
@@ -82,113 +109,123 @@ export default function Lobby({onClose}: {onClose: () => void}) {
 						: 'Joining lobby…';
 
 	return (
-		<DialogContent
-			ref={dialog}
-			width={520}
-			className="my-4 rounded-2xl p-4 sm:my-[10vh] sm:p-6"
-			hideCloseButton
-			closeOnEscape
-			onOpenAutoFocus={(event) => {
-				event.preventDefault();
-				dialog.current?.focus();
-			}}
-			onEscapeKeyDown={(event) => {
-				if (active || (found && lobby.ready)) {
-					event.preventDefault();
-					if (!active) cancel();
-				}
-			}}
+		<section
+			aria-label="Ranked lobby"
+			className="relative flex min-h-[calc(100dvh-128px)] min-w-0 items-center justify-center py-8 max-[750px]:min-h-[calc(100dvh-183px)] @[46rem]/play:sticky @[46rem]/play:top-6"
 		>
-			<div className="bg-background sticky top-0 z-10 flex items-center gap-3">
-				<div
-					className={cn(
-						'flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-400/10 text-amber-500',
-						{
-							'bg-success/15 text-success': found,
-							'bg-text/10 text-text/60': ended,
-						},
-					)}
-				>
-					{found ? (
-						<Sword weight="fill" className="size-6" />
-					) : ended ? (
-						<Clock weight="bold" className="size-5" />
-					) : (
-						<Lightning weight="fill" className="size-6" />
-					)}
-				</div>
-				<div className="min-w-0 flex-1">
-					<DialogTitle aria-live="polite" className="text-base leading-tight sm:text-lg">
-						{title}
-					</DialogTitle>
-					<DialogDescription className="text-text/60 mt-1 text-sm">
-						{found ? (
-							<span className="flex gap-1">
-								<span className="truncate">vs. {lobby.opponent}</span>
-								<span>·</span>
-								<QueueClock deadline={lobby.deadline} />
-							</span>
-						) : lobby.status === 'cooldown' ? (
-							<>
-								Search resumes automatically ·{' '}
-								<QueueClock deadline={lobby.deadline} />
-							</>
-						) : (
-							<>
-								1v1 · 3×3
-								{lobby.status === 'searching' && (
-									<>
-										{' '}
-										· <QueueClock since={lobby.since} />
-									</>
-								)}
-							</>
+			<div
+				ref={panel}
+				tabIndex={-1}
+				className="bg-tmo-module/[0.025] border-tmo-module/15 motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-95 w-full max-w-[520px] rounded-2xl border p-4 outline-none sm:p-6"
+			>
+				<div className="flex items-center gap-3">
+					<div
+						className={cn(
+							'flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-400/10 text-amber-500',
+							{
+								'bg-success/15 text-success': found,
+								'bg-text/10 text-text/60': ended,
+							},
 						)}
-					</DialogDescription>
+					>
+						{found ? (
+							<Sword weight="fill" className="size-6" />
+						) : ended ? (
+							<Clock weight="bold" className="size-5" />
+						) : (
+							<Lightning weight="fill" className="size-6" />
+						)}
+					</div>
+					<div className="min-w-0 flex-1">
+						<h2
+							aria-live="polite"
+							className="text-base leading-tight font-semibold tracking-tight sm:text-lg"
+						>
+							{title}
+						</h2>
+						<div className="text-text/60 mt-1 text-sm">
+							{found ? (
+								<span className="flex gap-1">
+									<span className="truncate">vs. {lobby.opponent}</span>
+									<span>·</span>
+									<QueueClock deadline={lobby.deadline} />
+								</span>
+							) : lobby.status === 'cooldown' ? (
+								<>
+									Search resumes automatically ·{' '}
+									<QueueClock deadline={lobby.deadline} />
+								</>
+							) : (
+								<>
+									1v1 · 3×3
+									{lobby.status === 'searching' && (
+										<>
+											{' '}
+											· <QueueClock since={lobby.since} />
+										</>
+									)}
+								</>
+							)}
+						</div>
+					</div>
+					<Button variant="secondary" size="sm" onClick={cancelSearch}>
+						{ended ? 'Close' : 'Cancel'}
+					</Button>
 				</div>
-				<Button variant="secondary" size="sm" onClick={cancelSearch}>
-					{ended ? 'Close' : 'Cancel'}
-				</Button>
+				{ended && (
+					<Button
+						className="mt-4 w-full"
+						onClick={() => {
+							panel.current?.focus();
+							rejoin();
+						}}
+					>
+						Rejoin queue
+					</Button>
+				)}
+				{found && (
+					<div
+						role="status"
+						className="bg-success/10 border-success/30 motion-safe:animate-in motion-safe:zoom-in-95 mt-5 rounded-xl border p-4 text-center"
+					>
+						{active ? (
+							<p className="text-sm font-medium">
+								Finish your warm-up to join the match.
+							</p>
+						) : lobby.ready ? (
+							<p className="flex items-center justify-center gap-2 text-sm font-medium">
+								<CheckCircle className="text-success size-5" weight="fill" />
+								Waiting for {lobby.opponent} to get ready…
+							</p>
+						) : (
+							<Button className="w-full" size="lg" onClick={ready}>
+								<Check weight="bold" /> I’m ready
+							</Button>
+						)}
+					</div>
+				)}
+				{(!found || active) && lobby.status !== 'started' && (
+					<div className="border-text/10 bg-text/[0.035] mt-5 rounded-xl border px-4 pt-3 pb-4 sm:px-5">
+						<WarmupTimer onWarmupTime={finishWarmup} />
+						<WarmupStats times={times} />
+					</div>
+				)}
 			</div>
-			{ended && (
-				<Button
-					className="mt-4 w-full"
-					onClick={() => {
-						dialog.current?.focus();
-						rejoin();
-					}}
-				>
-					Rejoin queue
-				</Button>
-			)}
-			{found && (
+			{(lobby.status === 'joining' || lobby.status === 'searching') && (
 				<div
-					role="status"
-					className="bg-success/10 border-success/30 motion-safe:animate-in motion-safe:zoom-in-95 mt-5 rounded-xl border p-4 text-center"
+					aria-hidden="true"
+					className="absolute inset-x-0 bottom-0 flex justify-center gap-1.5"
 				>
-					{active ? (
-						<p className="text-sm font-medium">
-							Finish your warm-up to join the match.
-						</p>
-					) : lobby.ready ? (
-						<p className="flex items-center justify-center gap-2 text-sm font-medium">
-							<CheckCircle className="text-success size-5" weight="fill" />
-							Waiting for {lobby.opponent} to get ready…
-						</p>
-					) : (
-						<Button className="w-full" size="lg" onClick={ready}>
-							<Check weight="bold" /> I’m ready
-						</Button>
-					)}
+					{[0, 1, 2].map((dot) => (
+						<span
+							key={dot}
+							className="bg-text/60 size-1.5 rounded-full motion-safe:animate-pulse"
+							style={{animationDelay: `${dot * 180}ms`, animationDuration: '1.2s'}}
+						/>
+					))}
 				</div>
 			)}
-			{(!found || active) && lobby.status !== 'started' && (
-				<div className="border-text/10 bg-text/[0.035] mt-5 rounded-xl border px-4 pt-3 pb-4 sm:px-5">
-					<WarmupTimer onWarmupTime={finishWarmup} />
-					<WarmupStats times={times} />
-				</div>
-			)}
-		</DialogContent>
+		</section>
 	);
 }
 

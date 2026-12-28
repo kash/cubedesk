@@ -1,91 +1,39 @@
-import type {MatchType} from '@/shared/match/consts';
-import {reactState} from '@/@types/react';
-import {getGameMetaData} from '@/components/play/game/GameCard';
-import CustomMatch from '@/components/play/match/match-popup/custom-match/CustomMatch';
+import type {ChallengeTarget} from '@/components/play/challenge/ChallengeOptions';
 import CustomMatchOptions from '@/components/play/match/match-popup/custom-match/CustomMatchOptions';
-import JoinOptions from '@/components/play/match/match-popup/JoinOptions';
-import Lobby from '@/components/play/match/match-popup/Lobby';
-import {DialogContent, DialogHeader} from '@/components/ui/dialog';
-import React, {createContext, ReactNode, useContext, useState} from 'react';
-
-export enum MatchPopupPage {
-	HOME = 'home',
-	LOBBY = 'lobby',
-	CUSTOM_OPTIONS = 'custom_options',
-	CUSTOM = 'custom',
-}
+import {Button} from '@/components/ui/button';
+import {Dialog, DialogContent, DialogHeader, DialogTrigger} from '@/components/ui/dialog';
+import {Gear} from 'phosphor-react';
+import React from 'react';
 
 interface Props {
-	onClose: () => void;
-	initialPage: MatchPopupPage;
-	matchType: MatchType;
-	eventType: string;
-	minPlayers: number;
-	maxPlayers: number;
+	event: string;
+	target: ChallengeTarget;
+	disabled: boolean;
 }
 
-export interface IMatchPopupContext extends Props {
-	page: MatchPopupPage;
-	setPage: reactState<MatchPopupPage>;
-
-	setMinPlayers: reactState<number>;
-	setMaxPlayers: reactState<number>;
-	setEventType: reactState<string>;
-}
-
-const MatchPopupContext = createContext<IMatchPopupContext | null>(null);
-
-export function useMatchPopupContext(): IMatchPopupContext {
-	const ctx = useContext(MatchPopupContext);
-	if (!ctx) {
-		throw new Error('useMatchPopupContext must be used within MatchPopupContext.Provider');
-	}
-	return ctx;
-}
-
-export default function MatchPopup(props: Props) {
-	const {matchType} = props;
-
-	const [page, setPage] = useState(props.initialPage);
-	const [minPlayers, setMinPlayers] = useState<number>(props.minPlayers);
-	const [maxPlayers, setMaxPlayers] = useState<number>(props.maxPlayers);
-	const [eventType, setEventType] = useState<string>(props.eventType);
-
-	const context: IMatchPopupContext = {
-		...props,
-		page,
-		setPage,
-		minPlayers,
-		setMinPlayers,
-		maxPlayers,
-		setMaxPlayers,
-		eventType,
-		setEventType,
-	};
-
-	let body: ReactNode = null;
-	switch (page) {
-		case MatchPopupPage.HOME: {
-			body = <JoinOptions />;
-			break;
-		}
-		case MatchPopupPage.LOBBY: {
-			return <Lobby onClose={props.onClose} />;
-		}
-		case MatchPopupPage.CUSTOM_OPTIONS: {
-			body = <CustomMatchOptions />;
-			break;
-		}
-		case MatchPopupPage.CUSTOM: {
-			body = <CustomMatch />;
-			break;
-		}
-	}
-
+export default function MatchPopup({event, target, disabled}: Props) {
 	return (
-		<DialogContent>
-			<DialogHeader title={`Play ${getGameMetaData(matchType).name}`} />
-			<MatchPopupContext.Provider value={context}>{body}</MatchPopupContext.Provider>
-		</DialogContent>
+		<Dialog>
+			<DialogTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label="Custom match"
+					title="Custom match"
+					disabled={disabled}
+					className="text-text/55 hover:text-text -my-1 -mr-2"
+				>
+					<Gear weight="bold" className="size-5" />
+				</Button>
+			</DialogTrigger>
+			<DialogContent width={420} className="rounded-2xl p-5 sm:p-6">
+				<DialogHeader
+					title="Custom match"
+					description="An unranked live race. All players must sign in and join before the match starts."
+					className="[&_p]:text-text/65 mb-5 [&_p]:mt-2 [&_p]:mb-0 [&_p]:text-sm"
+				/>
+				<CustomMatchOptions initialEvent={event} initialTarget={target} />
+			</DialogContent>
+		</Dialog>
 	);
 }

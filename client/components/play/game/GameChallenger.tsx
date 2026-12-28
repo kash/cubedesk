@@ -1,56 +1,32 @@
-import type {MatchType} from '@/shared/match/consts';
+import {MatchConst} from '@/client/shared/match/consts';
 import {PLAY_PATH} from '@/components/play/helpers/links';
 import ActivePlayers from '@/components/play/match/ActivePlayers';
-import MatchPopup, {MatchPopupPage} from '@/components/play/match/match-popup/MatchPopup';
 import {Button} from '@/components/ui/button';
-import {Dialog} from '@/components/ui/dialog';
-import React, {useEffect, useState} from 'react';
-import {useHistory, useLocation} from 'react-router-dom';
+import {GameType} from '@/shared/match/consts';
+import {Lightning, Play} from 'phosphor-react';
+import React from 'react';
+import {useHistory} from 'react-router-dom';
 
-export default function GameChallenger({matchType}: {matchType: MatchType}) {
+export default function GameChallenger({onJoin}: {onJoin?: () => void}) {
 	const history = useHistory();
-	const location = useLocation();
-	const autoJoin =
-		location.pathname === PLAY_PATH && new URLSearchParams(location.search).has('lobby');
-	const [page, setPage] = useState(autoJoin ? MatchPopupPage.LOBBY : null);
-
-	useEffect(() => {
-		if (autoJoin) history.replace(PLAY_PATH);
-	}, [autoJoin, history]);
 
 	return (
-		<>
-			<div className="flex w-full flex-col justify-center gap-2">
-				<Button onClick={() => setPage(MatchPopupPage.LOBBY)} size="lg" className="w-full">
-					Join ranked lobby
-				</Button>
-				<Button
-					variant="ghost"
-					onClick={() => setPage(MatchPopupPage.CUSTOM_OPTIONS)}
-					size="lg"
-					className="w-full"
-				>
-					Custom match
-				</Button>
-				<ActivePlayers matchType={matchType} />
-			</div>
-			<Dialog
-				open={page !== null}
-				onOpenChange={(open) => {
-					if (!open) setPage(null);
-				}}
+		<section>
+			<h2 className="m-0 flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+				<Lightning weight="fill" className="size-5 text-amber-500" />
+				Ranked 1v1
+			</h2>
+			<p className="text-text/60 mt-1.5 mb-4 text-sm">
+				Race live on 3×3. First to {MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT} wins.
+			</p>
+			<Button
+				onClick={onJoin ?? (() => history.push(`${PLAY_PATH}?lobby=1`))}
+				className="h-14 w-full rounded-xl bg-linear-to-b from-white/30 to-black/10 text-lg font-semibold tracking-tight shadow-sm transition-[filter] hover:brightness-105 active:brightness-95"
 			>
-				{page !== null && (
-					<MatchPopup
-						eventType="333"
-						initialPage={page}
-						minPlayers={2}
-						maxPlayers={2}
-						matchType={matchType}
-						onClose={() => setPage(null)}
-					/>
-				)}
-			</Dialog>
-		</>
+				<Play weight="fill" className="size-5" />
+				Play online
+			</Button>
+			<ActivePlayers matchType={GameType.HEAD_TO_HEAD} />
+		</section>
 	);
 }

@@ -293,7 +293,7 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route('/community/friends/sent', App, Community, Friends),
 
 	// Play
-	route(PLAY_PATH, App, PlayWrapper, Play),
+	route(PLAY_PATH, null, App, Play),
 	noIndex(route(getChallengeLink(':id'), null, App, Challenge, false)),
 	route(ELIMINATION_PATH, App, PlayWrapper, Elimination),
 	routeRedirect(`${ELIMINATION_PATH}/:linkCode`, ELIMINATION_PATH, 301),

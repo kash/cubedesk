@@ -1,8 +1,9 @@
+import {BlitzIcon} from '@/components/play/game/GameIcons';
 import {RootState} from '@/reducers/reducers';
 import {BLITZ_DURATION_MS} from '@/shared/blitz';
 import {cn} from '@/util/cn';
 import {getTimerStore} from '@/util/store/getTimer';
-import {Pause, Timer, Trophy} from 'phosphor-react';
+import {Pause, Trophy} from 'phosphor-react';
 import React, {useEffect, useRef, useState} from 'react';
 import {useSelector} from 'react-redux';
 
@@ -62,7 +63,7 @@ export default function BlitzClock({remaining, score, best, onExpire, onCancel}:
 			</div>
 			<div className="mx-auto flex max-w-3xl items-center justify-between gap-3 py-4 pr-14 pl-4 sm:py-6 sm:pl-12">
 				<div className="hidden items-center gap-2 text-xl font-medium sm:flex">
-					<Timer className="text-violet-500" weight="fill" /> Blitz
+					<BlitzIcon className="size-7" /> Blitz
 				</div>
 				<div className="flex items-center gap-2">
 					<span

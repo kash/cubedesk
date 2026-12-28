@@ -1,5 +1,6 @@
 import BlitzRound from '@/components/play/blitz/BlitzRound';
 import GameCard from '@/components/play/game/GameCard';
+import {BlitzIcon} from '@/components/play/game/GameIcons';
 import {Button} from '@/components/ui/button';
 import {
 	Dialog,
@@ -13,7 +14,7 @@ import {generateUUID} from '@/shared/code';
 import {GameType} from '@/shared/match/consts';
 import {api} from '@/util/api';
 import {getTimeString} from '@/util/time';
-import {ArrowsClockwise, Timer, Trophy} from 'phosphor-react';
+import {ArrowsClockwise, Trophy} from 'phosphor-react';
 import React, {useState} from 'react';
 
 interface Result {
@@ -43,19 +44,9 @@ export default function Blitz() {
 				if (!next) save.reset();
 			}}
 		>
-			<GameCard gameType={GameType.BLITZ}>
-				<DialogTrigger asChild>
-					<Button size="lg" className="w-full">
-						Play Blitz
-					</Button>
-				</DialogTrigger>
-				{best > 0 && (
-					<span className="text-text/70 flex items-center justify-center gap-1.5 text-sm">
-						<Trophy weight="fill" className="text-amber-500" />
-						Personal best · {best}
-					</span>
-				)}
-			</GameCard>
+			<DialogTrigger asChild>
+				<GameCard gameType={GameType.BLITZ} best={best} />
+			</DialogTrigger>
 			<DialogContent fullSize noPadding aria-describedby={undefined}>
 				<DialogTitle className="sr-only">Blitz</DialogTitle>
 				{save.variables ? (
@@ -104,7 +95,7 @@ function BlitzResult({solves, previousBest}: Result) {
 		<>
 			<div role="status">
 				<div className="text-text/65 flex items-center justify-center gap-2 font-medium">
-					<Timer weight="fill" className="text-violet-500" /> Blitz · Time’s up
+					<BlitzIcon className="size-6" /> Blitz · Time’s up
 				</div>
 				<h2 className="mt-4 text-5xl font-semibold tracking-tight">
 					{score} {score === 1 ? 'solve' : 'solves'}

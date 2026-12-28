@@ -1,12 +1,11 @@
 import {reactState} from '@/@types/react';
 import {PlayerStatus} from '@/client/shared/match/types';
-import GameCard, {getGameMetaData} from '@/components/play/game/GameCard';
+import GameCard from '@/components/play/game/GameCard';
 import GameChallenger from '@/components/play/game/GameChallenger';
 import GameTimer from '@/components/play/game/GameTimer';
 import {getExistingMatch} from '@/components/play/helpers/match';
 import TargetSessions from '@/components/play/target/target-sessions/TargetSessions';
 import {getNewScramble, prepareScramble} from '@/components/timer/helpers/scramble';
-import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {GameType, isMatchType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
@@ -99,7 +98,6 @@ export default function Game(props: GameProps) {
 
 	const {getScramble, defaultEventType, gameType, loaded} = props;
 	const multiplayer = isMatchType(gameType);
-	const {name} = getGameMetaData(gameType);
 
 	if (!loaded) {
 		return null;
@@ -205,15 +203,11 @@ export default function Game(props: GameProps) {
 		<>
 			<GameContext.Provider value={contextValue}>
 				<GameTimer />
-				<GameCard gameType={gameType}>
-					{multiplayer ? (
-						<GameChallenger matchType={gameType} />
-					) : (
-						<Button onClick={toggleTimer} size="lg" className="w-full">
-							Play {name}
-						</Button>
-					)}
-				</GameCard>
+				{multiplayer ? (
+					<GameChallenger />
+				) : (
+					<GameCard gameType={gameType} onClick={toggleTimer} />
+				)}
 			</GameContext.Provider>
 			<Dialog
 				open={targetSessionsDialog !== null}

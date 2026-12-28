@@ -1,66 +1,65 @@
-import {MatchConst} from '@/client/shared/match/consts';
+import {BlitzIcon, EliminationIcon} from '@/components/play/game/GameIcons';
+import {Button} from '@/components/ui/button';
 import {GameType} from '@/shared/match/consts';
-import {Lightning, Sword, Timer} from 'phosphor-react';
-import React from 'react';
+import {CaretRight, Trophy} from 'phosphor-react';
+import React, {useId} from 'react';
 
-interface GameMetaData {
-	icon: React.ReactElement;
-	description: string;
-	name: string;
-	color: string;
-}
-
-const gameTypeData: Record<GameType, GameMetaData> = {
-	[GameType.HEAD_TO_HEAD]: {
-		icon: <Lightning weight="fill" />,
-		description: `Race a ranked opponent live on 3x3. First to ${MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT} wins.`,
-		name: '1v1',
-		color: '#ff9800',
-	},
+const games = {
+	[GameType.HEAD_TO_HEAD]: {name: '1v1'},
 	[GameType.ELIMINATION]: {
-		icon: <Sword weight="fill" />,
-		description: 'Start with 30 seconds, go 5% faster each solve. How many can you do?',
 		name: 'Elimination',
-		color: '#42a5f5',
+		description: 'Start at 30s. Go 5% faster each solve.',
+		icon: EliminationIcon,
 	},
 	[GameType.BLITZ]: {
-		icon: <Timer weight="fill" />,
-		description: 'How many 3×3 solves can you finish in 3 minutes? Only solve time counts.',
 		name: 'Blitz',
-		color: '#a78bfa',
+		description: 'How many 3×3 solves in 3 minutes?',
+		icon: BlitzIcon,
 	},
 };
 
-export function getGameMetaData(gameType: GameType) {
-	return gameTypeData[gameType];
+export function getGameMetaData(type: GameType) {
+	return games[type];
 }
 
-export default function GameCard({
-	gameType,
-	children,
-}: {
-	gameType: GameType;
-	children: React.ReactNode;
-}) {
-	const {color, name, description, icon} = getGameMetaData(gameType);
+interface Props extends React.ComponentProps<'button'> {
+	gameType: GameType.ELIMINATION | GameType.BLITZ;
+	best?: number;
+}
 
+export default function GameCard({gameType, best, ...props}: Props) {
+	const {name, description, icon: Icon} = games[gameType];
+	const descriptionId = useId();
 	return (
-		<div className="border-tmo-module/10 bg-tmo-module/[0.025] flex h-full flex-col gap-5 rounded-2xl border p-5">
-			<div className="flex flex-col items-start gap-3">
-				<div className="flex items-center gap-3">
-					<span
-						className="bg-tmo-module/5 flex size-10 items-center justify-center rounded-xl text-xl leading-none"
-						style={{color}}
-					>
-						{icon}
-					</span>
-					<h2 className="m-0 font-sans text-xl font-medium tracking-tight">{name}</h2>
-				</div>
-				<p className="text-text/60 m-0 text-base leading-relaxed font-normal @3xl:min-h-[3lh]">
+		<Button
+			{...props}
+			variant="ghost"
+			aria-label={`Play ${name}`}
+			aria-describedby={descriptionId}
+			className="group h-auto w-full justify-start gap-3 rounded-xl px-3 py-3 text-left whitespace-normal"
+		>
+			<Icon className="size-9" />
+			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+				<span className="flex flex-wrap items-center gap-2 text-base font-semibold tracking-tight">
+					{name}
+					{!!best && (
+						<span
+							className="text-text/65 flex items-center gap-1 text-xs tabular-nums"
+							title="Personal best"
+						>
+							<Trophy weight="fill" className="size-3.5 text-amber-500" />
+							{best}
+						</span>
+					)}
+				</span>
+				<span
+					id={descriptionId}
+					className="text-text/60 text-xs leading-relaxed font-normal"
+				>
 					{description}
-				</p>
-			</div>
-			{children}
-		</div>
+				</span>
+			</span>
+			<CaretRight weight="bold" className="text-text/40 group-hover:text-text" />
+		</Button>
 	);
 }
