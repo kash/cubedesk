@@ -160,12 +160,13 @@ struct WelcomePhone: View {
 			ForEach(AppTab.allCases, id: \.self) { tab in
 				tab.icon.resizable()
 					.frame(width: 8, height: 8)
-					.frame(width: 21, height: 15)
-					.opacity(tab == .timer ? 1 : 0.5)
-					.background(tab == .timer ? Palette.raised : .clear, in: .capsule)
+					.foregroundStyle(tab == .timer ? Palette.chart : Palette.text)
+					.frame(maxWidth: landscape ? 22 : .infinity)
+					.frame(height: landscape ? 13 : 17)
+					.background(tab == .timer ? Palette.card : .clear, in: .capsule)
 			}
 		}
 		.padding(1)
-		.background(Palette.surface, in: .capsule)
+		.background(Palette.raised, in: .capsule)
 	}
 }

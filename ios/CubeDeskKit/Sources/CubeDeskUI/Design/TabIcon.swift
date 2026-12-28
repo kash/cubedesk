@@ -58,3 +58,23 @@ enum TabIcon {
 		return Image(uiImage: image.withRenderingMode(.alwaysTemplate))
 	}
 }
+
+extension AppTab {
+	var title: String {
+		switch self {
+		case .timer: "Timer"
+		case .solves: "Solves"
+		case .stats: "Stats"
+		case .settings: "Settings"
+		}
+	}
+
+	@MainActor var icon: Image {
+		switch self {
+		case .timer: TabIcon.timer
+		case .solves: TabIcon.solves
+		case .stats: TabIcon.stats
+		case .settings: TabIcon.settings
+		}
+	}
+}
