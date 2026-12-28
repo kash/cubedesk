@@ -10,7 +10,8 @@ import {
 	runSocketHandler,
 	socketIdSchema,
 } from '@/server/match/socket_event';
-import {joinRoom} from '@/server/match/util';
+import {sendMatchUpdateById} from '@/server/match/update/standings';
+import {joinRoom, leaveRoom} from '@/server/match/util';
 import {getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
 import {allowRequest} from '@/server/services/rate_limit';
 import {getClientIp} from '@/server/util/client_ip';
@@ -51,6 +52,7 @@ export function listenForJoinEvents(client: SocketClient) {
 
 		const spectateRoom = getMatchSpectatorsRoomName(match);
 		joinRoom(client, spectateRoom);
+		await sendMatchUpdateById(match.id);
 	});
 
 	onProtectedSocketEvent(
@@ -75,6 +77,13 @@ export function listenForJoinEvents(client: SocketClient) {
 		}
 
 		joinRoom(client, getRematchRoomName(match));
-		await rematchPlayers(match);
+		if (!(await rematchPlayers(match))) await sendMatchUpdateById(match.id);
+	});
+
+	onProtectedSocketEvent(client, 'playerLeftRematchQueue', idArgs, async (_user, matchId) => {
+		const room = getRematchRoomName({id: matchId});
+		if (!client.rooms.has(room)) return;
+		leaveRoom(client, room);
+		await sendMatchUpdateById(matchId);
 	});
 }

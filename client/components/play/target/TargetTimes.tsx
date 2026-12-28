@@ -104,7 +104,7 @@ export default function TargetTimes(props: Props) {
 				</Button>
 			);
 
-			if (i === timeIndex - 1 && solve.user_id === me.id) {
+			if (!match?.match_session?.rated && !match?.ended_at && i === timeIndex - 1 && solve.user_id === me.id) {
 				const actionsDisabled = solve.plus_two || solve.dnf;
 				actions = (
 					<div className="flex flex-row items-center">

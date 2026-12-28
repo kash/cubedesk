@@ -1,64 +1,43 @@
-import {GameContext} from '@/components/play/game/Game';
+import type {MatchType} from '@/shared/match/consts';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import ActivePlayers from '@/components/play/match/ActivePlayers';
 import MatchPopup, {MatchPopupPage} from '@/components/play/match/match-popup/MatchPopup';
 import {Button} from '@/components/ui/button';
 import {Dialog} from '@/components/ui/dialog';
-import React, {useContext, useEffect, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {useHistory, useLocation} from 'react-router-dom';
 
-export default function GameChallenger() {
-	const {gameType, multiplayerOnly, multiplayer, linkCode} = useContext(GameContext);
+export default function GameChallenger({matchType}: {matchType: MatchType}) {
 	const history = useHistory();
 	const location = useLocation();
 	const autoJoin =
-		!linkCode && multiplayerOnly && new URLSearchParams(location.search).has('lobby');
+		location.pathname === PLAY_PATH && new URLSearchParams(location.search).has('lobby');
 	const [page, setPage] = useState(autoJoin ? MatchPopupPage.LOBBY : null);
 
 	useEffect(() => {
-		if (autoJoin) history.replace(location.pathname);
-	}, [autoJoin, history, location.pathname]);
-
-	if (!multiplayer) return null;
-
-	let joinLobbyButton: React.ReactNode = null;
-	const challengeButton = (
-		<Button
-			variant="ghost"
-			onClick={() => setPage(MatchPopupPage.HOME)}
-			size="lg"
-			className="w-full"
-		>
-			{'Challenge'}
-		</Button>
-	);
-
-	// Custom styling on plain button when multiplayer only
-	if (multiplayerOnly) {
-		joinLobbyButton = (
-			<Button
-				variant="default"
-				onClick={() => setPage(MatchPopupPage.LOBBY)}
-				size="lg"
-				className="w-full"
-			>
-				{'Join Lobby'}
-			</Button>
-		);
-	}
+		if (autoJoin) history.replace(PLAY_PATH);
+	}, [autoJoin, history]);
 
 	return (
 		<>
 			<div className="flex w-full flex-col justify-center gap-2">
-				{joinLobbyButton}
-				{challengeButton}
-				<ActivePlayers matchType={gameType} />
+				<Button onClick={() => setPage(MatchPopupPage.LOBBY)} size="lg" className="w-full">
+					Join ranked lobby
+				</Button>
+				<Button
+					variant="ghost"
+					onClick={() => setPage(MatchPopupPage.CUSTOM_OPTIONS)}
+					size="lg"
+					className="w-full"
+				>
+					Custom match
+				</Button>
+				<ActivePlayers matchType={matchType} />
 			</div>
 			<Dialog
 				open={page !== null}
 				onOpenChange={(open) => {
-					if (!open) {
-						setPage(null);
-					}
+					if (!open) setPage(null);
 				}}
 			>
 				{page !== null && (
@@ -67,7 +46,7 @@ export default function GameChallenger() {
 						initialPage={page}
 						minPlayers={2}
 						maxPlayers={2}
-						matchType={gameType}
+						matchType={matchType}
 						onClose={() => setPage(null)}
 					/>
 				)}

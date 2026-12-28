@@ -13,9 +13,9 @@ interface RoundStatus {
 
 export function getHeadToHeadPlayerStatusInfo(
 	myId: string,
-	timeIndex: number,
+	_timeIndex: number,
 	solves: MatchSolve[],
-	match?: ClientMatch
+	match?: ClientMatch,
 ): PlayerStatusInfo {
 	if (match?.ended_at && match.participants?.length === 1) {
 		const player = match.participants[0];
@@ -25,63 +25,33 @@ export function getHeadToHeadPlayerStatusInfo(
 		return {status, statusPrompt: 'Opponent unavailable', statusBody: '—', points: 0};
 	}
 
-	let status = PlayerStatus.Playing;
-
-	const info: PlayerStatusInfo = {
-		status: PlayerStatus.Playing,
-		statusPrompt: `First to ${MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT} wins`,
-		statusBody: '0',
-		points: 0,
-	};
-
-	// Getting player status
-	const lastStatus = getHeadToHeadSolveRowInfo(myId, solves.length - 1, solves, match);
-
-	if (!solves || !solves.length) {
-		status = lastStatus.solveStatus;
-	}
-
-	if (!match || !solves || !solves.length) {
-		return info;
-	}
-
-	let winCount = 0;
-	for (let i = 0; i < solves.length; i += 1) {
-		const status = getHeadToHeadSolveRowInfo(myId, i, solves, match).solveStatus;
-
-		if (status === PlayerStatus.Won) {
-			winCount += 1;
-		}
-	}
-
-	if (winCount >= MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT) {
-		status = PlayerStatus.Won;
-	} else if (lastStatus.solveStatus === PlayerStatus.Waiting) {
-		status = PlayerStatus.Waiting;
-	}
-
-	// Getting player points
+	const session = match?.match_session;
+	const target =
+		(!session?.rated && session?.game_options?.head_to_head_target_win_count) ||
+		MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT;
 	let points = 0;
-	for (let i = 0; i < solves.length; i += 1) {
-		const rowStatus = getStatusForSolveIndex(i, solves, match);
-
-		if (rowStatus.playerStatus === PlayerStatus.Won) {
-			points += 1;
+	let status = PlayerStatus.Playing;
+	if (match) {
+		for (let i = 0; i < solves.length; i++) {
+			const round = getStatusForSolveIndex(i, solves, match);
+			if (round.playerStatus === PlayerStatus.Won) points++;
+			if (round.playerStatus === PlayerStatus.Waiting) status = PlayerStatus.Waiting;
 		}
 	}
 
-	info.statusBody = points.toString();
-	info.points = points;
-	info.status = status;
-
-	return info;
+	return {
+		status: points >= target ? PlayerStatus.Won : status,
+		statusPrompt: `First to ${target} wins`,
+		statusBody: String(points),
+		points,
+	};
 }
 
 export function getHeadToHeadSolveRowInfo(
 	myId: string,
 	timeIndex: number,
 	solves: MatchSolve[],
-	match?: ClientMatch
+	match?: ClientMatch,
 ): GameSolveRow {
 	const mySolve = solves[timeIndex];
 
@@ -116,12 +86,12 @@ export function getHeadToHeadSolveRowInfo(
 
 	// Get standings for all (my) solves
 	const currentRoundStatus = getStatusForSolveIndex(timeIndex, solves, match);
-	if (currentRoundStatus.fastestPlayer && currentRoundStatus.fastestSolve) {
+	if (currentRoundStatus.playerStatus === PlayerStatus.Tie) {
+		info.solveDescription = 'Tie';
+	} else if (currentRoundStatus.fastestPlayer && currentRoundStatus.fastestSolve) {
 		const fastestTime = getTimeString(currentRoundStatus.fastestSolve.time, 2);
 
-		if (currentRoundStatus.playerStatus === PlayerStatus.Tie) {
-			info.solveDescription = 'Tie';
-		} else if (currentRoundStatus.fastestPlayer.user?.id === mySolve.user_id) {
+		if (currentRoundStatus.fastestPlayer.user_id === mySolve?.user_id) {
 			info.solveDescription = 'You won!';
 		} else if (currentRoundStatus.fastestPlayer.user) {
 			info.solveDescription = `${currentRoundStatus.fastestPlayer.user.username} won`;
@@ -142,74 +112,38 @@ export function getHeadToHeadSolveRowInfo(
 	return info;
 }
 
-function getStatusForSolveIndex(timeIndex: number, solves: MatchSolve[], match: ClientMatch): RoundStatus {
-	let fastestPlayer: MatchParticipant | null = null;
-	let playersDoneCount = 0;
+function getStatusForSolveIndex(
+	timeIndex: number,
+	solves: MatchSolve[],
+	match: ClientMatch,
+): RoundStatus {
 	const players = match.participants ?? [];
+	if (!players.length || players.some((player) => !player.solves?.[timeIndex])) {
+		return {playerStatus: solves[timeIndex] ? PlayerStatus.Waiting : PlayerStatus.Playing};
+	}
 
-	let dnfCount = 0;
+	let fastestPlayer: MatchParticipant | undefined;
+	let fastestSolve: MatchSolve | undefined;
+	let tied = false;
 	for (const player of players) {
-		const playerSolves = player.solves ?? [];
-
-		if (playerSolves.length <= timeIndex) {
-			break;
-		}
-
-		playersDoneCount++;
-
-		if (!fastestPlayer) {
+		const solve = player.solves?.[timeIndex];
+		if (!solve || solve.dnf) continue;
+		if (!fastestSolve || solve.time < fastestSolve.time) {
 			fastestPlayer = player;
-		}
-
-		const playerSolve = playerSolves[timeIndex];
-		const fastestSolve = fastestPlayer.solves?.[timeIndex];
-		if (
-			fastestSolve &&
-			!playerSolve.dnf &&
-			(fastestSolve.time > playerSolve.time || fastestSolve.dnf)
-		) {
-			fastestPlayer = player;
-		}
-		if (playerSolve.dnf) {
-			dnfCount++;
+			fastestSolve = solve;
+			tied = false;
+		} else if (solve.time === fastestSolve.time) {
+			tied = true;
 		}
 	}
 
-	if (players.length && dnfCount === players.length) {
-		return {
-			playerStatus: PlayerStatus.Tie,
-		};
-	}
-
-	if (!fastestPlayer || playersDoneCount !== (match.participants?.length ?? 0)) {
-		if (solves[timeIndex]) {
-			return {
-				playerStatus: PlayerStatus.Waiting,
-			};
-		}
-
-		return {
-			playerStatus: PlayerStatus.Playing,
-		};
-	}
-
-	const myUserId = solves[0].user_id;
-	const fastestSolve = fastestPlayer.solves?.[timeIndex];
-	if (!fastestSolve) {
-		return {
-			playerStatus: PlayerStatus.Playing,
-		};
-	}
-	let playerStatus: PlayerStatus;
-
-	if (fastestPlayer.user_id === myUserId) {
-		playerStatus = PlayerStatus.Won;
-	} else {
-		playerStatus = PlayerStatus.Lost;
-	}
+	if (!fastestPlayer || tied) return {playerStatus: PlayerStatus.Tie};
 
 	return {
-		playerStatus,
+		playerStatus:
+			fastestPlayer.user_id === solves[timeIndex]?.user_id
+				? PlayerStatus.Won
+				: PlayerStatus.Lost,
 		fastestPlayer,
 		fastestSolve,
 	};

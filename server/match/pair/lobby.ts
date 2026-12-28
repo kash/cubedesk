@@ -25,9 +25,36 @@ function notifyEnded(rows: LobbyEntry[], reason: LobbyEndReason) {
 	}
 }
 
+async function getQueueCooldown(userId: string) {
+	const recent = await getPrisma().matchParticipant.findMany({
+		where: {
+			user_id: userId,
+			abandoned: true,
+			match: {
+				aborted: true,
+				ended_at: {gte: new Date(Date.now() - 5 * 60_000)},
+				match_session: {rated: true},
+				solves: {none: {}},
+			},
+		},
+		orderBy: {match: {ended_at: 'desc'}},
+		take: 2,
+		select: {match: {select: {ended_at: true}}},
+	});
+	const latest = recent[0]?.match.ended_at;
+	if (recent.length < 2 || !latest) return 0;
+	return Math.max(0, Math.ceil((latest.getTime() + 30_000 - Date.now()) / 1000));
+}
+
 export async function joinLobby(client: SocketClient, requestId: string) {
 	const user = await getUserFromClient(client);
 	if (!user || !client.connected) return;
+
+	const cooldown = await getQueueCooldown(user.id);
+	if (cooldown) {
+		client.emit('lobbyUpdate', {status: 'cooldown', requestId, remainingMs: cooldown * 1000});
+		return;
+	}
 
 	const [{elo, games}, seconds] = await Promise.all([
 		getUserEloRatingByEventType(user.id, '333'),

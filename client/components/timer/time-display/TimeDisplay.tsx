@@ -45,7 +45,7 @@ export default function TimeDisplay() {
 	} = context;
 
 	const inspectionOn = useSettings('inspection');
-	const manualEntry = useSettings('manual_entry');
+	const {manualEntry} = context;
 	const hideTimeWhenSolving = useSettings('hide_time_when_solving');
 	const timerFontFamily = useSettings('timer_font_family');
 	const timerType = useSettings('timer_type');

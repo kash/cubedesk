@@ -48,6 +48,8 @@ model UserAccount {
   friendships                   Friendship[]            @relation("friendship_user")
   friendship_requests_sent      FriendshipRequest[]     @relation("friendship_request_from_user")
   friendships_requests_received FriendshipRequest[]     @relation("friendship_request_to_user")
+  challenges_created            FriendChallenge[]       @relation("challenge_host")
+  challenges_joined             FriendChallenge[]       @relation("challenge_friend")
   game_sessions                 GameSession[]
   image                         Image[]
   integrations                  Integration[]
@@ -436,6 +438,28 @@ model EmailLog {
   @@map("email_log")
 }
 
+model FriendChallenge {
+  id           String       @id @default(uuid())
+  updated_at   DateTime     @updatedAt
+  event_type   String
+  target       Int
+  host_id      String?
+  friend_id    String?
+  host_guest   String?
+  friend_guest String?
+  host_times   Int[]        @default([])
+  friend_times Int[]        @default([])
+  scrambles    String[]     @default([])
+  host         UserAccount? @relation("challenge_host", fields: [host_id], references: [id], onDelete: Cascade)
+  friend       UserAccount? @relation("challenge_friend", fields: [friend_id], references: [id], onDelete: Cascade)
+
+  @@index([host_id, updated_at])
+  @@index([friend_id, updated_at])
+  @@index([host_guest, updated_at])
+  @@index([friend_guest, updated_at])
+  @@map("friend_challenge")
+}
+
 model MatchSession {
   id            String        @id @default(uuid())
   min_players   Int           @default(2)
@@ -454,7 +478,20 @@ model MatchSession {
   @@map("match_session")
 }
 
+enum MatchEndReason {
+  SCORE
+  RESIGNATION
+  DISCONNECT
+  INACTIVITY
+  SOLVE_TIMEOUT
+  ABORT
+  EMPTY_ROOM
+  EXPIRED
+  ACCOUNT_DELETED
+}
+
 model Match {
+  end_reason       MatchEndReason?
   id               String             @id @default(uuid())
   winner_id        String?
   winner_deleted   Boolean            @default(false)
@@ -501,20 +538,22 @@ model MatchLobby {
 }
 
 model MatchParticipant {
-  id         String      @id @default(uuid())
-  match_id   String
-  user_id    String
-  created_at DateTime    @default(now())
-  resigned   Boolean     @default(false)
-  forfeited  Boolean     @default(false)
-  position   Int         @default(0)
-  won        Boolean     @default(false)
-  lost       Boolean     @default(false)
-  abandoned  Boolean     @default(false)
-  aborted    Boolean     @default(false)
-  match      Match       @relation(fields: [match_id], references: [id], onDelete: Cascade)
-  user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  solves     Solve[]
+  solve_started_at DateTime?
+  disconnected_at  DateTime?
+  id               String      @id @default(uuid())
+  match_id         String
+  user_id          String
+  created_at       DateTime    @default(now())
+  resigned         Boolean     @default(false)
+  forfeited        Boolean     @default(false)
+  position         Int         @default(0)
+  won              Boolean     @default(false)
+  lost             Boolean     @default(false)
+  abandoned        Boolean     @default(false)
+  aborted          Boolean     @default(false)
+  match            Match       @relation(fields: [match_id], references: [id], onDelete: Cascade)
+  user             UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  solves           Solve[]
 
   @@unique([match_id, user_id])
   @@index([user_id])
@@ -662,7 +701,7 @@ model GameOptions {
   event_type                        String        @default("333")
   elimination_starting_time_seconds Int           @default(30)
   elimination_percent_change_rate   Int           @default(5)
-  head_to_head_target_win_count     Int           @default(5)
+  head_to_head_target_win_count     Int           @default(3)
   gauntlet_time_multiplier          Float         @default(1.0)
   created_at                        DateTime      @default(now())
   game_session                      GameSession?  @relation(fields: [game_session_id], references: [id], onDelete: Cascade)

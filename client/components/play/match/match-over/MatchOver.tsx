@@ -1,171 +1,155 @@
-import {MatchEndedBy} from '@/client/shared/match/types';
+import {getHeadToHeadPlayerStatusInfo} from '@/client/shared/game-logic/head-to-head';
 import Avatar from '@/components/common/avatar/Avatar';
-import {getGameLink} from '@/components/play/helpers/links';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import EloChange from '@/components/play/match/match-over/EloChange';
 import {Button} from '@/components/ui/button';
 import {GameType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
+import {PublicUserAccount} from '@/types/user';
+import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
-import {clsx} from 'clsx';
-import {Sword} from 'phosphor-react';
-import React, {ReactNode, useMemo, useState} from 'react';
+import {ArrowsClockwise, Trophy} from 'phosphor-react';
+import React from 'react';
 
 interface Props {
 	match: ClientMatch;
 	matchType: GameType;
 	exitMatch: () => void;
+	rematchPlayers: PublicUserAccount[];
+	spectating: boolean;
 }
 
-export default function MatchOver(props: Props) {
+function resultDetail(match: ClientMatch) {
+	const loser = match.participants?.find((player) => player.lost);
+	switch (match.end_reason) {
+		case 'DISCONNECT':
+			return 'A player disconnected and did not return.';
+		case 'INACTIVITY':
+			return 'Time ran out before the next solve started.';
+		case 'SOLVE_TIMEOUT':
+			return 'The solve time limit expired.';
+		case 'EMPTY_ROOM':
+			return 'Both players left the match.';
+		case 'EXPIRED':
+			return 'The match expired.';
+		case 'ACCOUNT_DELETED':
+			return 'A player’s account was deleted.';
+		case 'ABORT':
+			return 'A player left before the first solve.';
+		case 'RESIGNATION':
+			return 'By resignation';
+		case 'SCORE':
+			return null;
+		case null:
+		case undefined:
+			if (loser?.resigned) return 'By resignation';
+			if (loser?.forfeited) return 'By forfeit';
+			return null;
+	}
+}
+
+export default function MatchOver({
+	match,
+	matchType,
+	exitMatch,
+	rematchPlayers,
+	spectating,
+}: Props) {
 	const me = useMe();
+	const participants = match.participants ?? [];
+	const winner = participants.find((player) => player.won);
+	const cancelled = match.aborted || (!winner && !participants.some((player) => player.lost));
+	const played = participants.some((p) => p.solves?.length);
+	const isPlayer = !spectating && participants.some((p) => p.user_id === me.id);
+	const canRematch = isPlayer && participants.length > 1 && !!match.ended_at;
+	const requested = rematchPlayers.some((player) => player.id === me.id);
+	const opponent = rematchPlayers.find((player) => player.id !== me.id);
+	const isWinner = isPlayer && winner?.user_id === me.id;
+	const title = cancelled
+		? played
+			? 'No contest'
+			: 'Match unplayed'
+		: isWinner
+			? 'You won!'
+			: isPlayer
+				? 'You lost'
+				: `${winner?.user?.username ?? 'Opponent'} won`;
 
-	const [rematchRequested, setRematchRequested] = useState(false);
-	const {match, exitMatch} = props;
-
-	const endReason = useMemo(() => {
-		if (match.aborted) {
-			return MatchEndedBy.ABORT;
-		}
-
-		for (const part of match.participants ?? []) {
-			if (!part.lost) {
-				continue;
-			}
-
-			if (part.forfeited) {
-				return MatchEndedBy.FORFEITURE;
-			} else if (part.resigned) {
-				return MatchEndedBy.RESIGNATION;
-			}
-		}
-
-		return MatchEndedBy.LOSS;
-	}, [match.aborted, match.participants]);
-
-	const winner = useMemo(() => {
-		for (const part of match.participants ?? []) {
-			if (part.won) {
-				return part.user;
-			}
-		}
-
-		return null;
-	}, [match.participants]);
-
-	const isWinner = winner?.id === me.id;
-
-	function requestRematch() {
-		if (rematchRequested) {
-			return;
-		}
-
-		socketClient().emit('playerJoinedRematchQueue', match.id);
-
-		setRematchRequested(true);
+	function leaveRematch() {
+		socketClient().emit('playerLeftRematchQueue', match.id);
 	}
-
-	function exitDialog() {
-		exitMatch();
-	}
-
-	const participants = match?.participants || [];
-	const players = participants.map((player, index) => (
-		<div
-			key={player.id}
-			className={clsx(
-				'box-border flex h-full w-full items-center justify-center rounded-md border-[3px] p-2.5',
-				player.won
-					? 'border-success bg-success/20 shadow-[0_0_13px_rgba(var(--success-color),0.5)]'
-					: 'border-transparent',
-				{
-					'mr-2.5': index !== participants.length - 1,
-				},
-			)}
-		>
-			<Avatar hideBadges showEloType="333" target="_blank" vertical user={player.user} />
-		</div>
-	));
-
-	let header;
-	if (match.aborted) {
-		header = 'Game aborted';
-	} else if (isWinner) {
-		header = 'You won!';
-	} else if (winner) {
-		header = `${winner.username} won!`;
-	} else {
-		header = 'Match over';
-	}
-
-	let endedBy: ReactNode = null;
-	switch (endReason) {
-		case MatchEndedBy.ABORT:
-		case MatchEndedBy.LOSS:
-			break;
-		case MatchEndedBy.RESIGNATION: {
-			endedBy = 'by resignation';
-			break;
-		}
-		case MatchEndedBy.FORFEITURE: {
-			endedBy = 'by forfeiture';
-			break;
-		}
-	}
-
-	if (endedBy) {
-		endedBy = <span className="text-text text-base opacity-80">{endedBy}</span>;
-	}
-
-	let rematchText = 'Rematch';
-	let rematchDisabled = false;
-	if (rematchRequested) {
-		rematchText = 'Rematch requested';
-		rematchDisabled = true;
-	} else if (!match?.ended_at) {
-		rematchDisabled = true;
-	}
-
-	const headerClass = clsx(
-		'absolute flex h-[100px] w-full flex-col items-center justify-center py-[50px]',
-		match.aborted ? 'bg-tm-background/10' : isWinner ? 'bg-success/10' : 'bg-tm-background/30',
-	);
-	const swordClass = clsx(
-		'relative z-[1000] mt-[170px] box-border flex h-[60px] w-[60px] items-center justify-center rounded-full text-[1.8rem] text-white shadow-[0_2px_20px_rgba(0,0,0,0.3)]',
-		match.aborted ? 'bg-button' : isWinner ? 'bg-success' : 'bg-error',
-	);
 
 	return (
-		<div className="relative flex flex-col items-center">
-			<div className={headerClass}>
-				<div className="flex flex-col items-center justify-center">
-					<h3 className="text-[2.6rem]">{header}</h3>
-					{endedBy}
-				</div>
-			</div>
-			<div className={swordClass}>
-				<Sword />
-			</div>
-			<EloChange userId={me.id} eloLogs={match.elo_log ?? []} />
-			<div className="my-10 grid w-[90%] [grid-auto-rows:130px] grid-cols-2 gap-2.5">
-				{players}
-			</div>
-			<div className="flex flex-col items-center pb-5">
-				<div className="mb-[15px] flex flex-row flex-wrap gap-[15px]">
-					<Button variant="secondary" asChild size="lg">
-						<a href={`${getGameLink(GameType.HEAD_TO_HEAD)}?lobby=1`}>Join Lobby</a>
-					</Button>
-					<Button
-						variant="default"
-						disabled={rematchDisabled}
-						onClick={requestRematch}
-						size="lg"
+		<div className="flex flex-col items-center text-center">
+			<h3 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h3>
+			<p className="text-text/70 mt-1 text-sm">{resultDetail(match)}</p>
+			{cancelled ? (
+				<p className="text-text/70 text-sm">No win, loss or Elo change.</p>
+			) : (
+				<EloChange userId={me.id} eloLogs={match.elo_log ?? []} />
+			)}
+			<div className="my-6 grid w-full grid-cols-2 gap-3">
+				{participants.map((player) => (
+					<div
+						key={player.id}
+						className={cn(
+							'bg-module flex min-w-0 flex-col items-center gap-2 rounded-xl border p-3',
+							{
+								'border-success/60 bg-success/10': player.won,
+								'border-tmo-module/10': !player.won,
+							},
+						)}
 					>
-						{rematchText}
+						<Avatar hideBadges target="_blank" vertical user={player.user} />
+						{played && matchType === GameType.HEAD_TO_HEAD && (
+							<span className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
+								{player.won && (
+									<Trophy className="text-success size-5" weight="fill" />
+								)}
+								{
+									getHeadToHeadPlayerStatusInfo(
+										player.user_id,
+										0,
+										player.solves ?? [],
+										match,
+									).points
+								}
+							</span>
+						)}
+					</div>
+				))}
+			</div>
+			{canRematch && (
+				<>
+					<div role="status" className="mb-3 text-sm font-medium">
+						{requested
+							? 'Waiting for the other player…'
+							: opponent && `${opponent.username} wants a rematch`}
+					</div>
+					<Button
+						className="h-12 w-full text-base"
+						size="lg"
+						onClick={() => {
+							if (requested) leaveRematch();
+							else socketClient().emit('playerJoinedRematchQueue', match.id);
+						}}
+					>
+						<ArrowsClockwise weight="bold" />
+						{requested ? 'Cancel request' : opponent ? 'Accept rematch' : 'Rematch'}
 					</Button>
-				</div>
-				<Button variant="ghost" onClick={exitDialog} size="sm">
-					{'Exit'}
+				</>
+			)}
+			<div className="mt-3 flex w-full gap-3">
+				{isPlayer && (
+					<Button className="h-11 flex-1" variant="secondary" asChild>
+						<a href={`${PLAY_PATH}?lobby=1`} onClick={leaveRematch}>
+							Join Lobby
+						</a>
+					</Button>
+				)}
+				<Button className="h-11 flex-1" variant="ghost" onClick={exitMatch}>
+					Exit
 				</Button>
 			</div>
 		</div>

@@ -42,8 +42,8 @@ export default function Privacy() {
 				</li>
 				<li>Images you upload, such as a custom timer background.</li>
 				<li>
-					Messages you send in 1v1 and elimination match chat, friend requests, reports you
-					file about other users, and match results.
+					Messages you send in match chat, friend requests, reports you file about other
+					users, and match results.
 				</li>
 				<li>
 					Which profiles and shared solves you view while signed in, which we use to show

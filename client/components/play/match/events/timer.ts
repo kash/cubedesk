@@ -14,9 +14,9 @@ export function listenForTimerEvents() {
 			}
 
 			const startedAt = data.timeStartedAt.getTime();
-			socketClient().emit('playerStartedSolve', match.id, startedAt);
+			socketClient().emit('playerStartedSolve', match.id, startedAt, matchContext.solveIndex);
 		},
-		[matchContext.match]
+		[matchContext.match, matchContext.solveIndex],
 	);
 
 	useEventListener(
@@ -33,6 +33,6 @@ export function listenForTimerEvents() {
 
 			socketClient().emit('playerEndedSolve', match.id, data.ended_at, data.time);
 		},
-		[matchContext.match]
+		[matchContext.match],
 	);
 }

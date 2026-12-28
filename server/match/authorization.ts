@@ -1,6 +1,7 @@
 import {getPrisma} from '@/server/database';
 import {userExistsInMatch} from '@/server/match/match';
 import {getMatchById} from '@/server/models/match';
+import {MATCH_TYPES} from '@/shared/match/consts';
 import {FullMatch, Match} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
@@ -42,6 +43,7 @@ export async function getParticipantMatchRef(
 				match_id: matchId,
 				user_id: user.id,
 			},
+			match: {match_session: {match_type: {in: [...MATCH_TYPES]}}},
 		},
 		select: {
 			match: {

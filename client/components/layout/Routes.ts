@@ -2,12 +2,17 @@ import type {PrefetchData} from '@/util/ssr_prefetch';
 import {DOC_PAGES} from '@/components/docs/doc-pages';
 import App from '@/components/layout/App';
 import {isLazyPage, lazyPage} from '@/components/layout/lazy-page';
-import {ELIMINATION_PATH, getGameLink, PLAY_PATH} from '@/components/play/helpers/links';
+import {
+	ELIMINATION_PATH,
+	getChallengeLink,
+	getMatchPath,
+	getMatchSharePath,
+	PLAY_PATH,
+} from '@/components/play/helpers/links';
 import {prefetchProfileData} from '@/components/profile/profile-data';
 import {prefetchSharedRecap} from '@/components/recap/recap-data';
 import {prefetchSolveData} from '@/components/solve-page/solve-data';
 import {prefetchTrainerData} from '@/components/trainer/trainer-data';
-import {GameType} from '@/shared/match/consts';
 import {matchPath} from 'react-router-dom';
 
 // Every page is split into its own chunk so a visit only downloads the code for the page it shows
@@ -79,6 +84,10 @@ const LoginWrapper = lazyPage(
 const OAuthService = lazyPage(
 	() => import('@/components/oauth/OAuthService'),
 	'client/components/oauth/OAuthService',
+);
+const Challenge = lazyPage(
+	() => import('@/components/play/challenge/Challenge'),
+	'client/components/play/challenge/Challenge',
 );
 const Elimination = lazyPage(
 	() => import('@/components/play/logic/Elimination'),
@@ -214,8 +223,7 @@ function routeRedirect(path: string, redirect: string, status: 301 | 302 = 302):
 	};
 }
 
-const playMatchPath = getGameLink(GameType.HEAD_TO_HEAD, ':linkCode');
-const eliminationMatchPath = getGameLink(GameType.ELIMINATION, ':linkCode');
+const playMatchPath = getMatchPath(':linkCode');
 
 // Order by importance (at least the public routes)
 export const routes: (PageContext | RedirectPath)[] = [
@@ -286,8 +294,9 @@ export const routes: (PageContext | RedirectPath)[] = [
 
 	// Play
 	route(PLAY_PATH, App, PlayWrapper, Play, false),
+	noIndex(route(getChallengeLink(':id'), null, App, Challenge, false)),
 	route(ELIMINATION_PATH, App, PlayWrapper, Elimination),
-	route(eliminationMatchPath, App, PlayWrapper, Elimination),
+	routeRedirect(`${ELIMINATION_PATH}/:linkCode`, ELIMINATION_PATH, 301),
 	routeRedirect('/play/head-to-head', PLAY_PATH, 301),
 	routeRedirect('/play/head-to-head/:linkCode', playMatchPath, 301),
 	route(playMatchPath, App, PlayWrapper, HeadToHead),
@@ -305,7 +314,9 @@ export const routes: (PageContext | RedirectPath)[] = [
 	routeRedirect('/trainer', '/trainer/333/OLL', 301),
 	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL', 301),
 	routeRedirect('/trainer-3_oll', '/trainer/333/OLL', 301),
-	routeRedirect('/m/elimination/:linkCode', eliminationMatchPath),
+	routeRedirect('/p/e-:linkCode', ELIMINATION_PATH, 301),
+	routeRedirect(getMatchSharePath(':linkCode'), playMatchPath),
+	routeRedirect('/m/elimination/:linkCode', ELIMINATION_PATH, 301),
 	routeRedirect('/m/head-to-head/:linkCode', playMatchPath, 301),
 	routeRedirect('/settings', '/settings/timer'),
 	routeRedirect('/account', '/account/personal-info'),

@@ -108,9 +108,9 @@ export default function CubeDeskVsCsTimer() {
 
 			<DocSubheading>Cubing with other people</DocSubheading>
 			<DocParagraph>
-				<DocLink to={PLAY_PATH}>Play</DocLink> lets you race someone live in a head-to-head
-				match, first to five wins, either against a random opponent or a friend you send a
-				link to. Matches count toward an Elo rating with a{' '}
+				<DocLink to={PLAY_PATH}>Play</DocLink> lets you race a random opponent or invite a
+				friend with a link. The first player to win three rounds wins the match. Rated
+				matches count toward your Elo on the{' '}
 				<DocLink to="/community/leaderboards">leaderboard</DocLink>. You also get a public
 				profile, a friends list, and links you can share for any solve.
 			</DocParagraph>

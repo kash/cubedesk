@@ -150,7 +150,6 @@ function solveRow(
 
 interface MatchSeed {
 	key: string;
-	type: 'HEAD_TO_HEAD' | 'ELIMINATION';
 	rated: boolean;
 	players: string[];
 	winner: string;
@@ -163,7 +162,6 @@ interface MatchSeed {
 const MATCHES: MatchSeed[] = [
 	{
 		key: 'h2h-alice',
-		type: 'HEAD_TO_HEAD',
 		rated: true,
 		players: ['agent', 'alice'],
 		winner: 'alice',
@@ -177,7 +175,6 @@ const MATCHES: MatchSeed[] = [
 	},
 	{
 		key: 'h2h-bob',
-		type: 'HEAD_TO_HEAD',
 		rated: true,
 		players: ['agent', 'bob'],
 		winner: 'agent',
@@ -188,7 +185,6 @@ const MATCHES: MatchSeed[] = [
 	{
 		// Mallory is reported for cheating, so banning her from /admin can refund agent's ELO
 		key: 'h2h-mallory',
-		type: 'HEAD_TO_HEAD',
 		rated: true,
 		players: ['agent', 'mallory'],
 		winner: 'mallory',
@@ -196,8 +192,7 @@ const MATCHES: MatchSeed[] = [
 		daysAgo: 2,
 	},
 	{
-		key: 'elim-friends',
-		type: 'ELIMINATION',
+		key: 'h2h-friends',
 		rated: false,
 		players: ['agent', 'carol', 'dave'],
 		winner: 'agent',
@@ -458,7 +453,7 @@ export async function buildWorldSeed(now: Date) {
 		const startedAt = daysAgo(match.daysAgo, 30);
 		matchSessions.push({
 			id: matchSessionId,
-			match_type: match.type,
+			match_type: 'HEAD_TO_HEAD',
 			rated: match.rated,
 			custom_match: !match.rated,
 			created_by_id: match.rated ? null : userId(match.players[0]),
@@ -469,7 +464,7 @@ export async function buildWorldSeed(now: Date) {
 		gameOptions.push({
 			id: id(`game-options:${match.key}`),
 			match_session_id: matchSessionId,
-			game_type: match.type,
+			game_type: 'HEAD_TO_HEAD',
 			event_type: '333',
 			head_to_head_target_win_count: 3,
 		});
@@ -522,7 +517,7 @@ export async function buildWorldSeed(now: Date) {
 				id: gameSessionId,
 				user_id: userId(player),
 				match_id: matchId,
-				game_type: match.type,
+				game_type: 'HEAD_TO_HEAD',
 				solve_count: match.rounds.length,
 				total_time: Math.round(total * 100) / 100,
 				created_at: startedAt,

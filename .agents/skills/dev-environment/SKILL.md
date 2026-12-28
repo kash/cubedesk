@@ -59,7 +59,7 @@ pnpm dev   # http://localhost:3000, one port for pages, /trpc, sockets and Vite 
 
 Handy fixed URLs:
 - `/solve/seedsmart0` (also `seedsmart1`, `seedsmart2`): a smart-cube solve with CFOP step breakdown.
-- `/play/seed-h2h-alice`: an ended match. Also `seed-h2h-bob`, `seed-h2h-mallory`, and `/play/elimination/seed-elim-friends`.
+- `/play/seed-h2h-alice`: an ended match. Also `seed-h2h-bob`, `seed-h2h-mallory`, and `/play/seed-h2h-friends`.
 - `/user/alice`: a profile with bio, ELO and PBs.
 - `/trainer/333/OLL`, `/trainer/333/PLL`, `/trainer/222/CLL`, `/trainer/222/OLL`: a 15-case sample of the built-in catalog (`scripts/seed-dev-trainer.ts`). It's only added while the catalog is empty, so CSV imports and edits at `/admin/trainer` survive reseeding.
 

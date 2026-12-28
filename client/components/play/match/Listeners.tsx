@@ -1,7 +1,6 @@
 import {GameContext} from '@/components/play/game/Game';
 import {setExistingMatchData} from '@/components/play/match/events/helpers';
 import {listenForJoinEvents} from '@/components/play/match/events/join-match';
-import {handleOpenMatchLink} from '@/components/play/match/events/open-match';
 import {relayOpponentEvents} from '@/components/play/match/events/opponent';
 import {listenForConnectEvent} from '@/components/play/match/events/reconnect';
 import {listenForTimerEvents} from '@/components/play/match/events/timer';
@@ -46,7 +45,6 @@ export default function Listeners(props: Props) {
 		};
 	}, [solveIndex, matchId, eventType, setScramble]);
 
-	handleOpenMatchLink();
 	relayOpponentEvents();
 	listenForMatchUpdates();
 	listenForTimerEvents();
@@ -54,7 +52,9 @@ export default function Listeners(props: Props) {
 	listenForConnectEvent();
 	listenForJoinEvents();
 
-	setExistingMatchData(me, gameContext, matchContext).catch(() => toastError('Invalid match link'));
+	setExistingMatchData(me, gameContext, matchContext).catch(() =>
+		toastError('Invalid match link'),
+	);
 
 	matchLoaded.current = true;
 

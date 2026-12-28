@@ -1,10 +1,9 @@
-import {getGameLink} from '@/components/play/helpers/links';
+import {getMatchPath} from '@/components/play/helpers/links';
 import {useLobby} from '@/components/play/match/match-popup/useLobby';
 import WarmupTimer, {WarmupStats} from '@/components/play/match/match-popup/WarmupTimer';
 import {Button} from '@/components/ui/button';
 import {DialogContent, DialogDescription, DialogTitle} from '@/components/ui/dialog';
 import {RootState} from '@/reducers/reducers';
-import {GameType} from '@/shared/match/consts';
 import {cn} from '@/util/cn';
 import {Check, CheckCircle, Clock, Lightning, Sword} from 'phosphor-react';
 import React, {useEffect, useRef, useState} from 'react';
@@ -43,7 +42,7 @@ export default function Lobby({onClose}: {onClose: () => void}) {
 			onClose();
 		} else if (lobby.status === 'started') {
 			onClose();
-			history.push(getGameLink(GameType.HEAD_TO_HEAD, lobby.linkCode));
+			history.push(getMatchPath(lobby.linkCode));
 		}
 	}, [lobby, history, onClose, active]);
 
@@ -74,11 +73,13 @@ export default function Lobby({onClose}: {onClose: () => void}) {
 		? 'Opponent found!'
 		: ended
 			? endMessages[lobby.reason]
-			: lobby.status === 'searching'
-				? 'Looking for an opponent'
-				: lobby.status === 'started'
-					? 'Starting match…'
-					: 'Joining lobby…';
+			: lobby.status === 'cooldown'
+				? 'Queue paused after two early exits'
+				: lobby.status === 'searching'
+					? 'Looking for an opponent'
+					: lobby.status === 'started'
+						? 'Starting match…'
+						: 'Joining lobby…';
 
 	return (
 		<DialogContent
@@ -127,6 +128,11 @@ export default function Lobby({onClose}: {onClose: () => void}) {
 								<span>·</span>
 								<QueueClock deadline={lobby.deadline} />
 							</span>
+						) : lobby.status === 'cooldown' ? (
+							<>
+								Search resumes automatically ·{' '}
+								<QueueClock deadline={lobby.deadline} />
+							</>
 						) : (
 							<>
 								1v1 · 3×3

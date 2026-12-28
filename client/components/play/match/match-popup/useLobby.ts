@@ -5,6 +5,7 @@ import {useEffect, useState} from 'react';
 
 type LobbyState =
 	| {status: 'joining'}
+	| {status: 'cooldown'; deadline: number}
 	| {status: 'searching'; since: number}
 	| {status: 'found'; lobbyId: string; opponent: string; deadline: number; ready: boolean}
 	| {status: 'ended'; reason: LobbyEndReason | 'disconnected'}
@@ -43,6 +44,16 @@ export function useLobby(busy: boolean) {
 
 		function update(data: LobbyUpdate) {
 			if (!active) return;
+			if (data.status === 'cooldown') {
+				if (requestId !== data.requestId) return;
+				clearTimeout(timer);
+				setLobby({status: 'cooldown', deadline: Date.now() + data.remainingMs});
+				timer = setTimeout(() => {
+					setLobby({status: 'joining'});
+					setRequestId(generateUUID());
+				}, data.remainingMs);
+				return;
+			}
 			if (data.status === 'searching') {
 				if (requestId !== data.requestId) return;
 				lobbyId = data.lobbyId;

@@ -45,6 +45,7 @@ import {shallowEqual, useDispatch, useSelector} from 'react-redux';
 const SmartCube = lazy(() => import('@/components/timer/smart-cube/SmartCube'));
 
 export interface ITimerContext extends TimerProps, TimerStore {
+	manualEntry: boolean;
 	// Where the mobile manual entry numpad is rendered, below the scramble and time
 	mobileNumpadSlot?: HTMLDivElement | null;
 }
@@ -88,7 +89,7 @@ export default function Timer(props: TimerProps) {
 	const hideMobileTimerFooter = useSettings('hide_mobile_timer_footer');
 	const timerType = useSettings('timer_type');
 	const focusMode = useSettings('focus_mode');
-	const manualEntry = useSettings('manual_entry');
+	const manualEntry = useSettings('manual_entry') && !props.headerOptions?.hideManualEntry;
 	let timerLayout = props.timerLayout || useSettings('timer_layout');
 
 	const bottomLayout = useBottomLayoutFits(
@@ -124,10 +125,11 @@ export default function Timer(props: TimerProps) {
 			focusMode,
 			...timerStore,
 			...props,
+			manualEntry,
 			timerLayout,
 			mobileNumpadSlot: activeNumpadSlot,
 		}),
-		[eventType, focusMode, timerStore, props, timerLayout, activeNumpadSlot],
+		[eventType, focusMode, timerStore, props, manualEntry, timerLayout, activeNumpadSlot],
 	);
 
 	const timerStarted = !!context.timeStartedAt;
@@ -302,7 +304,7 @@ export default function Timer(props: TimerProps) {
 			<TimerContext.Provider value={context}>
 				<TimerFooterContext.Provider value={footerContext}>
 					<KeyWatcher>
-						<HeaderControl />
+						{!context.headerOptions?.hide && <HeaderControl />}
 						<div
 							ref={bottomLayout.gridRef}
 							className={clsx(
