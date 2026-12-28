@@ -2,14 +2,16 @@ import CubeDeskCore
 import SwiftUI
 
 struct NotesField: View {
+	static let scrollID = "notes"
+
 	let solve: Solve
 	let savedNotes: String?
 	@Binding var text: String
-	let reveal: () -> Void
+	@Binding var isEditing: Bool
 	@Environment(AppModel.self) private var model
 	@Environment(\.scenePhase) private var scenePhase
+	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@State private var lastSaved = ""
-	@State private var isEditing = false
 	@FocusState private var isFocused: Bool
 
 	var body: some View {
@@ -34,7 +36,7 @@ struct NotesField: View {
 			.accessibilityLabel(isEditing ? "Done editing notes" : text.isEmpty ? "Add a note" : "Edit notes")
 			if isEditing {
 				TextField("Write a note", text: $text, axis: .vertical)
-					.lineLimit(2...6)
+					.lineLimit(2...(verticalSizeClass == .compact ? 3 : 6))
 					.focused($isFocused)
 					.tint(Palette.chart)
 					.padding(Spacing.m)
@@ -60,11 +62,6 @@ struct NotesField: View {
 		.task(id: text) {
 			try? await Task.sleep(for: .seconds(0.6))
 			if !Task.isCancelled { save() }
-		}
-		.task(id: isFocused) {
-			guard isFocused else { return }
-			try? await Task.sleep(for: .seconds(0.4))
-			if !Task.isCancelled { reveal() }
 		}
 		.onChange(of: isFocused) { if !isFocused { setEditing(false) } }
 		.onChange(of: scenePhase) { if scenePhase != .active { save() } }

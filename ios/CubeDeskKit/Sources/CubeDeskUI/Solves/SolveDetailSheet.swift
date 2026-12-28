@@ -2,44 +2,13 @@ import CubeDeskCore
 import CubeDeskData
 import SwiftUI
 
-extension View {
-	func detailSheet<Item: Identifiable, Content: View>(
-		item: Binding<Item?>, isSolve: @escaping (Item) -> Bool, @ViewBuilder content: @escaping (Item) -> Content
-	) -> some View {
-		func selection(_ solve: Bool) -> Binding<Item?> {
-			Binding {
-				guard let value = item.wrappedValue, isSolve(value) == solve else { return nil }
-				return value
-			} set: { item.wrappedValue = $0 }
-		}
-		return sheet(item: selection(false), content: content)
-			.solveCover(item: selection(true), content: content)
-	}
-
-	func solveCover<Item: Identifiable, Content: View>(
-		item: Binding<Item?>, @ViewBuilder content: @escaping (Item) -> Content
-	) -> some View {
-		background {
-			Color.clear
-				.fullScreenCover(item: item, content: content)
-				.transaction { $0.disablesAnimations = true }
-		}
-	}
-}
-
 struct SolveDetailSheet: View {
-	private static let openAnimation = Animation.timingCurve(0.23, 0.28, 0.21, 1, duration: 0.32)
-
 	let solveID: String
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@Environment(\.dynamicTypeSize) private var typeSize
-	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-	@State private var isOpen = false
-	@State private var drag: CGFloat = 0
-	@State private var drawerHeight: CGFloat = 0
+	@State private var deleteOnDismiss = false
 	@State private var details: SolveDetails?
 	@State private var replay: SolveReplay?
 	@State private var hasAskedServer = false
@@ -48,52 +17,28 @@ struct SolveDetailSheet: View {
 	@State private var isCreatingSession = false
 	@State private var sessionName = ""
 	@State private var notes = ""
+	@State private var isEditingNotes = false
 
 	var body: some View {
 		let solve = model.library.solve(id: solveID)
 		GeometryReader { proxy in
-			let width = min(proxy.size.width, 780)
-			let columns = verticalSizeClass == .compact && width >= 550 && !typeSize.isAccessibilitySize
-			let bottom = proxy.safeAreaInsets.bottom
-			let dragFraction = min(1, drag / max(1, drawerHeight + bottom))
-			let hiddenFraction = isOpen ? dragFraction : 1
-			ZStack(alignment: .bottom) {
-				Color.black.opacity(0.55 * (1 - hiddenFraction))
-					.ignoresSafeArea()
-					.onTapGesture { close() }
-					.accessibilityHidden(true)
-				VStack(spacing: 0) {
-					Capsule().fill(Palette.pressed).frame(width: 36, height: 5)
-						.frame(maxWidth: .infinity, minHeight: 32)
-						.contentShape(.rect)
-						.onTapGesture { close() }
-						.accessibilityLabel("Close solve")
-						.accessibilityAddTraits(.isButton)
-						.accessibilityAction { close() }
-					if let solve {
-						content(solve, width: width - 2 * Spacing.sheetMargin, columns: columns)
-					} else {
-						Text("This solve was deleted")
-							.foregroundStyle(Palette.secondaryText)
-							.padding(.vertical, Spacing.xxl)
-					}
-				}
-				.frame(width: width)
-				.contentShape(.rect)
-				.gesture(pull)
-				.accessibilityAddTraits(.isModal)
-				.background { glass.padding(.bottom, -bottom) }
-				.opacity(reduceMotion && !isOpen ? 0 : 1)
-				.onGeometryChange(for: CGFloat.self, of: \.size.height) { drawerHeight = $0 }
-				.modifier(DrawerSlide(fraction: reduceMotion ? dragFraction : hiddenFraction, bottom: bottom))
+			if let solve {
+				let width = max(0, proxy.size.width - 2 * Spacing.sheetMargin)
+				let columns = verticalSizeClass == .compact && width >= 450 && !typeSize.isAccessibilitySize
+				content(solve, width: width, columns: columns)
+					.padding(.top, columns ? Spacing.l : Spacing.xl)
+			} else {
+				Text("This solve was deleted")
+					.foregroundStyle(Palette.secondaryText)
+					.frame(maxWidth: .infinity, maxHeight: .infinity)
 			}
-			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
 		}
-		.presentationBackground(.clear)
 		.dropdownHost()
-		.accessibilityAction(.escape) { close() }
-		.onAppear {
-			withAnimation(reduceMotion ? Motion.fade : Self.openAnimation) { isOpen = true }
+		.presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(500), .large])
+		.presentationDragIndicator(.visible)
+		.presentationCompactAdaptation(.sheet)
+		.onDisappear {
+			if deleteOnDismiss { model.undo.delete(solveID) }
 		}
 		.task(id: loads) {
 			let library = model.library
@@ -119,36 +64,9 @@ struct SolveDetailSheet: View {
 		}
 	}
 
-	private var glass: some View {
-		let shape = UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
-		return shape
-			.fill(.ultraThinMaterial)
-			.overlay(shape.fill(Palette.sheet.opacity(reduceTransparency ? 1 : 0.22)))
-			.overlay(shape.strokeBorder(.white.opacity(0.1), lineWidth: 0.5))
-			.shadow(color: .black.opacity(0.3), radius: 20, y: 6)
-	}
-
-	private func close(deleting: Bool = false) {
-		guard isOpen else { return }
-		let animation = drag > 0 ? Animation.linear(duration: 0.16) : .easeIn(duration: 0.22)
-		withAnimation(animation, completionCriteria: .removed) {
-			isOpen = false
-		} completion: {
-			dismiss()
-			if deleting { model.undo.delete(solveID) }
-		}
-	}
-
-	private var pull: SolveDismissGesture {
-		SolveDismissGesture { distance in
-			drag = distance
-		} onEnd: { shouldDismiss in
-			if shouldDismiss {
-				close()
-			} else {
-				withAnimation(.smooth(duration: 0.26)) { drag = 0 }
-			}
-		}
+	private func delete() {
+		deleteOnDismiss = true
+		dismiss()
 	}
 
 	private func content(_ solve: Solve, width: CGFloat, columns: Bool) -> some View {
@@ -156,10 +74,10 @@ struct SolveDetailSheet: View {
 			if columns {
 				let columnWidth = (width - Spacing.xl) / 2
 				HStack(spacing: Spacing.xl) {
-					DetailScroll { scroll in
+					DetailScroll(editingNotes: isEditingNotes) { _ in
 						VStack(spacing: Spacing.m) {
 							heading(solve)
-							facts(solve, scroll)
+							facts(solve)
 						}
 					}
 					DetailScroll { scroll in
@@ -170,11 +88,11 @@ struct SolveDetailSheet: View {
 				VStack(spacing: 0) {
 					heading(solve)
 						.fixedSize(horizontal: false, vertical: true)
-					DetailScroll { scroll in
+					DetailScroll(editingNotes: isEditingNotes) { scroll in
 						VStack(spacing: 0) {
 							scramble(solve, scroll, width: width)
 								.padding(.top, Spacing.m)
-							facts(solve, scroll)
+							facts(solve)
 						}
 					}
 				}
@@ -193,7 +111,7 @@ struct SolveDetailSheet: View {
 		}
 		.alert("Delete this solve?", isPresented: $confirmsDelete) {
 			Button("Cancel", role: .cancel) {}
-			Button("Delete", role: .destructive) { close(deleting: true) }
+			Button("Delete", role: .destructive) { delete() }
 		}
 	}
 
@@ -239,7 +157,7 @@ struct SolveDetailSheet: View {
 		}
 	}
 
-	private func facts(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
+	private func facts(_ solve: Solve) -> some View {
 		VStack(spacing: 0) {
 			DetailRow(label: "Event") {
 				EventDropdown(event: model.settings.event(id: solve.eventType), isInHeader: false) { event in
@@ -272,10 +190,8 @@ struct SolveDetailSheet: View {
 				DetailRow(label: "Smart cube") { Text(name) }
 			}
 			Hairline()
-			NotesField(solve: solve, savedNotes: details?.notes, text: $notes) {
-				withAnimation(Motion.smooth) { scroll.scrollTo(Self.notesID, anchor: .center) }
-			}
-			.id(Self.notesID)
+			NotesField(solve: solve, savedNotes: details?.notes, text: $notes, isEditing: $isEditingNotes)
+				.id(NotesField.scrollID)
 		}
 	}
 
@@ -295,7 +211,6 @@ struct SolveDetailSheet: View {
 	}
 
 	private static let replayID = "replay"
-	private static let notesID = "notes"
 
 	private func more(_ solve: Solve) -> some View {
 		Dropdown(sections: { moreOptions(solve) }) {
@@ -311,7 +226,7 @@ struct SolveDetailSheet: View {
 				Haptics.shared.succeed()
 			},
 			DropdownItem(title: "Delete solve", systemImage: "trash", role: .destructive) {
-				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { close(deleting: true) }
+				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { delete() }
 			},
 		])]
 	}
@@ -325,32 +240,23 @@ struct SolveDetailSheet: View {
 	}
 }
 
-private struct DrawerSlide: GeometryEffect {
-	var fraction: CGFloat
-	let bottom: CGFloat
-
-	var animatableData: CGFloat {
-		get { fraction }
-		set { fraction = newValue }
-	}
-
-	func effectValue(size: CGSize) -> ProjectionTransform {
-		ProjectionTransform(CGAffineTransform(translationX: 0, y: fraction * (size.height + bottom)))
-	}
-}
-
 private struct DetailScroll<Content: View>: View {
+	var editingNotes = false
 	@ViewBuilder let content: (ScrollViewProxy) -> Content
-	@State private var height: CGFloat?
 
 	var body: some View {
 		ScrollViewReader { scroll in
 			ScrollView {
 				content(scroll)
 					.frame(maxWidth: .infinity)
-					.onGeometryChange(for: CGFloat.self, of: \.size.height) { height = $0 }
 			}
-			.frame(maxHeight: height)
+			.onScrollGeometryChange(for: CGFloat.self) { geometry in
+				max(0, geometry.contentSize.height - geometry.containerSize.height)
+			} action: { previous, overflow in
+				if editingNotes && overflow > previous {
+					scroll.scrollTo(NotesField.scrollID, anchor: .bottom)
+				}
+			}
 			.scrollDismissesKeyboard(.interactively)
 			.scrollIndicators(.hidden)
 			.scrollBounceBehavior(.basedOnSize)

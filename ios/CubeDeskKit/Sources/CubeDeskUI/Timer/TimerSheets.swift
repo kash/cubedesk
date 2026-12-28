@@ -7,7 +7,7 @@ struct TimerSheets: ViewModifier {
 	func body(content: Content) -> some View {
 		@Bindable var latest = model.latest
 		content
-			.detailSheet(item: $model.sheet, isSolve: \.isSolve, content: sheet)
+			.sheet(item: $model.sheet, content: sheet)
 			.alert("Delete this solve?", isPresented: $latest.solveToDelete.isPresent(), presenting: latest.solveToDelete) { id in
 				Button("Cancel", role: .cancel) {}
 				Button("Delete", role: .destructive) { latest.delete(id) }

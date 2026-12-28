@@ -27,7 +27,7 @@ struct SolveListView<Header: View>: View {
 		.onChange(of: scenePhase) {
 			if scenePhase == .background { list.finishDeletion(in: model.library) }
 		}
-		.detailSheet(item: $list.sheet, isSolve: \.isSolve, content: sheet)
+		.sheet(item: $list.sheet, content: sheet)
 		.alert("Delete this solve?", isPresented: confirmsDelete, presenting: list.solveToDelete) { id in
 			Button("Cancel", role: .cancel) {}
 			Button("Delete", role: .destructive) { list.delete(id, from: model) }

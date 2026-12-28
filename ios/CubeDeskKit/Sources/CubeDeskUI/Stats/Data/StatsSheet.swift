@@ -5,11 +5,6 @@ enum StatsSheet: Identifiable {
 	case solve(id: String)
 	case average(title: String, time: Double, solves: [Solve])
 
-	var isSolve: Bool {
-		if case .solve = self { return true }
-		return false
-	}
-
 	var id: String {
 		switch self {
 		case .records: "records"

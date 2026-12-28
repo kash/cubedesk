@@ -22,6 +22,6 @@ struct RecordsSheet: View {
 			}
 		}
 		.presentationDragIndicator(.visible)
-		.solveCover(item: $openedSolve) { SolveDetailSheet(solveID: $0.solveID) }
+		.sheet(item: $openedSolve) { SolveDetailSheet(solveID: $0.solveID) }
 	}
 }

@@ -8,11 +8,6 @@ enum TimerSheet: Identifiable {
 	case connectTimer
 	case manageCubes
 
-	var isSolve: Bool {
-		if case .solve = self { return true }
-		return false
-	}
-
 	var id: String {
 		switch self {
 		case .sessions: "sessions"
