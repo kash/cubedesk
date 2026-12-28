@@ -5,7 +5,7 @@ struct TimerLayout: Equatable {
 	private static let longScrambles: Set<String> = ["555", "666", "777", "minx"]
 
 	let size: CGSize
-	let screenCenter: CGPoint
+	let focusTimeY: CGFloat
 	let trailingInset: CGFloat
 	let isLandscape: Bool
 	let scrambleType: String
@@ -13,14 +13,12 @@ struct TimerLayout: Equatable {
 
 	init(frame: CGRect, insets: EdgeInsets, scrambleType: String, showsDevice: Bool) {
 		size = frame.size
-		screenCenter = CGPoint(
-			x: frame.midX + (insets.trailing - insets.leading) / 2,
-			y: frame.midY + (insets.bottom - insets.top) / 2
-		)
+		let screenHeight = frame.height + insets.top + insets.bottom
+		focusTimeY = frame.minY - insets.top + screenHeight * 0.48
 		trailingInset = insets.trailing
 		self.showsDevice = showsDevice
 		self.scrambleType = scrambleType
-		isLandscape = size.width + insets.leading + insets.trailing > size.height + insets.top + insets.bottom
+		isLandscape = size.width + insets.leading + insets.trailing > screenHeight
 	}
 
 	private var isLong: Bool { Self.longScrambles.contains(scrambleType) }
