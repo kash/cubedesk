@@ -16,10 +16,6 @@ struct Acknowledgement: Identifiable, Hashable {
 			url: URL(string: "https://github.com/cs0x7f/TPR-4x4x4-Solver/tree/e432528210ddcc4fb75586a14163b172795caa9f#license-mit")!
 		),
 		Acknowledgement(
-			name: "csTimer", author: "Shuang Chen", use: "Details of some smart cubes", license: gpl,
-			url: URL(string: "https://github.com/cs0x7f/cstimer")!
-		),
-		Acknowledgement(
 			name: "gan-web-bluetooth", author: "Andy Fedotov", use: "Smart cubes and smart timers",
 			license: mit("Copyright (c) Andy Fedotov, https://github.com/afedotov"),
 			url: URL(string: "https://github.com/afedotov/gan-web-bluetooth")!
@@ -30,6 +26,11 @@ struct Acknowledgement: Identifiable, Hashable {
 				"Copyright (c) Pau Oliva, https://github.com/poliva\nCopyright (c) Andy Fedotov, https://github.com/afedotov"
 			),
 			url: URL(string: "https://github.com/poliva/smartcube-web-bluetooth")!
+		),
+		Acknowledgement(
+			name: "qiyi_smartcube_protocol", author: "Simon Schwartz", use: "QiYi protocol examples",
+			license: mit("Copyright (c) 2026 Simon Schwartz"),
+			url: URL(string: "https://codeberg.org/Flying-Toast/qiyi_smartcube_protocol")!
 		),
 	]
 
@@ -53,17 +54,6 @@ struct Acknowledgement: Identifiable, Hashable {
 		else { return nil }
 		return Acknowledgement(name: name, author: "SIL Open Font License", use: "", license: license, url: url)
 	}
-
-	private static let gpl = """
-		This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public \
-		License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any \
-		later version.
-
-		This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied \
-		warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-		https://www.gnu.org/licenses/gpl-3.0.html
-		"""
 
 	private static func mit(_ copyright: String) -> String {
 		"""

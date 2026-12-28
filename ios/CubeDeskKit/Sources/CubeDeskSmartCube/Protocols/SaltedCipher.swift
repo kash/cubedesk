@@ -14,6 +14,16 @@ struct SaltedCipher: MessageCipher {
 		self.iv = iv
 	}
 
+	init?(ganGen1Key: [UInt8], systemID: [UInt8]) {
+		guard ganGen1Key.count == 16, systemID.count >= 6 else { return nil }
+		var key = ganGen1Key
+		for (index, byte) in systemID.prefix(6).reversed().enumerated() {
+			key[index] &+= byte
+		}
+		aes = AES128(key: key)
+		iv = [UInt8](repeating: 0, count: 16)
+	}
+
 	func encrypt(_ data: [UInt8]) -> [UInt8] {
 		guard data.count >= 16 else { return data }
 		var result = data
