@@ -131,9 +131,14 @@ function scrambleVersion(client: SocketType, eventType?: string) {
 	return 1;
 }
 
-export async function getLobbyScramblers(room: string) {
+export async function getLobbyPlayers(room: string) {
 	const clients = await getClientsInRoom(room);
-	return new Map(clients.map((client) => [client.id, scrambleVersion(client, '333')]));
+	return new Map(
+		clients.map((client) => [
+			client.id,
+			{scrambleVersion: scrambleVersion(client, '333'), pace: client.data.lobbyPace},
+		]),
+	);
 }
 
 export function differentScramblers(players: DetailedClientInfo[], eventType?: string) {
