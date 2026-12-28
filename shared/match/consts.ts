@@ -3,6 +3,7 @@ export const SCRAMBLE_VERSION = 3;
 export enum GameType {
 	HEAD_TO_HEAD = 'HEAD_TO_HEAD',
 	ELIMINATION = 'ELIMINATION',
+	BLITZ = 'BLITZ',
 }
 
 export const MATCH_TYPES = [GameType.HEAD_TO_HEAD] as const;

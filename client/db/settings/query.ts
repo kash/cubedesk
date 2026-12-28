@@ -30,6 +30,7 @@ export interface AllSettings {
 	locked_scramble: string | null;
 
 	// Local
+	blitz_best: number;
 	timer_type: 'keyboard' | 'smart' | 'stackmat' | 'smarttimer';
 	timer_layout: TimerLayoutPosition;
 	timer_module_count: number;
@@ -81,6 +82,7 @@ const defaultSettings: AllSettings = {
 	locked_scramble: null,
 	custom_event_types: [],
 
+	blitz_best: 0,
 	timer_type: 'keyboard',
 	timer_module_count: 3,
 	timer_layout: 'bottom',

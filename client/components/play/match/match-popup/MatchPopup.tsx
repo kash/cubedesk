@@ -1,10 +1,10 @@
 import type {MatchType} from '@/shared/match/consts';
 import {reactState} from '@/@types/react';
+import {getGameMetaData} from '@/components/play/game/GameCard';
 import CustomMatch from '@/components/play/match/match-popup/custom-match/CustomMatch';
 import CustomMatchOptions from '@/components/play/match/match-popup/custom-match/CustomMatchOptions';
 import JoinOptions from '@/components/play/match/match-popup/JoinOptions';
 import Lobby from '@/components/play/match/match-popup/Lobby';
-import {getGameMetaData} from '@/components/play/Play';
 import {DialogContent, DialogHeader} from '@/components/ui/dialog';
 import React, {createContext, ReactNode, useContext, useState} from 'react';
 

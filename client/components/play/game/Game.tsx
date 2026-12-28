@@ -1,9 +1,9 @@
 import {reactState} from '@/@types/react';
 import {PlayerStatus} from '@/client/shared/match/types';
+import GameCard, {getGameMetaData} from '@/components/play/game/GameCard';
 import GameChallenger from '@/components/play/game/GameChallenger';
 import GameTimer from '@/components/play/game/GameTimer';
 import {getExistingMatch} from '@/components/play/helpers/match';
-import {getGameMetaData} from '@/components/play/Play';
 import TargetSessions from '@/components/play/target/target-sessions/TargetSessions';
 import {getNewScramble, prepareScramble} from '@/components/timer/helpers/scramble';
 import {Button} from '@/components/ui/button';
@@ -49,7 +49,7 @@ export type PlayerStatusFn = (
 ) => PlayerStatusInfo;
 
 interface GameProps {
-	gameType: GameType;
+	gameType: Exclude<GameType, GameType.BLITZ>;
 	defaultEventType: string;
 	loaded: boolean;
 	getMetaId?: (timeIndex: number) => string;
@@ -99,7 +99,7 @@ export default function Game(props: GameProps) {
 
 	const {getScramble, defaultEventType, gameType, loaded} = props;
 	const multiplayer = isMatchType(gameType);
-	const {color, name, description, icon} = getGameMetaData(gameType);
+	const {name} = getGameMetaData(gameType);
 
 	if (!loaded) {
 		return null;
@@ -204,29 +204,16 @@ export default function Game(props: GameProps) {
 	return (
 		<>
 			<GameContext.Provider value={contextValue}>
-				<div className="h-full">
-					<GameTimer />
-
-					<div className="flex h-full flex-col gap-5">
-						<div className="flex flex-col items-start gap-3">
-							<div className="flex flex-row items-center gap-3">
-								<span className="flex size-10 items-center justify-center rounded-xl bg-tmo-module/5 text-xl leading-none" style={{color}}>{icon}</span>
-								<h2 className="m-0 font-sans text-xl font-medium tracking-tight">{name}</h2>
-							</div>
-							<p className="text-text/60 m-0 text-base leading-relaxed font-normal md:min-h-[2lh]">
-								{description}
-							</p>
-						</div>
-
-						{multiplayer ? (
-							<GameChallenger matchType={gameType} />
-						) : (
-							<Button onClick={toggleTimer} size="lg" className="w-full">
-								Play {name}
-							</Button>
-						)}
-					</div>
-				</div>
+				<GameTimer />
+				<GameCard gameType={gameType}>
+					{multiplayer ? (
+						<GameChallenger matchType={gameType} />
+					) : (
+						<Button onClick={toggleTimer} size="lg" className="w-full">
+							Play {name}
+						</Button>
+					)}
+				</GameCard>
 			</GameContext.Provider>
 			<Dialog
 				open={targetSessionsDialog !== null}

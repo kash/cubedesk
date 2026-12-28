@@ -1,6 +1,6 @@
 import Empty from '@/components/common/Empty';
 import LoadingIcon from '@/components/common/LoadingIcon';
-import {getGameMetaData} from '@/components/play/Play';
+import {getGameMetaData} from '@/components/play/game/GameCard';
 import TargetSession from '@/components/play/target/target-sessions/TargetSession';
 import {DialogHeader} from '@/components/ui/dialog';
 import {GameType} from '@/shared/match/consts';

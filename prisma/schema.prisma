@@ -972,6 +972,7 @@ model CustomEventType {
 }
 
 enum GameType {
+  BLITZ
   ELIMINATION
   GAUNTLET
   HEAD_TO_HEAD
