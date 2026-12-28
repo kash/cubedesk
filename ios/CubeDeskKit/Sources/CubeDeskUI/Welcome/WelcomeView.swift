@@ -7,7 +7,7 @@ struct WelcomeView: View {
 
 		var title: String {
 			switch self {
-			case .welcome: "Welcome to CubeDesk"
+			case .welcome: "Let’s set up your timer"
 			case .puzzle: "What do you solve most?"
 			case .layout: "Choose your layout"
 			case .input: "How do you time solves?"
@@ -23,6 +23,7 @@ struct WelcomeView: View {
 	@State private var event = EventType.cube3x3
 	@State private var layout: DeviceSettings.TimerLayout
 	@State private var input: DeviceSettings.TimerInput
+	@AppStorage(ModuleBox.key) private var module: DeviceSettings.TimerModule?
 	@State private var scramble: ScrambleModel
 	@State private var phoneFrame = CGRect.zero
 	@State private var accountStep: AccountStep?
@@ -60,6 +61,16 @@ struct WelcomeView: View {
 			.defaultScrollAnchor(.center, for: .alignment)
 			.scrollBounceBehavior(.basedOnSize)
 			.scrollIndicators(.hidden)
+			.safeAreaInset(edge: .top, spacing: 0) {
+				if page == .welcome {
+					Lockup()
+						.fill(Palette.text)
+						.aspectRatio(Lockup.aspectRatio, contentMode: .fit)
+						.frame(height: 22)
+						.padding(.vertical, Spacing.l)
+						.accessibilityLabel("CubeDesk")
+				}
+			}
 			.safeAreaInset(edge: .bottom, spacing: 0) { accountLink }
 		}
 		.foregroundStyle(Palette.text)
@@ -98,22 +109,12 @@ struct WelcomeView: View {
 	}
 
 	private var header: some View {
-		VStack(spacing: page == .welcome ? 16 : 9) {
-			Group {
-				if page == .welcome {
-					Lockup()
-						.fill(Palette.text)
-						.aspectRatio(Lockup.aspectRatio, contentMode: .fit)
-						.frame(height: 38)
-						.accessibilityLabel(page.title)
-				} else {
-					Text(page.title)
-						.font(.title2.bold())
-						.tracking(-0.5)
-				}
-			}
-			.accessibilityAddTraits(.isHeader)
-			.accessibilityFocused($readsTitle)
+		VStack(spacing: 9) {
+			Text(page.title)
+				.font(.system(page == .welcome ? .title : .title2, weight: .bold))
+				.tracking(-0.5)
+				.accessibilityAddTraits(.isHeader)
+				.accessibilityFocused($readsTitle)
 			Text(detail)
 				.font(.subheadline)
 				.foregroundStyle(Palette.secondaryText)
@@ -126,7 +127,7 @@ struct WelcomeView: View {
 
 	private var detail: String {
 		switch page {
-		case .welcome: "Let’s set up your timer for the way you solve."
+		case .welcome: "Choose your puzzle, layout, and controls."
 		case .puzzle: "Your timer will open with this puzzle."
 		case .layout: "Preview your timer upright or on its side."
 		case .input:
@@ -254,8 +255,8 @@ struct WelcomeView: View {
 			$0.device.timerInput = choice
 			if choice == .touch { $0.manualEntry = false }
 		}
-		if layout == .landscape, ScramblePuzzle.supports(event.scramble) {
-			ModuleBox.setInitialModule(.scramble)
+		if layout == .landscape, module == nil, ScramblePuzzle.supports(event.scramble) {
+			module = .scramble
 		}
 		finish(scramble, phoneFrame, choice != .touch)
 	}

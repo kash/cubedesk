@@ -2,11 +2,9 @@ import CubeDeskCore
 import SwiftUI
 
 struct ModulePanel: View {
-	private static let openKey = "timerPanelIsOpen"
-
 	let model: TimerModel
 	let contentHeight: CGFloat
-	@State private var isOpen = UserDefaults.standard.bool(forKey: openKey)
+	@AppStorage("timerPanelIsOpen") private var isOpen = false
 	@State private var drag: CGFloat = 0
 	@State private var isSettling = false
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -47,7 +45,6 @@ struct ModulePanel: View {
 		}
 		.padding(.horizontal, Spacing.margin)
 		.padding(.bottom, Spacing.m)
-		.onChange(of: isOpen) { UserDefaults.standard.set(isOpen, forKey: Self.openKey) }
 	}
 
 	private var handle: some View {
@@ -153,11 +150,6 @@ struct ModuleBox: View {
 
 	let model: TimerModel
 	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.history
-
-	static func setInitialModule(_ module: DeviceSettings.TimerModule) {
-		guard UserDefaults.standard.object(forKey: key) == nil else { return }
-		UserDefaults.standard.set(module.rawValue, forKey: key)
-	}
 
 	var body: some View {
 		ModulePage(model: model, module: module)

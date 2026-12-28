@@ -8,13 +8,26 @@ enum LaunchOptions {
 	#if DEBUG
 	private static let environment = ProcessInfo.processInfo.environment
 
-	static let skipsWelcome = environment["CUBEDESK_SKIP_WELCOME"] == "1"
+	private static let previewsWelcome = ProcessInfo.processInfo.arguments.contains("--preview-welcome")
+	static let skipsWelcome = !previewsWelcome && environment["CUBEDESK_SKIP_WELCOME"] == "1"
+	static let preferences: UserDefaults = {
+		guard previewsWelcome else { return .standard }
+		let suite = "CubeDeskWelcomePreview"
+		let defaults = UserDefaults(suiteName: suite)!
+		defaults.removePersistentDomain(forName: suite)
+		return defaults
+	}()
 
 	static func makeModel() -> AppModel {
-		let usesSampleData = environment["CUBEDESK_SAMPLE_DATA"] == "1"
-		let simulatesDevices = environment["CUBEDESK_SIMULATED_DEVICES"] == "1"
+		let data: AppEnvironment
+		if previewsWelcome {
+			data = .preview(nil)
+		} else {
+			data = environment["CUBEDESK_SAMPLE_DATA"] == "1" ? .preview() : .live()
+		}
+		let simulatesDevices = previewsWelcome || environment["CUBEDESK_SIMULATED_DEVICES"] == "1"
 		let model = AppModel(
-			environment: usesSampleData ? .preview() : .live(),
+			environment: data,
 			smartCubes: simulatesDevices
 				? SmartCubeManager(simulating: [SimulatedSmartCube(puzzle: .cube3x3)]) : SmartCubeManager(),
 			smartTimers: simulatesDevices
@@ -25,6 +38,7 @@ enum LaunchOptions {
 	}
 	#else
 	static let skipsWelcome = false
+	static let preferences = UserDefaults.standard
 
 	static func makeModel() -> AppModel {
 		AppModel(environment: .live())

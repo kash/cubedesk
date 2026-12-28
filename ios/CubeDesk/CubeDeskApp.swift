@@ -10,6 +10,7 @@ struct CubeDeskApp: App {
 	var body: some Scene {
 		WindowGroup {
 			RootView(model: model, skipsWelcome: LaunchOptions.skipsWelcome)
+				.defaultAppStorage(LaunchOptions.preferences)
 		}
 	}
 }

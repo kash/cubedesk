@@ -8,7 +8,7 @@ struct WelcomePuzzle: View {
 	@State private var stage: CubeStage?
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-	private var side: CGFloat { large ? (compact ? 172 : 210) : (compact ? 126 : 164) }
+	private var side: CGFloat { large ? (compact ? 192 : 252) : (compact ? 136 : 176) }
 	private var size: Int? {
 		if large { return 3 }
 		return event.id == "333mirror" ? nil : ScramblePuzzle.cubeSizes[event.scramble]
@@ -18,8 +18,8 @@ struct WelcomePuzzle: View {
 		ZStack {
 			if let stage, size != nil {
 				CubeView(stage: stage, grip: Circle())
-					.frame(width: 210, height: 210)
-					.scaleEffect(side / 210)
+					.frame(width: 252, height: 252)
+					.scaleEffect(side / 252)
 			} else if size == nil {
 				EventIcon(event: event, size: side * 0.78, isLit: true)
 					.id(event.id)
@@ -38,15 +38,10 @@ struct WelcomePuzzle: View {
 				stage.setSize(size, animated: !reduceMotion)
 			} else {
 				let stage = CubeStage(size: size)
-				stage.isDrifting = !reduceMotion
-				if large, !reduceMotion {
-					stage.enqueue("U'")
-					stage.finishTurns()
-					stage.perform(LayerTurn.sequence("U", size: size), durations: [0.65])
-				}
+				if !reduceMotion { stage.autoplay = CubeAutoplay() }
 				self.stage = stage
 			}
 		}
-		.onChange(of: reduceMotion) { stage?.isDrifting = !reduceMotion }
+		.onChange(of: reduceMotion) { stage?.autoplay = reduceMotion ? nil : CubeAutoplay() }
 	}
 }

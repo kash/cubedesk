@@ -30,6 +30,10 @@ public final class CubeStage {
 		didSet { if isDrifting { wake() } }
 	}
 
+	var autoplay: CubeAutoplay? {
+		didSet { wake() }
+	}
+
 	public var returnsToAngle = true
 
 	private let orbitNode = SCNNode()
@@ -343,6 +347,9 @@ extension CubeStage {
 			morph?.outgoing.container.removeFromParentNode()
 			morph = nil
 		}
+		if !isOrbiting {
+			autoplay?.advance(by: time, size: size, queue: morph == nil ? queue : nil)
+		}
 		queue.advance(by: time, on: lattice)
 		advanceSprings(by: time)
 		advanceOrbit(by: time)
@@ -358,7 +365,7 @@ extension CubeStage {
 	}
 
 	private var needsFrames: Bool {
-		isDrifting || onSteady != nil || queue.isMoving || morph != nil || platesAreMoving || isOrbiting
+		autoplay != nil || isDrifting || onSteady != nil || queue.isMoving || morph != nil || platesAreMoving || isOrbiting
 			|| simd_length(orbitVelocity) > 0.01 || needsOrbitReturn || isTurningInHand
 			|| ![
 				placement.x, placement.y, placement.edge, yaw, pitch, perspective,
@@ -432,13 +439,15 @@ extension CubeStage {
 
 		let sway = drift.value * (sin(driftTime * 0.62) * 0.15 + sin(driftTime * 0.27) * 0.05)
 		let nod = drift.value * sin(driftTime * 0.47 + 0.8) * 0.055
-		let bob = drift.value * sin(driftTime * 0.9) * 0.018
+		let bob = autoplay?.lift ?? drift.value * sin(driftTime * 0.9) * 0.018
 
-		orbitNode.simdOrientation = orbit * CubeAngle.rotation(
+		let rotation = autoplay?.rotation ?? CubeAngle.rotation(
 			yaw: yaw.value + sway + shake.value * 0.32,
 			pitch: pitch.value + nod
-		) * held
-		orbitNode.simdScale = SIMD3(repeating: 1 - squeeze.value * 0.06 + kick.value * 0.06)
+		)
+		orbitNode.simdOrientation = orbit * rotation * held
+		let scale: Float = autoplay == nil ? 1 : 0.93
+		orbitNode.simdScale = SIMD3(repeating: scale - squeeze.value * 0.06 + kick.value * 0.06)
 		scene.lightingEnvironment.intensity = CGFloat(max(lighting.value, 0))
 		keyLight.level = lighting.value
 
