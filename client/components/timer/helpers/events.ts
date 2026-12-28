@@ -57,10 +57,12 @@ export function endTimer(context: ITimerContext, finalTimeMilli?: number, overri
 
 	// Prepare the scramble for the case selected after this solve is saved.
 	resetTimerParams({...context, sessionSolveCount: context.sessionSolveCount + 1});
-	setTimeout(() => {
+	const finish = () => {
 		saveSolve(context, finalTime, scramble ?? '', timeStartedAt.getTime(), now.getTime(), false, false, overrides);
 		endLocked = false;
-	}, 10);
+	};
+	if (context.onWarmupTime) finish();
+	else setTimeout(finish, 10);
 }
 
 export function resetTimerParams(context: ITimerContext) {

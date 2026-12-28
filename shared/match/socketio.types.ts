@@ -7,7 +7,6 @@ import {
 import {SocketConst} from '@/client/shared/socket_costs';
 import {GameType} from '@/shared/match/consts';
 import {OverlayClientEvents, OverlayServerEvents} from '@/shared/overlay';
-import {GameOptionsInput} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
 export interface RoomSizeInfo {
@@ -15,7 +14,20 @@ export interface RoomSizeInfo {
 	match?: number;
 }
 
+export type LobbyEndReason =
+	'expired' | 'timeout' | 'opponentLeft' | 'replaced' | 'failed' | 'cancelled';
+
+export type LobbyUpdate =
+	| {status: 'cooldown'; requestId: string; remainingMs: number}
+	| ({lobbyId: string} & (
+			| {status: 'searching'; requestId: string; remainingMs: number}
+			| {status: 'found'; opponent: string; remainingMs: number}
+			| {status: 'ended'; reason: LobbyEndReason}
+			| {status: 'started'; linkCode: string}
+	  ));
+
 export interface ServerToClientEvents extends OverlayServerEvents {
+	lobbyUpdate: (update: LobbyUpdate) => void;
 	opponentStartedSolve: (opponent: PublicUserAccount, startedAtUnix: number) => void;
 	opponentEndedSolve: (
 		opponent: PublicUserAccount,
@@ -31,7 +43,6 @@ export interface ServerToClientEvents extends OverlayServerEvents {
 	opponentAbortedMatch: (opponent: PublicUserAccount) => void;
 	matchUpdated: (data: MatchUpdate) => void;
 	matchStarted: (data: MatchUpdate) => void;
-	lobbyCooldown: (seconds: number) => void;
 	lobbyInfoUpdated: (data: UpdateRoomInfo) => void;
 	inactivityBeforeSolveStartsWarning: (
 		opponent: PublicUserAccount,
@@ -42,7 +53,8 @@ export interface ServerToClientEvents extends OverlayServerEvents {
 }
 
 export interface ClientToServerEvents extends OverlayClientEvents {
-	playerJoinedLobby: (gameOptions: GameOptionsInput) => void;
+	playerJoinedLobby: (requestId: string) => void;
+	playerReadyForMatch: (lobbyId: string) => void;
 	playerLeftLobby: () => void;
 	playerStartedSolve: (matchId: string, startedAtUnix: number, round?: number) => void;
 	playerEndedSolve: (matchId: string, endedAtUnix: number, finalTimeMillis: number) => void;

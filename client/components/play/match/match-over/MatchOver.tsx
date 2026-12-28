@@ -1,7 +1,7 @@
 import {getHeadToHeadPlayerStatusInfo} from '@/client/shared/game-logic/head-to-head';
 import Avatar from '@/components/common/avatar/Avatar';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import EloChange from '@/components/play/match/match-over/EloChange';
-import Lobby from '@/components/play/match/match-popup/Lobby';
 import {Button} from '@/components/ui/button';
 import {GameType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
@@ -10,7 +10,7 @@ import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
 import {ArrowsClockwise, Trophy} from 'phosphor-react';
-import React, {useState} from 'react';
+import React from 'react';
 
 interface Props {
 	match: ClientMatch;
@@ -57,7 +57,6 @@ export default function MatchOver({
 	spectating,
 }: Props) {
 	const me = useMe();
-	const [newMatch, setNewMatch] = useState(false);
 	const participants = match.participants ?? [];
 	const winner = participants.find((player) => player.won);
 	const cancelled = match.aborted || (!winner && !participants.some((player) => player.lost));
@@ -79,10 +78,6 @@ export default function MatchOver({
 
 	function leaveRematch() {
 		socketClient().emit('playerLeftRematchQueue', match.id);
-	}
-
-	if (newMatch) {
-		return <Lobby matchType={matchType} onCancel={() => setNewMatch(false)} />;
 	}
 
 	return (
@@ -147,15 +142,10 @@ export default function MatchOver({
 			)}
 			<div className="mt-3 flex w-full gap-3">
 				{isPlayer && (
-					<Button
-						className="h-11 flex-1"
-						variant="secondary"
-						onClick={() => {
-							leaveRematch();
-							setNewMatch(true);
-						}}
-					>
-						Join Lobby
+					<Button className="h-11 flex-1" variant="secondary" asChild>
+						<a href={`${PLAY_PATH}?lobby=1`} onClick={leaveRematch}>
+							Join Lobby
+						</a>
 					</Button>
 				)}
 				<Button className="h-11 flex-1" variant="ghost" onClick={exitMatch}>

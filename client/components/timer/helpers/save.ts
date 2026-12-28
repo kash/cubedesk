@@ -25,6 +25,11 @@ export function saveSolve(
 	time /= 1000;
 	const finalTime = dnf ? -1 : time + (plusTwo ? 2 : 0);
 
+	if (context.onWarmupTime) {
+		context.onWarmupTime(finalTime);
+		return;
+	}
+
 	const me = getMe();
 	const saveOverride =
 		typeof context.solvesSaveOverride === 'function'

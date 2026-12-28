@@ -526,10 +526,14 @@ model MatchLobby {
   elo          Int
   created_at   DateTime    @default(now())
   client_id    String
+  pair_id      String?
+  ready_until  DateTime?
+  ready        Boolean     @default(false)
   user         UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([game_type])
+  @@index([pair_id])
   @@map("match_lobby")
 }
 

@@ -14,6 +14,7 @@ const smartState = {
 
 const defaultTimerState = {
 	timeStartedAt: null,
+	finalTime: undefined,
 	solving: false,
 	spaceTimerStarted: 0,
 	inspectionTimer: 0,

@@ -155,11 +155,11 @@ export default function Timer(props: TimerProps) {
 	// Event listeners for single and AVG PBs
 	listenForPbEvents(context);
 
-	const {inDialog, demoMode} = context;
+	const {inDialog, demoMode, compact} = context;
 
 	// Initiating timer stuff
 	useEffect(() => {
-		toggleHtmlOverflow('hidden');
+		if (!compact) toggleHtmlOverflow('hidden');
 		void initTimer({inDialog, demoMode});
 
 		setLoading(false);
@@ -170,9 +170,9 @@ export default function Timer(props: TimerProps) {
 			dispatch({
 				type: 'RESET_TIMER_PARAMS',
 			});
-			toggleHtmlOverflow('unset');
+			if (!compact) toggleHtmlOverflow('unset');
 		};
-	}, [dispatch, inDialog, demoMode]);
+	}, [dispatch, inDialog, demoMode, compact]);
 
 	function toggleHtmlOverflow(value: string) {
 		const html = document.querySelector('html');
@@ -197,6 +197,25 @@ export default function Timer(props: TimerProps) {
 
 	if (loading) {
 		return null;
+	}
+
+	if (compact) {
+		return (
+			<TimerContext.Provider value={context}>
+				<KeyWatcher>
+					<div
+						data-timer-main
+						className="touch-none select-none [-webkit-touch-callout:none]"
+					>
+						{props.children}
+						<div className="flex flex-col items-center justify-center sm:flex-row">
+							<TimeDisplay />
+							{smartDevicePanel}
+						</div>
+					</div>
+				</KeyWatcher>
+			</TimerContext.Provider>
+		);
 	}
 
 	const sideLayout = timerLayout === 'left' || timerLayout === 'right';

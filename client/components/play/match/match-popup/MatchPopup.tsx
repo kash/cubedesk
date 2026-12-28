@@ -1,11 +1,11 @@
 import type {MatchType} from '@/shared/match/consts';
 import {reactState} from '@/@types/react';
-import {getMatchPath} from '@/components/play/helpers/links';
 import CustomMatch from '@/components/play/match/match-popup/custom-match/CustomMatch';
 import CustomMatchOptions from '@/components/play/match/match-popup/custom-match/CustomMatchOptions';
 import JoinOptions from '@/components/play/match/match-popup/JoinOptions';
 import Lobby from '@/components/play/match/match-popup/Lobby';
-import {useSocketListener} from '@/util/hooks/useSocketListener';
+import {getGameMetaData} from '@/components/play/Play';
+import {DialogContent, DialogHeader} from '@/components/ui/dialog';
 import React, {createContext, ReactNode, useContext, useState} from 'react';
 
 export enum MatchPopupPage {
@@ -16,7 +16,8 @@ export enum MatchPopupPage {
 }
 
 interface Props {
-	joinLobby?: boolean;
+	onClose: () => void;
+	initialPage: MatchPopupPage;
 	matchType: MatchType;
 	eventType: string;
 	minPlayers: number;
@@ -45,16 +46,10 @@ export function useMatchPopupContext(): IMatchPopupContext {
 export default function MatchPopup(props: Props) {
 	const {matchType} = props;
 
-	const [page, setPage] = useState<MatchPopupPage>(
-		props.joinLobby ? MatchPopupPage.LOBBY : MatchPopupPage.CUSTOM_OPTIONS,
-	);
+	const [page, setPage] = useState(props.initialPage);
 	const [minPlayers, setMinPlayers] = useState<number>(props.minPlayers);
 	const [maxPlayers, setMaxPlayers] = useState<number>(props.maxPlayers);
 	const [eventType, setEventType] = useState<string>(props.eventType);
-
-	useSocketListener('matchUpdated', (data) => {
-		if (data.match.link_code) window.location.href = getMatchPath(data.match.link_code);
-	});
 
 	const context: IMatchPopupContext = {
 		...props,
@@ -75,8 +70,7 @@ export default function MatchPopup(props: Props) {
 			break;
 		}
 		case MatchPopupPage.LOBBY: {
-			body = <Lobby onCancel={() => setPage(MatchPopupPage.HOME)} matchType={matchType} />;
-			break;
+			return <Lobby onClose={props.onClose} />;
 		}
 		case MatchPopupPage.CUSTOM_OPTIONS: {
 			body = <CustomMatchOptions />;
@@ -88,5 +82,10 @@ export default function MatchPopup(props: Props) {
 		}
 	}
 
-	return <MatchPopupContext.Provider value={context}>{body}</MatchPopupContext.Provider>;
+	return (
+		<DialogContent>
+			<DialogHeader title={`Play ${getGameMetaData(matchType).name}`} />
+			<MatchPopupContext.Provider value={context}>{body}</MatchPopupContext.Provider>
+		</DialogContent>
+	);
 }

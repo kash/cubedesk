@@ -1,44 +1,32 @@
 import type {MatchType} from '@/shared/match/consts';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import ActivePlayers from '@/components/play/match/ActivePlayers';
-import MatchPopup from '@/components/play/match/match-popup/MatchPopup';
-import {getGameMetaData} from '@/components/play/Play';
+import MatchPopup, {MatchPopupPage} from '@/components/play/match/match-popup/MatchPopup';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
-import {socketClient} from '@/util/socket/socketio';
-import React from 'react';
+import {Dialog} from '@/components/ui/dialog';
+import React, {useEffect, useState} from 'react';
+import {useHistory, useLocation} from 'react-router-dom';
 
 export default function GameChallenger({matchType}: {matchType: MatchType}) {
-	const [matchPopupDialog, setMatchPopupDialog] = React.useState<{
-		props: React.ComponentProps<typeof MatchPopup>;
-		title: React.ReactNode;
-		onClose: () => void;
-	} | null>(null);
+	const history = useHistory();
+	const location = useLocation();
+	const autoJoin =
+		location.pathname === PLAY_PATH && new URLSearchParams(location.search).has('lobby');
+	const [page, setPage] = useState(autoJoin ? MatchPopupPage.LOBBY : null);
 
-	function openMatch(joinLobby: boolean) {
-		setMatchPopupDialog({
-			props: {
-				eventType: '333',
-				joinLobby,
-				minPlayers: 2,
-				maxPlayers: 2,
-				matchType,
-			},
-			title: `Play ${getGameMetaData(matchType).name}`,
-			onClose: () => {
-				socketClient().emit('playerLeftLobby');
-			},
-		});
-	}
+	useEffect(() => {
+		if (autoJoin) history.replace(PLAY_PATH);
+	}, [autoJoin, history]);
 
 	return (
 		<>
 			<div className="flex w-full flex-col justify-center gap-2">
-				<Button onClick={() => openMatch(true)} size="lg" className="w-full">
+				<Button onClick={() => setPage(MatchPopupPage.LOBBY)} size="lg" className="w-full">
 					Join ranked lobby
 				</Button>
 				<Button
 					variant="ghost"
-					onClick={() => openMatch(false)}
+					onClick={() => setPage(MatchPopupPage.CUSTOM_OPTIONS)}
 					size="lg"
 					className="w-full"
 				>
@@ -47,19 +35,20 @@ export default function GameChallenger({matchType}: {matchType: MatchType}) {
 				<ActivePlayers matchType={matchType} />
 			</div>
 			<Dialog
-				open={matchPopupDialog !== null}
+				open={page !== null}
 				onOpenChange={(open) => {
-					if (!open) {
-						setMatchPopupDialog(null);
-						matchPopupDialog?.onClose?.();
-					}
+					if (!open) setPage(null);
 				}}
 			>
-				{matchPopupDialog && (
-					<DialogContent>
-						<DialogHeader title={matchPopupDialog.title} />
-						<MatchPopup {...matchPopupDialog.props} />
-					</DialogContent>
+				{page !== null && (
+					<MatchPopup
+						eventType="333"
+						initialPage={page}
+						minPlayers={2}
+						maxPlayers={2}
+						matchType={matchType}
+						onClose={() => setPage(null)}
+					/>
 				)}
 			</Dialog>
 		</>

@@ -118,6 +118,13 @@ export default function TimeDisplay() {
 		}
 	}, [solving, finalTime, timeStartedAt, startInterval, stopInterval]);
 
+	useEffect(() => {
+		return () => {
+			if (timerCounter.current) cancelAnimationFrame(timerCounter.current);
+			timerCounter.current = null;
+		};
+	}, []);
+
 	if (manualEntry && !timesOnDevice(timerType)) {
 		return <Manual />;
 	}
@@ -190,9 +197,11 @@ export default function TimeDisplay() {
 		<>
 			<h1
 				style={{
-					fontSize: shortLandscape
-						? `min(${timerTimeSize}px, 9.5vw${besideSmartDevice ? ', 16cqw' : ''})`
-						: timerTimeSize + 'px',
+					fontSize: context.compact
+						? 'min(4rem, 13vw)'
+						: shortLandscape
+							? `min(${timerTimeSize}px, 9.5vw${besideSmartDevice ? ', 16cqw' : ''})`
+							: timerTimeSize + 'px',
 					fontFamily: timerFontFamily + ', monospace',
 				}}
 				className={clsx(

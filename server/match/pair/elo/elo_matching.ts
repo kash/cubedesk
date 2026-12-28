@@ -7,7 +7,7 @@ import {GameType} from '@/shared/match/consts';
 import {MatchLobby} from '@/types/match';
 
 const MIN_ELO_DIFF = 100;
-const MAX_TIME_IN_LOBBY_MS = 5 * 60 * 1000;
+export const MAX_TIME_IN_LOBBY_MS = 5 * 60 * 1000;
 const MAX_ELO_DIFF = 900;
 const NEUTRAL_PACE_GAP = 0.2;
 const INITIAL_PACE_GAP = 0.6;
@@ -48,7 +48,7 @@ export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: M
 		// Client has been in lobby for too long
 		const msInLobby = now.getTime() - rec.created_at.getTime();
 		const player = players.get(rec.client_id);
-		if (msInLobby > MAX_TIME_IN_LOBBY_MS || !player) {
+		if (msInLobby >= MAX_TIME_IN_LOBBY_MS || !player) {
 			processedUserIds[rec.user_id] = rec;
 			continue;
 		}
