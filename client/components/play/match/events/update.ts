@@ -21,7 +21,7 @@ export function listenForMatchUpdates() {
 		winnerId,
 		setTimerDisabled,
 		matchOver,
-		setRematchRoomSize,
+		setRematchPlayers,
 		setMatchOver,
 		setMatch,
 		setMatchSession,
@@ -36,7 +36,18 @@ export function listenForMatchUpdates() {
 	]);
 
 	function onMatchUpdate(data: MatchUpdate) {
-		if (data.match.id !== matchContext.match?.id) {
+		const previous = matchContext.match;
+		if (data.match.id !== previous?.id || (previous.ended_at && !data.match.ended_at)) {
+			return;
+		}
+		if (
+			!data.match.ended_at &&
+			previous.participants?.some(
+				(p) =>
+					(p.solves?.length ?? 0) >
+					(data.standings.find((s) => s.userId === p.user_id)?.solveCount ?? 0),
+			)
+		) {
 			return;
 		}
 
@@ -136,7 +147,7 @@ export function listenForMatchUpdates() {
 		const matchStarted = match.started_at;
 		const matchEnded = match.ended_at;
 
-		setRematchRoomSize(data.rematchRoomSize);
+		setRematchPlayers(data.playersInRematchRoom);
 
 		let message;
 

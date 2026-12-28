@@ -57,7 +57,7 @@ export default function HeaderControl() {
 	const mobileMode = useGeneral('mobile_mode');
 	const shortLandscape = useGeneral('short_landscape');
 	const compactInput = mobileMode || (!me && shortLandscape);
-	const manualEntry = useSettings('manual_entry');
+	const {manualEntry} = context;
 	const inspection = useSettings('inspection');
 	const timerType = useSettings('timer_type');
 
@@ -273,7 +273,7 @@ export default function HeaderControl() {
 	const showGuestHeader = !me && !focusMode;
 	const leftControls = (
 		<>
-			{!focusMode && headerOptions?.customHeadersLeft}
+			{headerOptions.customHeadersLeft}
 			{sessionSwitcher}
 			{cubePicker}
 		</>
@@ -297,7 +297,7 @@ export default function HeaderControl() {
 	const headerClass = clsx(
 		'top-0 z-30 transition-opacity duration-200 ease-in-out focus-within:z-[10000]',
 		mobileMode ? 'relative shrink-0' : 'absolute',
-		{'pointer-events-none opacity-10': !!context.timeStartedAt},
+		{'pointer-events-none opacity-10': !!context.timeStartedAt && !headerOptions.customHeadersLeft},
 	);
 
 	return (
@@ -316,7 +316,8 @@ export default function HeaderControl() {
 						headerClass,
 						'box-border grid w-full grid-cols-3 justify-between p-5',
 						{
-							'!grid-cols-[auto_minmax(0,1fr)_auto]': !me && mobileMode,
+							'!grid-cols-[auto_minmax(0,1fr)_auto]': (!me && mobileMode) || !!headerOptions.customHeadersLeft,
+							'px-3': !!headerOptions.customHeadersLeft && mobileMode,
 							'short:p-2.5': !mobileMode,
 						},
 					)}

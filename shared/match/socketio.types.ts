@@ -1,4 +1,9 @@
-import {MatchInputChatMessage, MatchUpdate, MatchUpdateChat, UpdateRoomInfo} from '@/client/shared/match/types';
+import {
+	MatchInputChatMessage,
+	MatchUpdate,
+	MatchUpdateChat,
+	UpdateRoomInfo,
+} from '@/client/shared/match/types';
 import {SocketConst} from '@/client/shared/socket_costs';
 import {GameType} from '@/shared/match/consts';
 import {OverlayClientEvents, OverlayServerEvents} from '@/shared/overlay';
@@ -12,7 +17,11 @@ export interface RoomSizeInfo {
 
 export interface ServerToClientEvents extends OverlayServerEvents {
 	opponentStartedSolve: (opponent: PublicUserAccount, startedAtUnix: number) => void;
-	opponentEndedSolve: (opponent: PublicUserAccount, endedAtUnix: number, finalTimeMillis: number) => void;
+	opponentEndedSolve: (
+		opponent: PublicUserAccount,
+		endedAtUnix: number,
+		finalTimeMillis: number,
+	) => void;
 	newMatchChatMessage: (data: MatchUpdateChat) => void;
 	opponentLeftMatch: (opponent: PublicUserAccount, secondsToReturn: number) => void;
 	opponentSolveUpdated: (opponent: PublicUserAccount, solve: {time: number}) => void;
@@ -22,8 +31,12 @@ export interface ServerToClientEvents extends OverlayServerEvents {
 	opponentAbortedMatch: (opponent: PublicUserAccount) => void;
 	matchUpdated: (data: MatchUpdate) => void;
 	matchStarted: (data: MatchUpdate) => void;
+	lobbyCooldown: (seconds: number) => void;
 	lobbyInfoUpdated: (data: UpdateRoomInfo) => void;
-	inactivityBeforeSolveStartsWarning: (opponent: PublicUserAccount, secondsToStart: number) => void;
+	inactivityBeforeSolveStartsWarning: (
+		opponent: PublicUserAccount,
+		secondsToStart: number,
+	) => void;
 	solveTakingTooLongWarning: (opponent: PublicUserAccount, secondsToFinish: number) => void;
 	roomSizeUpdate: (data: Partial<Record<GameType, RoomSizeInfo>>) => void;
 }
@@ -31,21 +44,19 @@ export interface ServerToClientEvents extends OverlayServerEvents {
 export interface ClientToServerEvents extends OverlayClientEvents {
 	playerJoinedLobby: (gameOptions: GameOptionsInput) => void;
 	playerLeftLobby: () => void;
-	playerEnteredMatch: (matchId: string) => void;
-	playerStartedSolve: (matchId: string, startedAtUnix: number) => void;
+	playerStartedSolve: (matchId: string, startedAtUnix: number, round?: number) => void;
 	playerEndedSolve: (matchId: string, endedAtUnix: number, finalTimeMillis: number) => void;
 	playerResignedMatch: (matchId: string) => void;
 	playerAbortedMatch: (matchId: string) => void;
-	playerSolveSaved: (matchId: string, solve: {time: number}) => void;
 	playedDnfSolve: (matchId: string, solve: {time: number}) => void;
 	playerPlusTwoSolve: (matchId: string, solve: {time: number}) => void;
 	playerLeftGame: (matchId: string) => void;
 	matchHeartbeat: (matchId: string) => void;
 	playerSentChatMessage: (data: MatchInputChatMessage) => void;
+	playerLeftRematchQueue: (matchId: string) => void;
 	playerJoinedRematchQueue: (matchId: string) => void;
 	playerJoinedMatchByLinkCode: (linkCode: string) => void;
 	playerJoinedSpectateMode: (spectateCode: string) => void;
-	rejoinMyRooms: () => void;
 	[SocketConst.WATCH_ROOM_SIZES]: () => void;
 	[SocketConst.STOP_WATCHING_ROOM_SIZES]: () => void;
 }

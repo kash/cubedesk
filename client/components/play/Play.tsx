@@ -1,3 +1,4 @@
+import {MatchConst} from '@/client/shared/match/consts';
 import Elimination from '@/components/play/logic/Elimination';
 import HeadToHead from '@/components/play/logic/HeadToHead';
 import {GameType} from '@/shared/match/consts';
@@ -16,7 +17,7 @@ const gameTypeData: Record<GameType, GameMetaData> = {
 	[GameType.HEAD_TO_HEAD]: {
 		id: 'head-to-head',
 		icon: <Lightning weight="fill" />,
-		description: 'Go head-to-head with another user. First player to 5 wins',
+		description: `Race another player. Win ${MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT} rounds to take the match.`,
 		name: '1v1',
 		color: '#ff9800',
 	},
@@ -54,6 +55,8 @@ interface PlayRowProps {
 
 function PlayRow(props: PlayRowProps) {
 	return (
-		<div className="rounded-2xl border border-tmo-module/10 bg-tmo-module/[0.025] p-6 sm:p-7">{props.children}</div>
+		<div className="border-tmo-module/10 bg-tmo-module/[0.025] rounded-2xl border p-6 sm:p-7">
+			{props.children}
+		</div>
 	);
 }

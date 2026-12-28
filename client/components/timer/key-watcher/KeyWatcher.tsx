@@ -55,7 +55,7 @@ export default function KeyWatcher(props: Props) {
 	const stackMatOn = timerType === 'stackmat';
 	const smartTimerOn = timerType === 'smarttimer';
 	const inspection = useSettings('inspection');
-	const manualEntry = useSettings('manual_entry');
+	const {manualEntry} = context;
 
 	useWindowListener('keyup', keyupSpace);
 	useWindowListener('keydown', keydownSpace);

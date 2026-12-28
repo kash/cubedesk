@@ -4,7 +4,7 @@ import {GameType} from '@/generated/prisma/client';
 import {Match} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
-export function getRematchRoomName(match: Match): string {
+export function getRematchRoomName(match: Pick<Match, 'id'>): string {
 	return `${MatchConst.REMATCH_ROOM_PREFIX}${match.id}`;
 }
 
@@ -17,7 +17,7 @@ export function getMatchPlayersRoomName(match: Pick<Match, 'id'>): string {
 }
 
 export function getMatchIdFromPlayersRoom(roomName: string): string | null {
-	if (!roomName || roomName.indexOf(MatchConst.PLAYERS_ROOM_PREFIX) < 0) {
+	if (!roomName.startsWith(MatchConst.PLAYERS_ROOM_PREFIX)) {
 		return null;
 	}
 

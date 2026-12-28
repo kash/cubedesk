@@ -1,10 +1,11 @@
 import {PlayerStatus} from '@/client/shared/match/types';
 import {IGameContext} from '@/components/play/game/Game';
+import {ClientMatch} from '@/types/match';
 import {Solve} from '@/types/solve';
 import {snakifyObject} from '@/util/strings/snakify';
 import {trpc} from '@/util/trpc';
 
-export default async function onSolve(solve: Solve, context: IGameContext, match?: any) {
+export default async function onSolve(solve: Solve, context: IGameContext, match?: ClientMatch) {
 	const {
 		sessionId,
 		gameType,
@@ -16,8 +17,6 @@ export default async function onSolve(solve: Solve, context: IGameContext, match
 		setTimeIndex,
 		updateScramble,
 	} = context;
-
-	const solveInfo = getSolveRowInfo(solve.user_id, timeIndex, [...solves, solve], match);
 
 	async function getSessionId(): Promise<string> {
 		if (sessionId) {
@@ -37,7 +36,7 @@ export default async function onSolve(solve: Solve, context: IGameContext, match
 		return gameSession.id;
 	}
 
-	async function addTimeToHistory(solve) {
+	async function addTimeToHistory(solve: Solve) {
 		let gameSessionId = sessionId;
 		if (!gameSessionId) {
 			gameSessionId = await getSessionId();
@@ -61,7 +60,9 @@ export default async function onSolve(solve: Solve, context: IGameContext, match
 	}
 
 	const newSolve = await addTimeToHistory(solve);
+	if (match) return;
 
+	const solveInfo = getSolveRowInfo(solve.user_id, timeIndex, [...solves, solve]);
 	if (solveInfo.solveStatus !== PlayerStatus.Lost) {
 		nextChallenge();
 	}

@@ -7,9 +7,14 @@ import {
 	getRematchRoomName,
 } from '@/server/match/match';
 import {matchPlayersInCustomMatch} from '@/server/match/pair/custom_match';
-import {joinLobby, removeMatchLobbyRecordsByClientId} from '@/server/match/pair/pair_logic';
+import {
+	getQueueCooldown,
+	joinLobby,
+	removeMatchLobbyRecordsByClientId,
+} from '@/server/match/pair/pair_logic';
 import {rematchPlayers} from '@/server/match/pair/rematch';
 import {onProtectedSocketEvent, onSocketEvent, socketIdSchema} from '@/server/match/socket_event';
+import {sendMatchUpdateById} from '@/server/match/update/standings';
 import {getClientRooms, joinRoom, leaveRoom} from '@/server/match/util';
 import {getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
 import {allowRequest} from '@/server/services/rate_limit';
@@ -34,6 +39,11 @@ export function listenForJoinEvents(client: SocketClient) {
 		'playerJoinedLobby',
 		z.tuple([gameOptionsSchema]),
 		async (user, gameOptions) => {
+			const cooldown = await getQueueCooldown(user.id);
+			if (cooldown) {
+				client.emit('lobbyCooldown', cooldown);
+				return;
+			}
 			joinRoom(client, getLobbyRoomName(gameOptions.game_type, MatchRoom.LOBBY));
 
 			await joinLobby(client, user, 2, gameOptions);
@@ -59,6 +69,7 @@ export function listenForJoinEvents(client: SocketClient) {
 
 		const spectateRoom = getMatchSpectatorsRoomName(match);
 		joinRoom(client, spectateRoom);
+		await sendMatchUpdateById(match.id);
 	});
 
 	onProtectedSocketEvent(
@@ -83,6 +94,13 @@ export function listenForJoinEvents(client: SocketClient) {
 		}
 
 		joinRoom(client, getRematchRoomName(match));
-		await rematchPlayers(match);
+		if (!(await rematchPlayers(match))) await sendMatchUpdateById(match.id);
+	});
+
+	onProtectedSocketEvent(client, 'playerLeftRematchQueue', idArgs, async (_user, matchId) => {
+		const room = getRematchRoomName({id: matchId});
+		if (!client.rooms.has(room)) return;
+		leaveRoom(client, room);
+		await sendMatchUpdateById(matchId);
 	});
 }
