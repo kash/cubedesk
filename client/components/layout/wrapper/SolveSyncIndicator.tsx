@@ -1,3 +1,4 @@
+import TimerPill from '@/components/timer/TimerPill';
 import {Spinner} from '@/components/ui/spinner';
 import {SolveSyncState, useSolveSyncState} from '@/db/persist/sync-status';
 import React, {createContext, ReactNode, useCallback, useContext, useEffect, useState} from 'react';
@@ -62,13 +63,13 @@ export function SolveSyncNotice() {
 	}
 
 	return (
-		<div
+		<TimerPill
 			role="status"
 			aria-live="polite"
-			className="animate-in fade-in fill-mode-backwards flex items-center justify-center gap-2 text-center text-base font-normal text-gray-500 delay-500 duration-200"
+			className="animate-in fade-in fill-mode-backwards mx-auto delay-500 duration-200"
 		>
-			<Spinner className="size-4" aria-hidden />
+			<Spinner className="size-4 shrink-0" aria-hidden />
 			{syncMessage(syncState)}
-		</div>
+		</TimerPill>
 	);
 }

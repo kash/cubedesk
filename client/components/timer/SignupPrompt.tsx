@@ -1,12 +1,12 @@
 import AuthDialog from '@/components/login/AuthDialog';
-import {Button} from '@/components/ui/button';
+import TimerPill, {timerPillActionClass} from '@/components/timer/TimerPill';
 import {setSetting} from '@/db/settings/update';
 import {fetchDemoSolveCount} from '@/db/solves/query';
 import {Solve} from '@/types/solve';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
-import {CloudArrowUp, X} from 'phosphor-react';
+import {CloudArrowUp} from 'phosphor-react';
 import React from 'react';
 
 const SOLVES_BEFORE_PROMPT = 5;
@@ -24,24 +24,16 @@ export default function SignupPrompt({solvesFilter}: {solvesFilter: Partial<Solv
 	}
 
 	return (
-		<div className="flex justify-center">
-			<div className="bg-module border-tmo-module/15 animate-in fade-in slide-in-from-bottom-2 flex items-center rounded-full border pr-1 shadow-sm duration-300 motion-reduce:animate-none">
-				<AuthDialog view="signup">
-					<Button variant="ghost" className="rounded-full pr-2">
-						<CloudArrowUp weight="bold" aria-hidden="true" />
-						Sign up to save your solves
-					</Button>
-				</AuthDialog>
-				<Button
-					variant="ghost"
-					size="icon-sm"
-					aria-label="Dismiss signup prompt"
-					className="text-text/60 hover:text-text rounded-full"
-					onClick={() => setSetting(hideSetting, true)}
-				>
-					<X className="size-3.5" aria-hidden="true" />
-				</Button>
-			</div>
-		</div>
+		<TimerPill
+			className="animate-in fade-in slide-in-from-bottom-2 mx-auto duration-300 motion-reduce:animate-none"
+			dismiss={{label: 'Dismiss signup prompt', onClick: () => setSetting(hideSetting, true)}}
+		>
+			<AuthDialog view="signup">
+				<button type="button" className={timerPillActionClass}>
+					<CloudArrowUp weight="bold" className="size-4 shrink-0" aria-hidden="true" />
+					Sign up to save your solves
+				</button>
+			</AuthDialog>
+		</TimerPill>
 	);
 }

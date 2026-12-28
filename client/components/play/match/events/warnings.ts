@@ -1,6 +1,7 @@
 import {displayTimerAlert} from '@/components/timer/helpers/notification';
 import {useMe} from '@/util/hooks/useMe';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
+import {Timer} from 'phosphor-react';
 
 export function listenForMatchWarnings() {
 	const me = useMe();
@@ -15,10 +16,7 @@ export function listenForMatchWarnings() {
 			message = `${opponent.username} has ${secondsToStart} seconds to start solving`;
 		}
 
-		displayTimerAlert({
-			variant: 'warning',
-			text: message,
-		});
+		displayTimerAlert({text: message, icon: Timer});
 	});
 
 	useSocketListener('solveTakingTooLongWarning', (opponent, secondsToFinish) => {
@@ -31,9 +29,6 @@ export function listenForMatchWarnings() {
 			message = `${opponent.username} has ${secondsToFinish} seconds to finish their solve`;
 		}
 
-		displayTimerAlert({
-			variant: 'warning',
-			text: message,
-		});
+		displayTimerAlert({text: message, icon: Timer});
 	});
 }

@@ -261,6 +261,7 @@ export default function Match(props: MatchProps) {
 		headerOptions: {
 			...timerParams.headerOptions,
 			hideManualEntry: !!match?.match_session?.rated,
+			reserveCloseButtonSpace: !canResign,
 			customHeadersLeft: (
 				<>
 					{canResign && (
@@ -370,7 +371,6 @@ export default function Match(props: MatchProps) {
 					overflowHidden
 					fullSize
 					hideCloseButton={canResign}
-					className={canResign ? undefined : 'pr-12'}
 				>
 					<DialogTitle className="sr-only">Match timer</DialogTitle>
 					{timerBody}

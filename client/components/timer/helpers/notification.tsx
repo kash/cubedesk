@@ -1,38 +1,28 @@
 import {setTimerParam, setTimerParams} from '@/components/timer/helpers/params';
 import {NOTIFICATION_TIMEOUT, setTimer, stopTimer} from '@/components/timer/helpers/timers';
-import {Badge, badgeVariants} from '@/components/ui/badge';
+import TimerPill from '@/components/timer/TimerPill';
 import {getTimerStore} from '@/util/store/getTimer';
-import {VariantProps} from 'class-variance-authority';
-import {clsx} from 'clsx';
+import {Icon} from 'phosphor-react';
 import React from 'react';
 
 const HIDE_NOTIF_TIMEOUT = 7000;
+const alertClass =
+	'pointer-events-none relative z-[10000] flex w-full justify-center px-5 transition-[translate,opacity] duration-300 ease-in-out motion-reduce:transition-none';
 
 // This is for the notification that shows up above the scramble
 export interface TimerAlertOptions {
 	text: string;
-	variant?: VariantProps<typeof badgeVariants>['variant'];
+	icon: Icon;
 }
 
-export function displayTimerAlert(
-	{text, variant = 'secondary'}: TimerAlertOptions,
-	dontHide?: boolean,
-) {
+export function displayTimerAlert({text, icon: AlertIcon}: TimerAlertOptions, dontHide?: boolean) {
 	setTimerParams({
 		notification: (
-			<div
-				className={clsx(
-					'absolute top-0 z-[10000] box-border flex w-full -translate-y-full justify-center px-5 opacity-100 transition-all duration-300 ease-in-out',
-					dontHide && 'opacity-100',
-				)}
-			>
-				<Badge
-					variant={variant}
-					role="status"
-					className="h-auto min-h-7 max-w-full py-1 text-center break-words whitespace-normal"
-				>
-					{text}
-				</Badge>
+			<div className={`${alertClass} translate-y-0 opacity-100`}>
+				<TimerPill role="status">
+					<AlertIcon weight="fill" className="size-4 shrink-0" aria-hidden />
+					<span>{text}</span>
+				</TimerPill>
 			</div>
 		),
 	});
@@ -53,10 +43,10 @@ export function displayTimerAlert(
 
 			setTimerParams({
 				notification: React.cloneElement(notification, {
-					className:
-						'absolute top-[30px] z-[10000] box-border flex w-full -translate-y-full justify-center px-5 opacity-0 transition-all duration-300 ease-in-out',
+					className: `${alertClass} translate-y-[30px] opacity-0`,
 				}),
 			});
+			setTimer(NOTIFICATION_TIMEOUT, setTimeout(removeTimerNotifications, 300));
 		}, HIDE_NOTIF_TIMEOUT),
 	);
 }

@@ -6,6 +6,7 @@ import {getAveragePB} from '@/db/solves/stats/solves/average/average-pb';
 import {getSinglePB} from '@/db/solves/stats/solves/single/single-pb';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useEventListener} from '@/util/event_handler';
+import {Trophy} from 'phosphor-react';
 
 let lastConfetti: Date | null = null;
 
@@ -26,10 +27,7 @@ export function listenForPbEvents(context: ITimerContext) {
 
 	function pbEventCallback(msg: string) {
 		triggerConfetti();
-		displayTimerAlert({
-			text: msg,
-			variant: 'success',
-		});
+		displayTimerAlert({text: msg, icon: Trophy});
 	}
 
 	// These hooks must always be called, in the same order, regardless of `ignorePbEvents` -
