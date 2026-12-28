@@ -6,7 +6,7 @@ struct LogInForm: View {
 		case email, password
 	}
 
-	let director: any AccountFlow
+	let director: AccountSheetFlow
 	@Bindable var draft: AccountDraft
 	var remembered: Account?
 	@State private var usesAnother = false
@@ -50,10 +50,8 @@ struct LogInForm: View {
 		}
 		.onChange(of: [draft.email, draft.password]) { submission.clear() }
 		.task {
-			guard await director.waitForPanel() else { return }
 			focus = known == nil ? .email : .password
 		}
-		.onChange(of: focus) { if let focus { director.lookAtField(focus.rawValue) } }
 		.onChange(of: submission.error?.field) { _, field in
 			if field == .password { focus = .password }
 		}

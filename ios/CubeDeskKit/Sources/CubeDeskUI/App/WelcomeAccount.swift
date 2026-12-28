@@ -11,8 +11,6 @@ struct WelcomeAccount: WelcomeAccountActions {
 		try await describingErrors { try await store.logIn(email: email, password: password) }
 	}
 
-	func continueAsGuest() async throws {}
-
 	func sendPasswordResetCode(to email: String) async throws {
 		try await describingErrors { try await store.sendPasswordResetCode(to: email) }
 	}

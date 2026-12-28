@@ -52,7 +52,7 @@ extension Database {
 			var settings = includingSettings ? guest.settings : [:]
 			let quickStats = settings.removeValue(forKey: SyncedSetting.quickStatsName)
 			settings["session_id"] = nil
-			if case .text(let sessionID) = guest.settings["session_id"], usedSessions.contains(sessionID) {
+			if includingSettings, case .text(let sessionID) = guest.settings["session_id"], usedSessions.contains(sessionID) {
 				settings["session_id"] = .text(sessionID)
 				settings["event_type"] = guest.settings["event_type"] ?? .text("333")
 			}

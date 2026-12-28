@@ -147,11 +147,17 @@ struct ModuleColumn: View {
 }
 
 struct ModuleBox: View {
+	static let key = "timerModule"
 	static let inset: CGFloat = 18
 	static let radius: CGFloat = 24
 
 	let model: TimerModel
-	@AppStorage("timerModule") private var module = DeviceSettings.TimerModule.history
+	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.history
+
+	static func setInitialModule(_ module: DeviceSettings.TimerModule) {
+		guard UserDefaults.standard.object(forKey: key) == nil else { return }
+		UserDefaults.standard.set(module.rawValue, forKey: key)
+	}
 
 	var body: some View {
 		ModulePage(model: model, module: module)
@@ -168,7 +174,7 @@ struct ModulePicker: View {
 	var leading: CGFloat?
 	var id: UUID?
 
-	@AppStorage("timerModule") private var module = DeviceSettings.TimerModule.history
+	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.history
 
 	var body: some View {
 		Dropdown(sections: sections, leading: leading, id: id) {

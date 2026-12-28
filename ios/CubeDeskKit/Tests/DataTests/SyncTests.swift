@@ -148,7 +148,10 @@ struct SyncTests {
 		let guest = try #require(library.store).database
 		await library.store?.flush()
 		let account = try Database(url: nil, recordsChanges: true)
-		_ = try await account.merge(try await guest.guestData(), includingSettings: false)
+		try await account.perform(.updateSettings(["event_type": .text("fto")]))
+		let imported = try await account.merge(try await guest.guestData(), includingSettings: false)
+		#expect(imported.settings["event_type"] == .text("fto"))
+		#expect(imported.settings["session_id"] == nil)
 		try await account.perform(.deleteSolve(id: first.id))
 
 		let second = save(9)

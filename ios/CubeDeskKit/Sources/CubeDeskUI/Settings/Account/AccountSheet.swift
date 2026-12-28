@@ -4,12 +4,14 @@ import SwiftUI
 struct AccountSheet: View {
 	let step: AccountStep
 	var usesRememberedAccount = true
+	var onFinish: (AccountResult) -> Void = { _ in }
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
 		AccountSheetContent(
 			flow: AccountSheetFlow(account: WelcomeAccount(store: model.account), step: step),
-			remembered: usesRememberedAccount ? model.account.remembered : nil
+			remembered: usesRememberedAccount ? model.account.remembered : nil,
+			onFinish: onFinish
 		)
 		.modifier(GuestImportPrompt(account: model.account))
 	}
@@ -19,9 +21,11 @@ private struct AccountSheetContent: View {
 	@State private var flow: AccountSheetFlow
 	@State private var draft: AccountDraft
 	private let remembered: Account?
+	let onFinish: (AccountResult) -> Void
 	@Environment(\.dismiss) private var dismiss
 
-	init(flow: AccountSheetFlow, remembered: Account?) {
+	init(flow: AccountSheetFlow, remembered: Account?, onFinish: @escaping (AccountResult) -> Void) {
+		self.onFinish = onFinish
 		self.remembered = remembered
 		_flow = State(initialValue: flow)
 		let draft = AccountDraft()
@@ -62,13 +66,17 @@ private struct AccountSheetContent: View {
 		.interactiveDismissDisabled(flow.isBusy)
 		.presentationDragIndicator(.visible)
 		.preferredColorScheme(.dark)
-		.onChange(of: flow.isFinished) { dismiss() }
+		.onChange(of: flow.result) {
+			guard let result = flow.result else { return }
+			onFinish(result)
+			dismiss()
+		}
 	}
 
 	@ViewBuilder
 	private var form: some View {
 		switch flow.step {
-		case .options, .signUp: SignUpForm(director: flow, draft: draft).transition(.settle)
+		case .signUp: SignUpForm(director: flow, draft: draft).transition(.settle)
 		case .logIn: LogInForm(director: flow, draft: draft, remembered: remembered).transition(.settle)
 		case .resetEmail: ResetEmailForm(director: flow, draft: draft).transition(.settle)
 		case .resetCode: ResetCodeForm(director: flow, draft: draft).transition(.settle)

@@ -3,12 +3,15 @@ import CubeDeskData
 import CubeDeskSmartCube
 import SwiftUI
 
+extension EventType {
+	var supportsSmartCube: Bool { SmartPuzzle(rawValue: id) != nil }
+}
+
 @MainActor
 @Observable
 final class TimerModel {
 	private static let graceAfterSolve = Duration.milliseconds(400)
 	private static let swipeLength: CGFloat = 56
-	private static let smartEvents = Set(SmartPuzzle.allCases.map(\.eventType))
 
 	let app: AppModel
 	let engine = TimerEngine()
@@ -46,15 +49,16 @@ final class TimerModel {
 		}
 	}
 
-	init(app: AppModel) {
+	init(app: AppModel, scramble: ScrambleModel? = nil) {
 		self.app = app
 		context = Context(app.settings)
-		scramble = ScrambleModel(provider: app.scrambles)
+		self.scramble = scramble ?? ScrambleModel(provider: app.scrambles)
 		latest = LatestSolve(app: app)
 		cube = SmartCubeController(manager: app.smartCubes, devices: app.environment.smartDevices)
 		smartTimer = SmartTimerController(manager: app.smartTimers, engine: engine)
 		touches = TouchRouter(engine: engine)
 		connect()
+		if self.scramble.typeID == event.scramble { prepareStatistics() }
 	}
 
 	var settings: SettingsStore { app.settings }
@@ -65,7 +69,7 @@ final class TimerModel {
 
 	var filter: SolveFilter { SolveFilter(eventType: context.eventType, sessionID: context.sessionID) }
 
-	var supportsSmartCube: Bool { Self.smartEvents.contains(context.eventType) }
+	var supportsSmartCube: Bool { event.supportsSmartCube }
 
 	var input: DeviceSettings.TimerInput {
 		context.input == .smartCube && !supportsSmartCube ? .touch : context.input
@@ -87,13 +91,17 @@ extension TimerModel {
 		if isNewEvent || previous.sessionID != context.sessionID {
 			if !keepsSolve { latest.forget() }
 			if isNewEvent { scramble.load(typeID: event.scramble) }
-			let averages = Set(settings.quickStatBlocks.map(\.averageCount).filter { $0 >= 3 })
-			_ = library.statistics(SolveFilter(eventType: context.eventType), averages: averages)
-			_ = library.statistics(filter, averages: averages)
+			prepareStatistics()
 		}
 		if context.input == .smartCube { cube.activate() } else { cube.deactivate() }
 		if context.input == .smartTimer { smartTimer.activate() } else { smartTimer.deactivate() }
 		followScramble()
+	}
+
+	private func prepareStatistics() {
+		let averages = Set(settings.quickStatBlocks.map(\.averageCount).filter { $0 >= 3 })
+		_ = library.statistics(SolveFilter(eventType: context.eventType), averages: averages)
+		_ = library.statistics(filter, averages: averages)
 	}
 
 	func followScramble() {
@@ -317,6 +325,10 @@ extension TimerModel {
 		if engine.isActive { engine.cancel() }
 		settings.update { $0.device.timerInput = input }
 		followSettings()
+		connectIfNeeded()
+	}
+
+	func connectIfNeeded() {
 		switch input {
 		case .touch: break
 		case .smartCube: if cube.manager.phase == .disconnected { sheet = .connectCube }

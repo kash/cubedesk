@@ -3,9 +3,9 @@ import SwiftUI
 
 @MainActor
 @Observable
-final class AccountSheetFlow: AccountFlow {
+final class AccountSheetFlow {
 	private(set) var step: AccountStep
-	private(set) var isFinished = false
+	private(set) var result: AccountResult?
 	private(set) var isBusy = false
 	private let account: any WelcomeAccountActions
 
@@ -29,12 +29,6 @@ final class AccountSheetFlow: AccountFlow {
 		openStep(step == .resetEmail ? .logIn : .resetEmail)
 	}
 
-	func waitForPanel() async -> Bool {
-		true
-	}
-
-	func lookAtField(_ index: Int) {}
-
 	func attempt(_ action: (any WelcomeAccountActions) async throws -> Void) async -> WelcomeAccountError? {
 		isBusy = true
 		defer { isBusy = false }
@@ -47,8 +41,8 @@ final class AccountSheetFlow: AccountFlow {
 		}
 	}
 
-	func finish(_ kind: WelcomeResult.Account) {
+	func finish(_ kind: AccountResult) {
 		Haptics.shared.succeed()
-		isFinished = true
+		result = kind
 	}
 }

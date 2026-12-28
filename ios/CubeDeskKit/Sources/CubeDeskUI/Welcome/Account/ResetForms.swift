@@ -2,7 +2,7 @@ import CubeDeskData
 import SwiftUI
 
 struct ResetEmailForm: View {
-	let director: any AccountFlow
+	let director: AccountSheetFlow
 	@Bindable var draft: AccountDraft
 	@State private var submission = AccountSubmission()
 	@FocusState private var isFocused: Bool
@@ -25,7 +25,6 @@ struct ResetEmailForm: View {
 		}
 		.onChange(of: draft.email) { submission.clear() }
 		.task {
-			guard await director.waitForPanel() else { return }
 			isFocused = true
 		}
 	}
@@ -42,7 +41,7 @@ struct ResetEmailForm: View {
 }
 
 struct ResetCodeForm: View {
-	let director: any AccountFlow
+	let director: AccountSheetFlow
 	@Bindable var draft: AccountDraft
 	@State private var submission = AccountSubmission()
 	@FocusState private var isFocused: Bool
@@ -65,7 +64,6 @@ struct ResetCodeForm: View {
 		}
 		.onChange(of: draft.code) { submission.clear() }
 		.task {
-			guard await director.waitForPanel() else { return }
 			isFocused = true
 		}
 	}
@@ -84,7 +82,7 @@ struct ResetCodeForm: View {
 }
 
 struct ResetPasswordForm: View {
-	let director: any AccountFlow
+	let director: AccountSheetFlow
 	@Bindable var draft: AccountDraft
 	@State private var submission = AccountSubmission()
 	@FocusState private var isFocused: Bool
@@ -107,7 +105,6 @@ struct ResetPasswordForm: View {
 		}
 		.onChange(of: draft.newPassword) { submission.clear() }
 		.task {
-			guard await director.waitForPanel() else { return }
 			isFocused = true
 		}
 	}

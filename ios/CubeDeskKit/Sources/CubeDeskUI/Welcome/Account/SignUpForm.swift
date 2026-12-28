@@ -6,7 +6,7 @@ struct SignUpForm: View {
 		case email, username, password
 	}
 
-	let director: any AccountFlow
+	let director: AccountSheetFlow
 	@Bindable var draft: AccountDraft
 	@State private var submission = AccountSubmission()
 	@FocusState private var focus: Field?
@@ -41,10 +41,8 @@ struct SignUpForm: View {
 		.animation(Motion.snappy, value: focus)
 		.onChange(of: [draft.email, draft.username, draft.password]) { submission.clear() }
 		.task {
-			guard await director.waitForPanel() else { return }
 			focus = .email
 		}
-		.onChange(of: focus) { if let focus { director.lookAtField(focus.rawValue) } }
 		.onChange(of: submission.error?.field) { _, field in
 			switch field {
 			case .email: focus = .email

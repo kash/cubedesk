@@ -4,7 +4,6 @@ import SwiftUI
 struct TimerView: View {
 	let model: TimerModel
 	@Environment(\.scenePhase) private var scenePhase
-	@Environment(\.isTimerCovered) private var isCovered
 	@State private var hasKeyboard = false
 
 	var body: some View {
@@ -38,7 +37,11 @@ struct TimerView: View {
 		.onChange(of: scenePhase) {
 			if scenePhase == .background { model.enteredBackground() }
 		}
-		.onAppear { Haptics.shared.prepare() }
+		.onAppear {
+			model.isOnScreen = true
+			Haptics.shared.prepare()
+		}
+		.onDisappear { model.isOnScreen = false }
 	}
 
 	private var keepsAwake: Bool {
@@ -46,7 +49,7 @@ struct TimerView: View {
 	}
 
 	private var listensToKeyboard: Bool {
-		hasKeyboard && model.isOnScreen && model.sheet == nil && !isCovered
+		hasKeyboard && model.isOnScreen && model.sheet == nil
 	}
 }
 

@@ -56,7 +56,7 @@ struct TabBar: View {
 	}
 }
 
-private extension AppTab {
+extension AppTab {
 	var title: String {
 		switch self {
 		case .timer: "Timer"

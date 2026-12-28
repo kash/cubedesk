@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct MainTabs: View {
+	let timer: TimerModel
 	let isVisible: Bool
 	@Environment(AppModel.self) private var model
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -13,7 +14,7 @@ struct MainTabs: View {
 		let isCompact = verticalSizeClass == .compact
 		let height = isCompact ? TabBar.compactHeight : TabBar.regularHeight
 		TabView(selection: $model.tab) {
-			Tab(value: AppTab.timer) { TimerScreen().modifier(TabPage(barHeight: height, hidesBarInFocus: true)) }
+			Tab(value: AppTab.timer) { TimerView(model: timer).modifier(TabPage(barHeight: height, hidesBarInFocus: true)) }
 			Tab(value: AppTab.solves) { SolvesScreen().modifier(TabPage(barHeight: height)) }
 			Tab(value: AppTab.stats) { StatsScreen(feed: statsFeed).modifier(TabPage(barHeight: height)) }
 			Tab(value: AppTab.settings) { SettingsScreen().modifier(TabPage(barHeight: height)) }
