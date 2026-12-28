@@ -34,7 +34,7 @@ export default function GameChallenger({matchType}: {matchType: MatchType}) {
 		<>
 			<div className="flex w-full flex-col justify-center gap-2">
 				<Button onClick={() => openMatch(true)} size="lg" className="w-full">
-					Join Lobby
+					Join ranked lobby
 				</Button>
 				<Button
 					variant="ghost"
@@ -42,7 +42,7 @@ export default function GameChallenger({matchType}: {matchType: MatchType}) {
 					size="lg"
 					className="w-full"
 				>
-					Challenge
+					Custom match
 				</Button>
 				<ActivePlayers matchType={matchType} />
 			</div>

@@ -213,7 +213,9 @@ export default function Game(props: GameProps) {
 								<span className="flex size-10 items-center justify-center rounded-xl bg-tmo-module/5 text-xl leading-none" style={{color}}>{icon}</span>
 								<h2 className="m-0 font-sans text-xl font-medium tracking-tight">{name}</h2>
 							</div>
-							<p className="m-0 text-base leading-relaxed font-normal text-text/60">{description}</p>
+							<p className="text-text/60 m-0 text-base leading-relaxed font-normal md:min-h-[2lh]">
+								{description}
+							</p>
 						</div>
 
 						{multiplayer ? (

@@ -285,7 +285,7 @@ export default function Timer(props: TimerProps) {
 			<TimerContext.Provider value={context}>
 				<TimerFooterContext.Provider value={footerContext}>
 					<KeyWatcher>
-						<HeaderControl />
+						{!context.headerOptions?.hide && <HeaderControl />}
 						<div
 							ref={bottomLayout.gridRef}
 							className={clsx(

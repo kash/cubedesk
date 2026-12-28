@@ -45,7 +45,9 @@ export function useMatchPopupContext(): IMatchPopupContext {
 export default function MatchPopup(props: Props) {
 	const {matchType} = props;
 
-	const [page, setPage] = useState<MatchPopupPage>(props.joinLobby ? MatchPopupPage.LOBBY : MatchPopupPage.HOME);
+	const [page, setPage] = useState<MatchPopupPage>(
+		props.joinLobby ? MatchPopupPage.LOBBY : MatchPopupPage.CUSTOM_OPTIONS,
+	);
 	const [minPlayers, setMinPlayers] = useState<number>(props.minPlayers);
 	const [maxPlayers, setMaxPlayers] = useState<number>(props.maxPlayers);
 	const [eventType, setEventType] = useState<string>(props.eventType);
