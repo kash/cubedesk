@@ -6,6 +6,7 @@ import {
 	ELIMINATION_PATH,
 	getChallengeLink,
 	getGameLink,
+	getMatchSharePath,
 	PLAY_PATH,
 } from '@/components/play/helpers/links';
 import {prefetchProfileData} from '@/components/profile/profile-data';
@@ -315,6 +316,8 @@ export const routes: (PageContext | RedirectPath)[] = [
 	routeRedirect('/trainer', '/trainer/333/OLL', 301),
 	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL', 301),
 	routeRedirect('/trainer-3_oll', '/trainer/333/OLL', 301),
+	routeRedirect(getMatchSharePath(GameType.ELIMINATION, ':linkCode'), eliminationMatchPath),
+	routeRedirect(getMatchSharePath(GameType.HEAD_TO_HEAD, ':linkCode'), playMatchPath),
 	routeRedirect('/m/elimination/:linkCode', eliminationMatchPath),
 	routeRedirect('/m/head-to-head/:linkCode', playMatchPath, 301),
 	routeRedirect('/settings', '/settings/timer'),

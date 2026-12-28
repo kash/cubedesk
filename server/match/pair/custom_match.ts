@@ -1,9 +1,11 @@
+import {getPrisma} from '@/server/database';
 import {getMatchPhase, MatchPhase} from '@/server/match/authorization';
 import {getMatchTypeByMatch} from '@/server/match/init';
 import {getMatchPlayersRoomName, userExistsInMatch} from '@/server/match/match';
 import {pairPlayersInRoom} from '@/server/match/pair/start_match';
-import {sendMatchUpdate, sendMatchUpdateById} from '@/server/match/update/standings';
+import {sendMatchUpdateById} from '@/server/match/update/standings';
 import {getClientsInRoom, getUsersInRoom, isClientInRoom, joinRoom} from '@/server/match/util';
+import {lockActiveMatch} from '@/server/models/match';
 import {FullMatch} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 import {Socket} from 'socket.io';
@@ -23,7 +25,18 @@ export async function matchPlayersInCustomMatch(
 	// User probably joined through the lobby
 	if (userExistsInMatch(match, user)) {
 		joinRoom(client, matchRoomName);
-		await sendMatchUpdate(match);
+		if (!match.ended_at) {
+			await getPrisma().$transaction(async (tx) => {
+				const current = await lockActiveMatch(tx, match.id, user.id);
+				const player = current?.participants.find((p) => p.user_id === user.id);
+				if (!player?.disconnected_at || !client.connected) return;
+				await tx.matchParticipant.update({
+					where: {id: player.id},
+					data: {disconnected_at: null},
+				});
+			});
+		}
+		await sendMatchUpdateById(match.id);
 		return;
 	}
 

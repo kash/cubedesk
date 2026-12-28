@@ -478,7 +478,20 @@ model MatchSession {
   @@map("match_session")
 }
 
+enum MatchEndReason {
+  SCORE
+  RESIGNATION
+  DISCONNECT
+  INACTIVITY
+  SOLVE_TIMEOUT
+  ABORT
+  EMPTY_ROOM
+  EXPIRED
+  ACCOUNT_DELETED
+}
+
 model Match {
+  end_reason       MatchEndReason?
   id               String             @id @default(uuid())
   winner_id        String?
   winner_deleted   Boolean            @default(false)
@@ -521,20 +534,22 @@ model MatchLobby {
 }
 
 model MatchParticipant {
-  id         String      @id @default(uuid())
-  match_id   String
-  user_id    String
-  created_at DateTime    @default(now())
-  resigned   Boolean     @default(false)
-  forfeited  Boolean     @default(false)
-  position   Int         @default(0)
-  won        Boolean     @default(false)
-  lost       Boolean     @default(false)
-  abandoned  Boolean     @default(false)
-  aborted    Boolean     @default(false)
-  match      Match       @relation(fields: [match_id], references: [id], onDelete: Cascade)
-  user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  solves     Solve[]
+  solve_started_at DateTime?
+  disconnected_at  DateTime?
+  id               String      @id @default(uuid())
+  match_id         String
+  user_id          String
+  created_at       DateTime    @default(now())
+  resigned         Boolean     @default(false)
+  forfeited        Boolean     @default(false)
+  position         Int         @default(0)
+  won              Boolean     @default(false)
+  lost             Boolean     @default(false)
+  abandoned        Boolean     @default(false)
+  aborted          Boolean     @default(false)
+  match            Match       @relation(fields: [match_id], references: [id], onDelete: Cascade)
+  user             UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  solves           Solve[]
 
   @@unique([match_id, user_id])
   @@index([user_id])
@@ -682,7 +697,7 @@ model GameOptions {
   event_type                        String        @default("333")
   elimination_starting_time_seconds Int           @default(30)
   elimination_percent_change_rate   Int           @default(5)
-  head_to_head_target_win_count     Int           @default(5)
+  head_to_head_target_win_count     Int           @default(3)
   gauntlet_time_multiplier          Float         @default(1.0)
   created_at                        DateTime      @default(now())
   game_session                      GameSession?  @relation(fields: [game_session_id], references: [id], onDelete: Cascade)

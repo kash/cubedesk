@@ -1,12 +1,11 @@
 import {MatchConst} from '@/client/shared/match/consts';
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {MatchCacher} from '@/server/match/update/match_cacher';
+import {lockMatchPlayers} from '@/server/models/match_participation';
 import {solveSummarySelect} from '@/server/models/solve';
 import {publicUserInclude} from '@/server/models/user_account';
-import {generateUUID} from '@/shared/code';
+import {generateId, generateUUID} from '@/shared/code';
 import {FullMatch, Match, MatchSession, SpectatorMatch} from '@/types/match';
-import {randomBytes} from 'crypto';
 import dayjs from 'dayjs';
 
 function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
@@ -56,15 +55,40 @@ function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
 	};
 }
 
-export async function getMatchById(id: string, includeChat?: boolean) {
-	const match = await getPrisma().match.findUnique({
+export async function lockActiveMatch(
+	tx: Prisma.TransactionClient,
+	matchId: string,
+	userId: string,
+) {
+	const players = await tx.matchParticipant.findMany({
+		where: {match_id: matchId},
+		select: {user_id: true},
+	});
+	const ids = players.map((player) => player.user_id);
+	if (!ids.includes(userId) || !(await lockMatchPlayers(tx, ids))) return null;
+
+	const active = await tx.$queryRaw<{id: string}[]>`
+		SELECT id FROM "match" WHERE id = ${matchId}
+		AND started_at IS NOT NULL AND ended_at IS NULL AND NOT aborted
+		AND created_at > NOW() - INTERVAL '1 day' FOR UPDATE
+	`;
+	if (!active.length) return null;
+	return getMatchById(matchId, false, tx);
+}
+
+export async function getMatchById(
+	id: string,
+	includeChat?: boolean,
+	tx: Prisma.TransactionClient = getPrisma(),
+) {
+	const match = await tx.match.findUnique({
 		where: {
 			id,
 		},
 		include: matchInclude(includeChat),
 	});
 
-	return cleanMatch(match);
+	return cleanMatch(match, tx);
 }
 
 export async function getMatchBySpectateCode(code: string, includeChat?: boolean) {
@@ -85,7 +109,7 @@ export function toSpectatorMatch(match: FullMatch): SpectatorMatch {
 }
 
 function generateMatchCode() {
-	return randomBytes(16).toString('hex');
+	return generateId(10);
 }
 
 export async function getMatchByLinkCode(code: string, includeChat?: boolean) {
@@ -99,7 +123,10 @@ export async function getMatchByLinkCode(code: string, includeChat?: boolean) {
 	return cleanMatch(match);
 }
 
-async function cleanMatch(match): Promise<FullMatch | null> {
+async function cleanMatch(
+	match,
+	tx: Prisma.TransactionClient = getPrisma(),
+): Promise<FullMatch | null> {
 	if (!match) {
 		return match;
 	}
@@ -124,10 +151,10 @@ async function cleanMatch(match): Promise<FullMatch | null> {
 		(!match.ended_at && !match.started_at && now > createdAt15) ||
 		(match.started_at && !match.ended_at && now > createdAtOneDay)
 	) {
-		await endMatchIfActive(match, {
-			ended_at: now,
-		});
-		match.ended_at = now;
+		const data = {ended_at: now, aborted: true, end_reason: 'EXPIRED'} as const;
+		const result = await tx.match.updateMany({where: {id: match.id, ended_at: null}, data});
+		if (!result.count) return getMatchById(match.id, true, tx);
+		Object.assign(match, data);
 	}
 
 	return match;
@@ -165,24 +192,4 @@ export async function startMatch(tx: Prisma.TransactionClient, match: Match): Pr
 	});
 
 	return res.count > 0;
-}
-
-export async function endMatchIfActive(
-	match: Match,
-	data: Prisma.MatchUncheckedUpdateManyInput & {ended_at: Date},
-): Promise<boolean> {
-	const res = await getPrisma().match.updateMany({
-		where: {
-			id: match.id,
-			ended_at: null,
-		},
-		data,
-	});
-
-	if (!res.count) {
-		return false;
-	}
-
-	await new MatchCacher(match.id).clear();
-	return true;
 }

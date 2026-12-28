@@ -1,4 +1,4 @@
-import type {GameType} from '@/generated/prisma/client';
+import type {GameType, MatchEndReason} from '@/generated/prisma/client';
 import type {EloLog} from '@/types/elo';
 import type {MatchSolve} from '@/types/solve';
 import type {PublicUserAccount} from '@/types/user';
@@ -10,6 +10,7 @@ export interface Match {
 	spectate_code?: string | null;
 	match_session_id: string;
 	aborted: boolean;
+	end_reason?: MatchEndReason | null;
 	ended_at?: Date | null;
 	started_at?: Date | null;
 	created_at: Date;
@@ -52,6 +53,8 @@ export interface MatchParticipant {
 	match_id: string;
 	user_id: string;
 	position: number;
+	solve_started_at?: Date | null;
+	disconnected_at?: Date | null;
 	resigned: boolean;
 	forfeited: boolean;
 	won: boolean;

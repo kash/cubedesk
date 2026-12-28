@@ -23,7 +23,7 @@ export const gameRouter = router({
 		.input(
 			z.object({
 				id: z.string(),
-			})
+			}),
 		)
 		.query(async ({ctx, input}) => {
 			const session = await getGameSessionById(input.id);
@@ -44,7 +44,7 @@ export const gameRouter = router({
 			z.object({
 				gameType: z.enum(GameType),
 				matchId: z.string().nullish(),
-			})
+			}),
 		)
 		.mutation(({ctx, input}) => createGameSession(ctx.user.id, input.gameType, input.matchId)),
 
@@ -52,7 +52,7 @@ export const gameRouter = router({
 		.input(
 			z.object({
 				id: z.string(),
-			})
+			}),
 		)
 		.mutation(async ({ctx, input}) => {
 			const session = await getGameSessionById(input.id);
@@ -60,6 +60,12 @@ export const gameRouter = router({
 				throw new TRPCError({code: 'NOT_FOUND'});
 			}
 
+			if (session.match_id) {
+				throw new TRPCError({
+					code: 'BAD_REQUEST',
+					message: 'Match results cannot be deleted',
+				});
+			}
 			return deleteGameSession(input.id);
 		}),
 });

@@ -14,6 +14,11 @@ export function getGameLink(gameType: GameType, linkCode?: string) {
 	return PLAY_PATH + (linkCode ?? '');
 }
 
+export function getMatchSharePath(gameType: GameType, linkCode: string) {
+	return gameType === GameType.ELIMINATION ? `/p/e-${linkCode}` : `/p/${linkCode}`;
+}
+
 export function getMatchUrl(gameType: GameType, linkCode: string) {
-	return window.location.origin + getGameLink(gameType, linkCode);
+	const origin = window.location.origin.replace('://www.', '://');
+	return origin + getMatchSharePath(gameType, linkCode);
 }

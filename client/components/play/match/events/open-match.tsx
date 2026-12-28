@@ -1,14 +1,7 @@
 import {MatchConst} from '@/client/shared/match/consts';
-import {useMatchContext} from '@/components/play/match/Match';
 import {socketClient} from '@/util/socket/socketio';
 
-export function handleOpenMatchLink() {
-	const {matchLoaded, linkCode} = useMatchContext();
-
-	if (matchLoaded.current || !linkCode) {
-		return;
-	}
-
+export function joinMatchLink(linkCode: string) {
 	if (linkCode.startsWith(MatchConst.SPECTATE_LINK_CODE_PREFIX)) {
 		// Join spectate room if the link code starts with "spec_"
 		socketClient().emit('playerJoinedSpectateMode', linkCode);
