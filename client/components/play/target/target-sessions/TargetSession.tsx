@@ -1,7 +1,7 @@
 import Avatar from '@/components/common/avatar/Avatar';
 import Emblem from '@/components/common/Emblem';
 import History from '@/components/modules/history/History';
-import {getGameLink} from '@/components/play/game/Game';
+import {getGameLink} from '@/components/play/helpers/links';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {GameType} from '@/shared/match/consts';
@@ -44,7 +44,7 @@ export default function TargetSession(props: Props) {
 		if (!session.match.ended_at) {
 			rejoin = (
 				<Button variant="default" asChild>
-					<Link to={`${getGameLink(gameType)}/${session.match.link_code}`}>
+					<Link to={getGameLink(gameType, session.match.link_code)}>
 						{'Rejoin Match'}
 					</Link>
 				</Button>

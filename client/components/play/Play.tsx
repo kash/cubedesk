@@ -6,7 +6,6 @@ import {Lightning, Sword} from 'phosphor-react';
 import React from 'react';
 
 export interface GameMetaData {
-	id: string;
 	icon: React.ReactElement;
 	description: string;
 	name: string;
@@ -15,14 +14,12 @@ export interface GameMetaData {
 
 const gameTypeData: Record<GameType, GameMetaData> = {
 	[GameType.HEAD_TO_HEAD]: {
-		id: 'head-to-head',
 		icon: <Lightning weight="fill" />,
 		description: `Race another player. Win ${MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT} rounds to take the match.`,
 		name: '1v1',
 		color: '#ff9800',
 	},
 	[GameType.ELIMINATION]: {
-		id: 'elimination',
 		icon: <Sword weight="fill" />,
 		description: 'Start with 30 seconds, go 5% faster each solve. How many can you do?',
 		name: 'Elimination',

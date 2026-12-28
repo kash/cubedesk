@@ -1,11 +1,12 @@
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import {ActionMenuOption} from '@/components/common/inputs/ActionMenu';
 import AuthDialog from '@/components/login/AuthDialog';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import {ColorName} from '@/shared/colors';
 import {useWindowListener} from '@/util/hooks/useListener';
 import {resourceUri} from '@/util/storage';
 import {CaretDown} from 'phosphor-react';
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {Link} from 'react-router-dom';
 
 const MAX_NAV_WIDTH = 1200;
@@ -25,7 +26,7 @@ interface NavLinkProps {
 const NAV_REST_LINKS: NavLinkProps[] = [
 	{
 		label: 'Play 1v1',
-		link: '/play/head-to-head',
+		link: PLAY_PATH,
 		color: 'green',
 		dropDownOnly: true,
 	},
@@ -48,33 +49,21 @@ export default function LandingNav(props: Props) {
 	const [navSmall, setNavSmall] = useState(false);
 	const [scrolled, setScrolled] = useState(showBorder);
 
+	const windowResize = useCallback(() => {
+		setNavSmall(window.innerWidth <= MAX_NAV_WIDTH);
+	}, []);
+
+	const windowScroll = useCallback(() => {
+		setScrolled(showBorder || window.scrollY > 0);
+	}, [showBorder]);
+
 	useWindowListener('scroll', windowScroll);
 	useWindowListener('resize', windowResize);
 
 	useEffect(() => {
 		windowScroll();
 		windowResize();
-	}, []);
-
-	function windowResize() {
-		if (window.innerWidth <= MAX_NAV_WIDTH && !navSmall) {
-			setNavSmall(true);
-		} else if (window.innerWidth > MAX_NAV_WIDTH && navSmall) {
-			setNavSmall(false);
-		}
-	}
-
-	function windowScroll() {
-		if (showBorder || typeof window === 'undefined') {
-			return;
-		}
-
-		if (window.scrollY > 0 && !scrolled) {
-			setScrolled(true);
-		} else if (window.scrollY === 0 && scrolled) {
-			setScrolled(false);
-		}
-	}
+	}, [windowScroll, windowResize]);
 
 	const dropDownOptions: ActionMenuOption[] = [];
 	const showNavLinks: React.ReactNode[] = [];

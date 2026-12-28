@@ -1,3 +1,4 @@
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import {
 	ChartPie,
 	LadderSimple,
@@ -30,7 +31,7 @@ export const NAV_LINKS: NavLinkProps[] = [
 		name: '1v1',
 		icon: <Sword weight="bold" />,
 		match: /^\/play/,
-		link: '/play',
+		link: PLAY_PATH,
 		loginRequired: true,
 	},
 	{

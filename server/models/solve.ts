@@ -46,6 +46,29 @@ export const solveSummarySelect = {
 	ended_at: true,
 } satisfies Prisma.SolveSelect;
 
+export async function getRecent333Median(userId: string) {
+	const now = Date.now();
+	const solves = await getPrisma().solve.findMany({
+		where: {
+			user_id: userId,
+			event_type: '333',
+			started_at: {gte: now - 30 * 24 * 60 * 60 * 1000, lte: now},
+			dnf: false,
+			bulk: false,
+			time: {gte: 2, lte: 120},
+			OR: [{from_timer: true}, {match_participant_id: {not: null}}],
+		},
+		orderBy: {started_at: 'desc'},
+		select: {time: true},
+		take: 25,
+	});
+
+	if (solves.length < 5) return null;
+	const times = solves.map(({time}) => time).sort((a, b) => a - b);
+	const middle = Math.floor(times.length / 2);
+	return times.length % 2 ? times[middle] : (times[middle - 1] + times[middle]) / 2;
+}
+
 export function getSolveByShareCode(shareCode: string) {
 	return getPrisma().solve.findUnique({
 		where: {share_code: shareCode},

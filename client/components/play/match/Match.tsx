@@ -6,10 +6,10 @@ import ActionMenu from '@/components/common/inputs/ActionMenu';
 import ChatBox from '@/components/modules/chat/ChatBox';
 import History from '@/components/modules/history/History';
 import {GameContext} from '@/components/play/game/Game';
+import {getMatchUrl} from '@/components/play/helpers/links';
 import {updateMatchState} from '@/components/play/match/helpers/state';
 import Listeners from '@/components/play/match/Listeners';
 import MatchOver from '@/components/play/match/match-over/MatchOver';
-import {getMatchLinkBase} from '@/components/play/match/match-popup/custom-match/CustomMatch';
 import {ChallengerProps} from '@/components/play/target/challengers/Challenger';
 import {TimerProps} from '@/components/timer/@types/interfaces';
 import Timer from '@/components/timer/Timer';
@@ -228,7 +228,7 @@ export default function Match(props: MatchProps) {
 		if (!match?.spectate_code) {
 			return;
 		}
-		const link = getMatchLinkBase(matchType) + match.spectate_code;
+		const link = getMatchUrl(matchType, match.spectate_code);
 		if (!(await copyText(link))) return;
 		toastSuccess('Successfully copied Spectate link');
 	}
@@ -237,7 +237,7 @@ export default function Match(props: MatchProps) {
 		if (!match?.link_code) {
 			return;
 		}
-		const link = getMatchLinkBase(matchType) + match.link_code;
+		const link = getMatchUrl(matchType, match.link_code);
 		if (!(await copyText(link))) return;
 		toastSuccess('Successfully copied Play link');
 	}

@@ -35,7 +35,7 @@ In Settings → Timer, set Timer input type to Smart Cube for a 2x2 or 3x3 Bluet
 
 ## Race and compare results
 
-- [Play](https://www.cubedesk.io/play): Sign in to race a random opponent or invite a friend with a link. The first player to win three rounds wins the head-to-head match.
+- [Play](https://www.cubedesk.io/play/): Sign in to race a random opponent or invite a friend with a link. The first player to win three rounds wins the head-to-head match.
 - [Leaderboard](https://www.cubedesk.io/community/leaderboards): Compare Elo ratings from rated matches.
 - [Link a WCA account](https://www.cubedesk.io/guides/connect-wca-account): Show your official personal bests and rankings alongside your practice results on your profile.
 

@@ -90,15 +90,6 @@ export interface IGameContext extends GameProps {
 
 export const GameContext = createContext<IGameContext>({} as IGameContext);
 
-export function getGameLink(gameType: GameType, linkCode?: string) {
-	const gameMetaData = getGameMetaData(gameType);
-	const base = `/play/${gameMetaData.id}`;
-	if (linkCode) {
-		return `${base}/${linkCode}`;
-	}
-	return base;
-}
-
 export default function Game(props: GameProps) {
 	const [targetSessionsDialog, setTargetSessionsDialog] = React.useState<React.ComponentProps<
 		typeof TargetSessions

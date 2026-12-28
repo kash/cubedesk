@@ -8,6 +8,7 @@ import {
 	DocTable,
 	DocTitle,
 } from '@/components/docs/prose';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import React from 'react';
 
 const COMPARISON_ROWS = [
@@ -107,7 +108,7 @@ export default function CubeDeskVsCsTimer() {
 
 			<DocSubheading>Cubing with other people</DocSubheading>
 			<DocParagraph>
-				<DocLink to="/play">Play</DocLink> lets you race a random opponent or invite a
+				<DocLink to={PLAY_PATH}>Play</DocLink> lets you race a random opponent or invite a
 				friend with a link. The first player to win three rounds wins the match. Rated
 				matches count toward your Elo on the{' '}
 				<DocLink to="/community/leaderboards">leaderboard</DocLink>. You also get a public

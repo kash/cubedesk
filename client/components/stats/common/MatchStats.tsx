@@ -1,3 +1,4 @@
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import StatModule from '@/components/stats/common/StatModule';
 import {useStatsContext} from '@/components/stats/Stats';
 import {Sword} from 'phosphor-react';
@@ -79,7 +80,7 @@ export default function MatchStats() {
 						<br />
 						Your match record starts here.
 					</p>
-					<Link to="/play" className="stats-text-link">
+					<Link to={PLAY_PATH} className="stats-text-link">
 						Play your first match <span aria-hidden="true">↗</span>
 					</Link>
 				</div>
