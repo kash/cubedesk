@@ -13,8 +13,10 @@ public struct EventType: Identifiable, Hashable, Sendable, Codable {
 		self.isDefault = isDefault
 	}
 
+	public static let cube3x3 = builtIn("333", "3x3")
+
 	public static let defaults: [EventType] = [
-		builtIn("333", "3x3"),
+		.cube3x3,
 		builtIn("222", "2x2"),
 		builtIn("444", "4x4"),
 		builtIn("555", "5x5"),

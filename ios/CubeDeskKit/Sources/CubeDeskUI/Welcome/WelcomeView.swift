@@ -20,7 +20,7 @@ struct WelcomeView: View {
 
 	@State private var page = Page.welcome
 	@State private var practice = WelcomePractice()
-	@State private var event: EventType
+	@State private var event = EventType.cube3x3
 	@State private var layout: DeviceSettings.TimerLayout
 	@State private var input: DeviceSettings.TimerInput
 	@State private var scramble: ScrambleModel
@@ -34,7 +34,6 @@ struct WelcomeView: View {
 	init(model: AppModel, finish: @escaping (ScrambleModel, CGRect, Bool) -> Void) {
 		self.model = model
 		self.finish = finish
-		_event = State(initialValue: model.settings.currentEvent)
 		_layout = State(initialValue: model.settings.device.timerLayout)
 		_input = State(initialValue: model.settings.device.timerInput)
 		_scramble = State(initialValue: ScrambleModel(provider: model.scrambles))
@@ -99,12 +98,22 @@ struct WelcomeView: View {
 	}
 
 	private var header: some View {
-		VStack(spacing: 9) {
-			Text(page.title)
-				.font(.system(page == .welcome ? .title : .title2, weight: .bold))
-				.tracking(-0.5)
-				.accessibilityAddTraits(.isHeader)
-				.accessibilityFocused($readsTitle)
+		VStack(spacing: page == .welcome ? 16 : 9) {
+			Group {
+				if page == .welcome {
+					Lockup()
+						.fill(Palette.text)
+						.aspectRatio(Lockup.aspectRatio, contentMode: .fit)
+						.frame(height: 38)
+						.accessibilityLabel(page.title)
+				} else {
+					Text(page.title)
+						.font(.title2.bold())
+						.tracking(-0.5)
+				}
+			}
+			.accessibilityAddTraits(.isHeader)
+			.accessibilityFocused($readsTitle)
 			Text(detail)
 				.font(.subheadline)
 				.foregroundStyle(Palette.secondaryText)
