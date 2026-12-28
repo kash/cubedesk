@@ -34,6 +34,8 @@ export interface TimerCustomModuleOptions {
 }
 
 export interface TimerProps {
+	compact?: boolean;
+	onWarmupTime?: (time: number) => void;
 	discordPrompt?: boolean;
 	demoMode?: boolean;
 	disabled?: boolean; // Disables the timer from starting

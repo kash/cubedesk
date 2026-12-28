@@ -1,7 +1,7 @@
 import {MatchEndedBy} from '@/client/shared/match/types';
 import Avatar from '@/components/common/avatar/Avatar';
+import {getGameLink} from '@/components/play/helpers/links';
 import EloChange from '@/components/play/match/match-over/EloChange';
-import Lobby from '@/components/play/match/match-popup/Lobby';
 import {Button} from '@/components/ui/button';
 import {GameType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
@@ -21,8 +21,7 @@ export default function MatchOver(props: Props) {
 	const me = useMe();
 
 	const [rematchRequested, setRematchRequested] = useState(false);
-	const [newMatch, setNewMatch] = useState(false);
-	const {match, matchType, exitMatch} = props;
+	const {match, exitMatch} = props;
 
 	const endReason = useMemo(() => {
 		if (match.aborted) {
@@ -42,7 +41,7 @@ export default function MatchOver(props: Props) {
 		}
 
 		return MatchEndedBy.LOSS;
-	}, []);
+	}, [match.aborted, match.participants]);
 
 	const winner = useMemo(() => {
 		for (const part of match.participants ?? []) {
@@ -52,7 +51,7 @@ export default function MatchOver(props: Props) {
 		}
 
 		return null;
-	}, []);
+	}, [match.participants]);
 
 	const isWinner = winner?.id === me.id;
 
@@ -68,14 +67,6 @@ export default function MatchOver(props: Props) {
 
 	function exitDialog() {
 		exitMatch();
-	}
-
-	if (newMatch) {
-		return (
-			<div className="box-border p-5">
-				<Lobby matchType={matchType} onCancel={() => setNewMatch(false)} />
-			</div>
-		);
 	}
 
 	const participants = match?.participants || [];
@@ -109,6 +100,9 @@ export default function MatchOver(props: Props) {
 
 	let endedBy: ReactNode = null;
 	switch (endReason) {
+		case MatchEndedBy.ABORT:
+		case MatchEndedBy.LOSS:
+			break;
 		case MatchEndedBy.RESIGNATION: {
 			endedBy = 'by resignation';
 			break;
@@ -158,8 +152,8 @@ export default function MatchOver(props: Props) {
 			</div>
 			<div className="flex flex-col items-center pb-5">
 				<div className="mb-[15px] flex flex-row flex-wrap gap-[15px]">
-					<Button variant="secondary" onClick={() => setNewMatch(true)} size="lg">
-						{'Join Lobby'}
+					<Button variant="secondary" asChild size="lg">
+						<a href={`${getGameLink(GameType.HEAD_TO_HEAD)}?lobby=1`}>Join Lobby</a>
 					</Button>
 					<Button
 						variant="default"

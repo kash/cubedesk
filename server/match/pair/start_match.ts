@@ -1,4 +1,5 @@
 import {getPrisma} from '@/server/database';
+import {getSocketIO} from '@/server/match/init';
 import {getMatchPlayersRoomName} from '@/server/match/match';
 import {emitMatchStateUpdate} from '@/server/match/update/send';
 import {sendMatchUpdateById} from '@/server/match/update/standings';
@@ -55,7 +56,8 @@ export async function pairPlayersInRoom(
 
 			if (lobbyIds) {
 				const claimed = await tx.$queryRaw<{id: string}[]>`
-					SELECT id FROM match_lobby WHERE id = ANY(${lobbyIds}) ORDER BY id FOR UPDATE
+					SELECT id FROM match_lobby WHERE id = ANY(${lobbyIds})
+						AND ready AND ready_until > NOW() ORDER BY id FOR UPDATE
 				`;
 				if (claimed.length !== lobbyIds.length) return null;
 				await tx.matchLobby.deleteMany({where: {id: {in: lobbyIds}}});
@@ -100,6 +102,15 @@ export async function pairPlayersInRoom(
 	}
 
 	await joinMatchRoom(match, clientsToAddToMatch);
+	if (lobbyIds) {
+		for (const [index, client] of clientsInRoom.entries()) {
+			getSocketIO().to(client.id).emit('lobbyUpdate', {
+				status: 'started',
+				lobbyId: lobbyIds[index],
+				linkCode: match.link_code,
+			});
+		}
+	}
 
 	// Send out the match update
 	const updatePayload = await sendMatchUpdateById(match.id);

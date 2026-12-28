@@ -133,6 +133,10 @@ function OpenDialogContent({
 				return;
 			}
 			if (!closeOnEscape && fullSize) return;
+			if (props.onEscapeKeyDown) {
+				props.onEscapeKeyDown(event);
+				if (event.defaultPrevented) return;
+			}
 			event.preventDefault();
 			event.stopImmediatePropagation();
 			consumeEscapeUntilKeyUp();

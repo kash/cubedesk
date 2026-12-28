@@ -1,48 +1,33 @@
 import {GameContext} from '@/components/play/game/Game';
 import ActivePlayers from '@/components/play/match/ActivePlayers';
-import MatchPopup from '@/components/play/match/match-popup/MatchPopup';
-import {getGameMetaData} from '@/components/play/Play';
+import MatchPopup, {MatchPopupPage} from '@/components/play/match/match-popup/MatchPopup';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
-import {socketClient} from '@/util/socket/socketio';
-import React, {useContext} from 'react';
+import {Dialog} from '@/components/ui/dialog';
+import React, {useContext, useEffect, useState} from 'react';
+import {useHistory, useLocation} from 'react-router-dom';
 
 export default function GameChallenger() {
-	const [matchPopupDialog, setMatchPopupDialog] = React.useState<{
-		props: React.ComponentProps<typeof MatchPopup>;
-		title: React.ReactNode;
-		onClose: () => void;
-	} | null>(null);
+	const {gameType, multiplayerOnly, multiplayer, linkCode} = useContext(GameContext);
+	const history = useHistory();
+	const location = useLocation();
+	const autoJoin =
+		!linkCode && multiplayerOnly && new URLSearchParams(location.search).has('lobby');
+	const [page, setPage] = useState(autoJoin ? MatchPopupPage.LOBBY : null);
 
-	const {gameType, multiplayerOnly, multiplayer} = useContext(GameContext);
-	const gameTypeData = getGameMetaData(gameType);
+	useEffect(() => {
+		if (autoJoin) history.replace(location.pathname);
+	}, [autoJoin, history, location.pathname]);
 
-	if (!multiplayer) {
-		return null;
-	}
-
-	const minPlayers = 2;
-	const maxPlayers = 2;
-
-	function openMatch(joinLobby: boolean) {
-		setMatchPopupDialog({
-			props: {
-				eventType: '333',
-				joinLobby: joinLobby,
-				minPlayers: minPlayers,
-				maxPlayers: maxPlayers,
-				matchType: gameType,
-			},
-			title: `Play ${gameTypeData.name}`,
-			onClose: () => {
-				socketClient().emit('playerLeftLobby');
-			},
-		});
-	}
+	if (!multiplayer) return null;
 
 	let joinLobbyButton: React.ReactNode = null;
 	const challengeButton = (
-		<Button variant="ghost" onClick={() => openMatch(false)} size="lg" className="w-full">
+		<Button
+			variant="ghost"
+			onClick={() => setPage(MatchPopupPage.HOME)}
+			size="lg"
+			className="w-full"
+		>
 			{'Challenge'}
 		</Button>
 	);
@@ -50,7 +35,12 @@ export default function GameChallenger() {
 	// Custom styling on plain button when multiplayer only
 	if (multiplayerOnly) {
 		joinLobbyButton = (
-			<Button variant="default" onClick={() => openMatch(true)} size="lg" className="w-full">
+			<Button
+				variant="default"
+				onClick={() => setPage(MatchPopupPage.LOBBY)}
+				size="lg"
+				className="w-full"
+			>
 				{'Join Lobby'}
 			</Button>
 		);
@@ -61,22 +51,25 @@ export default function GameChallenger() {
 			<div className="flex w-full flex-col justify-center gap-2">
 				{joinLobbyButton}
 				{challengeButton}
-				<ActivePlayers matchType={gameType as any} />
+				<ActivePlayers matchType={gameType} />
 			</div>
 			<Dialog
-				open={matchPopupDialog !== null}
+				open={page !== null}
 				onOpenChange={(open) => {
 					if (!open) {
-						setMatchPopupDialog(null);
-						matchPopupDialog?.onClose?.();
+						setPage(null);
 					}
 				}}
 			>
-				{matchPopupDialog && (
-					<DialogContent>
-						<DialogHeader title={matchPopupDialog.title} />
-						<MatchPopup {...matchPopupDialog.props} />
-					</DialogContent>
+				{page !== null && (
+					<MatchPopup
+						eventType="333"
+						initialPage={page}
+						minPlayers={2}
+						maxPlayers={2}
+						matchType={gameType}
+						onClose={() => setPage(null)}
+					/>
 				)}
 			</Dialog>
 		</>
