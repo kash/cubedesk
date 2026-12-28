@@ -9,7 +9,7 @@ struct TimerView: View {
 	var body: some View {
 		GeometryReader { proxy in
 			let layout = TimerLayout(
-				size: proxy.size, insets: proxy.safeAreaInsets, scrambleType: model.scramble.typeID,
+				frame: proxy.frame(in: .global), insets: proxy.safeAreaInsets, scrambleType: model.scramble.typeID,
 				showsDevice: model.input != .touch
 			)
 			ZStack {

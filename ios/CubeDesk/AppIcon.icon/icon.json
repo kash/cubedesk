@@ -1,0 +1,19 @@
+{
+  "fill-specializations": [
+    {"value": {"linear-gradient": ["extended-srgb:0.095,0.095,0.105,1", "extended-srgb:0.025,0.025,0.030,1"]}},
+    {"appearance": "dark", "value": "system-dark"}
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "CubeDesk.svg",
+          "name": "CubeDesk",
+          "position": {"scale": 1.32, "translation-in-points": [0, 0]}
+        }
+      ],
+      "translucency": {"enabled": false, "value": 0.5}
+    }
+  ],
+  "supported-platforms": {"squares": ["iOS"]}
+}

@@ -75,6 +75,7 @@ private struct FieldTraits: ViewModifier {
 	private var keyboard: UIKeyboardType {
 		switch kind {
 		case .email, .loginEmail: .emailAddress
+		case .password, .newPassword: .default
 		default: .asciiCapable
 		}
 	}

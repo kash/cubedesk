@@ -4,10 +4,13 @@ import SwiftUI
 struct ModulePanel: View {
 	let model: TimerModel
 	let contentHeight: CGFloat
-	@AppStorage("timerPanelIsOpen") private var isOpen = false
+	@AppStorage("timerPanelIsOpen") private var savedIsOpen = false
+	@State private var target: Bool?
 	@State private var drag: CGFloat = 0
 	@State private var isSettling = false
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+	private var isOpen: Bool { target ?? savedIsOpen }
 
 	private var progress: CGFloat {
 		min(1, max(0, (isOpen ? 1 : 0) - drag / contentHeight))
@@ -16,16 +19,16 @@ struct ModulePanel: View {
 	var body: some View {
 		VStack(spacing: 0) {
 			GeometryReader { frame in
-				ZStack(alignment: .leading) {
+				ZStack(alignment: .trailing) {
 					handle
 					ModulePicker()
-						.padding(.leading, ModuleBox.inset - ModulePicker.padding)
-						.offset(x: reduceMotion ? 0 : (1 - progress) * 24)
+						.padding(.trailing, ModuleBox.inset - ModulePicker.padding)
+						.offset(x: reduceMotion ? 0 : (progress - 1) * 24)
 						.opacity(progress)
 						.allowsHitTesting(isOpen)
 						.accessibilityHidden(!isOpen)
 					caret
-						.offset(x: (frame.size.width - ControlHeight.compact) * (1 + progress) / 2)
+						.offset(x: -(frame.size.width - ControlHeight.compact) * (1 + progress) / 2)
 				}
 			}
 			.frame(height: ControlHeight.small)
@@ -45,6 +48,7 @@ struct ModulePanel: View {
 		}
 		.padding(.horizontal, Spacing.margin)
 		.padding(.bottom, Spacing.m)
+		.onChange(of: isOpen) { savedIsOpen = isOpen }
 	}
 
 	private var handle: some View {
@@ -80,7 +84,7 @@ struct ModulePanel: View {
 		if open != isOpen { Haptics.shared.select() }
 		isSettling = true
 		withAnimation(reduceMotion ? nil : Motion.panel, completionCriteria: .removed) {
-			isOpen = open
+			target = open
 			drag = 0
 		} completion: {
 			isSettling = false
@@ -97,15 +101,13 @@ struct ModuleColumn: View {
 	@State private var pickerID = UUID()
 	@State private var hideAt: ContinuousClock.Instant?
 	@State private var isVisible = true
-	@State private var leading: CGFloat = 0
 
 	var body: some View {
 		let isOpen = dropdowns.menu?.id == pickerID
 		ModuleBox(model: model)
-			.onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { leading = $0 }
 			.overlay {
 				if isVisible || isOpen || voiceOver {
-					ModulePicker(leading: leading, id: pickerID)
+					ModulePicker(id: pickerID)
 						.padding(.trailing, ModuleBox.inset - ModulePicker.padding)
 						.padding(.top, Spacing.xs)
 						.background {
@@ -163,13 +165,12 @@ struct ModuleBox: View {
 
 struct ModulePicker: View {
 	static let padding: CGFloat = 10
-	var leading: CGFloat?
 	var id: UUID?
 
 	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.history
 
 	var body: some View {
-		Dropdown(sections: sections, leading: leading, id: id) {
+		Dropdown(sections: sections, anchor: .topTrailing, id: id) {
 			HStack(spacing: 5) {
 				Text(module.title)
 					.font(.system(.footnote, weight: .medium))
@@ -178,7 +179,7 @@ struct ModulePicker: View {
 					.font(.system(size: 9, weight: .semibold))
 					.opacity(0.7)
 			}
-			.foregroundStyle(leading == nil ? Palette.secondaryText : Palette.text)
+			.foregroundStyle(id == nil ? Palette.secondaryText : Palette.text)
 			.padding(.horizontal, Self.padding)
 			.frame(minHeight: ControlHeight.small)
 			.contentShape(.rect)

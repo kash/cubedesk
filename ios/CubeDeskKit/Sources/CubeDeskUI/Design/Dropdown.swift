@@ -23,7 +23,7 @@ final class DropdownCenter {
 		let id: UUID
 		let sections: [DropdownSection]
 		let source: CGRect
-		let leading: CGFloat?
+		let anchor: UnitPoint?
 	}
 
 	private(set) var menu: Menu?
@@ -39,7 +39,7 @@ final class DropdownCenter {
 
 struct Dropdown<Label: View>: View {
 	let sections: () -> [DropdownSection]
-	var leading: CGFloat?
+	var anchor: UnitPoint?
 	var id: UUID?
 	@ViewBuilder let label: Label
 	@Environment(DropdownCenter.self) private var center
@@ -53,7 +53,7 @@ struct Dropdown<Label: View>: View {
 
 	private func open() {
 		guard center.menu == nil else { return }
-		center.show(DropdownCenter.Menu(id: id ?? UUID(), sections: sections(), source: frame, leading: leading))
+		center.show(DropdownCenter.Menu(id: id ?? UUID(), sections: sections(), source: frame, anchor: anchor))
 	}
 }
 

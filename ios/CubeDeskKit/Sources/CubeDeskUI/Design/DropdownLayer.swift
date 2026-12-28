@@ -30,8 +30,7 @@ struct DropdownLayer: View {
 		let source = menu.source.offsetBy(dx: -bounds.minX, dy: -bounds.minY)
 		let anchor = anchor(for: menu, in: bounds)
 		let vertical = max(Self.margin, (anchor.y == 0 ? source.maxY : bounds.height - source.minY) + Self.gap)
-		let leading = (menu.leading ?? menu.source.minX) - bounds.minX
-		let horizontal = max(Self.margin, anchor.x == 0 ? leading : bounds.width - source.maxX)
+		let horizontal = max(Self.margin, anchor.x == 0 ? source.minX : bounds.width - source.maxX)
 		let width = max(0, bounds.width - horizontal - Self.margin)
 		let height = max(0, bounds.height - vertical - Self.margin)
 
@@ -47,17 +46,11 @@ struct DropdownLayer: View {
 	}
 
 	private func anchor(for menu: DropdownCenter.Menu, in bounds: CGRect) -> UnitPoint {
-		UnitPoint(x: menu.leading != nil || menu.source.midX < bounds.midX ? 0 : 1, y: menu.source.midY < bounds.midY ? 0 : 1)
+		menu.anchor ?? UnitPoint(x: menu.source.midX < bounds.midX ? 0 : 1, y: menu.source.midY < bounds.midY ? 0 : 1)
 	}
 
 	private func transition(for menu: DropdownCenter.Menu, in bounds: CGRect) -> AnyTransition {
 		if reduceMotion { return .opacity }
-		if menu.leading != nil {
-			return .asymmetric(
-				insertion: .offset(y: -Self.gap).combined(with: .opacity),
-				removal: .opacity
-			)
-		}
 		return .asymmetric(
 			insertion: .scale(scale: 0.94, anchor: anchor(for: menu, in: bounds)).combined(with: .opacity),
 			removal: .opacity
