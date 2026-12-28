@@ -1,5 +1,5 @@
 import {MatchUpdate} from '@/client/shared/match/types';
-import {getGameLink} from '@/components/play/game/Game';
+import {getGameLink} from '@/components/play/helpers/links';
 import {useMatchContext} from '@/components/play/match/Match';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 

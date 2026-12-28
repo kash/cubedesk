@@ -1,5 +1,6 @@
 import {PlayerStatus} from '@/client/shared/match/types';
-import {GameContext, getGameLink} from '@/components/play/game/Game';
+import {GameContext} from '@/components/play/game/Game';
+import {getGameLink} from '@/components/play/helpers/links';
 import onSolve from '@/components/play/helpers/on-solve';
 import Match, {MatchContext} from '@/components/play/match/Match';
 import {TimerProps} from '@/components/timer/@types/interfaces';
