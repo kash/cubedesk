@@ -29,9 +29,11 @@ enum LaunchOptions {
 		let model = AppModel(
 			environment: data,
 			smartCubes: simulatesDevices
-				? SmartCubeManager(simulating: [SimulatedSmartCube(puzzle: .cube3x3)]) : SmartCubeManager(),
+				? SmartCubeManager(simulating: [SimulatedSmartCube(puzzle: .cube3x3)], defaults: preferences)
+				: SmartCubeManager(),
 			smartTimers: simulatesDevices
-				? SmartTimerManager(simulating: [SimulatedSmartTimer()]) : SmartTimerManager()
+				? SmartTimerManager(simulating: [SimulatedSmartTimer()], defaults: preferences)
+				: SmartTimerManager()
 		)
 		if let tab = environment["CUBEDESK_TAB"].flatMap(AppTab.init) { model.tab = tab }
 		return model

@@ -6,33 +6,24 @@ struct WelcomePhone: View {
 	let scramble: ScrambleModel
 	let landscape: Bool
 	let input: DeviceSettings.TimerInput
-	let compact: Bool
+	let length: CGFloat
 	let practice: WelcomePractice?
 	@Environment(AppModel.self) private var model
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	private var font: TimerFont { TimerFont(family: model.settings.device.timerFont) }
-	private var length: CGFloat { compact ? 222 : 292 }
 	private var breadth: CGFloat { length * 0.49 }
 	private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 25, style: .continuous) }
 
 	var body: some View {
-		VStack(spacing: 0) {
-			header
-			HStack(spacing: 6) {
-				center
-				if landscape {
-					module
-						.frame(width: length * 0.32)
-						.padding(.vertical, 3)
-						.transition(.opacity)
-				}
-			}
-			tabs
+		ZStack {
+			display
+				.frame(width: landscape ? length : breadth, height: landscape ? breadth : length)
+				.rotationEffect(.degrees(landscape ? 90 : 0))
+				.id(landscape)
+				.transition(reduceMotion ? .identity : .welcomeSwap(y: 0))
 		}
-		.padding(.horizontal, landscape ? 17 : 11)
-		.padding(.top, landscape ? 8 : 20)
-		.padding(.bottom, landscape ? 7 : 10)
-		.frame(width: landscape ? length : breadth, height: landscape ? breadth : length)
+		.frame(width: breadth, height: length)
 		.background(Color(hex: 0x050506), in: shape)
 		.clipShape(shape)
 		.overlay { island }
@@ -53,6 +44,7 @@ struct WelcomePhone: View {
 				TouchSurface(router: practice.touches, listensToKeyboard: false)
 			}
 		}
+		.rotationEffect(.degrees(landscape ? -90 : 0))
 		.accessibilityElement(children: .ignore)
 		.accessibilityLabel("Timer preview, \(event.name), \(landscape ? "landscape" : "portrait")")
 		.accessibilityValue(previewValue)
@@ -62,6 +54,24 @@ struct WelcomePhone: View {
 			guard let practice else { return }
 			if practice.engine.isSolving { practice.engine.finish() } else { practice.engine.start() }
 		}
+	}
+
+	private var display: some View {
+		VStack(spacing: 0) {
+			header
+			HStack(spacing: 6) {
+				center
+				if landscape {
+					module
+						.frame(width: length * 0.32)
+						.padding(.vertical, 3)
+				}
+			}
+			tabs
+		}
+		.padding(.horizontal, landscape ? 17 : 11)
+		.padding(.top, landscape ? 8 : 20)
+		.padding(.bottom, landscape ? 7 : 10)
 	}
 
 	private var previewValue: String {
@@ -76,8 +86,7 @@ struct WelcomePhone: View {
 		Capsule()
 			.fill(Color(white: 0.1))
 			.frame(width: 28, height: 7)
-			.rotationEffect(.degrees(landscape ? -90 : 0))
-			.offset(x: landscape ? 11 - length / 2 : 0, y: landscape ? 0 : 11 - length / 2)
+			.offset(y: 11 - length / 2)
 	}
 
 	private var header: some View {
@@ -101,19 +110,20 @@ struct WelcomePhone: View {
 					.frame(maxHeight: landscape ? 27 : 50)
 					.fixedSize(horizontal: false, vertical: true)
 					.opacity(practice?.engine.showsChrome == false ? 0 : 1)
-					.transaction { $0.animation = nil }
 			} else if scramble.isGenerating {
 				ProgressView().controlSize(.mini)
 			}
 			if input != .touch {
-				device.transition(.opacity)
+				device
+					.id(input)
+					.transition(.welcomeSwap(y: 5, scale: 0.8))
 			}
 			TimeStrip(
 				content: practice?.content(decimals: model.settings.timerDecimalPoints)
 					?? .text(TimeFormat.string(0, decimals: model.settings.timerDecimalPoints)),
 				font: font, color: practice?.color ?? Palette.text, maximumSize: 30
 			)
-			.frame(height: compact && landscape ? 19 : 26)
+			.frame(height: landscape ? length * 0.09 : 26)
 		}
 		.frame(maxWidth: .infinity, maxHeight: .infinity)
 	}

@@ -20,7 +20,7 @@ struct MainTabs: View {
 			Tab(value: AppTab.settings) { SettingsScreen().modifier(TabPage(barHeight: height)) }
 		}
 		.overlay(alignment: .bottom) { TabBarShade(isVisible: isVisible, barHeight: height) }
-		.overlay(alignment: .bottom) { TabBarOverlay(isVisible: isVisible) }
+		.overlay(alignment: .bottom) { TabBarOverlay() }
 		.overlay(alignment: isCompact ? .top : .bottom) { UndoOverlay(barHeight: height, isCompact: isCompact) }
 		.dropdownHost()
 		.onChange(of: scenePhase) { if scenePhase == .background { model.undo.finish() } }
@@ -90,12 +90,11 @@ private struct TabBarShade: View {
 }
 
 private struct TabBarOverlay: View {
-	let isVisible: Bool
 	@Environment(AppModel.self) private var model
 
 	var body: some View {
 		@Bindable var model = model
-		if isVisible, !model.hidesTabBar {
+		if !model.hidesTabBar {
 			TabBar(selection: $model.tab)
 				.opacity(model.fadesTabBar ? 0 : 1)
 				.allowsHitTesting(!model.fadesTabBar && !model.ignoresTaps)

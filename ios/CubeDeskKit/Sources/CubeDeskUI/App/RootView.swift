@@ -2,15 +2,16 @@ import CubeDeskCore
 import SwiftUI
 
 public struct RootView: View {
-	private enum Destination {
-		case loading, welcome, timer(TimerModel)
+	private struct Handoff {
+		let phoneLength: CGFloat
+		let pair: Bool
 	}
 
 	@State private var model: AppModel
-	@State private var destination = Destination.loading
-	@State private var isRevealing = false
-	@State private var preview = CGRect.zero
-	@State private var screen = CGRect.zero
+	@State private var timer: TimerModel?
+	@State private var showsWelcome = false
+	@State private var handoff: Handoff?
+	@State private var screen = CGSize.zero
 	@AppStorage("hasSeenWelcome") private var hasSeenWelcome = false
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	private let skipsWelcome: Bool
@@ -25,70 +26,97 @@ public struct RootView: View {
 	public var body: some View {
 		ZStack {
 			Palette.canvas.ignoresSafeArea()
-			switch destination {
-			case .loading:
-				if let error = model.startError {
-					StartFailure(message: error) { await model.start() }
-				}
-			case .welcome:
+			if let error = model.startError {
+				StartFailure(message: error) { await model.start() }
+			}
+			if showsWelcome || handoff != nil {
 				WelcomeView(model: model, finish: reveal)
-					.transition(.opacity)
-			case .timer(let timer):
-				MainTabs(timer: timer, isVisible: !isRevealing)
-					.allowsHitTesting(!isRevealing)
-					.transition(entrance)
+					.animation(swap) { $0.opacity(showsWelcome ? 1 : 0) }
+					.allowsHitTesting(timer == nil)
+					.accessibilityHidden(timer != nil)
+			}
+			if let timer {
+				MainTabs(timer: timer, isVisible: handoff == nil)
+					.allowsHitTesting(handoff == nil)
+					.animation(showsWelcome ? nil : .smooth(duration: 0.44).delay(isLandscape ? 0.12 : 0)) {
+						$0.scaleEffect(entranceScale)
+					}
+					.animation(swap) { $0.opacity(showsWelcome ? 0 : 1) }
+					.task(id: isLandscape) { await showWhenReady(timer) }
 			}
 		}
-		.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { screen = $0 }
+		.rotationEffect(entranceAngle)
+		.onGeometryChange(for: CGSize.self) { $0.size } action: { screen = $0 }
 		.onChange(of: model.isReady, initial: true) {
-			guard model.isReady, case .loading = destination else { return }
+			guard model.isReady, timer == nil, !showsWelcome else { return }
 			let skip = skipsWelcome || hasSeenWelcome || !model.account.isGuest
-			destination = skip ? .timer(TimerModel(app: model)) : .welcome
+			if skip { timer = TimerModel(app: model) } else { showsWelcome = true }
 		}
 		.animation(model.startError == nil ? .easeOut(duration: 0.2) : nil, value: model.startError)
-		.background { OrientationFollower(staysPortrait: staysPortrait) }
+		.background { OrientationFollower(staysPortrait: timer == nil, opening: handoff != nil) }
 		.environment(model)
 		.preferredColorScheme(.dark)
 		.task { await model.start() }
 	}
 
-	private var staysPortrait: Bool {
-		if case .timer = destination { return isRevealing }
-		return true
+	private var isLandscape: Bool { screen.width > screen.height }
+	private var dissolve: Bool { reduceMotion || handoff?.phoneLength == 0 }
+	private var swap: Animation? {
+		if dissolve { return .easeInOut(duration: 0.2) }
+		return isLandscape ? .linear(duration: 0.02).delay(0.1) : nil
 	}
 
-	private var entrance: AnyTransition {
-		guard !reduceMotion, !preview.isEmpty, !screen.isEmpty else { return .opacity }
-		let scale = min(preview.width / screen.width, preview.height / screen.height)
-		return AnyTransition.scale(scale: scale)
-			.combined(with: .offset(x: preview.midX - screen.midX, y: preview.midY - screen.midY))
-			.combined(with: .opacity)
+	private var entranceScale: CGFloat {
+		guard showsWelcome, !reduceMotion, let handoff, handoff.phoneLength > 0 else { return 1 }
+		return handoff.phoneLength / max(screen.width, screen.height, handoff.phoneLength)
 	}
 
-	private func reveal(scramble: ScrambleModel, frame: CGRect, pair: Bool) {
-		guard case .welcome = destination else { return }
-		let next = TimerModel(app: model, scramble: scramble)
-		preview = frame
-		isRevealing = true
+	private var entranceAngle: Angle {
+		guard showsWelcome, handoff != nil, !dissolve, isLandscape else { return .zero }
+		let orientation = UIApplication.shared.connectedScenes
+			.compactMap { ($0 as? UIWindowScene)?.effectiveGeometry.interfaceOrientation }
+			.first(where: \.isLandscape)
+		return .degrees(orientation == .landscapeRight ? -90 : 90)
+	}
+
+	private func reveal(scramble: ScrambleModel, phoneLength: CGFloat, pair: Bool) {
+		guard showsWelcome, timer == nil else { return }
+		handoff = Handoff(phoneLength: phoneLength, pair: pair)
 		hasSeenWelcome = true
-		withAnimation(reduceMotion ? .easeOut(duration: 0.18) : .smooth(duration: 0.42)) {
-			destination = .timer(next)
+		timer = TimerModel(app: model, scramble: scramble)
+	}
+
+	private func showWhenReady(_ timer: TimerModel) async {
+		guard showsWelcome, let handoff else { return }
+		if isLandscape != (model.settings.device.timerLayout == .landscape) {
+			do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
+		}
+		guard !Task.isCancelled, showsWelcome else { return }
+		withAnimation(dissolve ? swap : .smooth(duration: 0.42), completionCriteria: .removed) {
+			showsWelcome = false
 		} completion: {
-			isRevealing = false
-			if pair { next.connectIfNeeded() }
+			self.handoff = nil
+			if handoff.pair { timer.connectIfNeeded() }
 		}
 	}
 }
 
 private struct OrientationFollower: View {
 	let staysPortrait: Bool
+	let opening: Bool
 	@Environment(AppModel.self) private var model
 	@Environment(\.scenePhase) private var scenePhase
 
 	var body: some View {
 		let orientation = staysPortrait ? .portrait : model.settings.device.timerLayout
 		Color.clear
-			.onChange(of: orientation, initial: true) { AppOrientation.apply(orientation) }
+			.onChange(of: orientation, initial: true) {
+				if opening {
+					UIView.performWithoutAnimation { AppOrientation.apply(orientation) }
+				} else {
+					AppOrientation.apply(orientation)
+				}
+			}
 			.onChange(of: scenePhase) { if scenePhase == .active { AppOrientation.apply(orientation) } }
 	}
 }

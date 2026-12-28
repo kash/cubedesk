@@ -5,7 +5,7 @@ struct WelcomePuzzle: View {
 	let event: EventType
 	let large: Bool
 	let compact: Bool
-	@State private var stage: CubeStage?
+	@Binding var stage: CubeStage?
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	private var side: CGFloat { large ? (compact ? 172 : 224) : (compact ? 136 : 176) }
