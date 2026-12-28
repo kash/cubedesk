@@ -1,5 +1,5 @@
+import type {MatchEndReason, Prisma} from '@/generated/prisma/client';
 import {MatchStanding, MatchUpdate, PlayerStatus} from '@/client/shared/match/types';
-import {getPrisma} from '@/server/database';
 import {getMatchTypeByMatch} from '@/server/match/init';
 import {
 	getMatchPlayersRoomName,
@@ -7,7 +7,6 @@ import {
 	getRematchRoomName,
 } from '@/server/match/match';
 import MatchTypeLogic from '@/server/match/match_types/match_type_interface';
-import {MatchCacher} from '@/server/match/update/match_cacher';
 import {updateMatchWithWinner} from '@/server/match/update/on_win';
 import {emitMatchStateUpdate} from '@/server/match/update/send';
 import {
@@ -17,7 +16,6 @@ import {
 	getUsersInRoom,
 } from '@/server/match/util';
 import {getMatchById} from '@/server/models/match';
-import {lockMatchPlayers} from '@/server/models/match_participation';
 import {FullMatch} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
@@ -40,27 +38,7 @@ export async function sendMatchUpdate(match: FullMatch) {
 	]);
 
 	const playersInRoom = players.map(({user}) => user);
-	let standings = getMatchStandings(match, matchType, playersInRoom);
-	let updatedMatch = match;
-	if (match.started_at && !match.ended_at && standings.length) {
-		const winnerId = standings.find((player) => player.status === PlayerStatus.Won)?.userId;
-		const saved = await saveStandings(match, standings, winnerId);
-		if (!saved) {
-			return null;
-		}
-
-		if (winnerId) {
-			await new MatchCacher(match.id).clear();
-		}
-		const current = await getMatchById(match.id);
-		if (!current) {
-			return null;
-		}
-		updatedMatch = current;
-		if (current.ended_at) {
-			standings = getMatchStandings(current, matchType, playersInRoom);
-		}
-	}
+	const standings = getMatchStandings(match, matchType, playersInRoom);
 
 	const payload: MatchUpdate = {
 		standings,
@@ -68,7 +46,7 @@ export async function sendMatchUpdate(match: FullMatch) {
 			players,
 			match.match_session.game_options.event_type,
 		),
-		match: updatedMatch,
+		match,
 		playersInRoomCount: playersInRoom.length,
 		playersInRematchRoom,
 		playersInRoom,
@@ -82,49 +60,35 @@ export async function sendMatchUpdate(match: FullMatch) {
 	return payload;
 }
 
-async function saveStandings(match: FullMatch, standings: MatchStanding[], winnerId?: string) {
-	return getPrisma().$transaction(async (tx) => {
-		const playerIds = standings.map((player) => player.userId);
-		if (winnerId && !(await lockMatchPlayers(tx, playerIds))) {
-			return false;
-		}
-
-		const active = await tx.$queryRaw<{id: string}[]>`
-			SELECT id FROM "match" WHERE id = ${match.id} AND ended_at IS NULL FOR UPDATE
-		`;
-		if (!active.length) {
-			return false;
-		}
-
-		for (const [position, player] of standings.entries()) {
-			await tx.matchParticipant.update({
-				where: {id: player.participantId},
-				data: {
-					won: winnerId === player.userId,
-					lost: winnerId
-						? winnerId !== player.userId
-						: player.status === PlayerStatus.Lost,
-					position,
-				},
-			});
-		}
-
-		if (winnerId) {
-			await updateMatchWithWinner(tx, match, winnerId);
-		}
-		return true;
-	});
+export async function saveStandings(
+	tx: Prisma.TransactionClient,
+	match: FullMatch,
+	reason: MatchEndReason,
+) {
+	const standings = getMatchStandings(match, getMatchTypeByMatch(match));
+	const winnerId = standings.find((player) => player.status === PlayerStatus.Won)?.userId;
+	for (const [position, player] of standings.entries()) {
+		await tx.matchParticipant.update({
+			where: {id: player.participantId},
+			data: {
+				won: winnerId === player.userId,
+				lost: winnerId ? winnerId !== player.userId : player.status === PlayerStatus.Lost,
+				position,
+			},
+		});
+	}
+	if (winnerId) await updateMatchWithWinner(tx, match, winnerId, reason);
 }
 
 function getMatchStandings(
 	match: FullMatch,
 	matchType: MatchTypeLogic,
-	playersInRoom: PublicUserAccount[],
+	playersInRoom?: PublicUserAccount[],
 ): MatchStanding[] {
 	const output: MatchStanding[] = [];
 
 	const allPlayers = match.participants;
-	const playerIdsInRoom = new Set(playersInRoom.map((player) => player.id));
+	const playerIdsInRoom = new Set(playersInRoom?.map((player) => player.id));
 
 	let lostCount = 0;
 	let hasWinner = false;
@@ -145,7 +109,7 @@ function getMatchStandings(
 			}
 		} else if (player.forfeited || player.resigned) {
 			status = PlayerStatus.Lost;
-		} else if (!inRoom) {
+		} else if (playersInRoom && !inRoom && status !== PlayerStatus.Won) {
 			status = PlayerStatus.Disconnected;
 		}
 

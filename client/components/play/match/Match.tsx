@@ -13,6 +13,15 @@ import MatchOver from '@/components/play/match/match-over/MatchOver';
 import {ChallengerProps} from '@/components/play/target/challengers/Challenger';
 import {TimerProps} from '@/components/timer/@types/interfaces';
 import Timer from '@/components/timer/Timer';
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader, DialogTitle} from '@/components/ui/dialog';
 import {GameType} from '@/shared/match/consts';
 import {ClientMatch as MatchSchema} from '@/types/match';
@@ -21,8 +30,8 @@ import {MatchSolve, Solve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
 import {useMe} from '@/util/hooks/useMe';
 import {isSocketConnected, socketClient} from '@/util/socket/socketio';
-import {toastSuccess} from '@/util/toast';
-import {CaretDown, Copy, Flag, Prohibit} from 'phosphor-react';
+import {toastError, toastSuccess} from '@/util/toast';
+import {Copy, Flag, LinkSimple} from 'phosphor-react';
 import React, {createContext, useCallback, useContext, useEffect, useRef, useState} from 'react';
 
 interface MatchProps {
@@ -52,8 +61,7 @@ export interface IMatchContext extends MatchProps {
 	setTimerDisabled: reactState<boolean>;
 	spectateQueueSize: number;
 	setSpectateQueueSize: reactState<number>;
-	rematchRoomSize: number;
-	setRematchRoomSize: reactState<number>;
+	setRematchPlayers: reactState<PublicUserAccount[]>;
 	spectating: boolean;
 	setSpectating: reactState<boolean>;
 	hideTimer: boolean;
@@ -81,10 +89,10 @@ export function useMatchContext(): IMatchContext {
 }
 
 export default function Match(props: MatchProps) {
-	const [matchOverDialog, setMatchOverDialog] = React.useState<{
-		props: React.ComponentProps<typeof MatchOver>;
-		noPadding: boolean;
-	} | null>(null);
+	const [showResults, setShowResults] = useState(false);
+	const [exitAction, setExitAction] = useState<
+		'playerResignedMatch' | 'playerAbortedMatch' | null
+	>(null);
 	const [historyDialog, setHistoryDialog] = React.useState<{
 		props: React.ComponentProps<typeof History>;
 		width: number;
@@ -102,7 +110,7 @@ export default function Match(props: MatchProps) {
 	const [inGame, setInGame] = useState(false);
 	const [timerDisabled, setTimerDisabled] = useState(false);
 	const [spectateQueueSize, setSpectateQueueSize] = useState(0);
-	const [rematchRoomSize, setRematchRoomSize] = useState(0);
+	const [rematchPlayers, setRematchPlayers] = useState<PublicUserAccount[]>([]);
 	const [spectating, setSpectating] = useState(
 		!!(linkCode && linkCode.startsWith(MatchConst.SPECTATE_LINK_CODE_PREFIX)),
 	);
@@ -120,32 +128,41 @@ export default function Match(props: MatchProps) {
 		window.location.reload();
 	}, [matchPath]);
 
+	const participant = match?.participants?.find((p) => p.user_id === me.id);
+	const canResign =
+		!!participant && !participant.lost && !spectating && !!match?.started_at && !match.ended_at;
+	const activeMatchId = canResign ? match.id : null;
+	const anySolves = match?.participants?.some((p) => p.solves?.length);
+
 	useEffect(() => {
-		if (matchOver && match) {
-			setMatchOverDialog({
-				props: {exitMatch: exitMatch, match: match, matchType: matchType},
-				noPadding: true,
-			});
+		if (exitAction === 'playerAbortedMatch' && anySolves) {
+			setExitAction(null);
+			toastError('A solve was saved. Resigning now counts as a loss.');
 		}
-	}, [matchOver, match, matchType, exitMatch]);
+	}, [anySolves, exitAction]);
 
-	// Send heartbeat every 2 seconds
 	useEffect(() => {
-		const heartbeatInterval = setInterval(() => {
-			if (!match) {
-				return;
-			}
-			socketClient().emit('matchHeartbeat', match?.id);
-		}, 2000);
+		if (matchOver) {
+			setExitAction(null);
+			setShowResults(true);
+		}
+	}, [matchOver]);
 
-		return () => {
-			clearInterval(heartbeatInterval);
-		};
-	}, [match]);
+	useEffect(() => {
+		if (!activeMatchId) return;
+		const heartbeatInterval = setInterval(() => {
+			socketClient().volatile.emit('matchHeartbeat', activeMatchId);
+		}, 2000);
+		return () => clearInterval(heartbeatInterval);
+	}, [activeMatchId]);
 
 	function clickChallengerActionButton(challenger: PublicUserAccount, solves: MatchSolve[]) {
 		setHistoryDialog({
-			props: {disabled: true, solves, publicUser: challenger.id === me.id ? undefined : challenger},
+			props: {
+				disabled: true,
+				solves,
+				publicUser: challenger.id === me.id ? undefined : challenger,
+			},
 			width: 600,
 			title: `${challenger.username}'s Times`,
 		});
@@ -196,31 +213,15 @@ export default function Match(props: MatchProps) {
 	}
 
 	async function matchOnSolve(solve: Solve) {
-		if (match?.id) {
-			solve.match_id = match.id;
+		if (!match || !canResign) return;
+		try {
+			await onSolve({...solve, match_id: match.id}, match);
+		} catch (error) {
+			setTimerDisabled(false);
+			toastError(
+				error instanceof Error ? error.message : 'Could not save this round. Try again.',
+			);
 		}
-
-		if (onSolve) {
-			await onSolve(solve, match ?? undefined);
-		}
-
-		if (match?.id) {
-			socketClient().emit('playerSolveSaved', match.id, {time: solve.time});
-		}
-	}
-
-	function resignGame() {
-		if (!match?.id) {
-			return;
-		}
-		socketClient().emit('playerResignedMatch', match.id);
-	}
-
-	function abortGame() {
-		if (!match?.id) {
-			return;
-		}
-		socketClient().emit('playerAbortedMatch', match.id);
 	}
 
 	async function copySpectateLink() {
@@ -244,47 +245,66 @@ export default function Match(props: MatchProps) {
 	// Timer
 	let timer: React.ReactNode = null;
 
-	const anySolves = match?.participants?.some((p) => p.solves && p.solves.length);
+	const resigning = exitAction === 'playerResignedMatch';
+	const incomingRematch = !spectating && rematchPlayers.some((player) => player.id !== me.id);
 
 	const params: TimerProps = {
 		...timerParams,
 		headerOptions: {
 			...timerParams.headerOptions,
+			hideManualEntry: !!match?.match_session?.rated,
 			customHeadersLeft: (
-				<ActionMenu
-					openLeft
-					text="Match Options"
-					icon={<CaretDown weight="bold" />}
-					options={[
-						{
-							text: 'Copy Spectate Link',
-							icon: <Copy weight="bold" />,
-							onClick: copySpectateLink,
-						},
-						{
-							text: 'Copy Play Link',
-							icon: <Copy weight="bold" />,
-							onClick: copyPlayLink,
-						},
-						{
-							text: 'Resign',
-							disabled: !!match?.ended_at,
-							icon: <Flag weight="bold" />,
-							onClick: resignGame,
-						},
-						{
-							text: 'Abort',
-							disabled: anySolves || !!match?.ended_at,
-							icon: <Prohibit weight="bold" />,
-							onClick: abortGame,
-						},
-					]}
-				/>
+				<>
+					{canResign && (
+						<Button
+							variant="outline"
+							className="text-error h-10 px-3"
+							onClick={() =>
+								setExitAction(
+									anySolves ? 'playerResignedMatch' : 'playerAbortedMatch',
+								)
+							}
+						>
+							<Flag weight="fill" /> Resign
+						</Button>
+					)}
+					{matchOver && (
+						<Button onClick={() => setShowResults(true)}>
+							{incomingRematch ? 'Rematch requested' : 'Results'}
+						</Button>
+					)}
+					<ActionMenu
+						openLeft
+						noMargin
+						triggerProps={{'aria-label': 'Share match'}}
+						icon={<LinkSimple weight="bold" />}
+						options={[
+							{
+								text: 'Copy Spectate Link',
+								icon: <Copy weight="bold" />,
+								onClick: copySpectateLink,
+							},
+							{
+								text: 'Copy Play Link',
+								icon: <Copy weight="bold" />,
+								hidden: !match?.link_code,
+								onClick: copyPlayLink,
+							},
+						]}
+					/>
+				</>
 			),
 		},
 	};
 
-	if (timerDisabled || !scramble || winnerId.current || match?.ended_at || !isSocketConnected()) {
+	if (
+		!canResign ||
+		timerDisabled ||
+		!scramble ||
+		winnerId.current ||
+		match?.ended_at ||
+		!isSocketConnected()
+	) {
 		params.disabled = true;
 	}
 
@@ -341,7 +361,13 @@ export default function Match(props: MatchProps) {
 					if (!open) exitMatch();
 				}}
 			>
-				<DialogContent width={1500} overflowHidden fullSize>
+				<DialogContent
+					width={1500}
+					overflowHidden
+					fullSize
+					hideCloseButton={canResign}
+					className={canResign ? undefined : 'pr-12'}
+				>
 					<DialogTitle className="sr-only">Match timer</DialogTitle>
 					{timerBody}
 				</DialogContent>
@@ -364,8 +390,7 @@ export default function Match(props: MatchProps) {
 		spectateQueueSize,
 		challengers: getChallengers(),
 		setSpectateQueueSize,
-		rematchRoomSize,
-		setRematchRoomSize,
+		setRematchPlayers,
 		spectating,
 		winnerId,
 		setSpectating,
@@ -385,18 +410,56 @@ export default function Match(props: MatchProps) {
 					<div>{timer}</div>
 				</Listeners>
 			</MatchContext.Provider>
-			<Dialog
-				open={matchOverDialog !== null}
+			<AlertDialog
+				open={!!exitAction && canResign}
 				onOpenChange={(open) => {
-					if (!open) {
-						setMatchOverDialog(null);
-					}
+					if (!open) setExitAction(null);
 				}}
 			>
-				{matchOverDialog && (
-					<DialogContent noPadding={matchOverDialog.noPadding}>
+				<AlertDialogContent>
+					<AlertDialogTitle>
+						{resigning ? 'Resign this match?' : 'Leave before the first solve?'}
+					</AlertDialogTitle>
+					<AlertDialogDescription>
+						{resigning
+							? 'Resigning counts as a loss.'
+							: 'No one has saved a solve. Leaving now cancels the match without a win, loss or rating change.'}
+					</AlertDialogDescription>
+					<div className="flex justify-end gap-3">
+						<AlertDialogCancel>Keep playing</AlertDialogCancel>
+						<AlertDialogAction asChild>
+							<Button
+								variant="destructive"
+								onClick={() => {
+									if (activeMatchId && exitAction)
+										socketClient().emit(exitAction, activeMatchId);
+								}}
+							>
+								{resigning ? 'Resign' : 'Leave match'}
+							</Button>
+						</AlertDialogAction>
+					</div>
+				</AlertDialogContent>
+			</AlertDialog>
+			<Dialog
+				open={showResults}
+				onOpenChange={(open) => {
+					if (!open && match && rematchPlayers.some((player) => player.id === me.id)) {
+						socketClient().emit('playerLeftRematchQueue', match.id);
+					}
+					setShowResults(open);
+				}}
+			>
+				{match && (
+					<DialogContent width={460}>
 						<DialogTitle className="sr-only">Match results</DialogTitle>
-						<MatchOver {...matchOverDialog.props} />
+						<MatchOver
+							match={match}
+							matchType={matchType}
+							exitMatch={exitMatch}
+							rematchPlayers={rematchPlayers}
+							spectating={spectating}
+						/>
 					</DialogContent>
 				)}
 			</Dialog>

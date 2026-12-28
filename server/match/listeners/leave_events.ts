@@ -1,5 +1,5 @@
 import {MatchConst} from '@/client/shared/match/consts';
-import {getParticipantMatch, MatchPhase} from '@/server/match/authorization';
+import {getPrisma} from '@/server/database';
 import {SocketClient} from '@/server/match/init';
 import {getMatchIdFromPlayersRoom, getMatchPlayersRoomName} from '@/server/match/match';
 import {
@@ -7,140 +7,69 @@ import {
 	runSocketHandler,
 	socketIdSchema,
 } from '@/server/match/socket_event';
-import {abortMatch, resignMatch} from '@/server/match/update/resign';
+import {RECONNECT_MS} from '@/server/match/update/player_activity';
+import {resignMatch} from '@/server/match/update/resign';
 import {emitMatchUpdate} from '@/server/match/update/send';
-import {sendMatchUpdate, sendMatchUpdateById} from '@/server/match/update/standings';
-import {
-	getClientRooms,
-	getClientsInRoom,
-	leaveAllRooms,
-	userExistsInRoom,
-} from '@/server/match/util';
-import {endMatchIfActive, getMatchById} from '@/server/models/match';
-import {FullMatch} from '@/types/match';
+import {sendMatchUpdateById} from '@/server/match/update/standings';
+import {getClientRooms, getClientsInRoom, leaveRoom} from '@/server/match/util';
+import {lockActiveMatch} from '@/server/models/match';
 import {PublicUserAccount} from '@/types/user';
 import {z} from 'zod';
 
 const matchIdArgs = z.tuple([socketIdSchema]);
 
 export function listenForLeaveEvents(client: SocketClient) {
-	onProtectedSocketEvent(client, 'playerResignedMatch', matchIdArgs, async (user, matchId) => {
-		const match = await getParticipantMatch(user, matchId, [MatchPhase.Active]);
-		if (!match) {
-			return;
-		}
+	onProtectedSocketEvent(client, 'playerResignedMatch', matchIdArgs, (user, matchId) =>
+		resignMatch(matchId, user.id, 'RESIGNATION'),
+	);
 
-		await resignMatch(match, user);
-	});
+	onProtectedSocketEvent(client, 'playerAbortedMatch', matchIdArgs, (user, matchId) =>
+		resignMatch(matchId, user.id, 'ABORT'),
+	);
 
-	onProtectedSocketEvent(client, 'playerAbortedMatch', matchIdArgs, async (user, matchId) => {
-		const match = await getParticipantMatch(user, matchId, [MatchPhase.Active]);
-		if (!match) {
-			return;
-		}
-
-		await abortMatch(match, user);
-	});
-
-	onProtectedSocketEvent(client, 'playerLeftGame', matchIdArgs, async (user) => {
-		await leaveMatch(user, getClientRooms(client));
+	onProtectedSocketEvent(client, 'playerLeftGame', matchIdArgs, async (user, matchId) => {
+		const room = getMatchPlayersRoomName({id: matchId});
+		if (!client.rooms.has(room)) return;
+		leaveRoom(client, room);
+		await leaveMatch(user, matchId);
 	});
 
 	client.on('disconnecting', () => {
-		const rooms = getClientRooms(client);
-
-		void runSocketHandler(client, 'disconnecting', async () => {
-			// Anonymous clients (e.g. demo mode) have no user to resolve
-			const user = client.data.user;
-			if (!user) {
-				return;
+		const user = client.data.user;
+		if (!user) return;
+		for (const room of getClientRooms(client)) {
+			const matchId = getMatchIdFromPlayersRoom(room);
+			if (matchId)
+				void runSocketHandler(client, 'disconnecting', () => leaveMatch(user, matchId));
+			if (room.startsWith(MatchConst.REMATCH_ROOM_PREFIX)) {
+				void runSocketHandler(client, 'disconnecting', () =>
+					sendMatchUpdateById(room.slice(MatchConst.REMATCH_ROOM_PREFIX.length)),
+				);
 			}
-
-			await leaveMatch(user, rooms);
-		});
+		}
 	});
 
-	async function leaveMatch(user: PublicUserAccount, rooms: string[]) {
-		if (!user) {
-			return;
-		}
+	async function leaveMatch(user: PublicUserAccount, matchId: string) {
+		const left = await getPrisma().$transaction(async (tx) => {
+			const match = await lockActiveMatch(tx, matchId, user.id);
+			if (!match) return false;
+			const clients = await getClientsInRoom(getMatchPlayersRoomName(match));
+			if (clients.some((other) => other.data.session?.user_id === user.id)) return false;
+			const result = await tx.matchParticipant.updateMany({
+				where: {match_id: matchId, user_id: user.id, disconnected_at: null, lost: false},
+				data: {disconnected_at: new Date()},
+			});
+			return result.count > 0;
+		});
+		if (!left) return;
 
-		for (const room of rooms) {
-			const matchId = getMatchIdFromPlayersRoom(room);
-
-			if (!matchId) {
-				continue;
-			}
-
-			const match = await getParticipantMatch(user, matchId, [MatchPhase.Active]);
-			if (!match) {
-				continue;
-			}
-
-			const secondsToReturn = MatchConst.SECONDS_TO_RETURN_AFTER_LEAVING as number;
-
-			emitMatchUpdate('opponentLeftMatch', match, user, secondsToReturn);
-			waitForUserToReturn(user, match);
-
-			await sendMatchUpdate(match);
-		}
-
-		leaveAllRooms(client);
-	}
-
-	function waitForUserToReturn(user: PublicUserAccount, match: FullMatch) {
-		const matchRoom = getMatchPlayersRoomName(match);
-		let secondsWaited = 0;
-		let endMatchGracePeriodTimeout: NodeJS.Timeout | null = null;
-
-		const int = setInterval(async () => {
-			const clientsInRoom = await getClientsInRoom(matchRoom);
-
-			if (await userExistsInRoom(user, matchRoom)) {
-				// User is back
-				if (endMatchGracePeriodTimeout) {
-					clearTimeout(endMatchGracePeriodTimeout);
-					endMatchGracePeriodTimeout = null;
-				}
-				await sendMatchUpdateById(match.id);
-
-				clearInterval(int);
-				return;
-			} else if (!clientsInRoom.length && !endMatchGracePeriodTimeout) {
-				// Match room is empty
-
-				// Give players a few seconds to rejoin in case both fell out
-				endMatchGracePeriodTimeout = setTimeout(async () => {
-					endMatchGracePeriodTimeout = null;
-
-					if ((await getClientsInRoom(matchRoom)).length) {
-						return;
-					}
-
-					clearInterval(int);
-
-					if (!(await endMatchIfActive(match, {ended_at: new Date()}))) {
-						return;
-					}
-
-					const newMatch = await getMatchById(match.id);
-					if (newMatch) {
-						await sendMatchUpdate(newMatch);
-					}
-				}, MatchConst.PLAYERS_LEAVE_END_MATCH_GRACE_PERIOD_SEC * 1000);
-			}
-
-			secondsWaited += 1;
-
-			if (
-				secondsWaited >= MatchConst.SECONDS_TO_RETURN_AFTER_LEAVING &&
-				!endMatchGracePeriodTimeout
-			) {
-				clearInterval(int);
-
-				// Already waited 30 seconds, time to forfeit
-				await resignMatch(match, user, true);
-			}
-		}, 1000);
+		const seconds = RECONNECT_MS / 1000;
+		emitMatchUpdate('opponentLeftMatch', {id: matchId}, user, seconds);
+		setTimeout(() => {
+			void runSocketHandler(client, 'disconnecting', () =>
+				resignMatch(matchId, user.id, 'DISCONNECT'),
+			);
+		}, RECONNECT_MS);
+		await sendMatchUpdateById(matchId);
 	}
 }

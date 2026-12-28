@@ -1,4 +1,4 @@
-import type {Prisma} from '@/generated/prisma/client';
+import type {MatchEndReason, Prisma} from '@/generated/prisma/client';
 import {calculateNewElo} from '@/server/match/pair/elo/calc_elo';
 import {createEloLog} from '@/server/models/elo_log';
 import {incrementGameCountForEventType, updateEloRating} from '@/server/models/elo_rating';
@@ -8,14 +8,19 @@ export async function updateMatchWithWinner(
 	tx: Prisma.TransactionClient,
 	match: FullMatch,
 	winnerId: string,
+	endReason: MatchEndReason,
 ) {
 	await tx.match.update({
-		where: {id: match.id},
-		data: {ended_at: new Date(), winner_id: winnerId},
+		where: {id: match.id, ended_at: null},
+		data: {ended_at: new Date(), winner_id: winnerId, end_reason: endReason},
 	});
 
 	const parts = match.participants;
-	if (!match.match_session.rated || parts.length !== 2) {
+	if (
+		!match.match_session.rated ||
+		parts.length !== 2 ||
+		!parts.some((part) => part.solves.length)
+	) {
 		return;
 	}
 

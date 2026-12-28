@@ -1,5 +1,6 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import type {SolveInput} from '@/types/solve';
+import {createMatchSolve} from '@/server/match/update/solve';
 import {
 	createSolve,
 	deleteSolve,
@@ -70,7 +71,7 @@ async function assertSolveRefsOwned(prisma: PrismaClient, userId: string, refs: 
 	}
 }
 
-async function getOpenMatchParticipantId(prisma: PrismaClient, matchId: string, userId: string) {
+async function assertMatchEditable(prisma: PrismaClient, matchId: string, userId: string) {
 	const participant = await prisma.matchParticipant.findUnique({
 		where: {
 			match_id_user_id: {
@@ -83,6 +84,7 @@ async function getOpenMatchParticipantId(prisma: PrismaClient, matchId: string, 
 			match: {
 				select: {
 					ended_at: true,
+					match_session: {select: {rated: true}},
 				},
 			},
 		},
@@ -93,11 +95,13 @@ async function getOpenMatchParticipantId(prisma: PrismaClient, matchId: string, 
 		throw new TRPCError({code: 'NOT_FOUND'});
 	}
 
+	if (match.match_session.rated) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Rated results cannot be edited'});
+	}
+
 	if (match.ended_at) {
 		throw new TRPCError({code: 'BAD_REQUEST', message: 'This match has ended'});
 	}
-
-	return participant.id;
 }
 
 export const solveRouter = router({
@@ -118,16 +122,16 @@ export const solveRouter = router({
 
 		await assertSolveRefsOwned(ctx.prisma, user.id, input);
 
-		input.match_participant_id = input.match_id
-			? await getOpenMatchParticipantId(ctx.prisma, input.match_id, user.id)
-			: null;
-
+		input.match_participant_id = null;
 		input.bulk = false;
 		const lastSolveAtIsStale =
 			!user.last_solve_at ||
 			Date.now() - user.last_solve_at.getTime() > LAST_SOLVE_AT_REFRESH_MS;
+		const solve = prepareSmartSolve(input);
 		const [createdSolve] = await Promise.all([
-			createSolve(user, prepareSmartSolve(input) as SolveInput),
+			input.match_id
+				? createMatchSolve(input.match_id, user.id, solve)
+				: createSolve(user.id, solve),
 			lastSolveAtIsStale &&
 				updateUserAccountWithParams(user.id, {
 					last_solve_at: new Date(),
@@ -199,7 +203,7 @@ export const solveRouter = router({
 			}
 
 			if (solve.match_id) {
-				await getOpenMatchParticipantId(ctx.prisma, solve.match_id, ctx.user.id);
+				await assertMatchEditable(ctx.prisma, solve.match_id, ctx.user.id);
 			}
 
 			const {session_id, game_session_id, smart_device_id} = input.input;
@@ -234,7 +238,7 @@ export const solveRouter = router({
 		)
 		.mutation(async ({ctx, input}) => {
 			const solve = await ctx.prisma.solve.findUnique({
-				where: {id: input.id, user_id: ctx.user.id},
+				where: {id: input.id, user_id: ctx.user.id, match_id: null},
 				select: {
 					id: true,
 					user_id: true,

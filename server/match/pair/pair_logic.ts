@@ -14,6 +14,27 @@ import {PublicUserAccount} from '@/types/user';
 const PAIRING_IN_PROGRESS_TTL_MS = 4000;
 const pairingInProgressKey = createRedisKey(RedisNamespace.PLAY, 'pairing_in_progress');
 
+export async function getQueueCooldown(userId: string) {
+	const recent = await getPrisma().matchParticipant.findMany({
+		where: {
+			user_id: userId,
+			abandoned: true,
+			match: {
+				aborted: true,
+				ended_at: {gte: new Date(Date.now() - 5 * 60_000)},
+				match_session: {rated: true},
+				solves: {none: {}},
+			},
+		},
+		orderBy: {match: {ended_at: 'desc'}},
+		take: 2,
+		select: {match: {select: {ended_at: true}}},
+	});
+	const latest = recent[0]?.match.ended_at;
+	if (recent.length < 2 || !latest) return 0;
+	return Math.max(0, Math.ceil((latest.getTime() + 30_000 - Date.now()) / 1000));
+}
+
 export async function joinLobby(
 	client: SocketClient,
 	user: PublicUserAccount,

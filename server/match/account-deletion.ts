@@ -1,6 +1,5 @@
 import {Prisma} from '@/generated/prisma/client';
 import {getSocketIO} from '@/server/match/init';
-import {MatchCacher} from '@/server/match/update/match_cacher';
 import {sendMatchUpdate, sendMatchUpdateById} from '@/server/match/update/standings';
 import {logger} from '@/server/services/logger';
 
@@ -41,7 +40,7 @@ export async function prepareMatchDeletion(tx: Prisma.TransactionClient, userId:
 				{participants: {none: {}}, match_session: {created_by_id: userId}},
 			],
 		},
-		data: {aborted: true, ended_at: new Date(), winner_id: null},
+		data: {aborted: true, end_reason: 'ACCOUNT_DELETED', ended_at: new Date(), winner_id: null},
 		include: {match_session: {include: {game_options: true}}},
 	});
 
@@ -92,21 +91,7 @@ export async function pruneEmptyMatches(tx: Prisma.TransactionClient, changes: M
 	}
 }
 
-async function evictMatchCaches(matchIds: string[]) {
-	for (const ids of batches(matchIds)) {
-		const results = await Promise.allSettled(ids.map((id) => new MatchCacher(id).clear()));
-		const failed = results.find((result) => result.status === 'rejected');
-		if (failed) {
-			logger.warn('Could not evict matches after account deletion', {error: failed.reason});
-		}
-	}
-}
-
-export async function publishMatchDeletion({matchIds, cancelled}: MatchDeletion) {
-	await Promise.all([evictMatchCaches(matchIds), notifyRemainingPlayers(cancelled)]);
-}
-
-async function notifyRemainingPlayers(cancelled: MatchDeletion['cancelled']) {
+export async function publishMatchDeletion({cancelled}: MatchDeletion) {
 	if (!getSocketIO()) {
 		return;
 	}

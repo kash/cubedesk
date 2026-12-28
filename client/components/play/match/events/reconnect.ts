@@ -1,21 +1,26 @@
-import {GameContext} from '@/components/play/game/Game';
-import {setExistingMatchData} from '@/components/play/match/events/helpers';
+import {joinMatchLink} from '@/components/play/match/events/open-match';
 import {useMatchContext} from '@/components/play/match/Match';
-import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
-import {useContext} from 'react';
+import {useEffect} from 'react';
 
 export function listenForConnectEvent() {
-	const me = useMe();
-	const matchContext = useMatchContext();
-	const gameContext = useContext(GameContext);
-	const {matchLoaded} = matchContext;
-
-	function onConnect() {
-		setExistingMatchData(me, gameContext, matchContext, true);
-	}
-
-	if (!matchLoaded.current) {
-		socketClient().on('connect', onConnect);
-	}
+	const {linkCode, match, setTimerDisabled} = useMatchContext();
+	const matchId = match?.id;
+	useEffect(() => {
+		if (!matchId) return;
+		const socket = socketClient();
+		function onDisconnect() {
+			setTimerDisabled(true);
+		}
+		function onConnect() {
+			if (linkCode) joinMatchLink(linkCode);
+		}
+		if (socket.connected) onConnect();
+		socket.on('disconnect', onDisconnect);
+		socket.on('connect', onConnect);
+		return () => {
+			socket.off('disconnect', onDisconnect);
+			socket.off('connect', onConnect);
+		};
+	}, [linkCode, matchId, setTimerDisabled]);
 }

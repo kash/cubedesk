@@ -51,7 +51,6 @@ function onReconnect() {
 	}
 
 	checkSession();
-	socketClient().emit('rejoinMyRooms');
 }
 
 export function isSocketConnected() {
