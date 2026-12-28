@@ -1,5 +1,5 @@
 import {copyText} from '@/components/common/CopyText';
-import EventPicker from '@/components/common/EventPicker';
+import EventTabs from '@/components/play/challenge/EventTabs';
 import {getChallengeLink} from '@/components/play/helpers/links';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
@@ -8,7 +8,7 @@ import {CHALLENGE_TARGETS, DEFAULT_CHALLENGE_TARGET} from '@/shared/match/challe
 import {api} from '@/util/api';
 import {toastError, toastSuccess} from '@/util/toast';
 import {LinkSimple, Users} from 'phosphor-react';
-import React, {useState} from 'react';
+import React, {useId, useState} from 'react';
 import {useHistory} from 'react-router-dom';
 
 async function copyInvite(url: Promise<string>) {
@@ -26,6 +26,7 @@ async function copyInvite(url: Promise<string>) {
 
 export default function NewChallenge() {
 	const history = useHistory();
+	const panelId = useId();
 	const [event, setEvent] = useState('333');
 	const [target, setTarget] =
 		useState<(typeof CHALLENGE_TARGETS)[number]>(DEFAULT_CHALLENGE_TARGET);
@@ -43,7 +44,7 @@ export default function NewChallenge() {
 	}
 
 	return (
-		<section className="border-tmo-module/10 bg-tmo-module/[0.025] rounded-2xl border p-5 sm:p-7">
+		<section className="border-tmo-module/10 bg-tmo-module/[0.025] @container rounded-2xl border p-5 max-[360px]:px-3 sm:p-7">
 			<div className="flex flex-wrap items-center gap-3">
 				<span className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
 					<Users weight="fill" size={22} />
@@ -58,28 +59,26 @@ export default function NewChallenge() {
 			<p className="text-text/60 mt-3 text-base leading-relaxed">
 				Race the same scrambles together or take turns. Your friend can join as a guest.
 			</p>
-			<div className="mt-5 grid items-end gap-4 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
-				<div className="grid min-w-0 gap-2 text-sm font-medium">
-					Event
-					<EventPicker
-						value={event}
-						excludeCustomEventTypes
-						excludeOtherEventType
-						onChange={(value) => setEvent(value.id)}
-						pickerProps={{
-							noMargin: true,
-							searchable: false,
-							disabled: create.isPending,
-							triggerProps: {className: 'h-10 w-full'},
-						}}
-					/>
-				</div>
-				<div className="grid gap-2 text-sm font-medium">
+			<div className="mt-5">
+				<EventTabs
+					value={event}
+					onChange={setEvent}
+					panelId={panelId}
+					disabled={create.isPending}
+				/>
+			</div>
+			<div
+				role="tabpanel"
+				id={panelId}
+				aria-labelledby={`${panelId}-${event}`}
+				className="mt-5 grid items-center gap-4 @lg:flex @lg:justify-between"
+			>
+				<div className="flex items-center gap-3 text-sm font-medium whitespace-nowrap">
 					First to
 					<ToggleGroup
 						type="single"
 						aria-label="First to"
-						className="border-tmo-module/15 bg-module h-10 w-full rounded-md border p-1"
+						className="border-tmo-module/15 bg-module h-10 w-full rounded-md border p-1 @lg:w-fit"
 						value={String(target)}
 						onValueChange={(value) => {
 							const next = CHALLENGE_TARGETS.find((count) => String(count) === value);
