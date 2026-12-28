@@ -55,4 +55,4 @@ CubeDesk is licensed under the [GPL v3 or later](LICENSE.md). You're free to use
 
 I chose this license so the cubing community can build on each other's work.
 
-See the [Bluetooth cube licensing review](docs/bluetooth-cube-licensing.md) and [third-party notices](public/smart-cube-notices.txt).
+See the [third-party notices](public/smart-cube-notices.txt) for smart cube drivers.
