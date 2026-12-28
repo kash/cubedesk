@@ -7,7 +7,7 @@ import {getUserEloRatingByEventType} from '@/server/models/elo_rating';
 import {getRecent333Median} from '@/server/models/solve';
 import {logger} from '@/server/services/logger';
 import {acquireRedisLock, createRedisKey, RedisNamespace} from '@/server/services/redis';
-import {GameType} from '@/shared/match/consts';
+import {MATCH_TYPES, MatchType} from '@/shared/match/consts';
 import {GameOptionsInput} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
@@ -45,7 +45,7 @@ export async function joinLobby(
 	const gameType = gameOptions.game_type;
 	const [{elo, games}, seconds] = await Promise.all([
 		getUserEloRatingByEventType(user.id, eventType),
-		gameType === GameType.HEAD_TO_HEAD && eventType === '333'
+		eventType === '333'
 			? getRecent333Median(user.id).catch((error) => {
 					logger.warn('Could not load recent 3x3 times for matchmaking', {error});
 					return null;
@@ -83,7 +83,7 @@ export async function removeMatchLobbyRecordsByClientId(clientId: string) {
 	});
 }
 
-async function fetchMatchLobbyRecords(gameType: GameType, orderBy: string = 'created_at') {
+async function fetchMatchLobbyRecords(gameType: MatchType, orderBy: string = 'created_at') {
 	return getPrisma().matchLobby.findMany({
 		where: {
 			game_type: gameType,
@@ -95,32 +95,18 @@ async function fetchMatchLobbyRecords(gameType: GameType, orderBy: string = 'cre
 }
 
 export async function matchPlayersInLobby() {
-	const gameTypes = Object.keys(GameType);
-
 	const lock = await acquireRedisLock(pairingInProgressKey, PAIRING_IN_PROGRESS_TTL_MS);
 	if (!lock) {
 		return null;
 	}
 
-	const matchPromises: ReturnType<typeof matchPlayersByGameType>[] = [];
-
-	for (const gameType of gameTypes) {
-		matchPromises.push(matchPlayersByGameType(gameType as GameType));
-	}
-
-	const res = await Promise.all(matchPromises);
-
-	const output = {};
-	for (let i = 0; i < res.length; i++) {
-		const gtRes = res[i];
-		const gtName = gameTypes[i];
-		output[gtName] = gtRes;
-	}
-
-	return output;
+	const pairs = await Promise.all(
+		MATCH_TYPES.map(async (type) => [type, await matchPlayersByGameType(type)] as const),
+	);
+	return Object.fromEntries(pairs);
 }
 
-async function matchPlayersByGameType(gameType: GameType) {
+async function matchPlayersByGameType(gameType: MatchType) {
 	const recs = await fetchMatchLobbyRecords(gameType);
 	const {pair, remove} = await getPlayerPairsByGameType(gameType, recs);
 
@@ -142,7 +128,7 @@ async function matchPlayersByGameType(gameType: GameType) {
 				[first, second],
 				{
 					event_type: '333',
-					game_type: GameType.HEAD_TO_HEAD,
+					game_type: gameType,
 				},
 				{lobbyIds: [a.id, b.id]},
 			);

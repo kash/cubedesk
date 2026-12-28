@@ -1,11 +1,10 @@
 import {MatchUpdate} from '@/client/shared/match/types';
-import {getGameLink} from '@/components/play/helpers/links';
+import {getMatchPath} from '@/components/play/helpers/links';
 import {useMatchContext} from '@/components/play/match/Match';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 
 export function listenForJoinEvents() {
-	const matchContext = useMatchContext();
-	const {matchType, match} = matchContext;
+	const {match} = useMatchContext();
 
 	useSocketListener('matchStarted', onJoinMatch, [match]);
 
@@ -14,9 +13,8 @@ export function listenForJoinEvents() {
 	 */
 	async function onJoinMatch(data: MatchUpdate) {
 		// Checking to see if it's a rematch
-		if (match && data.match.id !== match.id) {
-			window.location.href = getGameLink(matchType, data.match.link_code);
-			return;
+		if (match && data.match.id !== match.id && data.match.link_code) {
+			window.location.href = getMatchPath(data.match.link_code);
 		}
 	}
 }

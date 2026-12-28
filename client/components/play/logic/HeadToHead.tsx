@@ -10,8 +10,6 @@ export default function HeadToHead() {
 	return (
 		<Game
 			loaded
-			multiplayer
-			multiplayerOnly
 			defaultEventType="333"
 			getSolveRowInfo={getHeadToHeadSolveRowInfo}
 			getPlayerStatusInfo={getHeadToHeadPlayerStatusInfo}

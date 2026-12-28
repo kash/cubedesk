@@ -21,6 +21,7 @@ import {
 	getSolveMethodSteps,
 	prepareSmartSolve,
 } from '@/server/util/solve/solve_method';
+import {isMatchType} from '@/shared/match/consts';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
@@ -84,14 +85,14 @@ async function assertMatchEditable(prisma: PrismaClient, matchId: string, userId
 			match: {
 				select: {
 					ended_at: true,
-					match_session: {select: {rated: true}},
+					match_session: {select: {rated: true, match_type: true}},
 				},
 			},
 		},
 	});
 	const match = participant?.match;
 
-	if (!match || !participant) {
+	if (!match || !isMatchType(match.match_session.match_type)) {
 		throw new TRPCError({code: 'NOT_FOUND'});
 	}
 
