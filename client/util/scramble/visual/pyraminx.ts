@@ -1,7 +1,7 @@
 import {
 	buildClockwisePermutation,
 	buildTriangleStickers,
-	buildVisual,
+	createStickerLayout,
 	Point,
 	PuzzleVisual,
 	simulateThirdTurns,
@@ -85,13 +85,13 @@ function buildStickers(): Sticker[] {
 	return stickers;
 }
 
-let cache: {stickers: Sticker[]; permutations: Record<string, number[]>} | null = null;
+let cache: ReturnType<typeof buildModel>;
 
 function getModel() {
-	if (cache) {
-		return cache;
-	}
+	return (cache ??= buildModel());
+}
 
+function buildModel() {
 	const stickers = buildStickers();
 	const permutations: Record<string, number[]> = {};
 	for (const name of Object.keys(VERTICES)) {
@@ -102,8 +102,11 @@ function getModel() {
 		permutations[name.toLowerCase()] = buildClockwisePermutation(stickers, tip, 3);
 	}
 
-	cache = {stickers, permutations};
-	return cache;
+	return {
+		stickers,
+		permutations,
+		layout: createStickerLayout(stickers, {gap: 0.035, round: 0.012}),
+	};
 }
 
 export function pyraminxFacelets(scramble: string) {
@@ -113,18 +116,5 @@ export function pyraminxFacelets(scramble: string) {
 export function layoutPyraminx(scramble: string, frontFace = false): PuzzleVisual | null {
 	const model = getModel();
 	const colors = simulateThirdTurns(model, scramble);
-	if (!colors) {
-		return null;
-	}
-
-	const polygons = model.stickers
-		.map((sticker, index) => ({
-			points: sticker.polygon,
-			color: colors[index],
-			front: sticker.front,
-		}))
-		.filter((polygon) => !frontFace || polygon.front)
-		.map(({points, color}) => ({points, color}));
-
-	return buildVisual(polygons, {gap: 0.035, round: 0.012});
+	return colors ? model.layout(colors, frontFace) : null;
 }

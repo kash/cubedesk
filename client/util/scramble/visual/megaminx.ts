@@ -1,7 +1,7 @@
 import {
 	applyPermutation,
 	buildClockwisePermutation,
-	buildVisual,
+	createStickerLayout,
 	Point,
 	PuzzleVisual,
 	rotate,
@@ -100,13 +100,17 @@ function buildModel() {
 	addTurn('U', "U'", up, LAYER, 1);
 	addTurn('D++', 'D--', opposite(up), -LAYER, 2);
 	addTurn('R++', 'R--', opposite(left), -LAYER, 2);
-	return {stickers, permutations};
+	return {
+		stickers,
+		permutations,
+		layout: createStickerLayout(stickers, {gap: 0.045, round: 0.025}),
+	};
 }
 
 let model: ReturnType<typeof buildModel> | undefined;
 
 export function layoutMegaminx(scramble: string, frontFace = false): PuzzleVisual | null {
-	const {stickers, permutations} = (model ??= buildModel());
+	const {stickers, permutations, layout} = (model ??= buildModel());
 	let colors = stickers.map((sticker) => sticker.color);
 
 	for (const token of scramble.split(/\s+/).filter(Boolean)) {
@@ -117,8 +121,5 @@ export function layoutMegaminx(scramble: string, frontFace = false): PuzzleVisua
 		colors = applyPermutation(colors, permutation);
 	}
 
-	const polygons = stickers.flatMap((sticker, index) =>
-		frontFace && !sticker.front ? [] : [{points: sticker.polygon, color: colors[index]}],
-	);
-	return buildVisual(polygons, {gap: 0.045, round: 0.025});
+	return layout(colors, frontFace);
 }

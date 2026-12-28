@@ -49,10 +49,10 @@ export interface MatchStanding {
 
 export interface MatchInputChatMessage {
 	matchId: string;
-	matchSessionId: string;
-	message: string;
 	rawMessage: string;
-	badWords: boolean;
+	matchSessionId?: string;
+	message?: string;
+	badWords?: boolean;
 }
 
 export interface MatchUpdate {

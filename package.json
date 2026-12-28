@@ -11,7 +11,7 @@
 		"postinstall": "DATABASE_URL=${DATABASE_URL:-postgresql://placeholder} prisma generate",
 		"build": "pnpm run \"/^build:(client|server)$/\" && cp dist/.vite/manifest.json build/server/client-manifest.json",
 		"build:client": "NODE_ENV=production vite build --bypass-lock",
-		"build:server": "NODE_ENV=production vite build --ssr server/app.ts --bypass-lock",
+		"build:server": "NODE_ENV=production vite build --ssr --bypass-lock",
 		"start": "node build/server/app.cjs",
 		"server": "ts-node-dev -r tsconfig-paths/register -r ignore-styles --transpile-only --quiet --exit-child --ignore-watch client ./server/app.ts",
 		"dev": "pnpm run server",
@@ -49,10 +49,11 @@
 			"\\.(css|less)$": "identity-obj-proxy"
 		},
 		"transform": {
-			"node_modules/variables/.+\\.(j|t)sx?$": "ts-jest"
+			"node_modules/variables/.+\\.(j|t)sx?$": "ts-jest",
+			"node_modules/[^/]+/dist/.+\\.js$": "<rootDir>/server/__test__/esm-transform.mjs"
 		},
 		"transformIgnorePatterns": [
-			"node_modules/(?!variables/.*)"
+			"node_modules/(?!(\\.pnpm|variables|badwords-list|domutils|domhandler|domelementtype|dom-serializer|entities)/)"
 		],
 		"setupFiles": [
 			"./server/__test__/jest.setup.ts"
@@ -98,9 +99,8 @@
 		"@visx/responsive": "^4.0.0",
 		"@visx/scale": "^4.0.0",
 		"@visx/shape": "^4.0.0",
-		"bad-words": "^3.0.4",
+		"bad-words": "^4.1.5",
 		"bcryptjs": "^2.4.3",
-		"body-parser": "^1.20.9",
 		"canvas-confetti": "^1.3.2",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
@@ -129,7 +129,6 @@
 		"react-color-palette": "^6.2.0",
 		"react-dom": "^19.2.6",
 		"react-dropzone": "^11.3.1",
-		"react-helmet-async": "^3.0.0",
 		"react-hotkeys-hook": "^5.4.0",
 		"react-list": "^0.8.19",
 		"react-minimal-pie-chart": "^9.1.2",
@@ -138,7 +137,6 @@
 		"react-textarea-autosize": "^8.3.3",
 		"redlock": "^5.0.0-beta.2",
 		"redux": "5.0.1",
-		"redux-promise-middleware": "^6.2.0",
 		"redux-thunk": "^3.1.0",
 		"seedrandom": "^3.0.5",
 		"socket.io": "^4.8.4",
@@ -171,7 +169,6 @@
 		"eslint": "^9.39.1",
 		"eslint-config-prettier": "^9.1.2",
 		"eslint-plugin-perfectionist": "^3.9.1",
-		"eslint-plugin-react": "^7.37.5",
 		"eslint-plugin-react-hooks": "^5.2.0",
 		"eslint-plugin-unused-imports": "^4.3.0",
 		"jest": "^28.1.0",
@@ -192,7 +189,7 @@
 		"overrides": {
 			"cubejs>npm": "-",
 			"@prisma/config>deepmerge-ts": "^8.0.2",
-			"prisma>mysql2": "^3.23.1",
+			"prisma>mysql2": "^3.25.0",
 			"@prisma/dev>@hono/node-server": "^2.1.3",
 			"@prisma/dev>valibot": "^1.4.2",
 			"body-parser@<1.20.9": "^1.20.9",
@@ -205,7 +202,10 @@
 			"terser@>=5.0.0 <5.51.3": "^5.51.3",
 			"minimatch@>=7.0.0 <11.0.8": "^11.0.8",
 			"effect@<3.22.1": "^3.22.1",
-			"hono@<4.13.16": "^4.13.16",
+			"hono@<4.13.26": "^4.13.26",
+			"htmlparser2@8>domutils": "^4.1.2",
+			"semver@>=6.0.0 <6.3.2": "^6.3.2",
+			"semver@>=7.0.0 <7.8.6": "^7.8.6",
 			"follow-redirects@<1.16.2": "^1.16.2",
 			"fast-uri@>=3.0.0 <3.1.9": "^3.1.9",
 			"source-map-js@<1.2.2": "^1.2.2",

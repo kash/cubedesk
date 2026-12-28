@@ -4,6 +4,7 @@ import SettingSection from '@/components/settings/common/SettingSection';
 import EventTypes from '@/components/settings/event-types/EventTypes';
 import MicAccess from '@/components/settings/mic-access/MicAccess';
 import StackMatPicker from '@/components/settings/stackmat-picker/StackMatPicker';
+import StreamSettings from '@/components/settings/timer/StreamSettings';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {AllSettings} from '@/db/settings/query';
@@ -108,6 +109,7 @@ export default function TimerSettings() {
 						}))}
 					/>
 				</SettingRow>
+				<StreamSettings />
 				<SettingRow
 					title="Freeze time (s)"
 					description="How many seconds to hold space bar before timer will start."

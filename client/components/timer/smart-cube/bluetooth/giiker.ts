@@ -19,21 +19,21 @@ export default class Giiker extends SmartCube {
 	init = async () => {
 		const giiker = new GiikerUtil(this.device);
 		await giiker.connect();
-		giiker.on('move', (a) => {
+		giiker.moves.subscribe((move) => {
 			if (this.connected) {
-				this.alertTurnCube(a);
+				this.alertTurnCube(move);
 			}
 		});
 
-		giiker.on('connected', (server) => {
+		giiker.connected.subscribe((server) => {
 			this.connected = true;
-			const ate = giiker.stateString;
 			this.alertConnected(server);
-			this.alertCubeState(ate);
+			this.alertCubeState(giiker.stateString);
 			this.updateBattery();
 		});
 
-		giiker.on('disconnected', () => {
+		giiker.disconnected.subscribe(() => {
+			this.connected = false;
 			if (this.batteryInterval) {
 				clearInterval(this.batteryInterval);
 				this.batteryInterval = null;
@@ -54,7 +54,7 @@ export default class Giiker extends SmartCube {
 			return;
 		}
 
-		const level = await this.giiker.getBatteryLevel();
-		this.alertBatteryLevel(level);
+		const level = await this.giiker.getBatteryLevel().catch(() => null);
+		if (this.connected && level !== null) this.alertBatteryLevel(level);
 	};
 }

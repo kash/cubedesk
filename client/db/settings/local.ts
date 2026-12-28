@@ -62,7 +62,12 @@ function migrateLocalSettings(settings: AllSettings): AllSettings {
 	return output;
 }
 
+export function streamSettingsKey(userId: string) {
+	return 'cubedesk-overlay:' + userId;
+}
+
 export function clearLocalSettings(userId: string) {
+	localStorage.removeItem(streamSettingsKey(userId));
 	const settingsVal = getLocalStorage('settings');
 	if (settingsVal?.[userId]) {
 		delete settingsVal[userId];

@@ -109,26 +109,48 @@ function permutationTable(turns: number[][]) {
 function distances(a: Uint16Array, b: Uint16Array, width: number) {
 	const stride = b.length / width;
 	const distance = new Uint8Array((a.length / width) * stride).fill(255);
-	const queue = new Uint32Array(distance.length);
+	const queue = new Uint32Array(Math.ceil(distance.length / 4));
 	distance[0] = 0;
+	let start = 0;
 	let end = 1;
-	for (let i = 0; i < end && end < distance.length; i++) {
-		const id = queue[i];
-		const depth = distance[id] + 1;
-		const x = Math.floor(id / stride) * width;
-		const y = (id % stride) * width;
-		for (let turn = 0; turn < width; turn++) {
-			const next = a[x + turn] * stride + b[y + turn];
-			if (distance[next] === 255) {
-				distance[next] = depth;
-				queue[end++] = next;
+	let depth = 0;
+	while (end < queue.length && start < end) {
+		const stop = end;
+		for (; start < stop; start++) {
+			const id = queue[start];
+			const x = Math.floor(id / stride) * width;
+			const y = (id % stride) * width;
+			for (let turn = 0; turn < width; turn++) {
+				const next = a[x + turn] * stride + b[y + turn];
+				if (distance[next] !== 255) continue;
+				distance[next] = depth + 1;
+				if (end < queue.length) queue[end++] = next;
 			}
 		}
+		depth++;
+	}
+
+	let changed = true;
+	while (changed) {
+		changed = false;
+		for (let id = 0; id < distance.length; id++) {
+			if (distance[id] !== 255) continue;
+			const x = Math.floor(id / stride) * width;
+			const y = (id % stride) * width;
+			for (let turn = 0; turn < width; turn++) {
+				if (distance[a[x + turn] * stride + b[y + turn]] === depth) {
+					distance[id] = depth + 1;
+					changed = true;
+					break;
+				}
+			}
+		}
+		depth++;
 	}
 	return distance;
 }
 
-export function buildTables() {
+function buildNumericTables(slice: Uint16Array) {
 	const twist = orientationTable(
 		moves.map((m) => m.cp),
 		moves.map((m) => m.co),
@@ -139,20 +161,25 @@ export function buildTables() {
 		moves.map((m) => m.eo),
 		2,
 	);
-	const slice = sliceTable();
 	const corners = permutationTable(finishTurns.map((i) => moves[i].cp));
 	const edges = permutationTable(finishTurns.map((i) => moves[i].ep.slice(0, 8)));
 	const middle = permutationTable(finishTurns.map((i) => moves[i].ep.slice(8).map((v) => v - 8)));
 	return {
 		twist,
 		flip,
-		slice,
 		corners,
 		edges,
 		middle,
-		twistDepth: distances(twist, slice.table, moves.length),
-		flipDepth: distances(flip, slice.table, moves.length),
+		twistDepth: distances(twist, slice, moves.length),
+		flipDepth: distances(flip, slice, moves.length),
 		cornerDepth: distances(corners, middle, finishTurns.length),
 		edgeDepth: distances(edges, middle, finishTurns.length),
 	};
+}
+
+export type NumericTables = ReturnType<typeof buildNumericTables>;
+
+export function buildTables(cached?: NumericTables) {
+	const slice = sliceTable();
+	return {slice, data: cached ?? buildNumericTables(slice.table), packed: false};
 }

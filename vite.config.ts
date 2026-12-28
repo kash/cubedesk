@@ -69,10 +69,17 @@ export default defineConfig(({command, isSsrBuild}) => {
 			outDir,
 			...(isSsrBuild ? {target: 'node24', minify: false} : {}),
 			rolldownOptions: {
-				input: path.resolve(
-					rootDir,
-					isSsrBuild ? 'server/app.ts' : 'client/components/App.tsx',
-				),
+				input: isSsrBuild
+					? {
+							app: path.resolve(rootDir, 'server/app.ts'),
+							'demo-scramble': path.resolve(
+								rootDir,
+								'server/services/demo-scramble.worker.ts',
+							),
+						}
+					: ['client/components/App.tsx', 'client/overlay.ts'].map((source) =>
+							path.resolve(rootDir, source),
+						),
 				// Optional native modules that aren't installed. Bundled, Vite swaps them for empty stubs, so the
 				// try/require in ws and pg stops throwing and their pure-JS fallbacks are skipped.
 				...(isSsrBuild
@@ -81,7 +88,15 @@ export default defineConfig(({command, isSsrBuild}) => {
 				output: isSsrBuild
 					? {
 							format: 'cjs',
-							entryFileNames: 'app.cjs',
+							codeSplitting: {
+								groups: [
+									{
+										name: 'cube333',
+										test: /[\\/]scramble[\\/](puzzles[\\/]cube333|random)/,
+									},
+								],
+							},
+							entryFileNames: '[name].cjs',
 							chunkFileNames: '[name]-[hash].cjs',
 						}
 					: {
@@ -104,16 +119,19 @@ export default defineConfig(({command, isSsrBuild}) => {
 				},
 		plugins: [
 			{
-				name: 'cubedesk-scramble-notices',
+				name: 'cubedesk-third-party-notices',
 				apply: 'build',
 				generateBundle() {
-					this.emitFile({
-						type: 'asset',
-						fileName: 'scramble-notices.txt',
-						source: readFileSync(
-							path.resolve(rootDir, 'client/util/scramble/NOTICE.txt'),
-						),
-					});
+					for (const [fileName, source] of [
+						['scramble-notices.txt', 'client/util/scramble/NOTICE.txt'],
+						['smart-cube-notices.txt', 'public/smart-cube-notices.txt'],
+					]) {
+						this.emitFile({
+							type: 'asset',
+							fileName,
+							source: readFileSync(path.resolve(rootDir, source)),
+						});
+					}
 				},
 			},
 			legacyCssLayerPlugin(),

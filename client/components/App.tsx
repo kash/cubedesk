@@ -7,19 +7,16 @@ import {initAccountSession} from '@/util/auth/session';
 import {hasFrameFromBundle, initSentry} from '@/util/sentry';
 import {initThemeFromLocalStorage} from '@/util/themes/theme_init';
 import {checkSession} from '@/util/trpc';
-import React from 'react';
 import {createRoot, hydrateRoot} from 'react-dom/client';
-import {HelmetProvider} from 'react-helmet-async';
 import {Provider} from 'react-redux';
 import {BrowserRouter} from 'react-router-dom';
 import {applyMiddleware, createStore} from 'redux';
-import promise from 'redux-promise-middleware';
 import '@/styles/index.css';
 import {thunk} from 'redux-thunk';
 
 const preloadedState = JSON.parse(window.__STORE__);
 initThemeFromLocalStorage(preloadedState?.account?.me?.id);
-const store = createStore(reducers, preloadedState, applyMiddleware(promise, thunk));
+const store = createStore(reducers, preloadedState, applyMiddleware(thunk));
 
 setStore(store);
 initAccountSession(preloadedState?.account?.me?.id);
@@ -58,15 +55,13 @@ const appNode = document.getElementById('app')!;
 
 const tree = (
 	<TRPCProvider>
-		<HelmetProvider>
-			<Provider store={store as any}>
-				<BrowserRouter>
-					<ErrorBoundary>
-						<PageRoutes />
-					</ErrorBoundary>
-				</BrowserRouter>
-			</Provider>
-		</HelmetProvider>
+		<Provider store={store as any}>
+			<BrowserRouter>
+				<ErrorBoundary>
+					<PageRoutes />
+				</ErrorBoundary>
+			</BrowserRouter>
+		</Provider>
 	</TRPCProvider>
 );
 

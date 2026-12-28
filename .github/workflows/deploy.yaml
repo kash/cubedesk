@@ -110,9 +110,11 @@ jobs:
             - name: Smoke test image
               run: |
                   docker run --detach --name smoke --publish 3000:3000 --env ENV=${{ inputs.ENV }} ${{ steps.image.outputs.uri }}
-                  curl --fail --silent --show-error --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/health \
-                    || { docker logs smoke; exit 1; }
-                  docker rm --force smoke
+                  trap 'docker rm --force smoke >/dev/null' EXIT
+                  if ! curl --fail --silent --output /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/health; then
+                      echo "::error::The image failed its startup health check."
+                      exit 1
+                  fi
 
             - name: Push image to Amazon ECR
               run: docker push ${{ steps.image.outputs.uri }}
@@ -138,7 +140,10 @@ jobs:
                   fi
                   echo "::add-mask::$DATABASE_URL"
                   export DATABASE_URL
-                  pnpm exec prisma migrate deploy
+                  if ! pnpm exec prisma migrate deploy >/dev/null 2>&1; then
+                      echo "::error::Database migration failed. Check the migration history in the production database."
+                      exit 1
+                  fi
 
             - name: Deploy to ECS
               id: deploy
@@ -152,6 +157,5 @@ jobs:
               env:
                   CLUSTER: ${{ inputs.ECS_CLUSTER }}
                   SERVICE: ${{ inputs.ECS_SERVICE }}
-                  CONTAINER_NAME: ${{ inputs.CONTAINER_NAME }}
                   TASK_DEFINITION_ARN: ${{ steps.deploy.outputs.task-definition-arn }}
               run: bash scripts/wait-for-ecs-deploy.sh
