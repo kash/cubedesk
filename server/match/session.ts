@@ -4,9 +4,12 @@ import type {PublicUserAccount} from '@/types/user';
 import {getPrisma} from '@/server/database';
 import {verifySessionToken} from '@/server/util/auth';
 
+export type LobbyPace = {seconds: number; games: number};
+
 export type SocketData = {
 	session?: SessionClaims | null;
 	user?: PublicUserAccount;
+	lobbyPace?: LobbyPace;
 };
 
 const roomPrefix = 'auth:';

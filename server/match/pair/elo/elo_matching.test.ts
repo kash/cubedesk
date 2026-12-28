@@ -88,9 +88,14 @@ describe('match players in lobby', () => {
 	});
 
 	function spyOnScramblers(matchLobby: MatchLobby[], versions: number[] = []) {
-		return jest.spyOn(SocketUtils, 'getLobbyScramblers').mockImplementation(() => {
+		return jest.spyOn(SocketUtils, 'getLobbyPlayers').mockImplementation(() => {
 			return Promise.resolve(
-				new Map(matchLobby.map((row, i) => [row.client_id, versions[i] ?? 3])),
+				new Map(
+					matchLobby.map((row, i) => [
+						row.client_id,
+						{scrambleVersion: versions[i] ?? 3, pace: undefined},
+					]),
+				),
 			);
 		});
 	}

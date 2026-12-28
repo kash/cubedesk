@@ -1,26 +1,37 @@
+import type {SocketClient} from '@/server/match/init';
 import {getPrisma} from '@/server/database';
 import {getPlayerPairsByGameType} from '@/server/match/pair/elo/elo_matching';
 import {pairPlayersInRoom} from '@/server/match/pair/start_match';
 import {getClientById} from '@/server/match/util';
 import {getUserEloRatingByEventType} from '@/server/models/elo_rating';
+import {getRecent333Median} from '@/server/models/solve';
+import {logger} from '@/server/services/logger';
 import {acquireRedisLock, createRedisKey, RedisNamespace} from '@/server/services/redis';
 import {GameType} from '@/shared/match/consts';
 import {GameOptionsInput} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
-import {Socket} from 'socket.io';
 
 const PAIRING_IN_PROGRESS_TTL_MS = 4000;
 const pairingInProgressKey = createRedisKey(RedisNamespace.PLAY, 'pairing_in_progress');
 
 export async function joinLobby(
-	client: Socket,
+	client: SocketClient,
 	user: PublicUserAccount,
 	playerCount: number,
 	gameOptions: GameOptionsInput,
 ) {
 	const eventType = gameOptions?.event_type || '333';
-	const {elo} = await getUserEloRatingByEventType(user.id, eventType);
 	const gameType = gameOptions.game_type;
+	const [{elo, games}, seconds] = await Promise.all([
+		getUserEloRatingByEventType(user.id, eventType),
+		gameType === GameType.HEAD_TO_HEAD && eventType === '333'
+			? getRecent333Median(user.id).catch((error) => {
+					logger.warn('Could not load recent 3x3 times for matchmaking', {error});
+					return null;
+				})
+			: null,
+	]);
+	client.data.lobbyPace = seconds === null ? undefined : {seconds, games};
 
 	const deleteTx = getPrisma().matchLobby.deleteMany({
 		where: {
