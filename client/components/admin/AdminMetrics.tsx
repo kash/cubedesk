@@ -5,6 +5,7 @@ import {Card, CardContent, CardHeader} from '@/components/ui/card';
 import {NativeSelect} from '@/components/ui/native-select';
 import {trpc} from '@/util/trpc';
 import React, {useEffect, useState} from 'react';
+import {Link} from 'react-router-dom';
 
 const REGISTERED_SOLVES: MetricsSeries[] = [
 	{key: 'solves', label: 'Registered solves', color: '#69bfa6'},
@@ -180,17 +181,21 @@ export default function AdminMetrics() {
 							days={days}
 							series={TRAINER_SOLVES}
 						/>
-						<AdminMetricsChart title="1v1 games" days={days} series={MATCHES} />
+						<div className="space-y-2">
+							<AdminMetricsChart title="1v1 games" days={days} series={MATCHES} />
+							<p className="text-text/50 px-2 text-xs">
+								These three charts exclude aborted matches.{' '}
+								<Link className="underline" to="/admin/1v1">
+									See all starts and outcomes
+								</Link>
+							</p>
+						</div>
 						<AdminMetricsChart
 							title="1v1 sessions"
 							days={days}
 							series={MATCH_SESSIONS}
 						/>
-						<AdminMetricsChart
-							title="1v1 players"
-							days={days}
-							series={MATCH_PLAYERS}
-						/>
+						<AdminMetricsChart title="1v1 players" days={days} series={MATCH_PLAYERS} />
 						<div className="space-y-2">
 							<AdminMetricsChart
 								title="Import operations"

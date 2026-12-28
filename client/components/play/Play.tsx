@@ -9,6 +9,7 @@ import Lobby from '@/components/play/match/match-popup/Lobby';
 import RankedOverview from '@/components/play/RankedOverview';
 import {Button} from '@/components/ui/button';
 import {cn} from '@/util/cn';
+import {trpc} from '@/util/trpc';
 import {Trophy} from 'phosphor-react';
 import React, {useEffect, useState} from 'react';
 import {Link, useHistory, useLocation} from 'react-router-dom';
@@ -21,6 +22,10 @@ export default function Play() {
 	const {search} = useLocation();
 	const autoJoin = new URLSearchParams(search).has('lobby');
 	const [inLobby, setInLobby] = useState(autoJoin);
+
+	useEffect(() => {
+		void trpc.match.recordPlayVisit.mutate().catch(() => {});
+	}, []);
 
 	useEffect(() => {
 		if (autoJoin) history.replace(PLAY_PATH);

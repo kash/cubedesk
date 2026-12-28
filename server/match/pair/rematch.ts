@@ -1,8 +1,10 @@
 import {MatchConst} from '@/client/shared/match/consts';
+import {getPrisma} from '@/server/database';
 import {getMatchTypeByMatch} from '@/server/match/init';
 import {getRematchRoomName} from '@/server/match/match';
 import {pairPlayersInRoom} from '@/server/match/pair/start_match';
 import {getClientsInRoom, getUserFromClient, SocketType} from '@/server/match/util';
+import {logger} from '@/server/services/logger';
 import {acquireRedisLock, createRedisKey, RedisNamespace} from '@/server/services/redis';
 import {FullMatch} from '@/types/match';
 
@@ -18,7 +20,17 @@ export async function rematchPlayers(match: FullMatch) {
 		}
 	}
 
-	if (playerIds.size < 2 || clientsByUserId.size !== playerIds.size) {
+	const everyoneReady = playerIds.size >= 2 && clientsByUserId.size === playerIds.size;
+	if (playerIds.size === 2 && clientsByUserId.size > 0) {
+		const field = everyoneReady ? 'rematch_accepted_at' : 'rematch_requested_at';
+		void getPrisma()
+			.match.updateMany({
+				where: {id: match.id, [field]: null},
+				data: {[field]: new Date()},
+			})
+			.catch((error) => logger.warn('Could not record rematch interest', {error}));
+	}
+	if (!everyoneReady) {
 		return false;
 	}
 

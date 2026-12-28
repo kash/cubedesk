@@ -1,4 +1,5 @@
 import {getHeadToHeadTarget, getStatusForSolveIndex} from '@/client/shared/game-logic/head-to-head';
+import {classifyMargin} from '@/shared/match/round';
 import {ClientMatch, MatchSession} from '@/types/match';
 import {MatchSolve} from '@/types/solve';
 
@@ -36,10 +37,10 @@ export function getDuel(match: ClientMatch, viewerId: string, session?: MatchSes
 			winner && validSolve(left[index]) && validSolve(right[index])
 				? Math.abs(left[index].time - right[index].time)
 				: null;
-		const close = margin !== null && Math.round(margin * 1000) <= 250;
-		const decisive =
-			margin !== null &&
-			margin >= Math.max(1, Math.min(left[index].time, right[index].time) * 0.2);
+		const {close, decisive} =
+			margin === null
+				? {close: false, decisive: false}
+				: classifyMargin(left[index].time, right[index].time);
 		return {number: index + 1, solves, complete, winner, margin, close, decisive};
 	});
 

@@ -45,6 +45,10 @@ const AdminMetrics = lazyPage(
 	() => import('@/components/admin/AdminMetrics'),
 	'client/components/admin/AdminMetrics',
 );
+const AdminDuels = lazyPage(
+	() => import('@/components/admin/AdminDuels'),
+	'client/components/admin/AdminDuels',
+);
 const AdminTrainer = lazyPage(
 	() => import('@/components/admin/AdminTrainer'),
 	'client/components/admin/AdminTrainer',
@@ -302,6 +306,7 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route(playMatchPath, App, PlayWrapper, HeadToHead),
 
 	// Admin
+	route('/admin/1v1', App, Admin, AdminDuels, true, false, true),
 	route('/admin/metrics', App, Admin, AdminMetrics, true, false, true),
 	route('/admin/reports', App, Admin, Reports, true, false, true),
 	route('/admin/users', App, Admin, AdminUsers, true, false, true),

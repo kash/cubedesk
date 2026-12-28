@@ -55,6 +55,8 @@ model UserAccount {
   integrations                  Integration[]
   matches_won                   Match[]                 @relation("winner")
   match_lobbies                 MatchLobby[]
+  match_searches                MatchSearch[]
+  play_visits                   PlayVisit[]
   match_participations          MatchParticipant[]
   recap_shares                  RecapShare[]
   match_sessions_created        MatchSession[]          @relation("created_by")
@@ -438,7 +440,39 @@ model EmailLog {
   @@map("email_log")
 }
 
+model PlayVisit {
+  user_id String
+  day     DateTime    @db.Date
+  user    UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([day, user_id])
+  @@index([user_id])
+  @@map("play_visit")
+}
+
+model MatchSearch {
+  id         String      @id
+  user_id    String
+  created_at DateTime
+  offered_at DateTime?
+  ready      Boolean
+  ended_at   DateTime
+  outcome    String
+  match_id   String?
+  user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  match      Match?      @relation(fields: [match_id], references: [id], onDelete: SetNull)
+
+  @@index([created_at])
+  @@index([user_id])
+  @@index([match_id])
+  @@map("match_search")
+}
+
 model FriendChallenge {
+  created_at   DateTime?
+  opened_at    DateTime?
+  joined_at    DateTime?
+  completed_at DateTime?
   id           String       @id @default(uuid())
   updated_at   DateTime     @updatedAt
   event_type   String
@@ -453,6 +487,7 @@ model FriendChallenge {
   host         UserAccount? @relation("challenge_host", fields: [host_id], references: [id], onDelete: Cascade)
   friend       UserAccount? @relation("challenge_friend", fields: [friend_id], references: [id], onDelete: Cascade)
 
+  @@index([created_at])
   @@index([host_id, updated_at])
   @@index([friend_id, updated_at])
   @@index([host_guest, updated_at])
@@ -475,6 +510,7 @@ model MatchSession {
   created_by    UserAccount?  @relation("created_by", fields: [created_by_id], references: [id], onDelete: SetNull)
 
   @@index([created_by_id])
+  @@index([created_at])
   @@map("match_session")
 }
 
@@ -491,23 +527,26 @@ enum MatchEndReason {
 }
 
 model Match {
-  end_reason       MatchEndReason?
-  id               String             @id @default(uuid())
-  winner_id        String?
-  winner_deleted   Boolean            @default(false)
-  created_at       DateTime           @default(now())
-  link_code        String             @unique
-  match_session_id String
-  ended_at         DateTime?
-  started_at       DateTime?
-  spectate_code    String?            @unique
-  aborted          Boolean            @default(false)
-  elo_log          EloLog[]
-  game_session     GameSession[]
-  match_session    MatchSession       @relation(fields: [match_session_id], references: [id], onDelete: Cascade)
-  winner           UserAccount?       @relation("winner", fields: [winner_id], references: [id], onDelete: SetDefault)
-  participants     MatchParticipant[]
-  solves           Solve[]
+  searches             MatchSearch[]
+  rematch_requested_at DateTime?
+  rematch_accepted_at  DateTime?
+  end_reason           MatchEndReason?
+  id                   String             @id @default(uuid())
+  winner_id            String?
+  winner_deleted       Boolean            @default(false)
+  created_at           DateTime           @default(now())
+  link_code            String             @unique
+  match_session_id     String
+  ended_at             DateTime?
+  started_at           DateTime?
+  spectate_code        String?            @unique
+  aborted              Boolean            @default(false)
+  elo_log              EloLog[]
+  game_session         GameSession[]
+  match_session        MatchSession       @relation(fields: [match_session_id], references: [id], onDelete: Cascade)
+  winner               UserAccount?       @relation("winner", fields: [winner_id], references: [id], onDelete: SetDefault)
+  participants         MatchParticipant[]
+  solves               Solve[]
 
   @@index([link_code])
   @@index([match_session_id])
@@ -527,6 +566,7 @@ model MatchLobby {
   created_at   DateTime    @default(now())
   client_id    String
   pair_id      String?
+  offered_at   DateTime?
   ready_until  DateTime?
   ready        Boolean     @default(false)
   user         UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)

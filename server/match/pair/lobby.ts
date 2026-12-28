@@ -1,9 +1,10 @@
 import {MatchRoom} from '@/client/shared/match/events';
-import {MatchLobby} from '@/generated/prisma/client';
+import {MatchLobby, Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {getSocketIO, SocketClient} from '@/server/match/init';
 import {getLobbyRoomName} from '@/server/match/match';
 import {MAX_TIME_IN_LOBBY_MS} from '@/server/match/pair/elo/elo_matching';
+import {finishSearch} from '@/server/match/pair/search';
 import {pairPlayersInRoom} from '@/server/match/pair/start_match';
 import {getClientById, getUserFromClient} from '@/server/match/util';
 import {getUserEloRatingByEventType} from '@/server/models/elo_rating';
@@ -67,9 +68,7 @@ export async function joinLobby(client: SocketClient, requestId: string) {
 	await client.join(lobbyRoom);
 	const {previous, entry} = await getPrisma().$transaction(async (tx) => {
 		await tx.$queryRaw`SELECT id FROM user_account WHERE id = ${user.id} FOR UPDATE`;
-		const previous = await tx.$queryRaw<MatchLobby[]>`
-			DELETE FROM match_lobby WHERE user_id = ${user.id} RETURNING *
-		`;
+		const previous = await finishSearch(tx, Prisma.sql`user_id = ${user.id}`, 'replaced');
 		const entry = await tx.matchLobby.create({
 			data: {
 				user_id: user.id,
@@ -94,9 +93,11 @@ export async function joinLobby(client: SocketClient, requestId: string) {
 
 export async function leaveLobby(client: SocketClient) {
 	await client.leave(lobbyRoom);
-	const removed = await getPrisma().$queryRaw<MatchLobby[]>`
-		DELETE FROM match_lobby WHERE client_id = ${client.id} RETURNING *
-	`;
+	const removed = await finishSearch(
+		getPrisma(),
+		Prisma.sql`client_id = ${client.id}`,
+		client.connected ? 'cancelled' : 'disconnected',
+	);
 	await releasePlayers(removed, 'cancelled');
 }
 
@@ -109,16 +110,16 @@ async function releasePlayers(removed: MatchLobby[], reason: LobbyEndReason) {
 
 export async function endSearch(rows: LobbyEntry[]) {
 	if (!rows.length) return;
-	const expired = await getPrisma().$queryRaw<MatchLobby[]>`
-		DELETE FROM match_lobby WHERE id = ANY(${rows.map((row) => row.id)}) AND pair_id IS NULL RETURNING *
-	`;
+	const expired = await finishSearch(
+		getPrisma(),
+		Prisma.sql`id = ANY(${rows.map((row) => row.id)}) AND pair_id IS NULL`,
+		'expired',
+	);
 	notifyEnded(expired, 'expired');
 }
 
 async function closePair(pairId: string, reason: LobbyEndReason) {
-	const entries = await getPrisma().$queryRaw<MatchLobby[]>`
-		DELETE FROM match_lobby WHERE pair_id = ${pairId} RETURNING *
-	`;
+	const entries = await finishSearch(getPrisma(), Prisma.sql`pair_id = ${pairId}`, reason);
 	notifyEnded(entries, reason);
 }
 
@@ -138,14 +139,15 @@ export async function cleanUpPairs(rows: MatchLobby[]) {
 
 export async function offerMatch(a: LobbyEntry, b: LobbyEntry) {
 	const pairId = randomUUID();
-	const deadline = Date.now() + READY_WINDOW_MS;
+	const offeredAt = new Date();
+	const deadline = offeredAt.getTime() + READY_WINDOW_MS;
 	const entries = await getPrisma().matchLobby.updateManyAndReturn({
 		where: {
 			id: {in: [a.id, b.id]},
 			pair_id: null,
 			created_at: {gt: new Date(Date.now() - MAX_TIME_IN_LOBBY_MS)},
 		},
-		data: {pair_id: pairId, ready_until: new Date(deadline)},
+		data: {pair_id: pairId, offered_at: offeredAt, ready_until: new Date(deadline)},
 		include: {user: {select: {username: true}}},
 	});
 	if (entries.length !== 2) {
