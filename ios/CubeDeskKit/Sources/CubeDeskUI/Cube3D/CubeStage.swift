@@ -4,11 +4,6 @@ import SwiftUI
 
 @MainActor
 public final class CubeStage {
-	@Observable
-	final class OrbitState {
-		var canReset = false
-	}
-
 	private struct Placement {
 		var x = SpringValue(0, response: 0.7, damping: 0.86)
 		var y = SpringValue(0, response: 0.7, damping: 0.86)
@@ -16,7 +11,7 @@ public final class CubeStage {
 	}
 
 	public nonisolated static let extentPerEdge: CGFloat = 1.74
-	private static let cameraDistance: Float = 17
+	nonisolated static let cameraDistance: Float = 17
 
 	let scene = SCNScene()
 	let cameraNode = SCNNode()
@@ -34,7 +29,12 @@ public final class CubeStage {
 		didSet { wake() }
 	}
 
-	public var returnsToAngle = true
+	public var returnsToAngle: Bool {
+		get { orbitState.returnsToAngle }
+		set { orbitState.returnsToAngle = newValue }
+	}
+
+	let orbitState: CubeOrbit
 
 	private let orbitNode = SCNNode()
 	private let keyLight = StudioLight()
@@ -59,12 +59,6 @@ public final class CubeStage {
 	private var shake = SpringValue(0, response: 0.22, damping: 0.18)
 	private var drift = SpringValue(0, response: 1.6)
 	private var driftTime: Float = 0
-	private var orbit = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
-	private var orbitVelocity = SIMD2<Float>.zero
-	private var orbitRest: Float = 0
-	let orbitState = OrbitState()
-	private var isReturning = false
-	private var isOrbiting = false
 	private var heldTarget: simd_quatf?
 	private var held = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
 	private weak var host: AnyObject?
@@ -72,7 +66,12 @@ public final class CubeStage {
 	private var onSteady: (() -> Void)?
 	private lazy var clock = FrameClock { [weak self] in self?.advance(by: Float($0)) }
 
-	public init(size: Int = 3, palette: CubePalette = .standard) {
+	public convenience init(size: Int = 3, palette: CubePalette = .standard) {
+		self.init(size: size, palette: palette, orbit: CubeOrbit())
+	}
+
+	init(size: Int, palette: CubePalette = .standard, orbit: CubeOrbit) {
+		orbitState = orbit
 		self.size = size
 		self.palette = palette
 		cache = CubeletGeometryCache(material: material)
@@ -97,6 +96,7 @@ public final class CubeStage {
 		cameraNode.simdPosition = SIMD3(0, 0, Self.cameraDistance)
 		scene.rootNode.addChildNode(cameraNode)
 		scene.rootNode.addChildNode(keyLight.node)
+		orbitState.onMove = { [weak self] in self?.wake() }
 	}
 }
 
@@ -199,34 +199,15 @@ public extension CubeStage {
 	}
 
 	func beginOrbit() {
-		isReturning = false
-		isOrbiting = true
-		orbitState.canReset = returnsToAngle
-		orbitVelocity = .zero
+		orbitState.begin()
 	}
 
 	func orbit(by translation: CGSize) {
-		rotateOrbit(by: SIMD2(Float(translation.width), Float(translation.height)) * 0.0105)
-		wake()
+		orbitState.drag(by: translation)
 	}
 
 	func endOrbit(velocity: CGSize) {
-		isOrbiting = false
-		orbitRest = 0
-		orbitVelocity = simd_clamp(
-			SIMD2(Float(velocity.width), Float(velocity.height)) * 0.0105,
-			SIMD2(repeating: -14),
-			SIMD2(repeating: 14)
-		)
-		wake()
-	}
-
-	internal func resetOrbit(animated: Bool) {
-		orbitVelocity = .zero
-		isReturning = true
-		orbitState.canReset = false
-		if !animated { orbit = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1) }
-		wake()
+		orbitState.end(velocity: velocity)
 	}
 
 	func follow(_ orientation: simd_quatf?) {
@@ -347,16 +328,12 @@ extension CubeStage {
 			morph?.outgoing.container.removeFromParentNode()
 			morph = nil
 		}
-		if !isOrbiting {
+		if !orbitState.isOrbiting {
 			autoplay?.advance(by: time, size: size, queue: morph == nil ? queue : nil)
 		}
 		queue.advance(by: time, on: lattice)
 		advanceSprings(by: time)
-		advanceOrbit(by: time)
-		if !isOrbiting, (isReturning || orbitState.canReset), !needsOrbitReturn, simd_length(orbitVelocity) <= 0.01 {
-			isReturning = false
-			if orbitState.canReset { orbitState.canReset = false }
-		}
+		orbitState.advance(by: time)
 		advanceHeld(by: time)
 		applyPose()
 		countSteadyFrame(lasting: time)
@@ -365,16 +342,12 @@ extension CubeStage {
 	}
 
 	private var needsFrames: Bool {
-		autoplay != nil || isDrifting || onSteady != nil || queue.isMoving || morph != nil || platesAreMoving || isOrbiting
-			|| simd_length(orbitVelocity) > 0.01 || needsOrbitReturn || isTurningInHand
+		autoplay != nil || isDrifting || onSteady != nil || queue.isMoving || morph != nil || platesAreMoving
+			|| orbitState.isMoving || isTurningInHand
 			|| ![
 				placement.x, placement.y, placement.edge, yaw, pitch, perspective,
 				lighting, squeeze, kick, shake, drift,
 			].allSatisfy(\.isSettled)
-	}
-
-	private var needsOrbitReturn: Bool {
-		returnsToAngle && abs(orbit.real) < 0.99999
 	}
 
 	private var isTurningInHand: Bool {
@@ -410,30 +383,6 @@ extension CubeStage {
 		if drift.value > 0.001 { driftTime += time }
 	}
 
-	private func advanceOrbit(by time: Float) {
-		guard !isOrbiting else { return }
-		if simd_length(orbitVelocity) > 0.01 {
-			rotateOrbit(by: orbitVelocity * time)
-			orbitVelocity *= exp(-2.4 * time)
-			return
-		}
-		orbitVelocity = .zero
-		guard needsOrbitReturn else {
-			if returnsToAngle { orbit = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1) }
-			return
-		}
-		orbitRest += time
-		guard isReturning || orbitRest > 0.9 else { return }
-		let identity = simd_quatf(ix: 0, iy: 0, iz: 0, r: orbit.real < 0 ? -1 : 1)
-		let ramp = min((orbitRest - 0.9) / 0.8, 1)
-		orbit = simd_slerp(orbit, identity, 1 - exp(-(isReturning ? 26 : 3.2 * ramp) * time))
-	}
-
-	private func rotateOrbit(by angles: SIMD2<Float>) {
-		let turn = simd_quatf(angle: angles.x, axis: SIMD3(0, 1, 0)) * simd_quatf(angle: angles.y, axis: SIMD3(1, 0, 0))
-		orbit = simd_normalize(turn * orbit)
-	}
-
 	private func applyPose() {
 		guard viewport.width > 0, viewport.height > 0, let camera = cameraNode.camera else { return }
 
@@ -445,7 +394,7 @@ extension CubeStage {
 			yaw: yaw.value + sway + shake.value * 0.32,
 			pitch: pitch.value + nod
 		)
-		orbitNode.simdOrientation = orbit * rotation * held
+		orbitNode.simdOrientation = orbitState.rotation * rotation * held
 		let scale: Float = autoplay == nil ? 1 : 0.93
 		orbitNode.simdScale = SIMD3(repeating: scale - squeeze.value * 0.06 + kick.value * 0.06)
 		scene.lightingEnvironment.intensity = CGFloat(max(lighting.value, 0))

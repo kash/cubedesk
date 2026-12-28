@@ -33,9 +33,17 @@ struct ReplayView: View {
 				)
 				.transition(.opacity)
 			} else {
-				CubeView(stage: replay.stage, isInteractive: false)
-					.gesture(orbit)
-					.transition(.opacity)
+				Group {
+					if let stage = replay.stage {
+						CubeView(stage: stage, isInteractive: false)
+					} else {
+						CubeFaces(colors: replay.initialColors, size: replay.recording.size, orbit: replay.orbit)
+							.accessibilityLabel("Scrambled cube")
+					}
+				}
+				.contentShape(.rect)
+				.gesture(orbit)
+				.transition(.opacity)
 			}
 		}
 		.frame(maxWidth: .infinity)
@@ -46,7 +54,7 @@ struct ReplayView: View {
 		}
 		.accessibilityAddTraits(.isButton)
 		.overlay(alignment: .bottomTrailing) {
-			if !showsFlat { CubeResetButton(stage: replay.stage) }
+			if !showsFlat { CubeResetButton(orbit: replay.orbit) }
 		}
 		.accessibilityHint(showsFlat ? "Shows the cube" : "Shows all sides")
 	}
@@ -70,12 +78,12 @@ struct ReplayView: View {
 	private var orbit: HorizontalPan {
 		HorizontalPan {
 			lastTranslation = .zero
-			replay.stage.beginOrbit()
+			replay.orbit.begin()
 		} onChange: { pan in
-			replay.stage.orbit(by: pan.translation - lastTranslation)
+			replay.orbit.drag(by: pan.translation - lastTranslation)
 			lastTranslation = pan.translation
 		} onEnd: { pan in
-			replay.stage.endOrbit(velocity: pan.velocity)
+			replay.orbit.end(velocity: pan.velocity)
 		}
 	}
 }

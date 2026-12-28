@@ -8,7 +8,9 @@ final class SolveReplay {
 	private static let longestAnimatedSeek = 3
 
 	let recording: RecordedSolve
-	let stage: CubeStage
+	let orbit = CubeOrbit()
+	let initialColors: [CubeFace]
+	private(set) var stage: CubeStage?
 	private(set) var position = 0.0
 	private(set) var isPlaying = false
 
@@ -17,8 +19,15 @@ final class SolveReplay {
 
 	init(_ recording: RecordedSolve) {
 		self.recording = recording
-		stage = CubeStage(size: recording.size)
-		stage.setState(facelets: recording.facelets(after: 0))
+		initialColors = recording.facelets(after: 0).compactMap(CubeFace.init(letter:))
+	}
+
+	private func prepareStage() -> CubeStage {
+		if let stage { return stage }
+		let stage = CubeStage(size: recording.size, orbit: orbit)
+		stage.setState(facelets: recording.facelets(after: shownTurns))
+		self.stage = stage
+		return stage
 	}
 
 	func toggle() {
@@ -27,6 +36,7 @@ final class SolveReplay {
 
 	func play() {
 		if position >= recording.duration { seek(to: 0) }
+		_ = prepareStage()
 		isPlaying = true
 		clock.start()
 	}
@@ -40,6 +50,7 @@ final class SolveReplay {
 		position = min(max(time, 0), recording.duration)
 		let count = position > 0 ? recording.turnCount(at: position) : 0
 		if count == shownTurns { return }
+		let stage = prepareStage()
 		if abs(count - shownTurns) <= Self.longestAnimatedSeek {
 			for index in shownTurns..<max(count, shownTurns) { stage.enqueue(recording.turns[index]) }
 			for index in (count..<max(count, shownTurns)).reversed() { stage.enqueue(recording.turns[index].inverse) }
@@ -50,6 +61,7 @@ final class SolveReplay {
 	}
 
 	private func advance(by time: Double) {
+		guard let stage else { return }
 		position = min(position + time, recording.duration)
 		while shownTurns < recording.turns.count, recording.times[shownTurns] - Self.turnLead <= position {
 			stage.enqueue(recording.turns[shownTurns])

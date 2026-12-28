@@ -5,13 +5,13 @@ import SwiftUI
 struct SmartSolveSection: View {
 	let solve: Solve
 	let details: SolveDetails
+	let replay: SolveReplay?
 	let decimals: Int
 	let font: TimerFont
 	let awaitsSteps: Bool
 	let showReplay: () -> Void
 	let retry: () -> Void
 	@Environment(AppModel.self) private var model
-	@State private var replay: SolveReplay?
 
 	var body: some View {
 		let phases = SolvePhase.phases(
@@ -20,6 +20,7 @@ struct SmartSolveSection: View {
 		VStack(alignment: .leading, spacing: Spacing.xl + Spacing.s) {
 			if let replay {
 				ReplayView(replay: replay, phases: phases, decimals: decimals)
+					.id(ObjectIdentifier(replay))
 			}
 			if hasSteps {
 				DetailSection("Reconstruction") {
@@ -43,12 +44,6 @@ struct SmartSolveSection: View {
 					MovesText(moves: solution, font: font)
 				}
 			}
-		}
-		.task(id: details.smartTurns) {
-			guard let turns = details.smartTurns, let recording = RecordedSolve(
-				eventType: solve.eventType, encodedTurns: turns
-			) else { return }
-			replay = SolveReplay(recording)
 		}
 	}
 

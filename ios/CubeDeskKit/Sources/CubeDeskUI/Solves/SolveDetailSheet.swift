@@ -28,7 +28,7 @@ extension View {
 }
 
 struct SolveDetailSheet: View {
-	private static let openAnimation = Animation.timingCurve(0.22, 0.72, 0.22, 1, duration: 0.34)
+	private static let openAnimation = Animation.timingCurve(0.26, 0.12, 0.24, 1, duration: 0.38)
 
 	let solveID: String
 	@Environment(AppModel.self) private var model
@@ -40,6 +40,7 @@ struct SolveDetailSheet: View {
 	@State private var isOpen = false
 	@State private var drag: CGFloat = 0
 	@State private var details: SolveDetails?
+	@State private var replay: SolveReplay?
 	@State private var hasAskedServer = false
 	@State private var loads = 0
 	@State private var confirmsDelete = false
@@ -98,17 +99,23 @@ struct SolveDetailSheet: View {
 			let library = model.library
 			if details == nil {
 				let stored = await library.storedDetails(for: solveID)
-				withAnimation(Motion.fade) {
-					details = stored
-					hasAskedServer = !library.hasRemoteDetails
-				}
+				show(stored, hasAskedServer: !library.hasRemoteDetails)
 			}
 			guard library.hasRemoteDetails else { return }
 			let loaded = try? await library.details(for: solveID)
-			withAnimation(Motion.fade) {
-				details = loaded ?? details
-				hasAskedServer = true
+			show(loaded ?? details, hasAskedServer: true)
+		}
+	}
+
+	private func show(_ details: SolveDetails?, hasAskedServer: Bool) {
+		withAnimation(Motion.fade) {
+			if details?.smartTurns != self.details?.smartTurns, let solve = model.library.solve(id: solveID) {
+				replay = details?.smartTurns.flatMap {
+					RecordedSolve(eventType: solve.eventType, encodedTurns: $0).map(SolveReplay.init)
+				}
 			}
+			self.details = details
+			self.hasAskedServer = hasAskedServer
 		}
 	}
 
@@ -278,7 +285,7 @@ struct SolveDetailSheet: View {
 	@ViewBuilder private func smartSection(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
 		if let details {
 			SmartSolveSection(
-				solve: solve, details: details, decimals: decimals, font: font, awaitsSteps: !hasAskedServer
+				solve: solve, details: details, replay: replay, decimals: decimals, font: font, awaitsSteps: !hasAskedServer
 			) {
 				withAnimation(Motion.smooth) { scroll.scrollTo(Self.replayID, anchor: .top) }
 			} retry: {

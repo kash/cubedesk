@@ -8,7 +8,7 @@ struct ScramblePuzzle: View {
 	let typeID: String
 	var stage: CubeStage?
 	@AppStorage("timerShowsFlatScramble") private var showsFlat = false
-	@State private var ownStage: CubeStage?
+	@State private var previewOrbit = CubeOrbit()
 	@State private var shownScramble: String?
 
 	static func supports(_ typeID: String) -> Bool {
@@ -18,7 +18,11 @@ struct ScramblePuzzle: View {
 	var body: some View {
 		ZStack {
 			if let size, !showsFlat {
-				cube(size: size)
+				if let stage {
+					cube(stage: stage, size: size)
+				} else {
+					ScrambleCube(scramble: scramble, size: size, orbit: previewOrbit)
+				}
 			} else {
 				ScrambleDrawingView(scramble: scramble, scrambleTypeID: typeID)
 					.transition(.opacity)
@@ -33,33 +37,27 @@ struct ScramblePuzzle: View {
 		}
 		.accessibilityAddTraits(size == nil ? [] : .isButton)
 		.overlay(alignment: .bottomTrailing) {
-			if !showsFlat, size != nil, let cubeStage { CubeResetButton(stage: cubeStage) }
+			if !showsFlat, size != nil { CubeResetButton(orbit: stage?.orbitState ?? previewOrbit) }
 		}
 		.accessibilityHint(size == nil ? "" : showsFlat ? "Shows the cube" : "Shows all sides")
 	}
 
 	private var size: Int? { Self.cubeSizes[typeID] }
 
-	private var cubeStage: CubeStage? { stage ?? ownStage }
-
-	private func cube(size: Int) -> some View {
-		ZStack {
-			if let cubeStage { CubeView(stage: cubeStage, grip: Circle().scale(0.9)) }
-		}
-		.aspectRatio(1, contentMode: .fit)
-		.onChange(of: size, initial: true) { prepare(size: size) }
-		.onChange(of: scramble) { show(scramble, animated: true) }
-		.accessibilityLabel("Scrambled cube")
+	private func cube(stage: CubeStage, size: Int) -> some View {
+		CubeView(stage: stage, grip: Circle().scale(0.9))
+			.aspectRatio(1, contentMode: .fit)
+			.onChange(of: size, initial: true) {
+				stage.setSize(size, animated: false)
+				shownScramble = nil
+				show(scramble, on: stage, animated: false)
+			}
+			.onChange(of: scramble) { show(scramble, on: stage, animated: true) }
+			.accessibilityLabel("Scrambled cube")
 	}
 
-	private func prepare(size: Int) {
-		if let cubeStage { cubeStage.setSize(size, animated: false) } else { ownStage = CubeStage(size: size) }
-		shownScramble = nil
-		show(scramble, animated: false)
-	}
-
-	private func show(_ scramble: String, animated: Bool) {
-		guard let stage = cubeStage, scramble != shownScramble else { return }
+	private func show(_ scramble: String, on stage: CubeStage, animated: Bool) {
+		guard scramble != shownScramble else { return }
 		shownScramble = scramble
 		let turns = LayerTurn.sequence(scramble, size: stage.size)
 		stage.resetToSolved()
