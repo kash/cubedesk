@@ -28,7 +28,7 @@ extension View {
 }
 
 struct SolveDetailSheet: View {
-	private static let openAnimation = Animation.timingCurve(0.26, 0.12, 0.24, 1, duration: 0.38)
+	private static let openAnimation = Animation.timingCurve(0.23, 0.28, 0.21, 1, duration: 0.32)
 
 	let solveID: String
 	@Environment(AppModel.self) private var model
@@ -39,6 +39,7 @@ struct SolveDetailSheet: View {
 	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 	@State private var isOpen = false
 	@State private var drag: CGFloat = 0
+	@State private var drawerHeight: CGFloat = 0
 	@State private var details: SolveDetails?
 	@State private var replay: SolveReplay?
 	@State private var hasAskedServer = false
@@ -53,13 +54,12 @@ struct SolveDetailSheet: View {
 		GeometryReader { proxy in
 			let width = min(proxy.size.width, 780)
 			let columns = verticalSizeClass == .compact && width >= 550 && !typeSize.isAccessibilitySize
-			let isLowered = !isOpen && !reduceMotion
 			let bottom = proxy.safeAreaInsets.bottom
-			let translation = drag
+			let dragFraction = min(1, drag / max(1, drawerHeight + bottom))
+			let hiddenFraction = isOpen ? dragFraction : 1
 			ZStack(alignment: .bottom) {
-				Color.black.opacity(isOpen ? 0.55 * max(0, 1 - drag / proxy.size.height) : 0)
+				Color.black.opacity(0.55 * (1 - hiddenFraction))
 					.ignoresSafeArea()
-					.animation(.easeOut(duration: 0.22), value: isOpen)
 					.onTapGesture { close() }
 					.accessibilityHidden(true)
 				VStack(spacing: 0) {
@@ -67,7 +67,6 @@ struct SolveDetailSheet: View {
 						.frame(maxWidth: .infinity, minHeight: 32)
 						.contentShape(.rect)
 						.onTapGesture { close() }
-						.gesture(pull)
 						.accessibilityLabel("Close solve")
 						.accessibilityAddTraits(.isButton)
 						.accessibilityAction { close() }
@@ -80,12 +79,13 @@ struct SolveDetailSheet: View {
 					}
 				}
 				.frame(width: width)
+				.contentShape(.rect)
+				.gesture(pull)
 				.accessibilityAddTraits(.isModal)
 				.background { glass.padding(.bottom, -bottom) }
 				.opacity(reduceMotion && !isOpen ? 0 : 1)
-				.visualEffect { content, geometry in
-					content.offset(y: isLowered ? geometry.size.height + bottom : translation)
-				}
+				.onGeometryChange(for: CGFloat.self, of: \.size.height) { drawerHeight = $0 }
+				.modifier(DrawerSlide(fraction: reduceMotion ? dragFraction : hiddenFraction, bottom: bottom))
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
 		}
@@ -130,7 +130,8 @@ struct SolveDetailSheet: View {
 
 	private func close(deleting: Bool = false) {
 		guard isOpen else { return }
-		withAnimation(.easeIn(duration: 0.22), completionCriteria: .removed) {
+		let animation = drag > 0 ? Animation.linear(duration: 0.16) : .easeIn(duration: 0.22)
+		withAnimation(animation, completionCriteria: .removed) {
 			isOpen = false
 		} completion: {
 			dismiss()
@@ -138,18 +139,16 @@ struct SolveDetailSheet: View {
 		}
 	}
 
-	private var pull: some Gesture {
-		DragGesture(minimumDistance: 12, coordinateSpace: .global)
-			.onChanged { value in
-				if value.translation.height > abs(value.translation.width) { drag = value.translation.height }
+	private var pull: SolveDismissGesture {
+		SolveDismissGesture { distance in
+			drag = distance
+		} onEnd: { shouldDismiss in
+			if shouldDismiss {
+				close()
+			} else {
+				withAnimation(.smooth(duration: 0.26)) { drag = 0 }
 			}
-			.onEnded { value in
-				if drag > 0, value.predictedEndTranslation.height > 140 {
-					close()
-				} else {
-					withAnimation(.smooth(duration: 0.26)) { drag = 0 }
-				}
-			}
+		}
 	}
 
 	private func content(_ solve: Solve, width: CGFloat, columns: Bool) -> some View {
@@ -238,8 +237,6 @@ struct SolveDetailSheet: View {
 			.padding(.top, Spacing.s)
 			Hairline()
 		}
-		.contentShape(.rect)
-		.simultaneousGesture(pull)
 	}
 
 	private func facts(_ solve: Solve, _ scroll: ScrollViewProxy) -> some View {
@@ -325,6 +322,20 @@ struct SolveDetailSheet: View {
 
 	private func scrambleType(_ solve: Solve) -> String {
 		model.settings.event(id: solve.eventType)?.scramble ?? ""
+	}
+}
+
+private struct DrawerSlide: GeometryEffect {
+	var fraction: CGFloat
+	let bottom: CGFloat
+
+	var animatableData: CGFloat {
+		get { fraction }
+		set { fraction = newValue }
+	}
+
+	func effectValue(size: CGSize) -> ProjectionTransform {
+		ProjectionTransform(CGAffineTransform(translationX: 0, y: fraction * (size.height + bottom)))
 	}
 }
 
