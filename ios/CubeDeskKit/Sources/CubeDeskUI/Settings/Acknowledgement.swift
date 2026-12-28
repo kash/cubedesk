@@ -32,6 +32,16 @@ struct Acknowledgement: Identifiable, Hashable {
 			license: mit("Copyright (c) 2026 Simon Schwartz"),
 			url: URL(string: "https://codeberg.org/Flying-Toast/qiyi_smartcube_protocol")!
 		),
+		Acknowledgement(
+			name: "GiiKER", author: "Koki Takahashi", use: "Bluetooth reports and battery readings",
+			license: mit("Copyright (c) 2018 Koki Takahashi"),
+			url: URL(string: "https://github.com/hakatashi/giiker")!
+		),
+		Acknowledgement(
+			name: "gocube-protocol", author: "oddpetersson", use: "GoCube and Rubik’s Connected",
+			license: mit("Copyright (c) 2020 oddpetersson"),
+			url: URL(string: "https://github.com/oddpetersson/gocube-protocol")!
+		),
 	]
 
 	static let fonts: [Acknowledgement] = [

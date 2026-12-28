@@ -1,6 +1,6 @@
 # Bluetooth cube licensing review (CD-111)
 
-CubeDesk replaced the GAN Gen 1 drivers on web and iOS, along with the web GoCube / Rubik’s Connected driver, GiiKER report parser and AES table initializer. This review covers the drivers below and leaves CubeDesk's own license unchanged.
+CubeDesk replaced the GAN Gen 1, GiiKER, GoCube and Rubik’s Connected drivers on web and iOS, along with the web AES table initializer. This review covers the drivers below and leaves CubeDesk's own license unchanged.
 
 | Component                       | Basis                                                                      | Decision                                                        |
 | ------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------- |
@@ -9,8 +9,9 @@ CubeDesk replaced the GAN Gen 1 drivers on web and iOS, along with the web GoCub
 | MoYu AI 2023 and MHC            | MIT adaptations                                                            | Keep both Bluetooth library notices                             |
 | MoYu32                          | Local packet handling, shared MIT transport, device constants from csTimer | Keep the code and notices                                       |
 | QiYi AI and Tornado V4 AI       | Local driver, MIT protocol examples and recorded device traffic            | Keep the code and include the Schwartz notice on both platforms |
-| GoCube / Rubik’s Connected, web | New driver from an MIT protocol description and device recordings          | Keep the protocol notice                                        |
+| GoCube / Rubik’s Connected      | New drivers from an MIT protocol description and device recordings         | Keep the protocol notice                                        |
 | GiiKER, web                     | MIT transport and sticker mapping, new report parser                       | Keep the Takahashi notice                                       |
+| GiiKER, Swift                   | Native move reader based on the new web driver and MIT device data         | Keep the Takahashi notice                                       |
 | Web AES                         | NIST FIPS 197 forward table and computed inverse                           | Keep                                                            |
 | Swift AES                       | Apple CommonCrypto                                                         | No change needed                                                |
 
@@ -78,6 +79,14 @@ After `pnpm build`, both SmartCube source maps contained the current driver sour
 
 Replaying the [i3SE capture][giiker-capture] through the compiled drivers with simulated GATT reproduced the solved initial state, all 30 moves and two battery readings. All 30 resulting states matched both the recording and cubejs. Disconnect, reconnect, cancellation during setup and all six faces with each of the four turn codes on plain reports passed. All eight [older samples][giiker-samples] produced a solved state. The first sample gives `R'` in both the old and new drivers despite the author’s white-face label. Live pairing and reconnect still need a physical cube.
 
+## GiiKER, GoCube and Rubik’s Connected on iOS
+
+The [GiiKER driver](../ios/CubeDeskKit/Sources/CubeDeskSmartCube/Drivers/GiikerDriver.swift) reads only the latest turn at byte 16. For encrypted reports, the two selectors can each address one of 16 values. Those values match entries 16 through 31 in the [MIT reference][giiker-key] and [web parser](../client/util/giiker/protocol.ts). The first report establishes a baseline. Identical reports are ignored, including the repeated initial snapshot in the [i3SE recording][giiker-capture]. Two successive turns of the same face still count when the reports differ. iOS expands half turns into two quarter turns.
+
+The [GoCube and Rubik’s Connected driver](../ios/CubeDeskKit/Sources/CubeDeskSmartCube/Drivers/ParticulaDriver.swift) follows the [MIT protocol description][gocube] and [web parser](../client/util/gocube/protocol.ts). It checks framing, length and checksum, then accepts a batch only if every turn is valid. Both iOS drivers report turns and battery levels. The app asks the user to confirm a solved cube on initial connection and tracks its position from turns.
+
+Swift replay of the i3SE, [GoCube][go-capture] and [Rubik’s Connected][rubiks-capture] recordings matched 100 turns and six battery readings. Simulated connections covered discovery, solved confirmation, a disconnect after the first turn, automatic reconnect, battery polling and relaunch. Live pairing and reconnect still need a hardware check.
+
 ## Web AES initializer
 
 The [original web initializer](https://github.com/kash/cubedesk/blob/1e72156aea7f0bef62bf96dd73cdea809b528299/client/util/gan/aes.ts#L21-L39) closely resembled a [CC BY-SA 4.0 example][wiki] in its paired variables, shift sequence, rotation helper and loop termination. The development record did not establish direct copying. The initializer and rotation helper have both been removed.
@@ -87,7 +96,7 @@ The [original web initializer](https://github.com/kash/cubedesk/blob/1e72156aea7
 ## Distribution and verification
 
 - CubeDesk declares [GPL-3.0-or-later](../package.json). [csTimer's license][gpl] and [project statement][statement] identify GPLv3. Apply GPLv3 to the original port and its Swift derivative and do not assume permission for later versions. When distributing a covered build, preserve notices, identify changes and provide the license and corresponding source under [GPLv3 §§4–6 and 10](../LICENSE.md). Attribution alone does not grant proprietary rights.
-- The [web notices](../public/smart-cube-notices.txt) include the [Fedotov][mitgan], [Oliva and Fedotov][mitmulti], [Schwartz][mitqi], [Takahashi][mitgiiker] and [oddpetersson][mitgo] grants. The build includes `smart-cube-notices.txt` alongside both the browser and server bundles. The [iOS acknowledgements][ios] retain both Bluetooth library notices and include Simon Schwartz’s MIT notice for the QiYi examples. The MoYu and QiYi source references to csTimer document protocol details. The [GitHub project](https://github.com/Flying-Toast/qiyi_smartcube_protocol/blob/dec3ac226192eff7642e6c5a48e1e8c4982a77f0/README.md) points to the licensed Codeberg repository.
+- The [web notices](../public/smart-cube-notices.txt) include the [Fedotov][mitgan], [Oliva and Fedotov][mitmulti], [Schwartz][mitqi], [Takahashi][mitgiiker] and [oddpetersson][mitgo] grants. The build includes `smart-cube-notices.txt` alongside both the browser and server bundles. The [iOS acknowledgements][ios] include the same five MIT notices. The MoYu and QiYi source references to csTimer document protocol details. The [GitHub project](https://github.com/Flying-Toast/qiyi_smartcube_protocol/blob/dec3ac226192eff7642e6c5a48e1e8c4982a77f0/README.md) points to the licensed Codeberg repository.
 
 ### Compatibility checks
 
