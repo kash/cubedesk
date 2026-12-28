@@ -5,6 +5,7 @@ import {isLazyPage, lazyPage} from '@/components/layout/lazy-page';
 import {prefetchProfileData} from '@/components/profile/profile-data';
 import {prefetchSharedRecap} from '@/components/recap/recap-data';
 import {prefetchSolveData} from '@/components/solve-page/solve-data';
+import {prefetchTrainerData} from '@/components/trainer/trainer-data';
 import {matchPath} from 'react-router-dom';
 
 // Every page is split into its own chunk so a visit only downloads the code for the page it shows
@@ -162,6 +163,7 @@ export interface PageContext extends PageOptions {
 export interface RedirectPath {
 	path: string;
 	redirect: string;
+	status: 301 | 302;
 }
 
 function route(
@@ -202,10 +204,11 @@ function renderBeforeAppLoad(page: PageContext): PageContext {
 	return {...page, renderBeforeAppLoad: true};
 }
 
-function routeRedirect(path: string, redirect: string): RedirectPath {
+function routeRedirect(path: string, redirect: string, status: 301 | 302 = 302): RedirectPath {
 	return {
 		path,
 		redirect,
+		status,
 	};
 }
 
@@ -248,7 +251,20 @@ export const routes: (PageContext | RedirectPath)[] = [
 	noIndex(route('/unsub-emails', null, App, UnsubEmails, false, true, false, true, false)),
 
 	// Trainers
-	route('/trainer/:eventType/:algoType', null, App, Trainer, false),
+	renderBeforeAppLoad(
+		route(
+			'/trainer/:eventType/:algoType',
+			null,
+			App,
+			Trainer,
+			false,
+			false,
+			false,
+			false,
+			false,
+			[prefetchTrainerData],
+		),
+	),
 
 	// Account
 	route('/account/personal-info', App, Account, PersonalInfo),
@@ -280,17 +296,16 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route('/oauth/:integrationType', null, App, OAuthService, true, true, false, true),
 
 	// Redirects
-	routeRedirect('/trainer', '/trainer/333/OLL'),
-	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL'),
-	routeRedirect('/trainer/:eventType/:algoType', '/trainer/333/OLL'),
-	routeRedirect('/trainer-3_oll', '/trainer/333/OLL'),
+	routeRedirect('/trainer', '/trainer/333/OLL', 301),
+	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL', 301),
+	routeRedirect('/trainer-3_oll', '/trainer/333/OLL', 301),
 	routeRedirect('/m/elimination/:linkCode', '/play/elimination/:linkCode'),
 	routeRedirect('/m/head-to-head/:linkCode', '/play/head-to-head/:linkCode'),
 	routeRedirect('/settings', '/settings/timer'),
 	routeRedirect('/account', '/account/personal-info'),
-	routeRedirect('/timer', '/'),
-	routeRedirect('/home', '/'),
-	routeRedirect('/demo', '/'),
+	routeRedirect('/timer', '/', 301),
+	routeRedirect('/home', '/', 301),
+	routeRedirect('/demo', '/', 301),
 	routeRedirect('/community/friends', '/community/friends/list'),
 	routeRedirect('/community', '/community/leaderboards'),
 	routeRedirect('/admin', '/admin/metrics'),

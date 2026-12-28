@@ -12,7 +12,6 @@ export function useTrainerDb() {
 	useEventListener('trainerDbUpdatedEvent', () => setChangeCounter(changeCounter + 1));
 
 	useEffect(() => {
-		// Trainer data belongs to an account, so demo mode has none
 		if (getTrainerDb() || !getMe()) {
 			return;
 		}

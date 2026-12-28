@@ -15,7 +15,7 @@ const COMPARISON_ROWS = [
 	['Open source', 'Yes', 'Yes'],
 	[
 		'Account',
-		'Free account to save solves. You can try the timer without one.',
+		'Use the timer and trainer without an account. Sign up for free to sync solves.',
 		'No account needed',
 	],
 	[
@@ -98,9 +98,11 @@ export default function CubeDeskVsCsTimer() {
 
 			<DocSubheading>A real algorithm trainer</DocSubheading>
 			<DocParagraph>
-				The trainer comes with OLL, PLL, and CLL sets. Pick the cases you&apos;re working
-				on, then drill all of them, a single case, or just your favorites, with scrambles
-				made for each case. You can also build your own trainer for any set of algorithms.
+				Try the <DocLink to="/trainer/333/OLL">3x3 OLL trainer</DocLink>,{' '}
+				<DocLink to="/trainer/333/PLL">3x3 PLL trainer</DocLink>, or{' '}
+				<DocLink to="/trainer/222/CLL">2x2 CLL trainer</DocLink> without an account.
+				Practice one case, a full set, or your favorites with scrambles made for each case.
+				Sign up to build your own trainer for any set of algorithms.
 			</DocParagraph>
 
 			<DocSubheading>Cubing with other people</DocSubheading>

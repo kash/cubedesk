@@ -1,3 +1,4 @@
+import type {DemoTrainerSettings} from '@/db/trainer/init';
 import {CubedeskDb, getDemoDatabase} from '@/db/persist/database';
 import {Solve} from '@/types/solve';
 
@@ -27,6 +28,22 @@ export function clearDemoSolves(): Promise<void> {
 	return runDemoWrite('clear', (db) => db.demoSolves.clear());
 }
 
+export async function loadDemoTrainerSettings(): Promise<DemoTrainerSettings[]> {
+	try {
+		return (await getDemoDatabase()?.demoTrainerSettings.toArray()) ?? [];
+	} catch (error) {
+		console.error('Could not load demo trainer settings', error);
+		return [];
+	}
+}
+
+export function saveDemoTrainerSettings(settings: DemoTrainerSettings) {
+	const {id, overrides, favorite, learning_state, user_solutions} = settings;
+	void runDemoWrite('save trainer settings', (db) =>
+		db.demoTrainerSettings.put({id, overrides, favorite, learning_state, user_solutions}),
+	);
+}
+
 async function runDemoWrite(label: string, write: (db: CubedeskDb) => Promise<unknown>) {
 	const db = getDemoDatabase();
 	if (!db) {
@@ -36,6 +53,6 @@ async function runDemoWrite(label: string, write: (db: CubedeskDb) => Promise<un
 	try {
 		await write(db);
 	} catch (error) {
-		console.error(`Demo solve write failed (${label})`, error);
+		console.error(`Demo write failed (${label})`, error);
 	}
 }

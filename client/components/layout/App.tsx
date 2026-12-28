@@ -7,6 +7,8 @@ import {updateThemeColors} from '@/components/layout/themes';
 import TopNav from '@/components/layout/TopNav';
 import Wrapper from '@/components/layout/wrapper/Wrapper';
 import {DemoImportProvider} from '@/components/login/DemoImport';
+import {getTrainerName} from '@/components/trainer/trainer-data';
+import {getTrainerPath} from '@/shared/trainer/sets';
 import {UserAccount} from '@/types/user';
 import {loadTimerFont} from '@/util/fonts/timer_font';
 import {useGeneral} from '@/util/hooks/useGeneral';
@@ -17,6 +19,7 @@ import {initSocketIO} from '@/util/socket/socketio';
 import {whenIdle} from '@/util/when_idle';
 import React, {ReactNode, useCallback, useEffect, useLayoutEffect} from 'react';
 import {useDispatch} from 'react-redux';
+import {useRouteMatch} from 'react-router-dom';
 import {Dispatch} from 'redux';
 
 interface Props {
@@ -55,12 +58,15 @@ export default function App(props: Props = {}) {
 }
 
 function AppContent(props: Props) {
-	const {path, standalone, children, hideTopNav, restricted, renderBeforeAppLoad} = props;
+	const {path, standalone, children, hideTopNav, restricted} = props;
 
 	const dispatch = useDispatch();
 	const appLoaded = useGeneral('app_loaded');
 	const me = useMe();
 	const timerFontFamily = useSettings('timer_font_family');
+	const {eventType, algoType} = useRouteMatch<{eventType: string; algoType: string}>().params;
+	const trainerSet = eventType && algoType && getTrainerName(eventType, algoType);
+	const renderBeforeAppLoad = props.renderBeforeAppLoad && !(me && trainerSet);
 
 	useEffect(() => {
 		if (appLoaded) {
@@ -121,16 +127,31 @@ function AppContent(props: Props) {
 		children: null,
 	};
 
+	const pagePath = trainerSet ? getTrainerPath(eventType, algoType) : (path ?? '');
+
 	return (
 		<>
 			<Header
-				path={path ?? ''}
+				path={pagePath}
 				title={
-					path === '/' && !me
-						? "CubeDesk - Rubik's Cube Timer | 1v1 | Trainer"
-						: undefined
+					trainerSet
+						? `${trainerSet} Trainer – Algorithms & Practice Timer | CubeDesk`
+						: path === '/' && !me
+							? "CubeDesk - Rubik's Cube Timer | 1v1 | Trainer"
+							: undefined
 				}
-			/>
+				description={
+					trainerSet
+						? `Practice ${trainerSet} algorithms with diagrams, case-specific scrambles and a free timer. Drill individual cases or your favorites without signing up.`
+						: path === '/' && !me
+							? "Time Rubik's Cube solves, track averages and practice algorithms for free. Start without an account or sign up to sync your solves across devices."
+							: undefined
+				}
+			>
+				{(path === '/' || trainerSet) && (
+					<link rel="canonical" href={`${process.env.BASE_URI}${pagePath}`} />
+				)}
+			</Header>
 			{me && !renderBeforeAppLoad ? <LoadingCover fadeOut={appLoaded} /> : null}
 			{appLoaded || renderBeforeAppLoad || (!me && path === '/') ? (
 				<Wrapper {...wrapperProps}>{children}</Wrapper>

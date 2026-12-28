@@ -12,17 +12,41 @@ import {
 } from '@/types/trainer';
 
 export interface TrainerAlgorithmExtended extends TrainerAlgorithmRecord {
+	demo_mode?: boolean;
 	overrides?: AlgorithmOverrideInput | null;
 	favorite?: boolean;
 	learning_state: TrainerLearningStateValue;
 	user_solutions: TrainerUserSolution[];
 }
 
-// Refetched on every load, so it is never persisted. Null until trainer data has loaded.
+export type DemoTrainerSettings = Pick<
+	TrainerAlgorithmExtended,
+	'id' | 'overrides' | 'favorite' | 'learning_state' | 'user_solutions'
+>;
+
 let trainerDb: MemoryTable<TrainerAlgorithmExtended> | null = null;
 
 export function getTrainerDb(): MemoryTable<TrainerAlgorithmExtended> | null {
 	return trainerDb;
+}
+
+export function initDemoTrainerDb(algos: TrainerAlgorithm[], settings: DemoTrainerSettings[]) {
+	trainerDb = createDemoTrainerDb(algos, settings);
+}
+
+export function createDemoTrainerDb(algos: TrainerAlgorithm[], settings: DemoTrainerSettings[]) {
+	const byId = new Map(settings.map((row) => [row.id, row]));
+	const table = new MemoryTable<TrainerAlgorithmExtended>();
+	for (const algo of algos) {
+		table.insert({
+			...algo,
+			learning_state: 'not_started',
+			user_solutions: [],
+			...byId.get(algo.id),
+			demo_mode: true,
+		});
+	}
+	return table;
 }
 
 export function initTrainerDb(

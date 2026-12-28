@@ -12,14 +12,14 @@ import {stackMatConnected, useStackMat} from '@/components/timer/time-display/st
 import StartInstructions from '@/components/timer/time-display/StartInstructions';
 import {useTimerContext} from '@/components/timer/Timer';
 import {MOBILE_FONT_SIZE_MULTIPLIER} from '@/db/settings/update';
-import {fetchSolveCount} from '@/db/solves/query';
+import {fetchDemoSolveCount} from '@/db/solves/query';
 import {getEventTypeName} from '@/util/cubes/util';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
 import {clsx} from 'clsx';
-import React, {ReactNode, useEffect, useRef, useState} from 'react';
+import React, {ReactNode, useCallback, useEffect, useRef, useState} from 'react';
 
 export default function TimeDisplay() {
 	const context = useTimerContext();
@@ -58,8 +58,10 @@ export default function TimeDisplay() {
 	const [showFirstSolveHint, setShowFirstSolveHint] = useState(false);
 
 	useEffect(() => {
-		setShowFirstSolveHint(!!context.demoMode && fetchSolveCount({demo_mode: true}) === 0);
-	}, [context.demoMode, solveDbVersion]);
+		setShowFirstSolveHint(
+			!!context.demoMode && fetchDemoSolveCount(context.solvesFilter) === 0,
+		);
+	}, [context.demoMode, context.solvesFilter, solveDbVersion]);
 
 	const mobileMode = useGeneral('mobile_mode');
 	const shortLandscape = useGeneral('short_landscape');
@@ -68,18 +70,7 @@ export default function TimeDisplay() {
 		timerTimeSize *= MOBILE_FONT_SIZE_MULTIPLIER;
 	}
 
-	useEffect(() => {
-		if (timerCounter.current && !solving && finalTime) {
-			stopInterval();
-		} else if (!timerCounter.current && timeStartedAt) {
-			startInterval();
-		}
-		if (!solving && finalTime !== undefined && finalTime < 0) {
-			setTime(0);
-		}
-	}, [solving, finalTime, timeStartedAt]);
-
-	function stopInterval() {
+	const stopInterval = useCallback(() => {
 		timerLocked.current = true;
 
 		if (finalTime === undefined || finalTime < 0) {
@@ -97,9 +88,9 @@ export default function TimeDisplay() {
 		if (zeroOutTimeAfterSolve) {
 			setTime(0);
 		}
-	}
+	}, [finalTime, zeroOutTimeAfterSolve]);
 
-	function startInterval() {
+	const startInterval = useCallback(() => {
 		if (timerCounter.current) {
 			return;
 		}
@@ -114,7 +105,18 @@ export default function TimeDisplay() {
 			setTime(runningTime);
 		};
 		timerCounter.current = requestAnimationFrame(tick);
-	}
+	}, [solving, finalTime, timeStartedAt]);
+
+	useEffect(() => {
+		if (timerCounter.current && !solving && finalTime) {
+			stopInterval();
+		} else if (!timerCounter.current && timeStartedAt) {
+			startInterval();
+		}
+		if (!solving && finalTime !== undefined && finalTime < 0) {
+			setTime(0);
+		}
+	}, [solving, finalTime, timeStartedAt, startInterval, stopInterval]);
 
 	if (manualEntry && !timesOnDevice(timerType)) {
 		return <Manual />;

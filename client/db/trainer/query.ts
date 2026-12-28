@@ -4,14 +4,15 @@ import {fetchRecords, fetchUniqueValuesByField} from '@/db/util';
 
 export type FilterTrainerOptions = RecordQuery<TrainerAlgorithmExtended>;
 
-export function fetchTrainerAlgorithmEventTypes() {
-	const db = getTrainerDb();
+export function fetchTrainerAlgorithmEventTypes(db = getTrainerDb()) {
 	if (!db) return [];
 	return fetchUniqueValuesByField(db, {}, 'event_type');
 }
 
-export function fetchTrainerAlgorithmTypes(options: FilterTrainerOptions = {}) {
-	const db = getTrainerDb();
+export function fetchTrainerAlgorithmTypes(
+	options: FilterTrainerOptions = {},
+	db = getTrainerDb(),
+) {
 	if (!db) return [];
 	return fetchUniqueValuesByField(db, options, 'algo_type');
 }

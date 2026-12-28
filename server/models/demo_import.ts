@@ -1,8 +1,9 @@
-import {prepareSmartSolve} from '@/server/util/solve/solve_method';
 import type {PrismaClient} from '@/generated/prisma/client';
+import {prepareSmartSolve} from '@/server/util/solve/solve_method';
+import {trainerAlgorithmSchema} from '@/shared/trainer/catalog';
 import {TRPCError} from '@trpc/server';
-import {z} from 'zod';
 import {randomUUID} from 'crypto';
+import {z} from 'zod';
 
 const timestamp = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).nullable();
 export const demoImportInput = z
@@ -13,6 +14,8 @@ export const demoImportInput = z
 					id: z.uuid(),
 					raw_time: z.number().nonnegative(),
 					event_type: z.string().min(1),
+					trainer_name: trainerAlgorithmSchema.shape.id.nullish(),
+					training_session_id: z.uuid().nullish(),
 					scramble: z.string(),
 					started_at: timestamp,
 					ended_at: timestamp,
@@ -28,10 +31,24 @@ export const demoImportInput = z
 			.min(1)
 			.max(10000),
 		destination: z.discriminatedUnion('kind', [
+			z.object({kind: z.literal('trainer')}),
 			z.object({kind: z.literal('existing'), sessionId: z.string().min(1)}),
 			z.object({kind: z.literal('new'), name: z.string().trim().min(1).max(100)}),
 		]),
 	})
+	.refine(
+		({solves}) => solves.every((solve) => !!solve.trainer_name === !!solve.training_session_id),
+		{
+			message: 'Trainer solves require a case and a training session',
+		},
+	)
+	.refine(
+		({solves, destination}) =>
+			solves.every((solve) => !!solve.trainer_name) === (destination.kind === 'trainer'),
+		{
+			message: 'Only timer solves need a destination session',
+		},
+	)
 	.refine(({solves}) => new Set(solves.map((solve) => solve.id)).size === solves.length, {
 		message: 'Duplicate solve IDs',
 	});
@@ -51,14 +68,31 @@ export async function importDemoSolves(
 		});
 		const existing = await tx.solve.findMany({
 			where: {id: {in: input.solves.map((solve) => solve.id)}},
-			select: {id: true, user_id: true, session_id: true},
+			select: {
+				id: true,
+				user_id: true,
+				session_id: true,
+				trainer_name: true,
+				training_session_id: true,
+			},
 		});
 		if (existing.length) {
-			const sessionId = existing[0].session_id;
+			const sessionId = existing.find((solve) => !solve.trainer_name)?.session_id ?? null;
+			const byId = new Map(input.solves.map((solve) => [solve.id, solve]));
 			if (
 				existing.length !== input.solves.length ||
-				!sessionId ||
-				existing.some((solve) => solve.user_id !== userId || solve.session_id !== sessionId)
+				existing.some((row) => {
+					const solve = byId.get(row.id);
+					return (
+						!solve ||
+						row.user_id !== userId ||
+						(row.trainer_name ?? null) !== (solve.trainer_name ?? null) ||
+						(row.training_session_id ?? null) !== (solve.training_session_id ?? null) ||
+						(solve.trainer_name
+							? row.session_id !== null
+							: !sessionId || row.session_id !== sessionId)
+					);
+				})
 			) {
 				throw new TRPCError({
 					code: 'CONFLICT',
@@ -68,7 +102,7 @@ export async function importDemoSolves(
 			return {sessionId, count: existing.length};
 		}
 
-		let sessionId: string;
+		let sessionId: string | null = null;
 		if (input.destination.kind === 'existing') {
 			const session = await tx.session.findFirst({
 				where: {id: input.destination.sessionId, user_id: userId},
@@ -79,7 +113,7 @@ export async function importDemoSolves(
 					message: 'That session is no longer available. Choose another session.',
 				});
 			sessionId = session.id;
-		} else {
+		} else if (input.destination.kind === 'new') {
 			await tx.session.updateMany({
 				where: {user_id: userId},
 				data: {order: {increment: 1}, rev},
@@ -93,14 +127,16 @@ export async function importDemoSolves(
 			data: input.solves.map((solve) => ({
 				...prepareSmartSolve(solve),
 				user_id: userId,
-				session_id: sessionId,
+				session_id: solve.trainer_name ? null : sessionId,
 				time: solve.dnf ? -1 : solve.raw_time + (solve.plus_two ? 2 : 0),
-				from_timer: true,
+				from_timer: !solve.trainer_name,
 				bulk: false,
 				rev,
 			})),
 		});
-		await tx.setting.update({where: {user_id: userId}, data: {session_id: sessionId}});
+		if (sessionId) {
+			await tx.setting.update({where: {user_id: userId}, data: {session_id: sessionId}});
+		}
 		return {sessionId, count: input.solves.length};
 	});
 }

@@ -1,20 +1,37 @@
-import {initTrainerDb} from '@/db/trainer/init';
+import {getMe} from '@/components/store';
+import {loadDemoTrainerSettings} from '@/db/persist/demo';
+import {initDemoTrainerDb, initTrainerDb} from '@/db/trainer/init';
 import {Serialized} from '@/types/serialized';
-import {AlgorithmOverrideInput, CustomTrainerWithUser, TrainerFavorite} from '@/types/trainer';
-import {trpc} from '@/util/trpc';
+import {
+	AlgorithmOverrideInput,
+	CustomTrainerWithUser,
+	TrainerAlgorithm,
+	TrainerFavorite,
+} from '@/types/trainer';
 import {emitEvent} from '@/util/event_handler';
+import {trpc} from '@/util/trpc';
 
 let pending: Promise<void> | null = null;
 
-export function initTrainerData(): Promise<void> {
+export function initTrainerData(catalog?: TrainerAlgorithm[] | null): Promise<void> {
 	if (!pending)
-		pending = loadTrainerData().finally(() => {
+		pending = loadTrainerData(catalog).finally(() => {
 			pending = null;
 		});
 	return pending;
 }
 
-async function loadTrainerData() {
+async function loadTrainerData(catalog?: TrainerAlgorithm[] | null) {
+	if (!getMe()) {
+		const [algos, settings] = await Promise.all([
+			catalog ?? trpc.trainer.algorithms.query(),
+			loadDemoTrainerSettings(),
+		]);
+		initDemoTrainerDb(algos, settings);
+		emitEvent('trainerDbUpdatedEvent');
+		return;
+	}
+
 	const [customAlgos, algos, overrides, favorites, progress, solutions] = await Promise.all([
 		trpc.customTrainer.list.query(),
 		trpc.trainer.algorithms.query(),

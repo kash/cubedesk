@@ -130,7 +130,7 @@ function TimerFooter({timerStarted}: Props) {
 		>
 			{timerLayout === 'bottom' && (
 				<div className="absolute bottom-[calc(100%+16px)] left-0 w-full px-4">
-					<SignupPrompt />
+					<SignupPrompt solvesFilter={context.solvesFilter} />
 					<SolveSyncNotice />
 					{context.discordPrompt && !mobileFooterOpen && (
 						<div className="-mb-4">

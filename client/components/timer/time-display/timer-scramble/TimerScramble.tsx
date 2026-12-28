@@ -61,7 +61,9 @@ export default function TimerScramble() {
 		selection.current = {eventType, sessionId, empty};
 		if (!changed && !empty) return;
 
-		if (lockedScramble && !timeStartedAt) {
+		if (context.customScrambleFunc) {
+			resetScramble(context);
+		} else if (lockedScramble && !timeStartedAt) {
 			cancelScrambleReset();
 			setTimerParam('scramble', lockedScramble);
 			setTimerParam('scrambleLocked', true);
