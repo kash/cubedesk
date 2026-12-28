@@ -10,6 +10,9 @@ import {TRPCError} from '@trpc/server';
 import {createHash} from 'node:crypto';
 
 const INSERT_BATCH_SIZE = 1000;
+const TRANSACTION_TIMEOUT_MS = 120_000;
+const TRANSACTION_WAIT_MS = 5_000;
+const ATTEMPT_TIMEOUT_MS = TRANSACTION_TIMEOUT_MS + TRANSACTION_WAIT_MS + 30_000;
 
 export interface ImportInput {
 	attemptId: string;
@@ -58,6 +61,22 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 						'This import ID is already in use. Reload the import file to start a new attempt.',
 				});
 			}
+			if (
+				existing.status === 'pending' &&
+				Date.now() - existing.started_at.getTime() > ATTEMPT_TIMEOUT_MS
+			) {
+				await db.importAttempt.updateMany({
+					where: {id: input.attemptId, status: 'pending'},
+					data: {
+						status: 'failed',
+						failure_code: 'IMPORT_INTERRUPTED',
+						completed_at: new Date(),
+					},
+				});
+				return outcome(
+					await db.importAttempt.findUniqueOrThrow({where: {id: input.attemptId}}),
+				);
+			}
 			return outcome(existing);
 		}
 		logger.error('Could not record import attempt', {
@@ -101,13 +120,18 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 				let savedSolves = 0;
 				for (let i = 0; i < input.solves.length; i += INSERT_BATCH_SIZE) {
 					const batch = input.solves.slice(i, i + INSERT_BATCH_SIZE);
-					const {count} = await tx.solve.createMany({
-						data: prepareImportedSolves(userId, batch).map((solve) => ({
-							...solve,
-							rev,
-						})),
-					});
-					savedSolves += count;
+					const rows = prepareImportedSolves(userId, batch);
+					savedSolves += await tx.$executeRaw`
+						INSERT INTO solve (
+							id, user_id, time, raw_time, event_type, scramble, session_id,
+							started_at, ended_at, dnf, plus_two, notes, trainer_name, bulk,
+							inspection_time, is_smart_cube, smart_turns, smart_turn_count, from_timer, rev
+						)
+						SELECT id, user_id, time, raw_time, event_type, scramble, session_id,
+							started_at, ended_at, dnf, plus_two, notes, trainer_name, bulk,
+							inspection_time, is_smart_cube, smart_turns, smart_turn_count, from_timer, ${rev}
+						FROM json_populate_recordset(NULL::solve, ${JSON.stringify(rows)}::json)
+					`;
 				}
 				const ordered = await tx.session.findMany({
 					where: {user_id: userId},
@@ -125,7 +149,7 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 						update: {import_prompt_hidden: true},
 					});
 				return tx.importAttempt.update({
-					where: {id: input.attemptId},
+					where: {id: input.attemptId, status: 'pending'},
 					data: {
 						status: 'succeeded',
 						saved_sessions: sessions.count,
@@ -134,7 +158,7 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 					},
 				});
 			},
-			{timeout: 120_000, maxWait: 5_000},
+			{timeout: TRANSACTION_TIMEOUT_MS, maxWait: TRANSACTION_WAIT_MS},
 		);
 		return outcome(result);
 	} catch (error) {
