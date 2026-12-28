@@ -91,6 +91,7 @@ export function createChallenge(userId: string, event: string, target: number) {
 			event_type: event,
 			target,
 			host_id: userId,
+			created_at: new Date(),
 		},
 		select: {id: true},
 	});
@@ -121,6 +122,10 @@ export async function getChallenge(id: string, player: ChallengePlayer | null) {
 	}
 	const format = {event: race.event_type, target: race.target};
 	if (hasFriend(race)) return {state: 'full' as const, ...format};
+	if (!race.opened_at) {
+		await getPrisma()
+			.$executeRaw`UPDATE friend_challenge SET opened_at = ${new Date()} WHERE id = ${id} AND opened_at IS NULL`;
+	}
 	return {state: 'open' as const, ...format, host: race.host?.username ?? 'A guest'};
 }
 
@@ -129,7 +134,10 @@ export async function joinChallenge(id: string, player: ChallengePlayer) {
 	if (view.state === 'playing') return view;
 	const result = await getPrisma().friendChallenge.updateMany({
 		where: {id, friend_id: null, friend_guest: null},
-		data: 'userId' in player ? {friend_id: player.userId} : {friend_guest: player.guest},
+		data: {
+			joined_at: new Date(),
+			...('userId' in player ? {friend_id: player.userId} : {friend_guest: player.guest}),
+		},
 	});
 	if (!result.count) {
 		throw new TRPCError({code: 'CONFLICT', message: 'This challenge already has two players.'});
@@ -195,6 +203,14 @@ export async function submitChallengeRound(
 			data: host ? {host_times: {push: time}} : {friend_times: {push: time}},
 			...scoreboard,
 		});
-		return {state: 'playing' as const, ...participantView(updated, host)};
+		const view = participantView(updated, host);
+		if (view.finished) {
+			await tx.friendChallenge.update({
+				where: {id},
+				data: {completed_at: new Date()},
+				select: {id: true},
+			});
+		}
+		return {state: 'playing' as const, ...view};
 	});
 }

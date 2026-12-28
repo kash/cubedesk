@@ -5,18 +5,24 @@ import {scaleLinear, scalePoint} from '@visx/scale';
 import {LinePath} from '@visx/shape';
 import React, {useId, useState} from 'react';
 
-export type MetricsSeries = {
-	key: Exclude<keyof AdminMetricsDay, 'date'>;
+export type MetricsSeries<K extends string = Exclude<keyof AdminMetricsDay, 'date'>> = {
+	key: K;
 	label: string;
 	color: string;
 };
-interface Props {
+interface Props<K extends string> {
 	title: string;
-	days: AdminMetricsDay[];
-	series: MetricsSeries[];
+	days: ({date: string} & Record<K, number>)[];
+	series: MetricsSeries<K>[];
 }
 
-function Plot({title, days, series, width, height}: Props & {width: number; height: number}) {
+function Plot<K extends string>({
+	title,
+	days,
+	series,
+	width,
+	height,
+}: Props<K> & {width: number; height: number}) {
 	const [selectedDate, setSelectedDate] = useState<string | null>(null);
 	const tooltipId = useId();
 	const activeIndex = days.findIndex((day) => day.date === selectedDate);
@@ -228,7 +234,7 @@ function Plot({title, days, series, width, height}: Props & {width: number; heig
 	);
 }
 
-export default function AdminMetricsChart(props: Props) {
+export default function AdminMetricsChart<K extends string>(props: Props<K>) {
 	return (
 		<Card className="min-w-0 gap-3 py-4 sm:gap-4 sm:py-6">
 			<CardHeader className="px-4 sm:px-6">

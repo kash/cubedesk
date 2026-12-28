@@ -1,4 +1,5 @@
 import {MatchConst} from '@/client/shared/match/consts';
+import {getPrisma} from '@/server/database';
 import {createGameOptions} from '@/server/models/game_options';
 import {
 	createMatch,
@@ -15,6 +16,15 @@ import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
 export const matchRouter = router({
+	recordPlayVisit: protectedProcedure.mutation(async ({ctx}) => {
+		const day = new Date();
+		day.setUTCHours(0, 0, 0, 0);
+		await getPrisma().playVisit.createMany({
+			data: [{user_id: ctx.user.id, day}],
+			skipDuplicates: true,
+		});
+	}),
+
 	rankedOverview: protectedProcedure.query(({ctx}) => getRankedOverview(ctx.user.id)),
 
 	byLinkCode: protectedProcedure

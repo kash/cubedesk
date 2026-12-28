@@ -12,6 +12,7 @@ import {
 } from '@/server/models/user_account';
 import {deleteUserAccount} from '@/server/resources/delete_account';
 import {getAdminMetrics} from '@/server/services/admin_metrics';
+import {getDuelMetrics} from '@/server/services/duel_metrics';
 import {resolveReportsOfUserId} from '@/server/trpc/routers/report';
 import {adminProcedure, router} from '@/server/trpc/trpc';
 import {clearExpiredBan} from '@/server/util/auth';
@@ -37,6 +38,7 @@ async function getUserOrThrow(userId: string) {
 // these were effectively admin-only. Kept as adminProcedure for parity.
 export const adminRouter = router({
 	getMetrics: adminProcedure.query(() => getAdminMetrics()),
+	getDuelMetrics: adminProcedure.query(() => getDuelMetrics()),
 	searchUsers: adminProcedure
 		.input(
 			z.object({

@@ -22,3 +22,11 @@ export function getRoundWinner<T extends RoundPlayer>(players: T[], index: numbe
 
 	return tied ? undefined : winner;
 }
+
+export function classifyMargin(a: number, b: number) {
+	const gap = Math.abs(a - b);
+	return {
+		close: Math.round(gap * 1000) <= 250,
+		decisive: gap >= Math.max(1, Math.min(a, b) * 0.2),
+	};
+}
