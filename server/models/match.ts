@@ -84,7 +84,7 @@ export function toSpectatorMatch(match: FullMatch): SpectatorMatch {
 }
 
 function generateMatchCode() {
-	return generateId(22);
+	return generateId(10);
 }
 
 export async function getMatchByLinkCode(code: string, includeChat?: boolean) {
