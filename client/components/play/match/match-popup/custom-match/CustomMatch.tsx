@@ -1,10 +1,9 @@
 import CopyText from '@/components/common/CopyText';
 import Loading from '@/components/common/Loading';
-import {Badge} from '@/components/ui/badge';
+import {getMatchUrl} from '@/components/play/helpers/links';
 import {useMatchPopupContext} from '@/components/play/match/match-popup/MatchPopup';
-import {getGameMetaData} from '@/components/play/Play';
+import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
-import {GameType} from '@/shared/match/consts';
 import {Match} from '@/types/match';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {toastError} from '@/util/toast';
@@ -12,80 +11,28 @@ import {trpc} from '@/util/trpc';
 import {ArrowRight, Eye} from 'phosphor-react';
 import React, {useEffect, useState} from 'react';
 
-export function getMatchLinkBase(gameType: GameType) {
-	const gameMetaData = getGameMetaData(gameType);
-
-	const origin = window.location.origin;
-	return `${origin}/m/${gameMetaData.id}/`;
-}
-
 export default function CustomMatch() {
 	const {minPlayers, maxPlayers, eventType, matchType} = useMatchPopupContext();
 
 	const [showChallengeLink, setShowChallengeLink] = useState(false);
-	const [creatingLink, setCreatingLink] = useState(false);
-	const [match, setMatch] = useState<Match | null>(null);
+	const [match, setMatch] = useState<Pick<Match, 'link_code' | 'spectate_code'> | null>(null);
 
-	// Need another page (?) for when additional options are required for the custom match
 	useEffect(() => {
-		createChallenge();
-	}, []);
-
-	function toggleShowChallengeLink() {
-		setShowChallengeLink(!showChallengeLink);
-	}
-
-	async function createChallenge() {
-		if (creatingLink) {
-			return;
-		}
-
-		setCreatingLink(true);
-
-		try {
-			const newMatch = await trpc.match.createWithNewSession.mutate({
+		trpc.match.createWithNewSession
+			.mutate({
 				min_players: minPlayers,
 				max_players: maxPlayers,
 				event_type: eventType,
 				match_type: matchType,
-			});
-
-			// CustomMatch only reads id/link_code/spectate_code, which serialize unchanged
-			setMatch(newMatch as unknown as Match);
-			setCreatingLink(false);
-		} catch (e) {
-			console.error(e);
-			toastError(e);
-		}
-	}
-
-	function getMatchURL(m: Match) {
-		return `${getMatchLinkBase(matchType)}${m.link_code}`;
-	}
-
-	function getSpectateURL(m: Match) {
-		return `${getMatchLinkBase(matchType)}${m.spectate_code}`;
-	}
-
-	function getMatchLinkBody(m: Match) {
-		let linkCode = '●●●●●●●';
-		if (showChallengeLink) {
-			linkCode = m.link_code;
-		}
-
-		return (
-			<p className="text-tmo-button m-0 flex flex-row items-center text-base font-semibold">
-				{getMatchLinkBase(matchType)}
-				{linkCode}
-			</p>
-		);
-	}
+			})
+			.then(setMatch)
+			.catch(toastError);
+	}, [minPlayers, maxPlayers, eventType, matchType]);
 
 	let body;
 	if (match) {
-		const matchLink = getMatchURL(match);
-		const spectateLink = getSpectateURL(match);
-
+		const matchLink = getMatchUrl(matchType, match.link_code);
+		const displayedLink = showChallengeLink ? matchLink : getMatchUrl(matchType, '●●●●●●●');
 		const ct = getEventTypeInfoById(eventType);
 
 		body = (
@@ -96,12 +43,14 @@ export default function CustomMatch() {
 						<Badge>{`${minPlayers} Players`}</Badge>
 					</div>
 					<div className="bg-button mb-[5px] box-border rounded-[5px] px-[13px] py-[9px]">
-						{getMatchLinkBody(match)}
+						<p className="text-tmo-button m-0 flex flex-row items-center text-base font-semibold">
+							{displayedLink}
+						</p>
 					</div>
 					<div className="flex w-full items-start justify-between">
 						<Button
 							variant={showChallengeLink ? 'default' : 'secondary'}
-							onClick={toggleShowChallengeLink}
+							onClick={() => setShowChallengeLink(!showChallengeLink)}
 							aria-pressed={showChallengeLink}
 						>
 							{'Show Link'}
@@ -117,14 +66,16 @@ export default function CustomMatch() {
 					</div>
 				</div>
 				<div className="flex w-full flex-row items-end justify-between">
-					<CopyText
-						buttonProps={{
-							children: 'Copy Spectate Link',
-							size: 'lg',
-							variant: 'secondary',
-						}}
-						text={spectateLink}
-					/>
+					{match.spectate_code && (
+						<CopyText
+							buttonProps={{
+								children: 'Copy Spectate Link',
+								size: 'lg',
+								variant: 'secondary',
+							}}
+							text={getMatchUrl(matchType, match.spectate_code)}
+						/>
+					)}
 					<Button variant="default" size="lg" asChild>
 						<a href={matchLink}>
 							{'Join Match'}

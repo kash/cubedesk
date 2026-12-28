@@ -59,7 +59,7 @@ pnpm dev   # http://localhost:3000, one port for pages, /trpc, sockets and Vite 
 
 Handy fixed URLs:
 - `/solve/seedsmart0` (also `seedsmart1`, `seedsmart2`): a smart-cube solve with CFOP step breakdown.
-- `/play/head-to-head/seed-h2h-alice`: an ended match. Also `seed-h2h-bob`, `seed-h2h-mallory`, and `/play/elimination/seed-elim-friends`.
+- `/play/seed-h2h-alice`: an ended match. Also `seed-h2h-bob`, `seed-h2h-mallory`, and `/play/elimination/seed-elim-friends`.
 - `/user/alice`: a profile with bio, ELO and PBs.
 - `/trainer/333/OLL`, `/trainer/333/PLL`, `/trainer/222/CLL`, `/trainer/222/OLL`: a 15-case sample of the built-in catalog (`scripts/seed-dev-trainer.ts`). It's only added while the catalog is empty, so CSV imports and edits at `/admin/trainer` survive reseeding.
 
@@ -83,7 +83,7 @@ Procedure names are the router keys in `server/trpc/router.ts` plus the procedur
 
 - **Timer** (`client/components/timer/key-watcher/KeyWatcher.tsx`): hold Space at least 0.2 s, release to start, and press any key to stop. Synthetic key events need `keyCode` 32 (Playwright's `keyboard.down('Space')` sets it). Keys are ignored while an input, button or dialog has focus. Turning on manual entry in `/settings/timer` lets you type times instead. Logged-out `/` is a demo timer that needs no account.
 - **Smart cubes and timers** use Web Bluetooth, and there is no simulator. Test the UI around them with the seeded smart-cube solves; the driver code needs real hardware.
-- **Live 1v1** needs Redis and two logged-in browser contexts (e.g. agent and alice) on `/play/head-to-head`. Pairing runs on a cron every 3 s. Seeded matches are already ended (the app auto-ends stale matches when they're read).
+- **Live 1v1** needs Redis and two logged-in browser contexts (e.g. agent and alice) on `/play/`. Pairing runs on a cron every 3 s. Seeded matches are already ended (the app auto-ends stale matches when they're read).
 - **Admin pages** (`/admin/*`) render for any logged-in user; the server enforces `user_account.admin` on each `adminProcedure`. There is no Pro or paid tier.
 - **Email is not configured locally** (SES without AWS credentials):
   - Forgot password (`/forgot`) crashes the dev server with an unhandled rejection. The code is saved in `forgot_password` if you need it.
