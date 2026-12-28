@@ -6,6 +6,7 @@ import {
 	getMatchBySpectateCode,
 	getVisibleMatch,
 } from '@/server/models/match';
+import {getRankedOverview} from '@/server/models/match_participation';
 import {createMatchSession} from '@/server/models/match_session';
 import {protectedProcedure, router} from '@/server/trpc/trpc';
 import {MATCH_TYPES} from '@/shared/match/consts';
@@ -14,6 +15,8 @@ import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
 export const matchRouter = router({
+	rankedOverview: protectedProcedure.query(({ctx}) => getRankedOverview(ctx.user.id)),
+
 	byLinkCode: protectedProcedure
 		.input(
 			z.object({

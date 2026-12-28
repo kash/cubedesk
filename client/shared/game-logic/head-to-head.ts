@@ -1,6 +1,7 @@
 import {MatchConst} from '@/client/shared/match/consts';
 import {PlayerStatus} from '@/client/shared/match/types';
 import {GameSolveRow, PlayerStatusInfo} from '@/components/play/game/Game';
+import {getRoundWinner} from '@/shared/match/round';
 import {ClientMatch, MatchParticipant} from '@/types/match';
 import {MatchSolve} from '@/types/solve';
 import {getTimeString} from '@/util/time';
@@ -127,22 +128,8 @@ export function getStatusForSolveIndex(
 		return {playerStatus: solves[timeIndex] ? PlayerStatus.Waiting : PlayerStatus.Playing};
 	}
 
-	let fastestPlayer: MatchParticipant | undefined;
-	let fastestSolve: MatchSolve | undefined;
-	let tied = false;
-	for (const player of players) {
-		const solve = player.solves?.[timeIndex];
-		if (!solve || solve.dnf) continue;
-		if (!fastestSolve || solve.time < fastestSolve.time) {
-			fastestPlayer = player;
-			fastestSolve = solve;
-			tied = false;
-		} else if (solve.time === fastestSolve.time) {
-			tied = true;
-		}
-	}
-
-	if (!fastestPlayer || tied) return {playerStatus: PlayerStatus.Tie};
+	const fastestPlayer = getRoundWinner(players, timeIndex);
+	if (!fastestPlayer) return {playerStatus: PlayerStatus.Tie};
 
 	return {
 		playerStatus:
@@ -150,6 +137,6 @@ export function getStatusForSolveIndex(
 				? PlayerStatus.Won
 				: PlayerStatus.Lost,
 		fastestPlayer,
-		fastestSolve,
+		fastestSolve: fastestPlayer.solves?.[timeIndex],
 	};
 }
