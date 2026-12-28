@@ -1,7 +1,7 @@
-import DemoWarning from '@/components/layout/wrapper/DemoWarning';
 import {SolveSyncNotice} from '@/components/layout/wrapper/SolveSyncIndicator';
 import DiscordPrompt from '@/components/timer/DiscordPrompt';
 import TimerModule from '@/components/timer/footer/TimerModule';
+import SignupPrompt from '@/components/timer/SignupPrompt';
 import {useTimerFooterContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
 import {setSetting} from '@/db/settings/update';
@@ -130,7 +130,7 @@ function TimerFooter({timerStarted}: Props) {
 		>
 			{timerLayout === 'bottom' && (
 				<div className="absolute bottom-[calc(100%+16px)] left-0 w-full px-4">
-					<DemoWarning />
+					<SignupPrompt />
 					<SolveSyncNotice />
 					{context.discordPrompt && !mobileFooterOpen && (
 						<div className="-mb-4">
