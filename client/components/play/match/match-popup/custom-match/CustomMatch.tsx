@@ -1,6 +1,6 @@
 import CopyText from '@/components/common/CopyText';
 import Loading from '@/components/common/Loading';
-import {getMatchUrl} from '@/components/play/helpers/links';
+import {getGameLink, getMatchUrl} from '@/components/play/helpers/links';
 import {useMatchPopupContext} from '@/components/play/match/match-popup/MatchPopup';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
@@ -77,7 +77,7 @@ export default function CustomMatch() {
 						/>
 					)}
 					<Button variant="default" size="lg" asChild>
-						<a href={matchLink}>
+						<a href={getGameLink(matchType, match.link_code)}>
 							{'Join Match'}
 							<ArrowRight />
 						</a>

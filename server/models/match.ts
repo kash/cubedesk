@@ -4,9 +4,8 @@ import {getPrisma} from '@/server/database';
 import {MatchCacher} from '@/server/match/update/match_cacher';
 import {solveSummarySelect} from '@/server/models/solve';
 import {publicUserInclude} from '@/server/models/user_account';
-import {generateUUID} from '@/shared/code';
+import {generateId, generateUUID} from '@/shared/code';
 import {FullMatch, Match, MatchSession, SpectatorMatch} from '@/types/match';
-import {randomBytes} from 'crypto';
 import dayjs from 'dayjs';
 
 function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
@@ -85,7 +84,7 @@ export function toSpectatorMatch(match: FullMatch): SpectatorMatch {
 }
 
 function generateMatchCode() {
-	return randomBytes(16).toString('hex');
+	return generateId(10);
 }
 
 export async function getMatchByLinkCode(code: string, includeChat?: boolean) {
