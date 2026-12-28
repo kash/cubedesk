@@ -86,7 +86,8 @@ export default function Timer(props: TimerProps) {
 	const timerStore = useSelector((state: RootState) => state.timer, shallowEqual) as TimerStore;
 	const mobileMode = useGeneral('mobile_mode');
 	const eventType = useSettings('event_type');
-	const hideMobileTimerFooter = useSettings('hide_mobile_timer_footer');
+	const savedFooterHidden = useSettings('hide_mobile_timer_footer');
+	const hideMobileTimerFooter = props.mobileFooter?.hidden ?? savedFooterHidden;
 	const timerType = useSettings('timer_type');
 	const focusMode = useSettings('focus_mode');
 	const manualEntry = useSettings('manual_entry') && !props.headerOptions?.hideManualEntry;
@@ -257,10 +258,11 @@ export default function Timer(props: TimerProps) {
 		</div>
 	);
 
+	const footer = <TimerFooter timerStarted={timerStarted} mobileFooter={props.mobileFooter} />;
 	let body = (
 		<>
-			{timerLayout === 'left' ? <TimerFooter timerStarted={timerStarted} /> : timeBar}
-			{timerLayout === 'left' ? timeBar : <TimerFooter timerStarted={timerStarted} />}
+			{timerLayout === 'left' ? footer : timeBar}
+			{timerLayout === 'left' ? timeBar : footer}
 		</>
 	);
 

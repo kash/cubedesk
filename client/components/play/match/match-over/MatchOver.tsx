@@ -1,7 +1,13 @@
 import {getHeadToHeadPlayerStatusInfo} from '@/client/shared/game-logic/head-to-head';
+import {MatchUpdateChat} from '@/client/shared/match/types';
 import Avatar from '@/components/common/avatar/Avatar';
 import {PLAY_PATH} from '@/components/play/helpers/links';
+import DuelScore from '@/components/play/match/DuelScore';
+import {Duel} from '@/components/play/match/helpers/rounds';
 import EloChange from '@/components/play/match/match-over/EloChange';
+import QuickReactions, {LatestMessage} from '@/components/play/match/QuickReactions';
+import RoundTable, {RoundResult} from '@/components/play/match/RoundTable';
+import FriendshipRequest from '@/components/profile/FriendshipRequest';
 import {Button} from '@/components/ui/button';
 import {GameType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
@@ -9,10 +15,12 @@ import {PublicUserAccount} from '@/types/user';
 import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
-import {ArrowsClockwise, Trophy} from 'phosphor-react';
+import {ArrowsClockwise, Lightning, Shuffle, Trophy} from 'phosphor-react';
 import React from 'react';
 
 interface Props {
+	duel: Duel | null;
+	latestMessage?: MatchUpdateChat;
 	match: ClientMatch;
 	matchType: GameType;
 	exitMatch: () => void;
@@ -50,6 +58,8 @@ function resultDetail(match: ClientMatch) {
 }
 
 export default function MatchOver({
+	duel,
+	latestMessage,
 	match,
 	matchType,
 	exitMatch,
@@ -64,7 +74,12 @@ export default function MatchOver({
 	const isPlayer = !spectating && participants.some((p) => p.user_id === me.id);
 	const canRematch = isPlayer && participants.length > 1 && !!match.ended_at;
 	const requested = rematchPlayers.some((player) => player.id === me.id);
-	const opponent = rematchPlayers.find((player) => player.id !== me.id);
+	const allRequested = participants.every(({user_id}) =>
+		rematchPlayers.some(({id}) => id === user_id),
+	);
+	const requestFrom = rematchPlayers.find((player) => player.id !== me.id);
+	const opponent = duel?.players.find(({player}) => player.user_id !== me.id)?.player.user;
+	const detail = resultDetail(match);
 	const isWinner = isPlayer && winner?.user_id === me.id;
 	const title = cancelled
 		? played
@@ -82,73 +97,116 @@ export default function MatchOver({
 
 	return (
 		<div className="flex flex-col items-center text-center">
-			<h3 className="mt-2 text-2xl font-semibold tracking-tight">{title}</h3>
-			<p className="text-text/70 mt-1 text-sm">{resultDetail(match)}</p>
-			{cancelled ? (
-				<p className="text-text/70 text-sm">No win, loss or Elo change.</p>
-			) : (
-				<EloChange userId={me.id} eloLogs={match.elo_log ?? []} />
-			)}
-			<div className="my-6 grid w-full grid-cols-2 gap-3">
-				{participants.map((player) => (
-					<div
-						key={player.id}
-						className={cn(
-							'bg-module flex min-w-0 flex-col items-center gap-2 rounded-xl border p-3',
-							{
-								'border-success/60 bg-success/10': player.won,
-								'border-tmo-module/10': !player.won,
-							},
-						)}
-					>
-						<Avatar hideBadges target="_blank" vertical user={player.user} />
-						{played && matchType === GameType.HEAD_TO_HEAD && (
-							<span className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
-								{player.won && (
-									<Trophy className="text-success size-5" weight="fill" />
-								)}
-								{
-									getHeadToHeadPlayerStatusInfo(
-										player.user_id,
-										0,
-										player.solves ?? [],
-										match,
-									).points
-								}
-							</span>
-						)}
-					</div>
-				))}
-			</div>
-			{canRematch && (
+			<h3 className="mx-7 mt-1 text-2xl font-semibold tracking-tight">{title}</h3>
+			{detail && <p className="text-text/70 mt-1 text-sm">{detail}</p>}
+			{cancelled && <p className="text-text/70 text-sm">No win, loss or Elo change.</p>}
+			{duel ? (
 				<>
-					<div role="status" className="mb-3 text-sm font-medium">
-						{requested
-							? 'Waiting for the other player…'
-							: opponent && `${opponent.username} wants a rematch`}
+					<div className="my-4 w-full">
+						<DuelScore duel={duel} ended />
 					</div>
+					{played && (
+						<div className="bg-module border-tmo-module/10 mb-3 w-full rounded-xl border p-2 sm:p-3">
+							{duel.last &&
+								!cancelled &&
+								(!match.end_reason || match.end_reason === 'SCORE') && (
+									<RoundResult duel={duel} final />
+								)}
+							<div className="max-h-[35vh] overflow-auto">
+								<RoundTable duel={duel} ended />
+							</div>
+							{Number.isFinite(duel.fastest) && (
+								<div className="text-text/70 mt-2 flex items-center justify-center gap-1 text-xs">
+									<Trophy weight="fill" className="text-success size-3.5" /> Round
+									winner
+									<Lightning
+										weight="fill"
+										className="text-warning ml-3 size-3.5"
+									/>{' '}
+									Fastest solve
+								</div>
+							)}
+						</div>
+					)}
+					{isPlayer && opponent && (
+						<div className="mb-3 flex w-full flex-col items-center gap-2">
+							{played && <LatestMessage message={latestMessage} />}
+							<div className="flex flex-wrap items-center justify-center gap-2">
+								{played && <QuickReactions matchId={match.id} />}
+								<FriendshipRequest user={opponent} fetchData addOnly />
+							</div>
+						</div>
+					)}
+				</>
+			) : (
+				<>
+					{!cancelled && <EloChange userId={me.id} eloLogs={match.elo_log ?? []} />}
+					<div className="my-6 grid w-full grid-cols-2 gap-3">
+						{participants.map((player) => (
+							<div
+								key={player.id}
+								className={cn(
+									'bg-module flex min-w-0 flex-col items-center gap-2 rounded-xl border p-3',
+									{
+										'border-success/60 bg-success/10': player.won,
+										'border-tmo-module/10': !player.won,
+									},
+								)}
+							>
+								<Avatar hideBadges target="_blank" vertical user={player.user} />
+								{played && matchType === GameType.HEAD_TO_HEAD && (
+									<span className="flex items-center gap-2 text-2xl font-semibold tabular-nums">
+										{player.won && (
+											<Trophy className="text-success size-5" weight="fill" />
+										)}
+										{
+											getHeadToHeadPlayerStatusInfo(
+												player.user_id,
+												0,
+												player.solves ?? [],
+												match,
+											).points
+										}
+									</span>
+								)}
+							</div>
+						))}
+					</div>
+				</>
+			)}
+			{canRematch && (requested || requestFrom) && (
+				<div
+					role="status"
+					className="bg-primary/10 mb-2 w-full rounded-lg px-3 py-2 text-sm font-medium"
+				>
+					{requested
+						? allRequested
+							? 'Starting rematch…'
+							: `Waiting for ${opponent?.username ?? 'the other players'}…`
+						: `${requestFrom?.username} wants a rematch`}
+				</div>
+			)}
+			<div className="flex w-full flex-wrap gap-2">
+				{canRematch && (
 					<Button
-						className="h-12 w-full text-base"
-						size="lg"
+						className="h-11 flex-1"
 						onClick={() => {
 							if (requested) leaveRematch();
 							else socketClient().emit('playerJoinedRematchQueue', match.id);
 						}}
 					>
 						<ArrowsClockwise weight="bold" />
-						{requested ? 'Cancel request' : opponent ? 'Accept rematch' : 'Rematch'}
+						{requested ? 'Cancel request' : requestFrom ? 'Accept rematch' : 'Rematch'}
 					</Button>
-				</>
-			)}
-			<div className="mt-3 flex w-full gap-3">
+				)}
 				{isPlayer && (
 					<Button className="h-11 flex-1" variant="secondary" asChild>
 						<a href={`${PLAY_PATH}?lobby=1`} onClick={leaveRematch}>
-							Join Lobby
+							<Shuffle weight="bold" /> Find opponent
 						</a>
 					</Button>
 				)}
-				<Button className="h-11 flex-1" variant="ghost" onClick={exitMatch}>
+				<Button className="h-11" variant="ghost" onClick={exitMatch}>
 					Exit
 				</Button>
 			</div>

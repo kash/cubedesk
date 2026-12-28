@@ -14,6 +14,10 @@ function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
 
 	if (includeChat) {
 		matchSessionInclude = {
+			matches: {
+				where: {aborted: false, ended_at: {not: null}, winner_id: {not: null}},
+				select: {winner_id: true, ended_at: true},
+			},
 			chat_messages: {
 				orderBy: {
 					created_at: 'asc',
@@ -101,12 +105,27 @@ export async function getMatchBySpectateCode(code: string, includeChat?: boolean
 	});
 
 	const cleaned = await cleanMatch(match);
-	return cleaned ? toSpectatorMatch(cleaned) : null;
+	return cleaned ? getVisibleMatch(cleaned) : null;
 }
 
-export function toSpectatorMatch(match: FullMatch): SpectatorMatch {
-	const {link_code: _linkCode, ...rest} = match;
-	return rest;
+export function getVisibleMatch(match: SpectatorMatch, viewerId?: string): SpectatorMatch {
+	const {link_code: _linkCode, ...spectatorMatch} = match;
+	const visible = viewerId ? match : spectatorMatch;
+	if (!match.match_session.rated || match.ended_at) return visible;
+
+	const completed = Math.min(...match.participants.map((player) => player.solves.length));
+	return {
+		...visible,
+		participants: match.participants.map((player) => {
+			const hidden = player.user_id !== viewerId && player.solves.length > completed;
+			return {
+				...player,
+				solve_started_at: null,
+				has_pending_solve: hidden,
+				solves: hidden ? player.solves.slice(0, completed) : player.solves,
+			};
+		}),
+	};
 }
 
 function generateMatchCode() {

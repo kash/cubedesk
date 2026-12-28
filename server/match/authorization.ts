@@ -32,6 +32,7 @@ export async function getParticipantMatchRef(
 	user: Pick<PublicUserAccount, 'id'>,
 	matchId: unknown,
 	phases: MatchPhase[] = [],
+	options?: {unratedOnly: boolean},
 ): Promise<ParticipantMatchRef | null> {
 	if (typeof matchId !== 'string' || !matchId) {
 		return null;
@@ -43,7 +44,12 @@ export async function getParticipantMatchRef(
 				match_id: matchId,
 				user_id: user.id,
 			},
-			match: {match_session: {match_type: {in: [...MATCH_TYPES]}}},
+			match: {
+				match_session: {
+					match_type: {in: [...MATCH_TYPES]},
+					OR: options?.unratedOnly ? [{rated: false}, {rated: null}] : undefined,
+				},
+			},
 		},
 		select: {
 			match: {

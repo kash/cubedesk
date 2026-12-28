@@ -118,14 +118,16 @@ export async function createMatchSolve(matchId: string, userId: string, input: S
 			ended_at: Number(solve.ended_at),
 		});
 		await saveStandings(tx, match, 'SCORE');
-		return {solve, user: player.user};
+		return {solve, user: player.user, rated: match.match_session.rated};
 	});
 
 	if (getSocketIO()) {
 		try {
-			emitMatchUpdate('opponentSolveSaved', {id: matchId}, result.user, {
-				time: result.solve.time,
-			});
+			if (!result.rated) {
+				emitMatchUpdate('opponentSolveSaved', {id: matchId}, result.user, {
+					time: result.solve.time,
+				});
+			}
 			await sendMatchUpdateById(matchId);
 		} catch (error) {
 			logger.warn('Could not publish saved round', {error, matchId});

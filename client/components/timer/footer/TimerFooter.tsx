@@ -1,4 +1,5 @@
 import {SolveSyncNotice} from '@/components/layout/wrapper/SolveSyncIndicator';
+import {TimerProps} from '@/components/timer/@types/interfaces';
 import DiscordPrompt from '@/components/timer/DiscordPrompt';
 import TimerModule from '@/components/timer/footer/TimerModule';
 import SignupPrompt from '@/components/timer/SignupPrompt';
@@ -16,22 +17,26 @@ export default React.memo(TimerFooter);
 
 interface Props {
 	timerStarted: boolean;
+	mobileFooter?: TimerProps['mobileFooter'];
 }
 
-function TimerFooter({timerStarted}: Props) {
+function TimerFooter({timerStarted, mobileFooter}: Props) {
 	const context = useTimerFooterContext();
 	const {timerLayout} = context;
 
 	// Fetch modules from settings or set defaults (if not set)
 	const mobileMode = useGeneral('mobile_mode');
-	const hideMobileTimerFooter = useSettings('hide_mobile_timer_footer');
+	const savedFooterHidden = useSettings('hide_mobile_timer_footer');
+	const hideMobileTimerFooter = mobileFooter?.hidden ?? savedFooterHidden;
 
 	const customModules = context.timerCustomFooterModules;
 	const timerModules = useSettings('timer_modules');
 	const timerModuleCount = useSettings('timer_module_count');
 
 	function toggleMobileHideButton() {
-		const toggle = () => setSetting('hide_mobile_timer_footer', !hideMobileTimerFooter);
+		const toggle =
+			mobileFooter?.onToggle ??
+			(() => setSetting('hide_mobile_timer_footer', !hideMobileTimerFooter));
 		if (
 			typeof document.startViewTransition !== 'function' ||
 			window.matchMedia('(prefers-reduced-motion: reduce)').matches

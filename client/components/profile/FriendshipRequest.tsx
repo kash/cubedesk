@@ -3,7 +3,7 @@ import {Button, type ButtonProps} from '@/components/ui/button';
 import {FriendshipRequest as FriendshipRequestSchema} from '@/types/friendship';
 import {PublicUserAccount} from '@/types/user';
 import {useMe} from '@/util/hooks/useMe';
-import {toastSuccess} from '@/util/toast';
+import {toastError, toastSuccess} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 import {useQueryClient} from '@tanstack/react-query';
 import {Check, Plus, Timer, X} from 'phosphor-react';
@@ -13,6 +13,7 @@ import {useDispatch, useSelector} from 'react-redux';
 interface Props {
 	user: PublicUserAccount;
 	fetchData?: boolean;
+	addOnly?: boolean;
 	friendRequestSent?: FriendshipRequestSchema;
 	friendRequestReceived?: FriendshipRequestSchema;
 }
@@ -32,6 +33,7 @@ export default function FriendshipRequest(props: Props) {
 	);
 	const [friendRequestReceived, setFriendRequestReceived] =
 		useState<FriendshipRequestSchema | null>(props.friendRequestReceived ?? null);
+	const [busy, setBusy] = useState(false);
 	const [overFriendButton, setOverFriendButton] = useState(false);
 
 	const myId = me?.id;
@@ -45,10 +47,6 @@ export default function FriendshipRequest(props: Props) {
 		}
 
 		getFriendshipRequests(user.id)
-			.then(({sentRequest, receivedRequest}) => {
-				setFriendRequestSent(sentRequest);
-				setFriendRequestReceived(receivedRequest);
-			})
 			.catch((e) => console.error(e))
 			.finally(() => setLoading(false));
 	}, [myId, user.id]);
@@ -59,10 +57,11 @@ export default function FriendshipRequest(props: Props) {
 			trpc.friendship.requestsFromUser.query({userId}),
 		]);
 
-		const sentRequest = sentReqs && sentReqs.length ? sentReqs[0] : null;
-		const receivedRequest = receivedReqs && receivedReqs.length ? receivedReqs[0] : null;
+		const sentRequest = sentReqs.find((request) => !request.accepted_at) ?? null;
+		const receivedRequest = receivedReqs.find((request) => !request.accepted_at) ?? null;
 
-		return {sentRequest, receivedRequest};
+		setFriendRequestSent(sentRequest);
+		setFriendRequestReceived(receivedRequest);
 	}
 
 	async function friendshipButton() {
@@ -133,7 +132,7 @@ export default function FriendshipRequest(props: Props) {
 				variant: 'secondary',
 			};
 
-			if (overFriendButton) {
+			if (overFriendButton && !props.addOnly) {
 				friendButtonParams = {
 					children: (
 						<>
@@ -162,7 +161,7 @@ export default function FriendshipRequest(props: Props) {
 				variant: 'secondary',
 			};
 
-			if (overFriendButton) {
+			if (overFriendButton && !props.addOnly) {
 				friendButtonParams = {
 					children: (
 						<>
@@ -183,7 +182,19 @@ export default function FriendshipRequest(props: Props) {
 		<Button
 			variant="secondary"
 			{...friendButtonParams}
-			onClick={friendshipButton}
+			size={props.addOnly ? 'sm' : 'default'}
+			disabled={busy || (props.addOnly && !!(friends[user.id] || friendRequestSent))}
+			onClick={async () => {
+				setBusy(true);
+				try {
+					await friendshipButton();
+				} catch (error) {
+					toastError(error);
+					await getFriendshipRequests(user.id).catch(toastError);
+				} finally {
+					setBusy(false);
+				}
+			}}
 			onMouseOver={() => setOverFriendButton(true)}
 			onMouseOut={() => setOverFriendButton(false)}
 		/>

@@ -52,6 +52,7 @@ export interface TimerProps {
 	customScrambleFunc?: (context: ITimerContext) => string;
 	headerOptions?: TimerHeaderOptions;
 	timerCustomFooterModules?: TimerCustomModuleOptions[];
+	mobileFooter?: {hidden: boolean; onToggle: () => void};
 
 	scramble?: string;
 	scrambleLocked?: boolean;
