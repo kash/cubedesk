@@ -59,49 +59,51 @@ export default function NewChallenge() {
 			<p className="text-text/60 mt-3 text-base leading-relaxed">
 				Race the same scrambles together or take turns. Your friend can join as a guest.
 			</p>
-			<div className="mt-5">
+			<div className="mt-5 grid items-center gap-4 @3xl:flex @3xl:gap-6">
 				<EventTabs
 					value={event}
 					onChange={setEvent}
 					panelId={panelId}
 					disabled={create.isPending}
 				/>
-			</div>
-			<div
-				role="tabpanel"
-				id={panelId}
-				aria-labelledby={`${panelId}-${event}`}
-				className="mt-5 grid items-center gap-4 @lg:flex @lg:justify-between"
-			>
-				<div className="flex items-center gap-3 text-sm font-medium whitespace-nowrap">
-					First to
-					<ToggleGroup
-						type="single"
-						aria-label="First to"
-						className="border-tmo-module/15 bg-module h-10 w-full rounded-md border p-1 @lg:w-fit"
-						value={String(target)}
-						onValueChange={(value) => {
-							const next = CHALLENGE_TARGETS.find((count) => String(count) === value);
-							if (next) setTarget(next);
-						}}
-						disabled={create.isPending}
-					>
-						{CHALLENGE_TARGETS.map((count) => (
-							<ToggleGroupItem
-								key={count}
-								value={String(count)}
-								aria-label={`First to ${count}`}
-								className="data-[state=on]:bg-primary/15 data-[state=on]:text-primary h-8 flex-1 tabular-nums"
-							>
-								{count}
-							</ToggleGroupItem>
-						))}
-					</ToggleGroup>
+				<div
+					role="tabpanel"
+					id={panelId}
+					aria-labelledby={`${panelId}-${event}`}
+					className="grid flex-1 items-center gap-4 @lg:flex @lg:justify-between"
+				>
+					<div className="flex items-center gap-3 text-sm font-medium whitespace-nowrap">
+						First to
+						<ToggleGroup
+							type="single"
+							aria-label="First to"
+							className="border-tmo-module/15 bg-module h-10 w-full rounded-md border p-1 @lg:w-fit"
+							value={String(target)}
+							onValueChange={(value) => {
+								const next = CHALLENGE_TARGETS.find(
+									(count) => String(count) === value,
+								);
+								if (next) setTarget(next);
+							}}
+							disabled={create.isPending}
+						>
+							{CHALLENGE_TARGETS.map((count) => (
+								<ToggleGroupItem
+									key={count}
+									value={String(count)}
+									aria-label={`First to ${count}`}
+									className="data-[state=on]:bg-primary/15 data-[state=on]:text-primary h-8 flex-1 tabular-nums"
+								>
+									{count}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
+					</div>
+					<Button size="lg" onClick={invite} disabled={create.isPending}>
+						<LinkSimple weight="bold" />
+						{create.isPending ? 'Creating link…' : 'Copy challenge link'}
+					</Button>
 				</div>
-				<Button size="lg" onClick={invite} disabled={create.isPending}>
-					<LinkSimple weight="bold" />
-					{create.isPending ? 'Creating link…' : 'Copy challenge link'}
-				</Button>
 			</div>
 		</section>
 	);
