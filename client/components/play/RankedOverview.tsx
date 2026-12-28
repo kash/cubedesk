@@ -172,7 +172,7 @@ function RecentMatches({matches}: {matches: RecentMatch[]}) {
 	const [expanded, setExpanded] = useState(false);
 
 	return (
-		<section className="border-tmo-module/10 bg-tmo-module/[0.025] rounded-2xl border">
+		<section className="border-tmo-module/10 bg-tmo-module/[0.025] @container rounded-2xl border">
 			<h2 className="flex items-center gap-2.5 p-5 text-lg font-medium tracking-tight @lg/record:px-7">
 				<ClockCounterClockwise weight="bold" className="text-text/60 size-5" />
 				Recent matches
@@ -236,7 +236,7 @@ function MatchRow({match}: {match: RecentMatch}) {
 	);
 
 	return (
-		<tr className="group hover:bg-tmo-module/5 relative">
+		<tr className="group hover:bg-tmo-module/5">
 			<td className="py-4 pr-2 pl-4 @lg/record:pl-7">
 				{opponent?.username ? (
 					<div className="focus-within:ring-primary/50 relative z-10 w-fit max-w-full rounded-md focus-within:ring-2">
@@ -275,9 +275,9 @@ function MatchRow({match}: {match: RecentMatch}) {
 			<td className="text-text/60 hidden text-right align-middle @lg/record:table-cell">
 				{date}
 			</td>
-			<td className="align-middle">
+			<td className="relative align-middle">
 				<Link
-					className="text-text/40 group-hover:text-text focus-visible:after:ring-primary/50 flex justify-center after:absolute after:inset-0 focus-visible:after:ring-2"
+					className="text-text/40 group-hover:text-text focus-visible:after:ring-primary/50 flex justify-center after:absolute after:inset-y-0 after:right-0 after:w-[100cqw] focus-visible:after:ring-2"
 					to={getMatchPath(code)}
 					aria-label={`View match against ${opponent?.username ?? 'unavailable opponent'}`}
 				>
