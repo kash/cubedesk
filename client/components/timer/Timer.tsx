@@ -85,12 +85,17 @@ export default function Timer(props: TimerProps) {
 	const [loading, setLoading] = useState(!props.demoMode);
 	const timerStore = useSelector((state: RootState) => state.timer, shallowEqual) as TimerStore;
 	const mobileMode = useGeneral('mobile_mode');
+	const shortLandscape = useGeneral('short_landscape');
 	const eventType = useSettings('event_type');
 	const savedFooterHidden = useSettings('hide_mobile_timer_footer');
 	const hideMobileTimerFooter = props.mobileFooter?.hidden ?? savedFooterHidden;
 	const timerType = useSettings('timer_type');
 	const focusMode = useSettings('focus_mode');
 	const manualEntry = useSettings('manual_entry') && !props.headerOptions?.hideManualEntry;
+	const onSwipe =
+		(mobileMode || shortLandscape) && timerType === 'keyboard' && !manualEntry
+			? props.onSwipe
+			: undefined;
 	let timerLayout = props.timerLayout || useSettings('timer_layout');
 
 	const bottomLayout = useBottomLayoutFits(
@@ -126,11 +131,21 @@ export default function Timer(props: TimerProps) {
 			focusMode,
 			...timerStore,
 			...props,
+			onSwipe,
 			manualEntry,
 			timerLayout,
 			mobileNumpadSlot: activeNumpadSlot,
 		}),
-		[eventType, focusMode, timerStore, props, manualEntry, timerLayout, activeNumpadSlot],
+		[
+			eventType,
+			focusMode,
+			timerStore,
+			props,
+			onSwipe,
+			manualEntry,
+			timerLayout,
+			activeNumpadSlot,
+		],
 	);
 
 	const timerStarted = !!context.timeStartedAt;
@@ -224,6 +239,7 @@ export default function Timer(props: TimerProps) {
 	const notification = !timerStarted && context.notification;
 	const mainClass = clsx(
 		'relative w-full select-none',
+		onSwipe && !context.editScramble && 'touch-none',
 		mobileMode && 'select-none [-webkit-touch-callout:none] [-webkit-user-select:none]',
 		{
 			'flex items-center justify-center': !sideBySide,

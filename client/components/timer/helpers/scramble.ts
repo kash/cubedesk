@@ -1,5 +1,5 @@
 import type {ScrambleSeed} from '@/util/scramble/generate';
-import {setTimerParam} from '@/components/timer/helpers/params';
+import {setTimerParam, setTimerParams} from '@/components/timer/helpers/params';
 import {ITimerContext} from '@/components/timer/Timer';
 import {getMatchSeed, SCRAMBLE_VERSION} from '@/shared/match/consts';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -158,16 +158,34 @@ export function prepareScramble(scrambleTypeId: string) {
 	);
 }
 
-let pendingReset: Promise<string> | undefined;
+let pendingReset: {next: Promise<string>; skip: boolean} | undefined;
 
 export function cancelScrambleReset() {
 	pendingReset = undefined;
 }
 
-export function resetScramble(context: ITimerContext, recoverEmpty = false) {
-	if (recoverEmpty && pendingReset) return;
+export function restorePreviousScramble(context: ITimerContext) {
+	if (context.scrambleLocked || context.customScrambleFunc) return false;
+	if (pendingReset?.skip) {
+		cancelScrambleReset();
+		return true;
+	}
+	if (!context.previousScramble) return false;
+	setTimerParams({scramble: context.previousScramble, previousScramble: undefined});
+	return true;
+}
+
+export function resetScramble(
+	context: ITimerContext,
+	reason: 'reset' | 'skip' | 'recover' = 'reset',
+) {
+	if (reason !== 'reset' && pendingReset) return;
 	cancelScrambleReset();
 	const {eventType, scrambleLocked, customScrambleFunc} = context;
+
+	if (reason !== 'skip' && context.previousScramble) {
+		setTimerParam('previousScramble', undefined);
+	}
 
 	if (customScrambleFunc) {
 		setTimerParam('scramble', customScrambleFunc(context));
@@ -181,7 +199,10 @@ export function resetScramble(context: ITimerContext, recoverEmpty = false) {
 	const next = takeScramble(scrambleType);
 
 	function display(scramble: string) {
-		setTimerParam('scramble', scramble);
+		setTimerParams({
+			scramble,
+			previousScramble: reason === 'skip' ? context.scramble : undefined,
+		});
 		if (scramble) prepareScramble(scrambleType);
 	}
 
@@ -190,11 +211,16 @@ export function resetScramble(context: ITimerContext, recoverEmpty = false) {
 		return;
 	}
 
-	pendingReset = next;
+	pendingReset = {next, skip: reason === 'skip'};
 	void next.then(
 		(scramble) => {
-			if (pendingReset !== next) return;
+			if (pendingReset?.next !== next) return;
 			pendingReset = undefined;
+			if (
+				reason === 'skip' &&
+				(getTimerStore('timeStartedAt') || getTimerStore('inInspection'))
+			)
+				return;
 			if (
 				!getTimerStore('scrambleLocked') &&
 				getTimerStore('scramble') === context.scramble
@@ -203,7 +229,7 @@ export function resetScramble(context: ITimerContext, recoverEmpty = false) {
 			}
 		},
 		(error) => {
-			if (pendingReset === next) pendingReset = undefined;
+			if (pendingReset?.next === next) pendingReset = undefined;
 			console.error('Could not generate scramble', error);
 		},
 	);

@@ -94,7 +94,7 @@ export const DOC_SECTIONS: DocSection[] = [
 				navTitle: 'Supported devices',
 				title: 'Supported Smart Cubes and Timers (GAN, MoYu, QiYi, GoCube) | CubeDesk',
 				description:
-					'Every smart cube and timer that works with CubeDesk: GAN, MoYu, QiYi, GoCube, and Giiker Bluetooth cubes, plus GAN smart timers and StackMat timers.',
+					'CubeDesk supports GAN, MoYu, QiYi, GoCube and Giiker Bluetooth cubes, GAN and QiYi smart timers, and wired StackMat timers.',
 				component: SupportedDevices,
 			},
 			{

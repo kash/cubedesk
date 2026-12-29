@@ -1,5 +1,5 @@
 import CopyText from '@/components/common/CopyText';
-import {setTimerParam} from '@/components/timer/helpers/params';
+import {setTimerParam, setTimerParams} from '@/components/timer/helpers/params';
 import {
 	cancelScrambleReset,
 	prepareScramble,
@@ -64,12 +64,15 @@ export default function TimerScramble() {
 			resetScramble(context);
 		} else if (lockedScramble && !timeStartedAt) {
 			cancelScrambleReset();
-			setTimerParam('scramble', lockedScramble);
-			setTimerParam('scrambleLocked', true);
+			setTimerParams({
+				scramble: lockedScramble,
+				scrambleLocked: true,
+				previousScramble: undefined,
+			});
 		} else if (!previous && context.demoMode && context.scramble && eventType === '333') {
 			prepareScramble(getEventTypeInfoById(eventType)?.scramble ?? eventType);
 		} else {
-			resetScramble(context, !changed);
+			resetScramble(context, changed ? 'reset' : 'recover');
 		}
 	}, [
 		context,
@@ -115,7 +118,7 @@ export default function TimerScramble() {
 	function handleScrambleChange(e) {
 		cancelScrambleReset();
 		e.preventDefault();
-		setTimerParam('scramble', e.target.value);
+		setTimerParams({scramble: e.target.value, previousScramble: undefined});
 	}
 
 	const isSmart = smartCubeSelected(context);
@@ -235,7 +238,7 @@ export default function TimerScramble() {
 				<Button
 					variant="ghost"
 					disabled={scrambleLocked}
-					onClick={() => resetScramble(context)}
+					onClick={() => resetScramble(context, 'skip')}
 					title="Reset scramble"
 					size="icon"
 					aria-label="Reset scramble"
