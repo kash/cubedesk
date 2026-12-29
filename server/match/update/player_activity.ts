@@ -9,6 +9,10 @@ interface Activity {
 	lost: boolean;
 }
 
+export function isCurrentRound(player: Activity, players: Activity[], round: number) {
+	return player.solves.length === round && players.every((p) => p.solves.length >= round);
+}
+
 export function getDeadline(player: Activity, players: Activity[]) {
 	if (player.lost) return null;
 	if (player.disconnected_at) {
