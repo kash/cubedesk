@@ -3,7 +3,7 @@ import {Button} from '@/components/ui/button';
 import {DialogClose} from '@/components/ui/dialog';
 import {Spinner} from '@/components/ui/spinner';
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@/components/ui/table';
-import {fetchAllEventTypesSolved, FilterSolvesOptions} from '@/db/solves/query';
+import {fetchAllEventTypesSolved} from '@/db/solves/query';
 import {getAveragePB} from '@/db/solves/stats/solves/average/average-pb';
 import {getSinglePB} from '@/db/solves/stats/solves/single/single-pb';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -27,10 +27,11 @@ export default function PublishSolves(props: Props) {
 	const [publishing, setPublishing] = useState(false);
 	const [error, setError] = useState('');
 
-	function getFilter(ct: string): FilterSolvesOptions {
+	function getPublishableRecords(eventType: string) {
+		const filter = {from_timer: true, event_type: eventType};
 		return {
-			from_timer: true,
-			event_type: ct,
+			pb: getSinglePB(filter),
+			ao5Pb: getAveragePB({...filter, bulk: false}, 5),
 		};
 	}
 
@@ -46,8 +47,7 @@ export default function PublishSolves(props: Props) {
 		let successCount = 0;
 
 		for (const type of eventTypes) {
-			const pb = getSinglePB(getFilter(type.event_type));
-			const ao5Pb = getAveragePB(getFilter(type.event_type), 5);
+			const {pb, ao5Pb} = getPublishableRecords(type.event_type);
 
 			try {
 				if (pb?.solve && pb.time > 0) {
@@ -86,10 +86,9 @@ export default function PublishSolves(props: Props) {
 
 	const rows: React.ReactNode[] = [];
 	for (const type of eventTypes) {
-		const pb = getSinglePB(getFilter(type.event_type));
-		const ao5pb = getAveragePB(getFilter(type.event_type), 5);
+		const {pb, ao5Pb} = getPublishableRecords(type.event_type);
 
-		if (!pb && !ao5pb) {
+		if (!pb && !ao5Pb) {
 			continue;
 		}
 
@@ -109,7 +108,7 @@ export default function PublishSolves(props: Props) {
 					{pb ? getTimeString(pb.time) : <span className="text-text/30">—</span>}
 				</TableCell>
 				<TableCell className="pr-4 text-right text-base font-semibold tabular-nums">
-					{ao5pb ? getTimeString(ao5pb.time) : <span className="text-text/30">—</span>}
+					{ao5Pb ? getTimeString(ao5Pb.time) : <span className="text-text/30">—</span>}
 				</TableCell>
 			</TableRow>,
 		);
