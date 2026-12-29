@@ -15,6 +15,7 @@ import {CaretDown} from 'phosphor-react';
 import React, {ReactNode, useState} from 'react';
 
 interface Props {
+	device?: 'cube' | 'timer';
 	reason: MacAddressRequestReason;
 	onRespond: (response: MacAddressResponse) => void;
 }
@@ -51,7 +52,13 @@ function Step({number, children}: {number: number; children: ReactNode}) {
 	);
 }
 
-function ManualEntry({onSubmit}: {onSubmit: (macAddress: string) => void}) {
+function ManualEntry({
+	device,
+	onSubmit,
+}: {
+	device: Props['device'];
+	onSubmit: (macAddress: string) => void;
+}) {
 	const [open, setOpen] = useState(false);
 	const [value, setValue] = useState('');
 	const macAddress = parseMacAddress(value);
@@ -76,10 +83,10 @@ function ManualEntry({onSubmit}: {onSubmit: (macAddress: string) => void}) {
 					}}
 				>
 					<Field>
-						<FieldLabel htmlFor="cube-mac-address">MAC address</FieldLabel>
+						<FieldLabel htmlFor={`${device}-mac-address`}>MAC address</FieldLabel>
 						<div className="flex gap-2">
 							<Input
-								id="cube-mac-address"
+								id={`${device}-mac-address`}
 								className="font-mono"
 								placeholder="AB:CD:EF:12:34:56"
 								autoComplete="off"
@@ -94,7 +101,8 @@ function ManualEntry({onSubmit}: {onSubmit: (macAddress: string) => void}) {
 						</div>
 						<FieldDescription>
 							On Windows and Linux, you can find it at chrome://bluetooth-internals
-							under Devices. CubeDesk remembers it after your cube connects.
+							under Devices.{' '}
+							{device === 'cube' && 'CubeDesk remembers it after your cube connects.'}
 						</FieldDescription>
 					</Field>
 				</form>
@@ -103,7 +111,7 @@ function ManualEntry({onSubmit}: {onSubmit: (macAddress: string) => void}) {
 	);
 }
 
-export default function MacAddressPrompt({reason, onRespond}: Props) {
+export default function MacAddressPrompt({device = 'cube', reason, onRespond}: Props) {
 	const submit = (macAddress: string) => onRespond({action: 'submit', macAddress});
 	const cancel = () => onRespond({action: 'cancel'});
 
@@ -111,11 +119,15 @@ export default function MacAddressPrompt({reason, onRespond}: Props) {
 		return (
 			<>
 				<DialogHeader
-					title="Couldn't find your cube"
-					description="CubeDesk couldn't read your cube's MAC address, which it needs to connect."
+					title={`Couldn't find your ${device}`}
+					description={`CubeDesk couldn't read your ${device}'s MAC address, which it needs to connect.`}
 				/>
 				<ol className="m-0 flex list-none flex-col gap-4 p-0">
-					<Step number={1}>Wake your cube up by turning any face</Step>
+					<Step number={1}>
+						{device === 'cube'
+							? 'Wake your cube up by turning any face'
+							: 'Turn your timer on'}
+					</Step>
 					<Step number={2}>Keep it close to your device and try again</Step>
 				</ol>
 				<div className="mt-6 flex flex-wrap items-center justify-end gap-2">
@@ -125,7 +137,7 @@ export default function MacAddressPrompt({reason, onRespond}: Props) {
 					<Button onClick={() => onRespond({action: 'retry'})}>Try again</Button>
 				</div>
 				<Separator className="my-5" />
-				<ManualEntry onSubmit={submit} />
+				<ManualEntry device={device} onSubmit={submit} />
 			</>
 		);
 	}
@@ -135,8 +147,8 @@ export default function MacAddressPrompt({reason, onRespond}: Props) {
 	return (
 		<>
 			<DialogHeader
-				title="Turn on automatic cube detection"
-				description="Your cube needs its MAC address to connect. Turn on this browser setting once, and CubeDesk will read it from your cube automatically and reconnect it when you reload."
+				title={`Turn on automatic ${device} detection`}
+				description={`Your ${device} needs its MAC address to connect. Turn on this browser setting once, and CubeDesk will read it from your ${device} automatically and reconnect it when you reload.`}
 			/>
 			<ol className="m-0 flex list-none flex-col gap-4 p-0">
 				<Step number={1}>
@@ -159,7 +171,7 @@ export default function MacAddressPrompt({reason, onRespond}: Props) {
 				</Step>
 				<Step number={3}>
 					<span>
-						Click <strong>Relaunch</strong>, then connect your cube again
+						Click <strong>Relaunch</strong>, then connect your {device} again
 					</span>
 				</Step>
 			</ol>
@@ -167,7 +179,7 @@ export default function MacAddressPrompt({reason, onRespond}: Props) {
 				<Button onClick={cancel}>Got it</Button>
 			</div>
 			<Separator className="my-5" />
-			<ManualEntry onSubmit={submit} />
+			<ManualEntry device={device} onSubmit={submit} />
 		</>
 	);
 }

@@ -33,7 +33,8 @@ const defaultTimerState = {
 	canStart: false,
 
 	disabled: false,
-	scramble: ''
+	scramble: '',
+	previousScramble: undefined,
 };
 
 const initialState: TimerStore = {

@@ -1,4 +1,5 @@
 // Protocol driver for QiYi smart cubes, protocol details from csTimer (GPL-3.0) by cs0x7f and qiyi_smartcube_protocol by Flying-Toast
+import {crc16modbus} from '@/util/qiyi/shared';
 import {
 	batteryEvent,
 	FACES,
@@ -25,17 +26,6 @@ const OPCODE_SYNC = 0x04;
 const OPCODE_STATE = 0x05;
 // State changes carry this many of the most recent moves
 const MOVE_HISTORY_LENGTH = 10;
-
-function crc16modbus(data: Uint8Array) {
-	let crc = 0xffff;
-	for (const byte of data) {
-		crc ^= byte;
-		for (let i = 0; i < 8; i++) {
-			crc = crc & 1 ? (crc >> 1) ^ 0xa001 : crc >> 1;
-		}
-	}
-	return crc;
-}
 
 /** Messages start with 0xFE and their length, and end with a little endian CRC-16/MODBUS checksum */
 function createMessage(content: number[]) {
