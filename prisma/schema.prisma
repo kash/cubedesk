@@ -259,6 +259,7 @@ model EloLog {
   opponent                UserAccount? @relation("opponent", fields: [opponent_id], references: [id], onDelete: SetDefault)
   player                  UserAccount  @relation("player", fields: [player_id], references: [id], onDelete: Cascade)
 
+  @@unique([match_id, player_id], map: "elo_log_match_player_since_20261207_key", where: raw("created_at >= '2026-12-07 00:00:00'::timestamp without time zone"))
   @@index([match_id])
   @@index([player_id])
   @@index([opponent_id])

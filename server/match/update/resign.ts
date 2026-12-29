@@ -46,8 +46,13 @@ export async function resignMatch(matchId: string, userId: string, reason: ExitR
 		}
 
 		const cancelled = !played || empty;
+		const flags = {
+			abandoned: cancelled,
+			resigned: reason === 'RESIGNATION',
+			forfeited: forfeit,
+		};
 		if (cancelled) {
-			await tx.match.update({
+			const {count} = await tx.match.updateMany({
 				where: {id: match.id, ended_at: null},
 				data: {
 					aborted: true,
@@ -56,25 +61,20 @@ export async function resignMatch(matchId: string, userId: string, reason: ExitR
 					end_reason: empty ? 'EMPTY_ROOM' : reason,
 				},
 			});
+			if (count !== 1) return;
 			await tx.matchParticipant.updateMany({
 				where: {match_id: matchId},
 				data: {lost: false, won: false, aborted: true},
 			});
+		} else {
+			Object.assign(player, flags);
+			if (!(await saveStandings(tx, match, reason))) return;
 		}
 
-		const flags = {
-			abandoned: cancelled,
-			resigned: reason === 'RESIGNATION',
-			forfeited: forfeit,
-		};
 		await tx.matchParticipant.updateMany({
 			where: {match_id: matchId, ...(!empty && {user_id: userId})},
 			data: flags,
 		});
-		if (!cancelled) {
-			Object.assign(player, flags);
-			await saveStandings(tx, match, reason);
-		}
 		return {user: player.user, cancelled, forfeit};
 	});
 
