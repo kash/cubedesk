@@ -12,7 +12,7 @@ struct SwipeGuide: ViewModifier {
 			.overlay {
 				ZStack {
 					if let drag {
-						Color.black.opacity(0.8)
+						Color.black.opacity(0.4)
 							.transition(.opacity)
 						GeometryReader { proxy in
 							directions(drag, in: proxy.size)
