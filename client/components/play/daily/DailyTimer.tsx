@@ -1,5 +1,6 @@
 import {Attempt, clock, useRemaining} from '@/components/play/daily/useDaily';
 import GameExitButton from '@/components/play/game/GameExitButton';
+import {DailyScrambleIcon} from '@/components/play/game/GameIcons';
 import ScramblePreview from '@/components/play/game/ScramblePreview';
 import {SinglePlayerRound, SinglePlayerTitle} from '@/components/play/game/SinglePlayer';
 import FirstSolveHint from '@/components/timer/time-display/FirstSolveHint';
@@ -54,7 +55,9 @@ export default function DailyTimer({day, attempt, offset, onClose, onFinish}: Pr
 				aria-describedby={undefined}
 				className="overflow-y-auto border-0"
 			>
-				<SinglePlayerTitle>Daily 3×3</SinglePlayerTitle>
+				<SinglePlayerTitle>
+					<DailyScrambleIcon className="size-7" /> Daily 3×3
+				</SinglePlayerTitle>
 				<Timer
 					inDialog
 					ignorePbEvents
