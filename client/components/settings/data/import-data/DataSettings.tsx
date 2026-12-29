@@ -1,11 +1,12 @@
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import SettingRow from '@/components/settings/common/SettingRow';
+import CsTimerExport from '@/components/settings/data/import-data/CsTimerExport';
 import ImportData, {ImportDataType} from '@/components/settings/data/import-data/ImportData';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
-import {Spinner} from '@/components/ui/spinner';
 import {clearLocalData} from '@/db/persist/sync';
+import {useSolveSyncState} from '@/db/persist/sync-status';
 import {fetchSessions} from '@/db/sessions/query';
 import {fetchSolves} from '@/db/solves/query';
 import {useMe} from '@/util/hooks/useMe';
@@ -22,7 +23,8 @@ export default function DataSettings() {
 		typeof ImportData
 	> | null>(null);
 
-	const [exportingData, setExportingData] = useState(false);
+	const [showCsTimerExport, setShowCsTimerExport] = useState(false);
+	const syncing = useSolveSyncState() !== 'idle';
 	const me = useMe();
 	const location = useLocation();
 	const history = useHistory();
@@ -58,9 +60,7 @@ export default function DataSettings() {
 		}
 	}
 
-	async function exportData() {
-		setExportingData(true);
-
+	function exportData() {
 		const sessions = fetchSessions().map((s) => removeTypename({...s}));
 		const solves = fetchSolves({
 			from_timer: true,
@@ -75,8 +75,7 @@ export default function DataSettings() {
 
 		fileDownload(data, filename);
 
-		setExportingData(false);
-		toastSuccess('Successfully download all solve and session data');
+		toastSuccess('CubeDesk backup downloaded');
 	}
 
 	return (
@@ -94,17 +93,16 @@ export default function DataSettings() {
 				<SettingRow
 					loggedInOnly
 					title="Export solve & session data"
-					description="This data can act as a backup for your solve and sessions data, which can be imported later if needed."
+					description="Save a CubeDesk backup or export your timer solves to csTimer."
 				>
-					<Button
-						variant="secondary"
-						onClick={exportData}
-						disabled={exportingData}
-						aria-busy={exportingData}
-					>
-						{'Export data'}
-						{exportingData ? <Spinner aria-hidden="true" /> : null}
-					</Button>
+					<ActionMenu
+						text="Export data"
+						disabled={syncing}
+						options={[
+							{text: 'CubeDesk backup', onClick: exportData},
+							{text: 'Export to csTimer', onClick: () => setShowCsTimerExport(true)},
+						]}
+					/>
 				</SettingRow>
 				<SettingRow
 					loggedInOnly
@@ -144,6 +142,9 @@ export default function DataSettings() {
 					</ConfirmDialog>
 				</SettingRow>
 			</>
+			<Dialog open={showCsTimerExport} onOpenChange={setShowCsTimerExport}>
+				{showCsTimerExport && <CsTimerExport onClose={() => setShowCsTimerExport(false)} />}
+			</Dialog>
 			<Dialog
 				open={importDataDialog !== null}
 				onOpenChange={(open) => {

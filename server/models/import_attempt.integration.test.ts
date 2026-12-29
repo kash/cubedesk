@@ -89,6 +89,60 @@ suite('import transactions in PostgreSQL', () => {
 		});
 	});
 
+	it('imports only new solves across overlapping files without changing existing sessions', async () => {
+		const first = input(15);
+		const row = {...first.solves[0], raw_time: 15, scramble: 'U R', notes: 'Keep this'};
+		first.solves = [row];
+		const concurrent = input(15);
+		concurrent.solves = [{...row, session_id: concurrent.sessions[0].id}];
+		const results = await Promise.all(
+			[first, concurrent].map((file) => runImport(userId, file, db)),
+		);
+		expect(results.map((result) => result.savedSolves).sort()).toEqual([0, 1]);
+		expect(results.map((result) => result.savedSessions).sort()).toEqual([0, 1]);
+		const existing = await db.session.findMany({
+			where: {user_id: userId},
+			orderBy: {order: 'asc'},
+		});
+		const next = input();
+		const id = next.sessions[0].id;
+		const duplicate = {
+			...row,
+			session_id: id,
+			notes: 'Changed',
+			scramble: ' U   R ',
+			time: 17,
+			plus_two: true,
+		};
+		const newSolve = {
+			...row,
+			session_id: id,
+			event_type: '333oh',
+			phase_splits_ms: [5000, 12000],
+		};
+		next.solves = [duplicate, newSolve, newSolve];
+		expect(await runImport(userId, next, db)).toMatchObject({
+			status: 'succeeded',
+			savedSessions: 1,
+			savedSolves: 1,
+		});
+		const sessions = await db.session.findMany({
+			where: {user_id: userId},
+			orderBy: {order: 'asc'},
+		});
+		expect(sessions.slice(0, -1)).toEqual(existing);
+		expect(sessions.at(-1)?.id).toBe(id);
+		expect(
+			await db.solve.findMany({
+				where: {user_id: userId, raw_time: 15},
+				orderBy: {event_type: 'asc'},
+			}),
+		).toMatchObject([
+			{event_type: '333', notes: 'Keep this', plus_two: false},
+			{event_type: '333oh', phase_splits_ms: [5000, 12000]},
+		]);
+	});
+
 	it('rolls back created sessions and leaves a failed attempt when solve insertion fails', async () => {
 		await db.userFeatureState.update({
 			where: {user_id: userId},
