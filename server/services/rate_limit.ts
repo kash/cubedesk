@@ -50,6 +50,8 @@ const limits = {
 	resetEmail: {ip: 10, email: 3, seconds: 900},
 	resetCode: {ip: 20, email: 5, seconds: 900},
 	friends: {ip: 60, account: 15, seconds: 600},
+	challengeCreate: {ip: 30, account: 10, seconds: 600},
+	challengeRound: {ip: 120, account: 60, seconds: 60},
 	matchLookup: {ip: 60, account: 20, seconds: 60},
 	chat: {ip: 60, account: 6, seconds: 10},
 	reports: {ip: 30, account: 5, seconds: 3600},

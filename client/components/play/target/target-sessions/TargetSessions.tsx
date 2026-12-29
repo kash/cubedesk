@@ -1,6 +1,6 @@
 import Empty from '@/components/common/Empty';
 import LoadingIcon from '@/components/common/LoadingIcon';
-import {getGameMetaData} from '@/components/play/Play';
+import {getGameMetaData} from '@/components/play/game/GameCard';
 import TargetSession from '@/components/play/target/target-sessions/TargetSession';
 import {DialogHeader} from '@/components/ui/dialog';
 import {GameType} from '@/shared/match/consts';
@@ -30,7 +30,7 @@ export default function TargetSessions(props: Props) {
 		body = (
 			<div className="max-h-[500px] overflow-y-auto">
 				{sessions.map((s) => (
-					<TargetSession key={s.id} session={s} gameType={gameType} />
+					<TargetSession key={s.id} session={s} />
 				))}
 			</div>
 		);

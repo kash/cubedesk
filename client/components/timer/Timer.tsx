@@ -1,4 +1,3 @@
-import DemoWarning from '@/components/layout/wrapper/DemoWarning';
 import {SolveSyncNotice} from '@/components/layout/wrapper/SolveSyncIndicator';
 import {
 	TimerCustomModuleOptions,
@@ -18,6 +17,7 @@ import {
 	timesOnDevice,
 } from '@/components/timer/helpers/util';
 import KeyWatcher from '@/components/timer/key-watcher/KeyWatcher';
+import SignupPrompt from '@/components/timer/SignupPrompt';
 import SmartTimer from '@/components/timer/smart-timer/SmartTimer';
 import TimeDisplay from '@/components/timer/time-display/TimeDisplay';
 import TimerScramble from '@/components/timer/time-display/timer-scramble/TimerScramble';
@@ -45,6 +45,7 @@ import {shallowEqual, useDispatch, useSelector} from 'react-redux';
 const SmartCube = lazy(() => import('@/components/timer/smart-cube/SmartCube'));
 
 export interface ITimerContext extends TimerProps, TimerStore {
+	manualEntry: boolean;
 	// Where the mobile manual entry numpad is rendered, below the scramble and time
 	mobileNumpadSlot?: HTMLDivElement | null;
 }
@@ -85,14 +86,19 @@ export default function Timer(props: TimerProps) {
 	const timerStore = useSelector((state: RootState) => state.timer, shallowEqual) as TimerStore;
 	const mobileMode = useGeneral('mobile_mode');
 	const eventType = useSettings('event_type');
-	const hideMobileTimerFooter = useSettings('hide_mobile_timer_footer');
+	const savedFooterHidden = useSettings('hide_mobile_timer_footer');
+	const hideMobileTimerFooter = props.mobileFooter?.hidden ?? savedFooterHidden;
 	const timerType = useSettings('timer_type');
 	const focusMode = useSettings('focus_mode');
-	const manualEntry = useSettings('manual_entry');
+	const manualEntry = useSettings('manual_entry') && !props.headerOptions?.hideManualEntry;
 	let timerLayout = props.timerLayout || useSettings('timer_layout');
 
 	const bottomLayout = useBottomLayoutFits(
-		timerLayout === 'bottom' && !mobileMode && !focusMode && !loading && !timerStore.timeStartedAt,
+		timerLayout === 'bottom' &&
+			!mobileMode &&
+			!focusMode &&
+			!loading &&
+			!timerStore.timeStartedAt,
 		timerStore.scramble,
 	);
 
@@ -120,10 +126,11 @@ export default function Timer(props: TimerProps) {
 			focusMode,
 			...timerStore,
 			...props,
+			manualEntry,
 			timerLayout,
 			mobileNumpadSlot: activeNumpadSlot,
 		}),
-		[eventType, focusMode, timerStore, props, timerLayout, activeNumpadSlot],
+		[eventType, focusMode, timerStore, props, manualEntry, timerLayout, activeNumpadSlot],
 	);
 
 	const timerStarted = !!context.timeStartedAt;
@@ -149,10 +156,12 @@ export default function Timer(props: TimerProps) {
 	// Event listeners for single and AVG PBs
 	listenForPbEvents(context);
 
+	const {inDialog, demoMode, compact} = context;
+
 	// Initiating timer stuff
 	useEffect(() => {
-		toggleHtmlOverflow('hidden');
-		initTimer(dispatch, context);
+		if (!compact) toggleHtmlOverflow('hidden');
+		void initTimer({inDialog, demoMode});
 
 		setLoading(false);
 
@@ -162,9 +171,9 @@ export default function Timer(props: TimerProps) {
 			dispatch({
 				type: 'RESET_TIMER_PARAMS',
 			});
-			toggleHtmlOverflow('unset');
+			if (!compact) toggleHtmlOverflow('unset');
 		};
-	}, []);
+	}, [dispatch, inDialog, demoMode, compact]);
 
 	function toggleHtmlOverflow(value: string) {
 		const html = document.querySelector('html');
@@ -191,8 +200,28 @@ export default function Timer(props: TimerProps) {
 		return null;
 	}
 
+	if (compact) {
+		return (
+			<TimerContext.Provider value={context}>
+				<KeyWatcher>
+					<div
+						data-timer-main
+						className="touch-none select-none [-webkit-touch-callout:none]"
+					>
+						{props.children}
+						<div className="flex flex-col items-center justify-center sm:flex-row">
+							<TimeDisplay />
+							{smartDevicePanel}
+						</div>
+					</div>
+				</KeyWatcher>
+			</TimerContext.Provider>
+		);
+	}
+
 	const sideLayout = timerLayout === 'left' || timerLayout === 'right';
 	const sideBySide = sideLayout && !context.focusMode;
+	const notification = !timerStarted && context.notification;
 	const mainClass = clsx(
 		'relative w-full select-none',
 		mobileMode && 'select-none [-webkit-touch-callout:none] [-webkit-user-select:none]',
@@ -207,6 +236,7 @@ export default function Timer(props: TimerProps) {
 		},
 	);
 	const mainCenterClass = clsx('flex w-full flex-col items-center', {
+		'self-stretch after:flex-1': mobileMode && notification,
 		'row-start-2': sideBySide,
 		'short:mt-0 -mt-[15vh]': sideLayout && context.focusMode,
 		'-mt-[10vh]': context.focusMode && !mobileMode,
@@ -221,6 +251,11 @@ export default function Timer(props: TimerProps) {
 	const timeBar = (
 		<div ref={bottomLayout.mainRef} data-timer-main className={mainClass}>
 			<div ref={bottomLayout.contentRef} className={mainCenterClass}>
+				{notification && (
+					<div className={clsx('flex w-full items-end', mobileMode ? 'flex-1' : 'h-0')}>
+						{notification}
+					</div>
+				)}
 				<TimerScramble />
 				<div className={mainTimeClass}>
 					<TimeDisplay />
@@ -230,10 +265,11 @@ export default function Timer(props: TimerProps) {
 		</div>
 	);
 
+	const footer = <TimerFooter timerStarted={timerStarted} mobileFooter={props.mobileFooter} />;
 	let body = (
 		<>
-			{timerLayout === 'left' ? <TimerFooter timerStarted={timerStarted} /> : timeBar}
-			{timerLayout === 'left' ? timeBar : <TimerFooter timerStarted={timerStarted} />}
+			{timerLayout === 'left' ? footer : timeBar}
+			{timerLayout === 'left' ? timeBar : footer}
 		</>
 	);
 
@@ -241,7 +277,10 @@ export default function Timer(props: TimerProps) {
 		body = (
 			<>
 				{timeBar}
-				<div ref={setMobileNumpadSlot} />
+				<div>
+					<SignupPrompt solvesFilter={context.solvesFilter} />
+					<div ref={setMobileNumpadSlot} />
+				</div>
 			</>
 		);
 	} else if (context.focusMode) {
@@ -274,7 +313,7 @@ export default function Timer(props: TimerProps) {
 			<TimerContext.Provider value={context}>
 				<TimerFooterContext.Provider value={footerContext}>
 					<KeyWatcher>
-						<HeaderControl />
+						{!context.headerOptions?.hide && <HeaderControl />}
 						<div
 							ref={bottomLayout.gridRef}
 							className={clsx(
@@ -311,7 +350,7 @@ export default function Timer(props: TimerProps) {
 			{background}
 			{(sideLayout || context.focusMode) && (
 				<div className="absolute bottom-[calc(4px_+_env(safe-area-inset-bottom))] left-0 z-20 w-full">
-					<DemoWarning />
+					{!mobileManualEntry && <SignupPrompt solvesFilter={context.solvesFilter} />}
 					<SolveSyncNotice />
 					{context.discordPrompt && sideLayout && (
 						<div

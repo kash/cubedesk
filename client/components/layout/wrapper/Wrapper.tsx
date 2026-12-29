@@ -1,4 +1,5 @@
 import {setGeneral} from '@/actions/general';
+import GuestHeader from '@/components/layout/GuestHeader';
 import Nav from '@/components/layout/nav/Nav';
 import {NAV_LINKS} from '@/components/layout/nav/nav-links';
 import {updateThemeColors} from '@/components/layout/themes';
@@ -122,7 +123,12 @@ export default function Wrapper(props: Props) {
 	if (mobileMode && nav && !focusMode) {
 		bodyClasses.push('pt-[55px]');
 	}
-	if (showTopNav) {
+	let guestNav: ReactNode = null;
+	if (showTopNav && match.path.startsWith('/trainer/')) {
+		guestNav = <GuestHeader className="bg-background fixed top-0 left-0 z-[10000]" />;
+		bodyClasses.push(mobileMode ? 'pt-[55px]' : 'short:pt-15 pt-20');
+	} else if (showTopNav) {
+		guestNav = <TopNav />;
 		bodyClasses.push('pt-[70px]');
 	}
 
@@ -135,7 +141,7 @@ export default function Wrapper(props: Props) {
 		<div className="cd">
 			<Toaster />
 			<SolveSyncProvider showPill={!!me}>
-				{showTopNav ? <TopNav /> : null}
+				{guestNav}
 				<div className={bodyClasses.join(' ')}>
 					{nav}
 					<div className={contentClasses.join(' ')}>{body}</div>

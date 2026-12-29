@@ -12,14 +12,14 @@ import {stackMatConnected, useStackMat} from '@/components/timer/time-display/st
 import StartInstructions from '@/components/timer/time-display/StartInstructions';
 import {useTimerContext} from '@/components/timer/Timer';
 import {MOBILE_FONT_SIZE_MULTIPLIER} from '@/db/settings/update';
-import {fetchSolveCount} from '@/db/solves/query';
+import {fetchDemoSolveCount} from '@/db/solves/query';
 import {getEventTypeName} from '@/util/cubes/util';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
 import {clsx} from 'clsx';
-import React, {ReactNode, useEffect, useRef, useState} from 'react';
+import React, {ReactNode, useCallback, useEffect, useRef, useState} from 'react';
 
 export default function TimeDisplay() {
 	const context = useTimerContext();
@@ -45,7 +45,7 @@ export default function TimeDisplay() {
 	} = context;
 
 	const inspectionOn = useSettings('inspection');
-	const manualEntry = useSettings('manual_entry');
+	const {manualEntry} = context;
 	const hideTimeWhenSolving = useSettings('hide_time_when_solving');
 	const timerFontFamily = useSettings('timer_font_family');
 	const timerType = useSettings('timer_type');
@@ -58,8 +58,10 @@ export default function TimeDisplay() {
 	const [showFirstSolveHint, setShowFirstSolveHint] = useState(false);
 
 	useEffect(() => {
-		setShowFirstSolveHint(!!context.demoMode && fetchSolveCount({demo_mode: true}) === 0);
-	}, [context.demoMode, solveDbVersion]);
+		setShowFirstSolveHint(
+			!!context.demoMode && fetchDemoSolveCount(context.solvesFilter) === 0,
+		);
+	}, [context.demoMode, context.solvesFilter, solveDbVersion]);
 
 	const mobileMode = useGeneral('mobile_mode');
 	const shortLandscape = useGeneral('short_landscape');
@@ -68,18 +70,7 @@ export default function TimeDisplay() {
 		timerTimeSize *= MOBILE_FONT_SIZE_MULTIPLIER;
 	}
 
-	useEffect(() => {
-		if (timerCounter.current && !solving && finalTime) {
-			stopInterval();
-		} else if (!timerCounter.current && timeStartedAt) {
-			startInterval();
-		}
-		if (!solving && finalTime !== undefined && finalTime < 0) {
-			setTime(0);
-		}
-	}, [solving, finalTime, timeStartedAt]);
-
-	function stopInterval() {
+	const stopInterval = useCallback(() => {
 		timerLocked.current = true;
 
 		if (finalTime === undefined || finalTime < 0) {
@@ -97,9 +88,9 @@ export default function TimeDisplay() {
 		if (zeroOutTimeAfterSolve) {
 			setTime(0);
 		}
-	}
+	}, [finalTime, zeroOutTimeAfterSolve]);
 
-	function startInterval() {
+	const startInterval = useCallback(() => {
 		if (timerCounter.current) {
 			return;
 		}
@@ -114,7 +105,25 @@ export default function TimeDisplay() {
 			setTime(runningTime);
 		};
 		timerCounter.current = requestAnimationFrame(tick);
-	}
+	}, [solving, finalTime, timeStartedAt]);
+
+	useEffect(() => {
+		if (timerCounter.current && !solving && finalTime) {
+			stopInterval();
+		} else if (!timerCounter.current && timeStartedAt) {
+			startInterval();
+		}
+		if (!solving && finalTime !== undefined && finalTime < 0) {
+			setTime(0);
+		}
+	}, [solving, finalTime, timeStartedAt, startInterval, stopInterval]);
+
+	useEffect(() => {
+		return () => {
+			if (timerCounter.current) cancelAnimationFrame(timerCounter.current);
+			timerCounter.current = null;
+		};
+	}, []);
 
 	if (manualEntry && !timesOnDevice(timerType)) {
 		return <Manual />;
@@ -188,9 +197,11 @@ export default function TimeDisplay() {
 		<>
 			<h1
 				style={{
-					fontSize: shortLandscape
-						? `min(${timerTimeSize}px, 9.5vw${besideSmartDevice ? ', 16cqw' : ''})`
-						: timerTimeSize + 'px',
+					fontSize: context.compact
+						? 'min(4rem, 13vw)'
+						: shortLandscape
+							? `min(${timerTimeSize}px, 9.5vw${besideSmartDevice ? ', 16cqw' : ''})`
+							: timerTimeSize + 'px',
 					fontFamily: timerFontFamily + ', monospace',
 				}}
 				className={clsx(
@@ -234,7 +245,7 @@ export default function TimeDisplay() {
 				'relative z-[1] flex w-full flex-col items-center justify-center p-0',
 				(smartCubeSelected(context) || smartTimerSelected()) && !mobileMode && 'w-1/2',
 				mobileMode && 'select-none',
-				context.focusMode && !mobileMode && 'h-screen !pt-0',
+				context.focusMode && !mobileMode && !context.inDialog && 'h-screen !pt-0',
 			)}
 		>
 			{body}

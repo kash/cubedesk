@@ -15,6 +15,7 @@ interface TimerHeaderOptions {
 	hideEventType?: boolean;
 	hideTimerType?: boolean;
 	hideSessionSelector?: boolean;
+	reserveCloseButtonSpace?: boolean;
 	customHeadersLeft?: ReactNode;
 	customHeadersRight?: ReactNode;
 }
@@ -34,6 +35,8 @@ export interface TimerCustomModuleOptions {
 }
 
 export interface TimerProps {
+	compact?: boolean;
+	onWarmupTime?: (time: number) => void;
 	discordPrompt?: boolean;
 	demoMode?: boolean;
 	disabled?: boolean; // Disables the timer from starting
@@ -50,6 +53,7 @@ export interface TimerProps {
 	customScrambleFunc?: (context: ITimerContext) => string;
 	headerOptions?: TimerHeaderOptions;
 	timerCustomFooterModules?: TimerCustomModuleOptions[];
+	mobileFooter?: {hidden: boolean; onToggle: () => void};
 
 	scramble?: string;
 	scrambleLocked?: boolean;

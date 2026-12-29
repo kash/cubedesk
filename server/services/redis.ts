@@ -15,7 +15,6 @@ export enum RedisNamespace {
 	PRO_DATA = 'cd:pro',
 	PLAY = 'cd:play',
 	SITEMAP = 'cd:site:sitemap_lock',
-	MATCH_CACHE = 'cd:match:cache',
 	MATCH_ACTIVITY = 'cd:match:activity',
 	TRAINER_DATA = 'cd:trainerdata',
 	TRAINER_DATA_DATE = 'cd:trainerdata:date',

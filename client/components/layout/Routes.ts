@@ -2,9 +2,17 @@ import type {PrefetchData} from '@/util/ssr_prefetch';
 import {DOC_PAGES} from '@/components/docs/doc-pages';
 import App from '@/components/layout/App';
 import {isLazyPage, lazyPage} from '@/components/layout/lazy-page';
+import {
+	ELIMINATION_PATH,
+	getChallengeLink,
+	getMatchPath,
+	getMatchSharePath,
+	PLAY_PATH,
+} from '@/components/play/helpers/links';
 import {prefetchProfileData} from '@/components/profile/profile-data';
 import {prefetchSharedRecap} from '@/components/recap/recap-data';
 import {prefetchSolveData} from '@/components/solve-page/solve-data';
+import {prefetchTrainerData} from '@/components/trainer/trainer-data';
 import {matchPath} from 'react-router-dom';
 
 // Every page is split into its own chunk so a visit only downloads the code for the page it shows
@@ -36,6 +44,10 @@ const Admin = lazyPage(() => import('@/components/admin/Admin'), 'client/compone
 const AdminMetrics = lazyPage(
 	() => import('@/components/admin/AdminMetrics'),
 	'client/components/admin/AdminMetrics',
+);
+const AdminDuels = lazyPage(
+	() => import('@/components/admin/AdminDuels'),
+	'client/components/admin/AdminDuels',
 );
 const AdminTrainer = lazyPage(
 	() => import('@/components/admin/AdminTrainer'),
@@ -76,6 +88,10 @@ const LoginWrapper = lazyPage(
 const OAuthService = lazyPage(
 	() => import('@/components/oauth/OAuthService'),
 	'client/components/oauth/OAuthService',
+);
+const Challenge = lazyPage(
+	() => import('@/components/play/challenge/Challenge'),
+	'client/components/play/challenge/Challenge',
 );
 const Elimination = lazyPage(
 	() => import('@/components/play/logic/Elimination'),
@@ -162,6 +178,7 @@ export interface PageContext extends PageOptions {
 export interface RedirectPath {
 	path: string;
 	redirect: string;
+	status: 301 | 302;
 }
 
 function route(
@@ -202,12 +219,15 @@ function renderBeforeAppLoad(page: PageContext): PageContext {
 	return {...page, renderBeforeAppLoad: true};
 }
 
-function routeRedirect(path: string, redirect: string): RedirectPath {
+function routeRedirect(path: string, redirect: string, status: 301 | 302 = 302): RedirectPath {
 	return {
 		path,
 		redirect,
+		status,
 	};
 }
+
+const playMatchPath = getMatchPath(':linkCode');
 
 // Order by importance (at least the public routes)
 export const routes: (PageContext | RedirectPath)[] = [
@@ -248,7 +268,20 @@ export const routes: (PageContext | RedirectPath)[] = [
 	noIndex(route('/unsub-emails', null, App, UnsubEmails, false, true, false, true, false)),
 
 	// Trainers
-	route('/trainer/:eventType/:algoType', null, App, Trainer, false),
+	renderBeforeAppLoad(
+		route(
+			'/trainer/:eventType/:algoType',
+			null,
+			App,
+			Trainer,
+			false,
+			false,
+			false,
+			false,
+			false,
+			[prefetchTrainerData],
+		),
+	),
 
 	// Account
 	route('/account/personal-info', App, Account, PersonalInfo),
@@ -264,13 +297,16 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route('/community/friends/sent', App, Community, Friends),
 
 	// Play
-	route('/play', App, PlayWrapper, Play, false),
-	route('/play/elimination', App, PlayWrapper, Elimination),
-	route('/play/elimination/:linkCode', App, PlayWrapper, Elimination),
-	route('/play/head-to-head', App, PlayWrapper, HeadToHead),
-	route('/play/head-to-head/:linkCode', App, PlayWrapper, HeadToHead),
+	route(PLAY_PATH, null, App, Play),
+	noIndex(route(getChallengeLink(':id'), null, App, Challenge, false)),
+	route(ELIMINATION_PATH, App, PlayWrapper, Elimination),
+	routeRedirect(`${ELIMINATION_PATH}/:linkCode`, ELIMINATION_PATH, 301),
+	routeRedirect('/play/head-to-head', PLAY_PATH, 301),
+	routeRedirect('/play/head-to-head/:linkCode', playMatchPath, 301),
+	route(playMatchPath, App, PlayWrapper, HeadToHead),
 
 	// Admin
+	route('/admin/1v1', App, Admin, AdminDuels, true, false, true),
 	route('/admin/metrics', App, Admin, AdminMetrics, true, false, true),
 	route('/admin/reports', App, Admin, Reports, true, false, true),
 	route('/admin/users', App, Admin, AdminUsers, true, false, true),
@@ -280,27 +316,26 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route('/oauth/:integrationType', null, App, OAuthService, true, true, false, true),
 
 	// Redirects
-	routeRedirect('/trainer', '/trainer/333/OLL'),
-	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL'),
-	routeRedirect('/trainer/:eventType/:algoType', '/trainer/333/OLL'),
-	routeRedirect('/trainer-3_oll', '/trainer/333/OLL'),
-	routeRedirect('/m/elimination/:linkCode', '/play/elimination/:linkCode'),
-	routeRedirect('/m/head-to-head/:linkCode', '/play/head-to-head/:linkCode'),
+	routeRedirect('/trainer', '/trainer/333/OLL', 301),
+	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL', 301),
+	routeRedirect('/trainer-3_oll', '/trainer/333/OLL', 301),
+	routeRedirect('/p/e-:linkCode', ELIMINATION_PATH, 301),
+	routeRedirect(getMatchSharePath(':linkCode'), playMatchPath),
+	routeRedirect('/m/elimination/:linkCode', ELIMINATION_PATH, 301),
+	routeRedirect('/m/head-to-head/:linkCode', playMatchPath, 301),
 	routeRedirect('/settings', '/settings/timer'),
 	routeRedirect('/account', '/account/personal-info'),
-	routeRedirect('/timer', '/'),
-	routeRedirect('/home', '/'),
-	routeRedirect('/demo', '/'),
+	routeRedirect('/timer', '/', 301),
+	routeRedirect('/home', '/', 301),
+	routeRedirect('/demo', '/', 301),
 	routeRedirect('/community/friends', '/community/friends/list'),
 	routeRedirect('/community', '/community/leaderboards'),
 	routeRedirect('/admin', '/admin/metrics'),
 ];
 
 export function findPage(pathname: string): PageContext | undefined {
-	return routes.find(
-		(page): page is PageContext =>
-			!('redirect' in page) && Boolean(matchPath(pathname, {path: page.path, exact: true})),
-	);
+	const route = routes.find((page) => matchPath(pathname, {path: page.path, exact: true}));
+	return route && !('redirect' in route) ? route : undefined;
 }
 
 // Loads the code for every component of a page, so it renders without suspending

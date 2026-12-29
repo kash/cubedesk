@@ -2,11 +2,13 @@ import Empty from '@/components/common/Empty';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import SelectField from '@/components/common/inputs/SelectField';
 import PageTitle from '@/components/common/PageTitle';
+import AuthDialog from '@/components/login/AuthDialog';
 import AlgoModule from '@/components/modules/algo-module/AlgoModule';
 import {TimerModuleType} from '@/components/timer/@types/enums';
 import Timer, {ITimerContext} from '@/components/timer/Timer';
 import AddCustom from '@/components/trainer/add-custom/AddCustom';
 import TrainerAlgo from '@/components/trainer/trainer-algo/TrainerAlgo';
+import {getTrainerName, TRAINER_CATALOG_KEY} from '@/components/trainer/trainer-data';
 import TrainerProgress from '@/components/trainer/TrainerProgress';
 import TrainerSessionEdit from '@/components/trainer/TrainerSessionEdit';
 import {initTrainerData} from '@/components/trainer/util/init';
@@ -17,7 +19,7 @@ import {Card, CardContent} from '@/components/ui/card';
 import {Dialog, DialogClose, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {Skeleton} from '@/components/ui/skeleton';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
-import {TrainerAlgorithmExtended} from '@/db/trainer/init';
+import {createDemoTrainerDb, getTrainerDb, TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {
 	fetchTrainerAlgorithmById,
 	fetchTrainerAlgorithmEventTypes,
@@ -31,15 +33,19 @@ import {
 	TRAINER_LEARNING_STATES,
 	TrainerLearningStateValue,
 } from '@/shared/trainer/progress';
+import {getTrainerPath, getTrainerSets} from '@/shared/trainer/sets';
 import {Solve} from '@/types/solve';
+import {TrainerAlgorithm} from '@/types/trainer';
 import {EventType} from '@/util/cubes/event_types';
 import {getEventTypeInfoById} from '@/util/cubes/util';
+import {useMe} from '@/util/hooks/useMe';
+import {useSsr} from '@/util/hooks/useSsr';
 import {useToggle} from '@/util/hooks/useToggle';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {clsx} from 'clsx';
-import {List, Plus, SquaresFour, Star, X} from 'phosphor-react';
+import {List, LockSimple, Plus, SquaresFour, Star, X} from 'phosphor-react';
 import React, {createContext, ReactNode, useContext, useEffect, useMemo, useState} from 'react';
-import {useRouteMatch} from 'react-router-dom';
+import {Link, useHistory, useParams} from 'react-router-dom';
 import seedrandom from 'seedrandom';
 
 export type TrainerView = 'grid' | 'list';
@@ -80,7 +86,36 @@ function getSavedView(): TrainerView {
 	}
 }
 
+function TrainerHeader({children, onCreate}: {children: ReactNode; onCreate?: () => void}) {
+	const {eventType, algoType} = useTrainerContext();
+	if (!onCreate) {
+		return (
+			<header className="mb-8">
+				<h1 className="sr-only">
+					{getTrainerName(eventType?.id ?? DEFAULT_ALGO_EVENT_TYPE, algoType)} Trainer
+				</h1>
+				{children}
+			</header>
+		);
+	}
+
+	return (
+		<PageTitle
+			pageName="Trainer"
+			actions={
+				<Button onClick={onCreate} size="lg">
+					Create New
+					<Plus />
+				</Button>
+			}
+		>
+			{children}
+		</PageTitle>
+	);
+}
+
 export default function Trainer() {
+	const me = useMe();
 	const [timerDialog, setTimerDialog] = React.useState<{
 		props: React.ComponentProps<typeof Timer>;
 		fullSize: boolean;
@@ -89,28 +124,42 @@ export default function Trainer() {
 		typeof AddCustom
 	> | null>(null);
 
-	const match = useRouteMatch();
-	const matchParams: any = match.params;
+	const history = useHistory();
+	const {eventType = DEFAULT_ALGO_EVENT_TYPE, algoType = DEFAULT_ALGO_TYPE} = useParams<{
+		eventType: string;
+		algoType: string;
+	}>();
 
-	const urlEventType = matchParams.eventType || DEFAULT_ALGO_EVENT_TYPE;
-	const urlAlgoType = matchParams.algoType || DEFAULT_ALGO_TYPE;
-
+	const [catalog] = useSsr<TrainerAlgorithm[]>(TRAINER_CATALOG_KEY);
 	const [loaded, setLoaded] = useState(false);
+	const initialDb = useMemo(
+		() => (!loaded && catalog ? createDemoTrainerDb(catalog, []) : null),
+		[catalog, loaded],
+	);
+	const db = loaded ? getTrainerDb() : initialDb;
+	const otherSets = useMemo(
+		() =>
+			me || !db
+				? []
+				: getTrainerSets(db.all()).filter(
+						(set) => set.eventType !== eventType || set.algoType !== algoType,
+					),
+		[me, db, eventType, algoType],
+	);
 	const [loadError, setLoadError] = useState('');
 	const [loadAttempt, setLoadAttempt] = useState(0);
-	const [eventType, setEventType] = useState(urlEventType);
-	const [algoType, setAlgoType] = useState(urlAlgoType);
 	const [favsOnly, toggleFavsOnly] = useToggle(false);
 	const [stateFilter, setStateFilter] = useState<LearningStateFilter>('all');
-	const [view, setView] = useState<TrainerView>(getSavedView);
+	const [view, setView] = useState<TrainerView>(() => (catalog ? 'grid' : getSavedView()));
 
-	const updateCount = useTrainerDb();
+	useTrainerDb();
 
 	useEffect(() => {
 		let cancelled = false;
 		setLoadError('');
 		setLoaded(false);
-		initTrainerData()
+		if (catalog) setView(getSavedView());
+		initTrainerData(catalog)
 			.then(() => {
 				if (!cancelled) setLoaded(true);
 			})
@@ -120,7 +169,7 @@ export default function Trainer() {
 		return () => {
 			cancelled = true;
 		};
-	}, [loadAttempt]);
+	}, [catalog, loadAttempt]);
 
 	const filter: FilterTrainerOptions = {
 		event_type: eventType,
@@ -192,6 +241,7 @@ export default function Trainer() {
 
 		setTimerDialog({
 			props: {
+				demoMode: !me,
 				ignorePbEvents: true,
 				inDialog: true,
 				headerOptions: {
@@ -240,19 +290,9 @@ export default function Trainer() {
 		});
 	}
 
-	const eventTypes = useMemo(fetchTrainerAlgorithmEventTypes, [loaded, updateCount]);
-	const algoTypes = useMemo(
-		() =>
-			fetchTrainerAlgorithmTypes({
-				event_type: eventType,
-			}),
-		[loaded, eventType, updateCount],
-	);
-
-	const algos = useMemo(
-		() => fetchTrainerAlgorithms(filter).sort(compareTrainerAlgorithms),
-		[eventType, algoType, filter, loaded, updateCount],
-	);
+	const eventTypes = fetchTrainerAlgorithmEventTypes(db);
+	const algoTypes = fetchTrainerAlgorithmTypes({event_type: eventType}, db);
+	const algos = (db?.find(filter) ?? []).sort(compareTrainerAlgorithms);
 
 	const favCount = algos.reduce((acc, alg) => {
 		if (alg.favorite) {
@@ -261,12 +301,12 @@ export default function Trainer() {
 		return acc;
 	}, 0);
 	const learningCount = algos.filter((alg) => alg.learning_state === 'learning').length;
-	const setAlgos = fetchTrainerAlgorithms({event_type: eventType, algo_type: algoType});
+	const setAlgos = db?.find({event_type: eventType, algo_type: algoType}) ?? [];
 
-	if (!loaded) {
+	if (!loaded && (!initialDb || loadError)) {
 		return (
 			<div>
-				<PageTitle pageName="Trainer" />
+				{me && <PageTitle pageName="Trainer" />}
 				{loadError ? (
 					<Alert variant="destructive">
 						<AlertDescription>{loadError}</AlertDescription>
@@ -304,8 +344,6 @@ export default function Trainer() {
 	}
 
 	function selectEventType(ct: string) {
-		setEventType(ct);
-
 		const newAlgoTypes = fetchTrainerAlgorithmTypes({
 			event_type: ct,
 		})
@@ -319,8 +357,7 @@ export default function Trainer() {
 			newAlgoTypes.includes(algoType) || algoType === CUSTOM_TRAINER_ALGO_TYPE
 				? algoType
 				: fallbackAlgType;
-		setAlgoType(newAlgType);
-		history.replaceState({}, '', window.location.origin + `/trainer/${ct}/${newAlgType}`);
+		history.replace(getTrainerPath(ct, newAlgType));
 	}
 
 	function selectView(value: string) {
@@ -340,9 +377,7 @@ export default function Trainer() {
 	}
 
 	function selectAlgoType(at: string) {
-		setAlgoType(at);
-
-		history.replaceState({}, '', window.location.origin + `/trainer/${eventType}/${at}`);
+		history.replace(getTrainerPath(eventType, at));
 	}
 
 	const catalogAlgoTypes = sortAlgoTypesByPopularity(
@@ -353,6 +388,7 @@ export default function Trainer() {
 		catalogAlgoTypes.length !== 1 ||
 		catalogAlgoTypes[0] !== algoType ||
 		algoTypes.some((algo) => algo.value === CUSTOM_TRAINER_ALGO_TYPE);
+	const setOptions = me ? [CUSTOM_TRAINER_ALGO_TYPE, ...catalogAlgoTypes] : catalogAlgoTypes;
 
 	let body: ReactNode;
 	if (algos && algos.length) {
@@ -373,15 +409,9 @@ export default function Trainer() {
 		<>
 			<TrainerContext.Provider value={context}>
 				<div className="flex h-full min-h-0 flex-col">
-					<PageTitle pageName="Trainer">
-						<div className="absolute top-0 right-0">
-							<Button variant="default" onClick={openCreateCustomTrainer} size="lg">
-								{'Create New'}
-								<Plus />
-							</Button>
-						</div>
-						<div className="flex flex-row items-start justify-between">
-							<div className="flex flex-row gap-2.5">
+					<TrainerHeader onCreate={me ? openCreateCustomTrainer : undefined}>
+						<div className="flex flex-wrap items-start justify-between gap-2.5">
+							<div className="flex flex-wrap gap-2.5">
 								<SelectField
 									label="Trainer event type"
 									value={eventType}
@@ -396,13 +426,7 @@ export default function Trainer() {
 										label="Algorithm set"
 										value={algoType}
 										onValueChange={selectAlgoType}
-										options={[
-											{value: CUSTOM_TRAINER_ALGO_TYPE, text: 'Custom'},
-											...catalogAlgoTypes.map((value) => ({
-												value,
-												text: value,
-											})),
-										]}
+										options={setOptions.map((value) => ({value, text: value}))}
 									/>
 								)}
 								<SelectField
@@ -453,7 +477,7 @@ export default function Trainer() {
 									]}
 								/>
 							</div>
-							<div className="flex flex-row items-center gap-2.5">
+							<div className="flex flex-wrap items-center gap-2.5">
 								<TrainerProgress algos={setAlgos} />
 								<ToggleGroup
 									type="single"
@@ -469,12 +493,23 @@ export default function Trainer() {
 										<List />
 									</ToggleGroupItem>
 								</ToggleGroup>
+								{!me && (
+									<AuthDialog view="signup">
+										<Button
+											variant="secondary"
+											title="Sign up to create custom trainers"
+										>
+											<LockSimple />
+											Create custom trainer
+										</Button>
+									</AuthDialog>
+								)}
 							</div>
 						</div>
-					</PageTitle>
+					</TrainerHeader>
 					<div
 						className={clsx('grid gap-5', {
-							'[grid-template-columns:repeat(auto-fit,minmax(400px,1fr))]':
+							'[grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))]':
 								view === 'grid',
 							'grid-cols-1 gap-2.5': view === 'list',
 							'min-h-0 flex-1 !grid-cols-1 items-center': !algos?.length,
@@ -482,6 +517,32 @@ export default function Trainer() {
 					>
 						{body}
 					</div>
+					{otherSets.length > 0 && (
+						<nav
+							aria-label="Other trainers"
+							className="border-tmo-module/10 mt-8 border-t pt-5"
+						>
+							<p className="text-text/70 mb-5 text-sm">
+								{getTrainerName(eventType, algoType)} has {setAlgos.length}{' '}
+								{setAlgos.length === 1 ? 'case' : 'cases'}. Select a case to
+								practice it with the timer, or star several and choose Train
+								Favorites.
+							</p>
+							<h2 className="text-base font-medium">More trainers</h2>
+							<div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+								{otherSets.map((set) => (
+									<Link
+										key={set.path}
+										to={set.path}
+										className="text-text/65 hover:text-text py-1 text-sm hover:underline"
+										onClick={() => window.scrollTo(0, 0)}
+									>
+										{getTrainerName(set.eventType, set.algoType)}
+									</Link>
+								))}
+							</div>
+						</nav>
+					)}
 				</div>
 			</TrainerContext.Provider>
 			<Dialog

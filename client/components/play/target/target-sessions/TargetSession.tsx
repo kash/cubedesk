@@ -1,10 +1,10 @@
 import Avatar from '@/components/common/avatar/Avatar';
 import Emblem from '@/components/common/Emblem';
 import History from '@/components/modules/history/History';
-import {getGameLink} from '@/components/play/game/Game';
+import {getMatchPath} from '@/components/play/helpers/links';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
-import {GameType} from '@/shared/match/consts';
+import {isMatchType} from '@/shared/match/consts';
 import {GameSessionWithRelations} from '@/types/game';
 import {Serialized} from '@/types/serialized';
 import {Solve} from '@/types/solve';
@@ -12,7 +12,6 @@ import React, {ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 
 interface Props {
-	gameType: GameType;
 	session: Serialized<GameSessionWithRelations>;
 }
 
@@ -23,7 +22,7 @@ export default function TargetSession(props: Props) {
 		title: React.ReactNode;
 	} | null>(null);
 
-	const {session, gameType} = props;
+	const {session} = props;
 
 	// Game-session rows have Prisma nullability (raw_time etc. nullable) that the
 	// shared Solve shape doesn't model; History only reads display fields
@@ -41,12 +40,10 @@ export default function TargetSession(props: Props) {
 	if (session.match) {
 		const participants = session.match.participants || [];
 		let rejoin: ReactNode = null;
-		if (!session.match.ended_at) {
+		if (!session.match.ended_at && isMatchType(session.match.match_session.match_type)) {
 			rejoin = (
 				<Button variant="default" asChild>
-					<Link to={`${getGameLink(gameType)}/${session.match.link_code}`}>
-						{'Rejoin Match'}
-					</Link>
+					<Link to={getMatchPath(session.match.link_code)}>{'Rejoin Match'}</Link>
 				</Button>
 			);
 		}

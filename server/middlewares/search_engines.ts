@@ -1,4 +1,5 @@
 import type {Response} from 'express';
+import {getSitemapIndexXml, getSiteSitemapXml} from '@/server/services/sitemap';
 import path from 'node:path';
 import {Readable} from 'stream';
 
@@ -32,12 +33,21 @@ function exposePublicFile(route: string, file: string) {
 }
 
 export function exposeResourcesForSearchEngines() {
-	global.app.get('/robots.txt', (req, res) => {
-		proxy('https://cdn.cubedesk.io/static/robots.txt', res);
-	});
-	global.app.get('/sitemap.xml', (req, res) => {
-		proxy('https://cdn.cubedesk.io/site/sitemaps/sitemap.xml', res);
-	});
+	exposePublicFile('/robots.txt', 'robots.txt');
+	if ((process.env.ENV || 'development') === 'development') {
+		global.app.get('/sitemap.xml', (_req, res) => {
+			res.type('xml').send(getSitemapIndexXml(['sitemap_site.xml']));
+		});
+		global.app.get('/sitemap_site.xml', (_req, res, next) => {
+			getSiteSitemapXml()
+				.then((xml) => res.type('xml').send(xml))
+				.catch(next);
+		});
+	} else {
+		global.app.get(/^\/sitemap(?:_site|_\d+)?\.xml$/, (req, res, next) =>
+			proxy(`https://cdn.cubedesk.io/site/sitemaps${req.path}`, res).catch(next),
+		);
+	}
 	exposePublicFile('/llms.txt', 'llms.txt');
 	exposePublicFile('/favicon.ico', 'images/branding/favicon.ico');
 }

@@ -1,57 +1,13 @@
 import {getPrisma} from '@/server/database';
 import {getPlayerPairsByGameType} from '@/server/match/pair/elo/elo_matching';
-import {pairPlayersInRoom} from '@/server/match/pair/start_match';
-import {getClientById} from '@/server/match/util';
-import {getUserEloRatingByEventType} from '@/server/models/elo_rating';
+import {cleanUpPairs, endSearch, offerMatch} from '@/server/match/pair/lobby';
 import {acquireRedisLock, createRedisKey, RedisNamespace} from '@/server/services/redis';
-import {GameType} from '@/shared/match/consts';
-import {GameOptionsInput} from '@/types/match';
-import {PublicUserAccount} from '@/types/user';
-import {Socket} from 'socket.io';
+import {MATCH_TYPES, MatchType} from '@/shared/match/consts';
 
 const PAIRING_IN_PROGRESS_TTL_MS = 4000;
 const pairingInProgressKey = createRedisKey(RedisNamespace.PLAY, 'pairing_in_progress');
 
-export async function joinLobby(
-	client: Socket,
-	user: PublicUserAccount,
-	playerCount: number,
-	gameOptions: GameOptionsInput,
-) {
-	const eventType = gameOptions?.event_type || '333';
-	const {elo} = await getUserEloRatingByEventType(user.id, eventType);
-	const gameType = gameOptions.game_type;
-
-	const deleteTx = getPrisma().matchLobby.deleteMany({
-		where: {
-			user_id: user.id,
-		},
-	});
-
-	const createTx = getPrisma().matchLobby.create({
-		data: {
-			user_id: user.id,
-			client_id: client.id,
-			event_type: eventType,
-			game_type: gameType,
-			player_count: playerCount,
-			elo,
-		},
-	});
-
-	const res = await getPrisma().$transaction([deleteTx, createTx]);
-	return res[1];
-}
-
-export async function removeMatchLobbyRecordsByClientId(clientId: string) {
-	return getPrisma().matchLobby.deleteMany({
-		where: {
-			client_id: clientId,
-		},
-	});
-}
-
-async function fetchMatchLobbyRecords(gameType: GameType, orderBy: string = 'created_at') {
+async function fetchMatchLobbyRecords(gameType: MatchType, orderBy: string = 'created_at') {
 	return getPrisma().matchLobby.findMany({
 		where: {
 			game_type: gameType,
@@ -63,58 +19,26 @@ async function fetchMatchLobbyRecords(gameType: GameType, orderBy: string = 'cre
 }
 
 export async function matchPlayersInLobby() {
-	const gameTypes = Object.keys(GameType);
-
 	const lock = await acquireRedisLock(pairingInProgressKey, PAIRING_IN_PROGRESS_TTL_MS);
 	if (!lock) {
 		return null;
 	}
 
-	const matchPromises: ReturnType<typeof matchPlayersByGameType>[] = [];
-
-	for (const gameType of gameTypes) {
-		matchPromises.push(matchPlayersByGameType(gameType as GameType));
-	}
-
-	const res = await Promise.all(matchPromises);
-
-	const output = {};
-	for (let i = 0; i < res.length; i++) {
-		const gtRes = res[i];
-		const gtName = gameTypes[i];
-		output[gtName] = gtRes;
-	}
-
-	return output;
+	const pairs = await Promise.all(
+		MATCH_TYPES.map(async (type) => [type, await matchPlayersByGameType(type)] as const),
+	);
+	return Object.fromEntries(pairs);
 }
 
-async function matchPlayersByGameType(gameType: GameType) {
+async function matchPlayersByGameType(gameType: MatchType) {
 	const recs = await fetchMatchLobbyRecords(gameType);
-	const {pair, remove} = await getPlayerPairsByGameType(gameType, recs);
-
-	const pairedIds = new Set(pair.flat().map((row) => row.id));
-	const stale = remove.filter((row) => !pairedIds.has(row.id));
-	if (stale.length) {
-		await getPrisma().matchLobby.deleteMany({where: {id: {in: stale.map((row) => row.id)}}});
-	}
-
-	await Promise.allSettled(
-		pair.map(async ([a, b]) => {
-			const [first, second] = await Promise.all([
-				getClientById(a.client_id),
-				getClientById(b.client_id),
-			]);
-			if (!first || !second) return;
-			await pairPlayersInRoom(
-				gameType,
-				[first, second],
-				{
-					event_type: '333',
-					game_type: GameType.HEAD_TO_HEAD,
-				},
-				{lobbyIds: [a.id, b.id]},
-			);
-		}),
+	await cleanUpPairs(recs.filter((row) => row.pair_id));
+	const {pair, remove} = await getPlayerPairsByGameType(
+		gameType,
+		recs.filter((row) => !row.pair_id),
 	);
+	const pairedIds = new Set(pair.flat().map((row) => row.id));
+	await endSearch(remove.filter((row) => !pairedIds.has(row.id)));
+	await Promise.all(pair.map(([a, b]) => offerMatch(a, b)));
 	return pair;
 }

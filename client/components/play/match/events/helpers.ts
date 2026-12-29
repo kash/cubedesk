@@ -3,23 +3,28 @@ import {getExistingMatch} from '@/components/play/helpers/match';
 import {updateMatchState} from '@/components/play/match/helpers/state';
 import {IMatchContext} from '@/components/play/match/Match';
 import {UserAccount} from '@/types/user';
-import {socketClient} from '@/util/socket/socketio';
 
 export async function setExistingMatchData(
 	me: UserAccount,
 	gameContext: IGameContext,
 	matchContext: IMatchContext,
-	forceFetch?: boolean,
-	linkCode?: string
 ) {
-	const {matchLoaded, spectating, matchOver, setMatchOver, watchingPlayerId, setMatch, setMatchSession} = matchContext;
+	const {
+		matchLoaded,
+		spectating,
+		matchOver,
+		setMatchOver,
+		watchingPlayerId,
+		setMatch,
+		setMatchSession,
+	} = matchContext;
 
-	const matchLinkCode = linkCode || gameContext.linkCode;
-	if (matchLoaded.current && !forceFetch) {
+	const matchLinkCode = gameContext.linkCode;
+	if (matchLoaded.current) {
 		return;
 	}
 
-	const match = await getExistingMatch(null, matchLinkCode, forceFetch);
+	const match = await getExistingMatch(null, matchLinkCode);
 	if (!match) {
 		throw new Error('Invalid link code');
 	}
@@ -30,7 +35,19 @@ export async function setExistingMatchData(
 	}
 	const userId = watchingPlayerId.current || me.id;
 
-	updateMatchState(match, matchOver, userId, gameContext, setMatch, setMatchSession, setMatchOver);
-
-	socketClient().emit('playerEnteredMatch', match?.id);
+	const count = match.participants?.find((p) => p.user_id === userId)?.solves?.length ?? 0;
+	matchContext.setTimerDisabled(
+		!match.started_at ||
+			!!match.ended_at ||
+			!!match.participants?.some((p) => (p.solves?.length ?? 0) < count),
+	);
+	updateMatchState(
+		match,
+		matchOver,
+		userId,
+		gameContext,
+		setMatch,
+		setMatchSession,
+		setMatchOver,
+	);
 }

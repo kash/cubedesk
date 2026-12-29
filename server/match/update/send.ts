@@ -1,8 +1,10 @@
 import {MatchUpdate} from '@/client/shared/match/types';
 import {getSocketIO} from '@/server/match/init';
 import {getMatchPlayersRoomName, getMatchSpectatorsRoomName} from '@/server/match/match';
+import {DetailedClientInfo} from '@/server/match/util';
+import {getVisibleMatch} from '@/server/models/match';
 import {ServerToClientEvents} from '@/shared/match/socketio.types';
-import {Match} from '@/types/match';
+import {Match, SpectatorMatch} from '@/types/match';
 
 export function emitMatchUpdate<T extends keyof ServerToClientEvents>(
 	socketEvent: T,
@@ -25,13 +27,22 @@ export function emitMatchUpdate<T extends keyof ServerToClientEvents>(
 
 export function emitMatchStateUpdate(
 	socketEvent: 'matchUpdated' | 'matchStarted',
-	match: Pick<Match, 'id'>,
 	payload: MatchUpdate,
+	players?: DetailedClientInfo[],
 ) {
-	const {link_code: _linkCode, ...spectatorMatch} = payload.match;
-	const playerPayload: MatchUpdate = JSON.parse(JSON.stringify(payload));
-	const spectatorPayload: MatchUpdate = JSON.parse(JSON.stringify({...payload, match: spectatorMatch}));
+	const {match} = payload;
+	const spectatorMatch = getVisibleMatch(match);
+	function send(room: string, snapshot: SpectatorMatch) {
+		const data: MatchUpdate = JSON.parse(JSON.stringify({...payload, match: snapshot}));
+		getSocketIO().to(room).emit(socketEvent, data);
+	}
 
-	getSocketIO().to(getMatchPlayersRoomName(match)).emit(socketEvent, playerPayload);
-	getSocketIO().to(getMatchSpectatorsRoomName(match)).emit(socketEvent, spectatorPayload);
+	if (players && spectatorMatch.participants.some((player) => player.has_pending_solve)) {
+		for (const {client, user} of players) {
+			send(client.id, getVisibleMatch(match, user.id));
+		}
+	} else {
+		send(getMatchPlayersRoomName(match), {...spectatorMatch, link_code: match.link_code});
+	}
+	send(getMatchSpectatorsRoomName(match), spectatorMatch);
 }

@@ -1,6 +1,7 @@
 import {getPrisma} from '@/server/database';
 import {userExistsInMatch} from '@/server/match/match';
 import {getMatchById} from '@/server/models/match';
+import {MATCH_TYPES} from '@/shared/match/consts';
 import {FullMatch, Match} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
@@ -31,6 +32,7 @@ export async function getParticipantMatchRef(
 	user: Pick<PublicUserAccount, 'id'>,
 	matchId: unknown,
 	phases: MatchPhase[] = [],
+	options?: {unratedOnly: boolean},
 ): Promise<ParticipantMatchRef | null> {
 	if (typeof matchId !== 'string' || !matchId) {
 		return null;
@@ -41,6 +43,12 @@ export async function getParticipantMatchRef(
 			match_id_user_id: {
 				match_id: matchId,
 				user_id: user.id,
+			},
+			match: {
+				match_session: {
+					match_type: {in: [...MATCH_TYPES]},
+					OR: options?.unratedOnly ? [{rated: false}, {rated: null}] : undefined,
+				},
 			},
 		},
 		select: {

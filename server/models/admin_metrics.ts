@@ -67,10 +67,12 @@ export function adminMetricsRangeQueries(start: Date, end: Date) {
 			FROM demo_solve WHERE created_at >= ${start} AND created_at < ${end}
 			GROUP BY 1`,
 		matches: Prisma.sql`SELECT m.match_session_id AS session,
-			coalesce(array_agg(p.user_id) FILTER (WHERE p.user_id IS NOT NULL), '{}') AS players
-			FROM match m LEFT JOIN match_participant p ON p.match_id = m.id
+			array_agg(p.user_id) AS players
+			FROM match m JOIN match_participant p ON p.match_id = m.id
+			JOIN match_session ms ON ms.id = m.match_session_id
 			WHERE m.started_at >= ${start} AND m.started_at < ${end} AND NOT m.aborted
-			GROUP BY m.id`,
+				AND ms.match_type = 'HEAD_TO_HEAD' AND ms.max_players = 2
+			GROUP BY m.id HAVING count(*) = 2`,
 	};
 }
 

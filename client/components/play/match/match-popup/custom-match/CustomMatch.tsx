@@ -1,146 +1,56 @@
 import CopyText from '@/components/common/CopyText';
-import Loading from '@/components/common/Loading';
-import {Badge} from '@/components/ui/badge';
-import {useMatchPopupContext} from '@/components/play/match/match-popup/MatchPopup';
-import {getGameMetaData} from '@/components/play/Play';
+import {getMatchPath, getMatchUrl} from '@/components/play/helpers/links';
 import {Button} from '@/components/ui/button';
-import {GameType} from '@/shared/match/consts';
 import {Match} from '@/types/match';
-import {getEventTypeInfoById} from '@/util/cubes/util';
-import {toastError} from '@/util/toast';
-import {trpc} from '@/util/trpc';
-import {ArrowRight, Eye} from 'phosphor-react';
-import React, {useEffect, useState} from 'react';
+import {getEventTypeName} from '@/util/cubes/util';
+import {ArrowRight, Eye, EyeSlash} from 'phosphor-react';
+import React, {useState} from 'react';
 
-export function getMatchLinkBase(gameType: GameType) {
-	const gameMetaData = getGameMetaData(gameType);
-
-	const origin = window.location.origin;
-	return `${origin}/m/${gameMetaData.id}/`;
+interface Props {
+	match: Pick<Match, 'link_code' | 'spectate_code'>;
+	event: string;
+	target: number;
+	players: number;
 }
 
-export default function CustomMatch() {
-	const {minPlayers, maxPlayers, eventType, matchType} = useMatchPopupContext();
+export default function CustomMatch({match, event, target, players}: Props) {
+	const [revealed, setRevealed] = useState(false);
+	const link = getMatchUrl(match.link_code);
 
-	const [showChallengeLink, setShowChallengeLink] = useState(false);
-	const [creatingLink, setCreatingLink] = useState(false);
-	const [match, setMatch] = useState<Match | null>(null);
-
-	// Need another page (?) for when additional options are required for the custom match
-	useEffect(() => {
-		createChallenge();
-	}, []);
-
-	function toggleShowChallengeLink() {
-		setShowChallengeLink(!showChallengeLink);
-	}
-
-	async function createChallenge() {
-		if (creatingLink) {
-			return;
-		}
-
-		setCreatingLink(true);
-
-		try {
-			const newMatch = await trpc.match.createWithNewSession.mutate({
-				min_players: minPlayers,
-				max_players: maxPlayers,
-				event_type: eventType,
-				match_type: matchType,
-			});
-
-			// CustomMatch only reads id/link_code/spectate_code, which serialize unchanged
-			setMatch(newMatch as unknown as Match);
-			setCreatingLink(false);
-		} catch (e) {
-			console.error(e);
-			toastError(e);
-		}
-	}
-
-	function getMatchURL(m: Match) {
-		return `${getMatchLinkBase(matchType)}${m.link_code}`;
-	}
-
-	function getSpectateURL(m: Match) {
-		return `${getMatchLinkBase(matchType)}${m.spectate_code}`;
-	}
-
-	function getMatchLinkBody(m: Match) {
-		let linkCode = '●●●●●●●';
-		if (showChallengeLink) {
-			linkCode = m.link_code;
-		}
-
-		return (
-			<p className="text-tmo-button m-0 flex flex-row items-center text-base font-semibold">
-				{getMatchLinkBase(matchType)}
-				{linkCode}
-			</p>
-		);
-	}
-
-	let body;
-	if (match) {
-		const matchLink = getMatchURL(match);
-		const spectateLink = getSpectateURL(match);
-
-		const ct = getEventTypeInfoById(eventType);
-
-		body = (
-			<div className="flex w-full flex-col items-start">
-				<div className="mx-auto mt-10 mb-[60px] flex flex-col items-center">
-					<div className="mb-[5px] flex w-full flex-row flex-wrap gap-1">
-						<Badge>{ct?.name ?? eventType}</Badge>
-						<Badge>{`${minPlayers} Players`}</Badge>
-					</div>
-					<div className="bg-button mb-[5px] box-border rounded-[5px] px-[13px] py-[9px]">
-						{getMatchLinkBody(match)}
-					</div>
-					<div className="flex w-full items-start justify-between">
-						<Button
-							variant={showChallengeLink ? 'default' : 'secondary'}
-							onClick={toggleShowChallengeLink}
-							aria-pressed={showChallengeLink}
-						>
-							{'Show Link'}
-							<Eye weight="bold" />
-						</Button>
-						<CopyText
-							buttonProps={{
-								children: 'Copy Link',
-								variant: 'default',
-							}}
-							text={matchLink}
-						/>
-					</div>
+	return (
+		<div className="flex flex-col gap-4">
+			<div className="bg-tmo-module/5 flex flex-col gap-3 rounded-xl p-4">
+				<div role="status" className="text-sm font-medium">
+					{getEventTypeName(event)} · First to {target} · {players} players
 				</div>
-				<div className="flex w-full flex-row items-end justify-between">
-					<CopyText
-						buttonProps={{
-							children: 'Copy Spectate Link',
-							size: 'lg',
-							variant: 'secondary',
-						}}
-						text={spectateLink}
-					/>
-					<Button variant="default" size="lg" asChild>
-						<a href={matchLink}>
-							{'Join Match'}
-							<ArrowRight />
-						</a>
+				<div className="flex items-center gap-2">
+					<span className="text-text/70 min-w-0 flex-1 font-mono text-sm break-all">
+						{revealed ? link : getMatchUrl('••••••••••')}
+					</span>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						aria-label={revealed ? 'Hide player link' : 'Show player link'}
+						onClick={() => setRevealed(!revealed)}
+					>
+						{revealed ? <EyeSlash /> : <Eye />}
 					</Button>
 				</div>
 			</div>
-		);
-	} else {
-		body = (
-			<div className="flex w-full flex-col items-start">
-				<Loading />
+			<div className="grid gap-2">
+				<CopyText text={link} buttonProps={{children: 'Copy player link', size: 'lg'}} />
+				{match.spectate_code && (
+					<CopyText
+						text={getMatchUrl(match.spectate_code)}
+						buttonProps={{children: 'Copy spectator link', size: 'lg'}}
+					/>
+				)}
 			</div>
-		);
-	}
-
-	return <div className="flex w-full flex-col items-start">{body}</div>;
+			<Button className="h-12 rounded-lg text-base" asChild>
+				<a href={getMatchPath(match.link_code)}>
+					Join match <ArrowRight weight="bold" />
+				</a>
+			</Button>
+		</div>
+	);
 }

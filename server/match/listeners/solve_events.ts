@@ -1,37 +1,51 @@
+import {getPrisma} from '@/server/database';
 import {
 	getParticipantMatch,
 	getParticipantMatchRef,
 	MatchPhase,
 } from '@/server/match/authorization';
 import {SocketClient} from '@/server/match/init';
+import {getMatchPlayersRoomName} from '@/server/match/match';
 import {onProtectedSocketEvent, socketIdSchema} from '@/server/match/socket_event';
-import {MatchCacher} from '@/server/match/update/match_cacher';
+import {getDeadline} from '@/server/match/update/player_activity';
 import {emitMatchUpdate} from '@/server/match/update/send';
 import {sendMatchUpdate} from '@/server/match/update/standings';
+import {lockActiveMatch} from '@/server/models/match';
 import {PublicUserAccount} from '@/types/user';
 import {z} from 'zod';
-
-const matchSolveArgs = z.tuple([socketIdSchema, z.object({time: z.number()})]);
-
-function getPlayerMatch(user: PublicUserAccount, matchId: string) {
-	return getParticipantMatch(user, matchId, [MatchPhase.Active]);
-}
 
 export function listenForSolveEvents(client: SocketClient) {
 	onProtectedSocketEvent(
 		client,
 		'playerStartedSolve',
-		z.tuple([socketIdSchema, z.number()]),
-		async (user, matchId, startedAt) => {
-			const match = await getParticipantMatchRef(user, matchId, [MatchPhase.Active]);
-			if (!match) {
-				return;
-			}
-
-			const matchCacher = new MatchCacher(match.id);
-			await matchCacher.setPlayerSolving(user.id, true);
-
-			emitMatchUpdate('opponentStartedSolve', match, user, startedAt);
+		z.tuple([socketIdSchema, z.number(), z.number().int().nonnegative().optional()]),
+		async (user, matchId, _startedAt, round) => {
+			if (!client.rooms.has(getMatchPlayersRoomName({id: matchId}))) return;
+			const startedAt = new Date();
+			const shouldBroadcast = await getPrisma().$transaction(async (tx) => {
+				const match = await lockActiveMatch(tx, matchId, user.id);
+				const player = match?.participants.find((p) => p.user_id === user.id);
+				if (
+					!match ||
+					!player ||
+					player.lost ||
+					player.disconnected_at ||
+					(round !== undefined && player.solves.length !== round) ||
+					match.participants.some((p) => p.solves.length < player.solves.length)
+				)
+					return false;
+				const deadline = getDeadline(player, match.participants);
+				if (deadline && deadline.at <= startedAt.getTime()) return false;
+				if (!player.solve_started_at) {
+					await tx.matchParticipant.update({
+						where: {id: player.id},
+						data: {solve_started_at: startedAt},
+					});
+				}
+				return !match.match_session.rated;
+			});
+			if (shouldBroadcast)
+				emitMatchUpdate('opponentStartedSolve', {id: matchId}, user, startedAt.getTime());
 		},
 	);
 
@@ -40,47 +54,24 @@ export function listenForSolveEvents(client: SocketClient) {
 		'playerEndedSolve',
 		z.tuple([socketIdSchema, z.number(), z.number()]),
 		async (user, matchId, endedAtUnix, finalTimeMillis) => {
-			const match = await getParticipantMatchRef(user, matchId, [MatchPhase.Active]);
-			if (!match) {
-				return;
-			}
-
-			const matchCacher = new MatchCacher(match.id);
-			await matchCacher.setPlayerSolving(user.id, false);
-
-			emitMatchUpdate('opponentEndedSolve', match, user, endedAtUnix, finalTimeMillis);
+			const match = await getParticipantMatchRef(user, matchId, [MatchPhase.Active], {
+				unratedOnly: true,
+			});
+			if (match)
+				emitMatchUpdate('opponentEndedSolve', match, user, endedAtUnix, finalTimeMillis);
 		},
 	);
 
-	onProtectedSocketEvent(
-		client,
-		'playerSolveSaved',
-		matchSolveArgs,
-		async (user, matchId, solve) => {
-			const match = await getPlayerMatch(user, matchId);
-			if (!match) {
-				return;
-			}
-
-			const matchCacher = new MatchCacher(match.id);
-			await matchCacher.updatePlayerLastSolveAt(user.id, new Date());
-
-			emitMatchUpdate('opponentSolveSaved', match, user, solve);
-
-			await sendMatchUpdate(match);
-		},
-	);
-
+	const matchSolveArgs = z.tuple([socketIdSchema, z.object({time: z.number()})]);
 	onProtectedSocketEvent(client, 'playedDnfSolve', matchSolveArgs, updateSolve);
 	onProtectedSocketEvent(client, 'playerPlusTwoSolve', matchSolveArgs, updateSolve);
 
-	async function updateSolve(user: PublicUserAccount, matchId: string, solve: {time: number}) {
-		const match = await getPlayerMatch(user, matchId);
-		if (!match) {
-			return;
-		}
+	async function updateSolve(user: PublicUserAccount, matchId: string) {
+		const match = await getParticipantMatch(user, matchId, [MatchPhase.Active]);
+		if (!match || match.match_session.rated) return;
 
-		emitMatchUpdate('opponentSolveUpdated', match, user, solve);
+		const solve = match.participants.find((p) => p.user_id === user.id)?.solves.at(-1);
+		if (solve) emitMatchUpdate('opponentSolveUpdated', match, user, {time: solve.time});
 		await sendMatchUpdate(match);
 	}
 }

@@ -90,17 +90,27 @@ export function DemoSolveImportDialog({
 	onComplete: (imported: boolean) => void;
 }) {
 	const counts = new Map<string, number>();
-	for (const solve of pending.solves)
+	let trainerCount = 0;
+	for (const solve of pending.solves) {
+		if (solve.trainer_name) {
+			trainerCount++;
+			continue;
+		}
 		counts.set(solve.event_type, (counts.get(solve.event_type) ?? 0) + 1);
+	}
+	const hasTimerSolves = counts.size > 0;
+	const chooseSession = hasTimerSolves && pending.mode === 'login';
 	const puzzleName = (id: string) => getEventTypeName(id) || id;
+	const summary = Array.from(counts, ([id, count]) => `${count} × ${puzzleName(id)}`);
+	if (trainerCount) summary.push(`${trainerCount} × Trainer`);
 	const [name, setName] = useState(() =>
 		counts.size === 1
-			? `Demo ${puzzleName(pending.solves[0].event_type)} Session`
+			? `Demo ${puzzleName(Array.from(counts.keys())[0])} Session`
 			: 'Demo Session',
 	);
 	const [destination, setDestination] = useState('new');
 	const [sessions, setSessions] = useState<{id: string; name: string}[]>([]);
-	const [loading, setLoading] = useState(pending.mode === 'login');
+	const [loading, setLoading] = useState(chooseSession);
 	const [loadError, setLoadError] = useState(false);
 	const [error, setError] = useState('');
 	const [saving, setSaving] = useState(false);
@@ -125,8 +135,8 @@ export function DemoSolveImportDialog({
 		}
 	}
 	useEffect(() => {
-		if (pending.mode === 'login') void loadSessions();
-	}, [pending.mode]);
+		if (chooseSession) void loadSessions();
+	}, [chooseSession]);
 
 	async function importSolves() {
 		if (inFlight.current) return;
@@ -138,6 +148,8 @@ export function DemoSolveImportDialog({
 				id: solve.id,
 				raw_time: solve.raw_time ?? 0,
 				event_type: solve.event_type,
+				trainer_name: solve.trainer_name,
+				training_session_id: solve.training_session_id,
 				scramble: solve.scramble,
 				started_at: solve.started_at,
 				ended_at: solve.ended_at,
@@ -149,8 +161,9 @@ export function DemoSolveImportDialog({
 				smart_turns: solve.smart_turns,
 				smart_turn_count: solve.smart_turn_count,
 			})),
-			destination:
-				pending.mode === 'signup'
+			destination: !hasTimerSolves
+				? {kind: 'trainer'}
+				: pending.mode === 'signup'
 					? {kind: 'new', name: 'New Session'}
 					: destination === 'new'
 						? {kind: 'new', name: name.trim()}
@@ -179,18 +192,27 @@ export function DemoSolveImportDialog({
 					title="Import demo solves?"
 					description={
 						`${pending.solves.length} ${pending.solves.length === 1 ? 'solve' : 'solves'} · ` +
-						Array.from(counts, ([id, count]) => `${count} × ${puzzleName(id)}`).join(
-							', ',
-						)
+						summary.join(', ')
 					}
 				/>
 				<div className="flex flex-col gap-4">
-					{pending.mode === 'signup' ? (
-						<p>Save these solves to your default session.</p>
-					) : (
+					{trainerCount > 0 && (
+						<p>
+							Trainer solves will be saved with the cases you practiced. Favorites,
+							learning progress and edits stay in this browser.
+						</p>
+					)}
+					{hasTimerSolves && pending.mode === 'signup' && (
+						<p>Save timer solves to your default session.</p>
+					)}
+					{chooseSession && (
 						<>
 							<Combobox
-								label="Import into session"
+								label={
+									trainerCount
+										? 'Import timer solves into session'
+										: 'Import into session'
+								}
 								value={destination}
 								onValueChange={setDestination}
 								disabled={saving || !!request.current || loading}
@@ -247,7 +269,7 @@ export function DemoSolveImportDialog({
 							disabled={
 								saving ||
 								loading ||
-								(destination === 'new' && pending.mode === 'login' && !name.trim())
+								(destination === 'new' && chooseSession && !name.trim())
 							}
 							aria-busy={saving}
 							onClick={importSolves}

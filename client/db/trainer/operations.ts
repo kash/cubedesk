@@ -1,6 +1,7 @@
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
 import {updateTrainerDb} from '@/db/trainer/update';
+import {generateUUID} from '@/shared/code';
 import {normalizeTrainerSolution, TrainerLearningStateValue} from '@/shared/trainer/progress';
 import {AlgorithmOverrideInput} from '@/types/trainer';
 import {trpc} from '@/util/trpc';
@@ -19,9 +20,9 @@ export async function deleteTrainerAlgoOverrides(algo: TrainerAlgorithmExtended)
 		return;
 	}
 
-	await trpc.trainer.deleteAlgorithmOverride.mutate({
-		algoKey: algo.id!,
-	});
+	if (!algo.demo_mode) {
+		await trpc.trainer.deleteAlgorithmOverride.mutate({algoKey: algo.id});
+	}
 
 	patchTrainerAlgorithm(algo.id, {
 		overrides: null,
@@ -42,10 +43,9 @@ export async function updateTrainerAlgoOverrides(
 		...(overrides || {}),
 	};
 
-	await trpc.trainer.updateAlgorithmOverride.mutate({
-		algoKey: algo.id!,
-		input: overrides,
-	});
+	if (!algo.demo_mode) {
+		await trpc.trainer.updateAlgorithmOverride.mutate({algoKey: algo.id, input: overrides});
+	}
 
 	patchTrainerAlgorithm(algo.id, {
 		overrides: merged,
@@ -57,16 +57,9 @@ export function toggleTrainerAlgoFavorite(algo: TrainerAlgorithmExtended) {
 		return;
 	}
 
-	if (algo.favorite) {
-		// Delete if already exists
-		trpc.trainer.deleteFavorite.mutate({
-			cubeKey: algo.id!,
-		});
-	} else {
-		// Create if doesn't exist
-		trpc.trainer.createFavorite.mutate({
-			cubeKey: algo.id!,
-		});
+	if (!algo.demo_mode) {
+		const mutation = algo.favorite ? trpc.trainer.deleteFavorite : trpc.trainer.createFavorite;
+		void mutation.mutate({cubeKey: algo.id});
 	}
 
 	patchTrainerAlgorithm(algo.id, {
@@ -84,6 +77,7 @@ export async function setTrainerLearningState(
 	}
 
 	patchTrainerAlgorithm(algo.id, {learning_state: state});
+	if (algo.demo_mode) return;
 
 	try {
 		await trpc.trainer.setLearningState.mutate({cubeKey: algo.id, state});
@@ -103,7 +97,9 @@ export async function selectTrainerSolution(
 }
 
 export async function addTrainerSolution(algo: TrainerAlgorithmExtended, solution: string) {
-	const created = await trpc.trainer.addSolution.mutate({cubeKey: algo.id, solution});
+	const created = algo.demo_mode
+		? {id: generateUUID(), cube_key: algo.id, solution: normalizeTrainerSolution(solution)}
+		: await trpc.trainer.addSolution.mutate({cubeKey: algo.id, solution});
 	const current = fetchTrainerAlgorithmById(algo.id) ?? algo;
 
 	patchTrainerAlgorithm(algo.id, {
@@ -114,7 +110,7 @@ export async function addTrainerSolution(algo: TrainerAlgorithmExtended, solutio
 }
 
 export async function deleteTrainerSolution(algo: TrainerAlgorithmExtended, id: string) {
-	await trpc.trainer.deleteSolution.mutate({id});
+	if (!algo.demo_mode) await trpc.trainer.deleteSolution.mutate({id});
 	const current = fetchTrainerAlgorithmById(algo.id) ?? algo;
 
 	patchTrainerAlgorithm(algo.id, {

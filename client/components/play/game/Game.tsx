@@ -1,14 +1,13 @@
 import {reactState} from '@/@types/react';
 import {PlayerStatus} from '@/client/shared/match/types';
+import GameCard from '@/components/play/game/GameCard';
 import GameChallenger from '@/components/play/game/GameChallenger';
 import GameTimer from '@/components/play/game/GameTimer';
 import {getExistingMatch} from '@/components/play/helpers/match';
-import {getGameMetaData} from '@/components/play/Play';
 import TargetSessions from '@/components/play/target/target-sessions/TargetSessions';
 import {getNewScramble, prepareScramble} from '@/components/timer/helpers/scramble';
-import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
-import {GameType} from '@/shared/match/consts';
+import {GameType, isMatchType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
 import {MatchSolve} from '@/types/solve';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -49,7 +48,7 @@ export type PlayerStatusFn = (
 ) => PlayerStatusInfo;
 
 interface GameProps {
-	gameType: GameType;
+	gameType: Exclude<GameType, GameType.BLITZ>;
 	defaultEventType: string;
 	loaded: boolean;
 	getMetaId?: (timeIndex: number) => string;
@@ -59,8 +58,6 @@ interface GameProps {
 	visual1?: ReactNode;
 	visual2?: ReactNode;
 	visual3?: (context: IGameContext) => ReactNode;
-	multiplayer?: boolean;
-	multiplayerOnly?: boolean;
 }
 
 export interface IGameContext extends GameProps {
@@ -90,15 +87,6 @@ export interface IGameContext extends GameProps {
 
 export const GameContext = createContext<IGameContext>({} as IGameContext);
 
-export function getGameLink(gameType: GameType, linkCode?: string) {
-	const gameMetaData = getGameMetaData(gameType);
-	const base = `/play/${gameMetaData.id}`;
-	if (linkCode) {
-		return `${base}/${linkCode}`;
-	}
-	return base;
-}
-
 export default function Game(props: GameProps) {
 	const [targetSessionsDialog, setTargetSessionsDialog] = React.useState<React.ComponentProps<
 		typeof TargetSessions
@@ -108,8 +96,8 @@ export default function Game(props: GameProps) {
 		linkCode?: string;
 	}
 
-	const {getScramble, multiplayerOnly, defaultEventType, gameType, loaded} = props;
-	const {color, name, description, icon} = getGameMetaData(gameType);
+	const {getScramble, defaultEventType, gameType, loaded} = props;
+	const multiplayer = isMatchType(gameType);
 
 	if (!loaded) {
 		return null;
@@ -126,7 +114,7 @@ export default function Game(props: GameProps) {
 	const [matchOpen, setMatchOpen] = useState(false);
 
 	const routeMatch = useRouteMatch<MatchParams>();
-	const linkCode = routeMatch.params.linkCode;
+	const linkCode = multiplayer ? routeMatch.params.linkCode : undefined;
 
 	function loadScramble(event: string, index: number) {
 		if (getScramble) {
@@ -139,20 +127,27 @@ export default function Game(props: GameProps) {
 	}
 
 	useEffect(() => {
+		if (!multiplayer) {
+			if (!getScramble) {
+				prepareScramble(
+					getEventTypeInfoById(defaultEventType)?.scramble ?? defaultEventType,
+				);
+			}
+			return;
+		}
+
 		getExistingMatch(me.id, linkCode, true).then((existingMatch) => {
 			if (existingMatch) {
 				setEventType(
-					existingMatch?.match_session?.game_options?.event_type || defaultEventType,
+					existingMatch.match_session?.game_options?.event_type || defaultEventType,
 				);
 				setMatchOpen(true);
-			} else if (!multiplayerOnly && !getScramble && !linkCode) {
-				prepareScramble(getEventTypeInfoById(defaultEventType)?.scramble ?? defaultEventType);
 			}
 		});
-	}, [defaultEventType, getScramble, linkCode, me.id, multiplayerOnly]);
+	}, [defaultEventType, getScramble, linkCode, me.id, multiplayer]);
 
 	function updateScramble() {
-		if (!matchOpen && !multiplayerOnly) loadScramble(eventType, timeIndex);
+		if (!multiplayer) loadScramble(eventType, timeIndex);
 	}
 
 	function toggleTimer() {
@@ -197,7 +192,6 @@ export default function Game(props: GameProps) {
 		setSessionId,
 		matchOpen,
 		setMatchOpen,
-		multiplayerOnly,
 		linkCode,
 		closeTimer,
 		updateScramble,
@@ -205,36 +199,15 @@ export default function Game(props: GameProps) {
 		retrySolve,
 	};
 
-	let playButton: ReactNode = (
-		<Button variant="default" onClick={toggleTimer} size="lg" className="w-full">
-			Play {name}
-		</Button>
-	);
-	if (multiplayerOnly) {
-		playButton = null;
-	}
-
 	return (
 		<>
 			<GameContext.Provider value={contextValue}>
-				<div className="h-full">
-					<GameTimer />
-
-					<div className="flex h-full flex-col gap-5">
-						<div className="flex flex-col items-start gap-3">
-							<div className="flex flex-row items-center gap-3">
-								<span className="flex size-10 items-center justify-center rounded-xl bg-tmo-module/5 text-xl leading-none" style={{color}}>{icon}</span>
-								<h2 className="m-0 font-sans text-xl font-medium tracking-tight">{name}</h2>
-							</div>
-							<p className="m-0 text-base leading-relaxed font-normal text-text/60">{description}</p>
-						</div>
-
-						<div className="mt-auto flex flex-col gap-2">
-							{playButton}
-							<GameChallenger />
-						</div>
-					</div>
-				</div>
+				<GameTimer />
+				{multiplayer ? (
+					<GameChallenger />
+				) : (
+					<GameCard gameType={gameType} onClick={toggleTimer} />
+				)}
 			</GameContext.Provider>
 			<Dialog
 				open={targetSessionsDialog !== null}

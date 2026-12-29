@@ -27,7 +27,7 @@ export function initAnonymousAppData(callback) {
 	disablePersistence('demo');
 	removeLegacyLocalData();
 
-	const localSettings = getAllLocalSettings('demo');
+	const localSettings = {...getDefaultSettings(), ...getAllLocalSettings('demo')};
 	const settingValues = Object.keys(localSettings).map((key) => ({
 		id: key,
 		local: true,

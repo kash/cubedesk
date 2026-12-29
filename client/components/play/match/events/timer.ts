@@ -14,9 +14,9 @@ export function listenForTimerEvents() {
 			}
 
 			const startedAt = data.timeStartedAt.getTime();
-			socketClient().emit('playerStartedSolve', match.id, startedAt);
+			socketClient().emit('playerStartedSolve', match.id, startedAt, matchContext.solveIndex);
 		},
-		[matchContext.match]
+		[matchContext.match, matchContext.solveIndex],
 	);
 
 	useEventListener(
@@ -27,12 +27,12 @@ export function listenForTimerEvents() {
 
 			// Solves saved by the timer always carry ended_at; without it (or a
 			// match) there is nothing meaningful to report to the opponent
-			if (!match || data.ended_at === null) {
+			if (!match || match.match_session?.rated || data.ended_at === null) {
 				return;
 			}
 
 			socketClient().emit('playerEndedSolve', match.id, data.ended_at, data.time);
 		},
-		[matchContext.match]
+		[matchContext.match],
 	);
 }

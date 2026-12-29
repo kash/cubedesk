@@ -1,5 +1,6 @@
 import {routes} from '@/components/layout/Routes';
 import {getPrisma} from '@/server/database';
+import {fetchTrainerAlgorithms} from '@/server/models/trainer/fetch';
 import {invalidateCloudFrontCache} from '@/server/services/cloudfront';
 import {logger} from '@/server/services/logger';
 import {
@@ -10,6 +11,8 @@ import {
 	setKeyInRedis,
 } from '@/server/services/redis';
 import {deleteObject, listObjectKeys, uploadObject} from '@/server/services/storage';
+import {getTrainerSets} from '@/shared/trainer/sets';
+import {basename} from 'node:path';
 import process from 'process';
 
 const SITEMAP_REDIS_KEY = createRedisKey(RedisNamespace.SITEMAP);
@@ -68,7 +71,7 @@ export async function initSiteMapGeneration() {
 			keys.add(key);
 		}
 
-		await upload('sitemap_site.xml', getSiteMapXmlFromSchemaUrlList(getDefaultSiteMapUrls()));
+		await upload('sitemap_site.xml', await getSiteSitemapXml());
 		let before: string | undefined;
 		for (let page = 1; ; page++) {
 			const profiles = await fetchUserProfiles(before);
@@ -79,14 +82,7 @@ export async function initSiteMapGeneration() {
 			before = profiles[profiles.length - 1].id;
 		}
 
-		const entries = Array.from(
-			keys,
-			(key) => `<sitemap><loc>https://cdn.cubedesk.io/${key}</loc></sitemap>`,
-		).join('\n');
-		await upload(
-			'sitemap.xml',
-			`<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</sitemapindex>`,
-		);
+		await upload('sitemap.xml', getSitemapIndexXml(Array.from(keys, (key) => basename(key))));
 		const prefix = `${SITEMAP_S3_PATH}/sitemap_`;
 		for await (const key of listObjectKeys(prefix)) {
 			if (
@@ -108,7 +104,14 @@ export async function initSiteMapGeneration() {
 	}
 }
 
-function getDefaultSiteMapUrls() {
+export function getSitemapIndexXml(files: string[]) {
+	const entries = files
+		.map((file) => `<sitemap><loc>${process.env.BASE_URI}/${file}</loc></sitemap>`)
+		.join('\n');
+	return `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries}</sitemapindex>`;
+}
+
+export async function getSiteSitemapXml() {
 	const baseUri = process.env.BASE_URI;
 	const urls: SiteMapUrl[] = [];
 
@@ -130,7 +133,11 @@ function getDefaultSiteMapUrls() {
 		});
 	}
 
-	return urls;
+	for (const {path} of getTrainerSets(await fetchTrainerAlgorithms())) {
+		urls.push({location: `${baseUri}${path}`, priority: 0.9});
+	}
+
+	return getSiteMapXmlFromSchemaUrlList(urls);
 }
 
 function fetchUserProfiles(before?: string) {

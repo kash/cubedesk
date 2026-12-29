@@ -2,13 +2,11 @@ import {setTimerDisabled} from '@/actions/timer';
 import {MatchConst} from '@/client/shared/match/consts';
 import {MatchUpdateChat} from '@/client/shared/match/types';
 import ChatMessage from '@/components/modules/chat/ChatMessage';
-import {filterChatMessage} from '@/shared/match/chat_filter';
-import {GameType} from '@/shared/match/consts';
-import {ClientMatch} from '@/types/match';
+import {ClientMatch, MatchSession} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 import {socketClient} from '@/util/socket/socketio';
-import React, {ReactNode, useEffect, useRef, useState} from 'react';
+import React, {ReactNode, useEffect, useMemo, useRef, useState} from 'react';
 import {useDispatch} from 'react-redux';
 import TextareaAutosize from 'react-textarea-autosize';
 
@@ -21,28 +19,43 @@ interface AggregatedChat {
 interface Props {
 	disabled?: boolean;
 	match: ClientMatch;
-	matchType: GameType;
 	messages: MatchUpdateChat[];
+}
+
+export function useMatchChat(session: MatchSession | null) {
+	const [live, setLive] = useState<MatchUpdateChat[]>([]);
+	useSocketListener('newMatchChatMessage', (chat) => {
+		setLive((current) =>
+			current.some((m) => m.id === chat.id) ? current : [...current, chat],
+		);
+	});
+	return useMemo(() => {
+		const history =
+			session?.chat_messages?.flatMap(({id, user, message}) =>
+				user ? [{id, user, message}] : [],
+			) ?? [];
+		return [...history, ...live];
+	}, [session, live]);
+}
+
+export function sendMatchChat(matchId: string, rawMessage: string) {
+	socketClient().emit('playerSentChatMessage', {matchId, rawMessage});
 }
 
 export default function ChatBox(props: Props) {
 	const dispatch = useDispatch();
 
-	const {disabled, match} = props;
+	const {disabled, match, messages} = props;
 
 	const [message, setMessage] = useState('');
 	const [messageFocused, setMessageFocused] = useState(false);
-	const [messages, setMessages] = useState<MatchUpdateChat[]>(props.messages);
 
 	const messageInput = useRef<HTMLTextAreaElement>(null);
 	const chatList = useRef<HTMLDivElement>(null);
 
-	useSocketListener('newMatchChatMessage', addMessage, [messages]);
-
 	useEffect(() => {
-		setMessages(() => props.messages);
 		scrollToBottomOfList();
-	}, [props.messages]);
+	}, [messages]);
 
 	function handleMessageChange(e) {
 		setMessage(e.target.value);
@@ -78,12 +91,7 @@ export default function ChatBox(props: Props) {
 
 			setMessage('');
 
-			socketClient().emit('playerSentChatMessage', {
-				matchId: match.id,
-				matchSessionId: match.match_session_id,
-				rawMessage: message,
-				...filterChatMessage(message),
-			});
+			sendMatchChat(match.id, message);
 		}
 	}
 
@@ -115,22 +123,9 @@ export default function ChatBox(props: Props) {
 		return output;
 	}
 
-	function addMessage(chat: MatchUpdateChat) {
-		const messagesCopy = [...messages];
-
-		for (const msg of messages) {
-			if (msg.id === chat.id) {
-				// Don't add message if already exists
-				return;
-			}
-		}
-
-		messagesCopy.push(chat);
-		setMessages(messagesCopy);
-		setTimeout(scrollToBottomOfList);
-	}
-
-	const chatMessages = [...aggMessages()].map((m) => <ChatMessage user={m.user} messages={m.messages} key={m.id} />);
+	const chatMessages = [...aggMessages()].map((m) => (
+		<ChatMessage user={m.user} messages={m.messages} key={m.id} />
+	));
 	const textBoxClasses = [
 		'box-border',
 		'w-full',
@@ -173,9 +168,16 @@ export default function ChatBox(props: Props) {
 	}
 
 	return (
-		<div className="relative grid h-full w-full grid-rows-[auto_min-content]">
-			<div className="box-border flex w-full flex-col gap-3 overflow-auto px-[5px] pt-[5px]" ref={chatList}>
-				{chatMessages}
+		<div className="relative grid h-full w-full grid-rows-[minmax(0,1fr)_min-content]">
+			<div
+				className="box-border flex w-full flex-col gap-3 overflow-auto px-[5px] pt-[5px]"
+				ref={chatList}
+			>
+				{chatMessages.length ? (
+					chatMessages
+				) : (
+					<span className="text-text/50 m-auto text-sm">No messages yet</span>
+				)}
 			</div>
 			{textArea}
 		</div>

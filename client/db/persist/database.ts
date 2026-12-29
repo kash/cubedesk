@@ -1,3 +1,4 @@
+import type {DemoTrainerSettings} from '@/db/trainer/init';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
 import Dexie, {type EntityTable} from 'dexie';
@@ -39,6 +40,7 @@ export class CubedeskDb extends Dexie {
 	meta!: EntityTable<SyncMeta, 'key'>;
 	pendingOps!: EntityTable<PendingOp, 'id'>;
 	demoSolves!: EntityTable<Solve, 'id'>;
+	demoTrainerSettings!: EntityTable<DemoTrainerSettings, 'id'>;
 
 	constructor() {
 		super('cubedesk');
@@ -56,6 +58,9 @@ export class CubedeskDb extends Dexie {
 		});
 		this.version(3).stores({
 			demoSolves: 'id',
+		});
+		this.version(4).stores({
+			demoTrainerSettings: 'id',
 		});
 
 		// A newer version of the app was opened in another tab. Let it upgrade, and stop persisting from this one.

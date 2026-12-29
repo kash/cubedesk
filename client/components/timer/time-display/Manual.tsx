@@ -1,3 +1,4 @@
+import {setTimerParam} from '@/components/timer/helpers/params';
 import {saveSolve} from '@/components/timer/helpers/save';
 import {resetScramble} from '@/components/timer/helpers/scramble';
 import StartInstructions from '@/components/timer/time-display/StartInstructions';
@@ -94,6 +95,7 @@ export default function Manual() {
 		resetScramble({...context, sessionSolveCount: context.sessionSolveCount + 1});
 
 		setManualTime('');
+		if (context.compact) setTimerParam('manualTime', '');
 		setError(false);
 		setPlusTwo(false);
 		setDnf(false);
@@ -143,6 +145,7 @@ export default function Manual() {
 		}
 
 		setManualTime(val);
+		if (context.compact) setTimerParam('manualTime', val);
 		setError(manualEntryErr);
 	}
 
@@ -150,9 +153,11 @@ export default function Manual() {
 		return null;
 	}
 
-	const fontSize = mobileMode
-		? timerTimeSize * MOBILE_FONT_SIZE_MULTIPLIER * MOBILE_MANUAL_FONT_SIZE_MULTIPLIER
-		: timerTimeSize;
+	const fontSize = context.compact
+		? 40
+		: mobileMode
+			? timerTimeSize * MOBILE_FONT_SIZE_MULTIPLIER * MOBILE_MANUAL_FONT_SIZE_MULTIPLIER
+			: timerTimeSize;
 	const showError = error && !!manualTime;
 
 	const inputClassName = cn(

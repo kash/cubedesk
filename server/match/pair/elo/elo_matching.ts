@@ -1,12 +1,29 @@
+import type {LobbyPace} from '@/server/match/session';
 import {MatchRoom} from '@/client/shared/match/events';
 import {getLobbyRoomName} from '@/server/match/match';
-import {getLobbyScramblers} from '@/server/match/util';
+import {EloConst} from '@/server/match/pair/elo/calc_elo';
+import {getLobbyPlayers} from '@/server/match/util';
 import {GameType} from '@/shared/match/consts';
 import {MatchLobby} from '@/types/match';
 
 const MIN_ELO_DIFF = 100;
-const MAX_TIME_IN_LOBBY_MS = 5 * 60 * 1000;
+export const MAX_TIME_IN_LOBBY_MS = 5 * 60 * 1000;
 const MAX_ELO_DIFF = 900;
+const NEUTRAL_PACE_GAP = 0.2;
+const INITIAL_PACE_GAP = 0.6;
+const PACE_GAP_SCALE = MIN_ELO_DIFF / (INITIAL_PACE_GAP - NEUTRAL_PACE_GAP);
+
+function getMatchScore(eloDiff: number, a?: LobbyPace, b?: LobbyPace) {
+	if (!a || !b) return eloDiff;
+
+	const relativeGap = Math.abs(a.seconds - b.seconds) / Math.max(a.seconds, b.seconds);
+	const paceScore = (relativeGap - NEUTRAL_PACE_GAP) * PACE_GAP_SCALE;
+	const establishedGames = EloConst.ELO_LOWER_GAME_COUNT_BOUND;
+	const ratingWeight =
+		(Math.min(a.games, establishedGames) + Math.min(b.games, establishedGames)) /
+		(2 * establishedGames);
+	return ratingWeight * eloDiff + (1 - ratingWeight) * paceScore;
+}
 
 export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: MatchLobby[]) {
 	if (!matchLobby.length) return {remove: [], pair: []};
@@ -18,7 +35,7 @@ export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: M
 	const playerPairs: [MatchLobby, MatchLobby][] = [];
 	const lobbyRoomName = getLobbyRoomName(gameType, MatchRoom.LOBBY);
 
-	const scramblers = await getLobbyScramblers(lobbyRoomName);
+	const players = await getLobbyPlayers(lobbyRoomName);
 	const processedUserIds: Record<string, MatchLobby> = {};
 
 	for (const rec of recsByWait) {
@@ -30,46 +47,47 @@ export async function getPlayerPairsByGameType(gameType: GameType, matchLobby: M
 
 		// Client has been in lobby for too long
 		const msInLobby = now.getTime() - rec.created_at.getTime();
-		if (msInLobby > MAX_TIME_IN_LOBBY_MS || !scramblers.has(rec.client_id)) {
+		const player = players.get(rec.client_id);
+		if (msInLobby >= MAX_TIME_IN_LOBBY_MS || !player) {
 			processedUserIds[rec.user_id] = rec;
 			continue;
 		}
 
-		const eloDiff = getMaxEloDiff(now, rec.created_at);
+		const maxDiff = getMaxEloDiff(now, rec.created_at);
 
-		const lowerEloBound = recElo - eloDiff;
-		const upperEloBound = recElo + eloDiff;
+		const lowerEloBound = recElo - maxDiff;
+		const upperEloBound = recElo + maxDiff;
 
 		const lowerIndex = findLobbyRecordIndexWithTargetElo(recsByElo, lowerEloBound).min;
 		const upperIndex = findLobbyRecordIndexWithTargetElo(recsByElo, upperEloBound).max;
 
-		const eloCandidates = recsByElo.slice(lowerIndex, upperIndex);
-
-		eloCandidates.sort((a, b) => {
-			const eloWaitOffset = (p) => {
-				return Math.min(10, Math.abs(now.getTime() - p.created_at.getTime()) / 1000);
-			};
-
-			// We subtract 1 second, up to 10 seconds from elo when sorting so that they get prioritized
-			const aDiff = Math.abs(a.elo - recElo) - eloWaitOffset(a);
-			const bDiff = Math.abs(b.elo - recElo) - eloWaitOffset(b);
-
-			return aDiff - bDiff;
-		});
-
 		let pairedUser: MatchLobby | null = null;
-		for (let i = 0; i < eloCandidates.length; i += 1) {
-			const candidate = eloCandidates[i];
+		let bestScore = Infinity;
+		for (let i = lowerIndex; i < upperIndex; i++) {
+			const candidate = recsByElo[i];
 			if (candidate.user_id === rec.user_id || processedUserIds[candidate.user_id]) {
 				continue;
 			}
-			if (scramblers.has(candidate.client_id)) {
-				if (scramblers.get(candidate.client_id) !== scramblers.get(rec.client_id)) continue;
-				pairedUser = candidate;
-				break;
-			} else {
+			const opponent = players.get(candidate.client_id);
+			if (!opponent) {
 				// Remove from lobby if client is not in lobby anymore
 				processedUserIds[candidate.user_id] = candidate;
+				continue;
+			}
+			if (opponent.scrambleVersion !== player.scrambleVersion) continue;
+
+			const matchScore = getMatchScore(
+				Math.abs(candidate.elo - recElo),
+				player.pace,
+				opponent.pace,
+			);
+			if (matchScore > maxDiff) continue;
+
+			const waitSeconds = (now.getTime() - candidate.created_at.getTime()) / 1000;
+			const score = matchScore - Math.min(10, waitSeconds);
+			if (score < bestScore) {
+				pairedUser = candidate;
+				bestScore = score;
 			}
 		}
 

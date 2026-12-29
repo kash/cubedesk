@@ -42,7 +42,6 @@ export default function TimerScramble() {
 	const {
 		editScramble,
 		scrambleLocked,
-		notification,
 		hideScramble,
 		hideScrambleActions,
 		timeStartedAt,
@@ -61,7 +60,9 @@ export default function TimerScramble() {
 		selection.current = {eventType, sessionId, empty};
 		if (!changed && !empty) return;
 
-		if (lockedScramble && !timeStartedAt) {
+		if (context.customScrambleFunc) {
+			resetScramble(context);
+		} else if (lockedScramble && !timeStartedAt) {
 			cancelScrambleReset();
 			setTimerParam('scramble', lockedScramble);
 			setTimerParam('scrambleLocked', true);
@@ -188,7 +189,6 @@ export default function TimerScramble() {
 				timeStartedAt && 'pointer-events-none opacity-10',
 			)}
 		>
-			{notification}
 			<div
 				className={clsx(
 					"!text-text mb-[5px] flex w-full max-w-[1200px] flex-row items-center justify-center font-['Roboto_Mono',monospace]",

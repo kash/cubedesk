@@ -1,84 +1,32 @@
-import {GameContext} from '@/components/play/game/Game';
+import {MatchConst} from '@/client/shared/match/consts';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import ActivePlayers from '@/components/play/match/ActivePlayers';
-import MatchPopup from '@/components/play/match/match-popup/MatchPopup';
-import {getGameMetaData} from '@/components/play/Play';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
-import {socketClient} from '@/util/socket/socketio';
-import React, {useContext} from 'react';
+import {GameType} from '@/shared/match/consts';
+import {Lightning, Play} from 'phosphor-react';
+import React from 'react';
+import {useHistory} from 'react-router-dom';
 
-export default function GameChallenger() {
-	const [matchPopupDialog, setMatchPopupDialog] = React.useState<{
-		props: React.ComponentProps<typeof MatchPopup>;
-		title: React.ReactNode;
-		onClose: () => void;
-	} | null>(null);
-
-	const {gameType, multiplayerOnly, multiplayer} = useContext(GameContext);
-	const gameTypeData = getGameMetaData(gameType);
-
-	if (!multiplayer) {
-		return null;
-	}
-
-	const minPlayers = 2;
-	const maxPlayers = 2;
-
-	function openMatch(joinLobby: boolean) {
-		setMatchPopupDialog({
-			props: {
-				eventType: '333',
-				joinLobby: joinLobby,
-				minPlayers: minPlayers,
-				maxPlayers: maxPlayers,
-				matchType: gameType,
-			},
-			title: `Play ${gameTypeData.name}`,
-			onClose: () => {
-				socketClient().emit('playerLeftLobby');
-			},
-		});
-	}
-
-	let joinLobbyButton: React.ReactNode = null;
-	const challengeButton = (
-		<Button variant="ghost" onClick={() => openMatch(false)} size="lg" className="w-full">
-			{'Challenge'}
-		</Button>
-	);
-
-	// Custom styling on plain button when multiplayer only
-	if (multiplayerOnly) {
-		joinLobbyButton = (
-			<Button variant="default" onClick={() => openMatch(true)} size="lg" className="w-full">
-				{'Join Lobby'}
-			</Button>
-		);
-	}
+export default function GameChallenger({onJoin}: {onJoin?: () => void}) {
+	const history = useHistory();
 
 	return (
-		<>
-			<div className="flex w-full flex-col justify-center gap-2">
-				{joinLobbyButton}
-				{challengeButton}
-				<ActivePlayers matchType={gameType as any} />
-			</div>
-			<Dialog
-				open={matchPopupDialog !== null}
-				onOpenChange={(open) => {
-					if (!open) {
-						setMatchPopupDialog(null);
-						matchPopupDialog?.onClose?.();
-					}
-				}}
+		<section>
+			<h2 className="m-0 flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+				<Lightning weight="fill" className="size-5 text-amber-500" />
+				Ranked 1v1
+			</h2>
+			<p className="text-text/60 mt-1.5 mb-4 text-sm">
+				Race live on 3×3. First to {MatchConst.HEAD_TO_HEAD_FIRST_TO_COUNT} wins.
+			</p>
+			<Button
+				onClick={onJoin ?? (() => history.push(`${PLAY_PATH}?lobby=1`))}
+				className="h-14 w-full rounded-xl bg-linear-to-b from-white/30 to-black/10 text-lg font-semibold tracking-tight shadow-sm transition-[filter] hover:brightness-105 active:brightness-95"
 			>
-				{matchPopupDialog && (
-					<DialogContent>
-						<DialogHeader title={matchPopupDialog.title} />
-						<MatchPopup {...matchPopupDialog.props} />
-					</DialogContent>
-				)}
-			</Dialog>
-		</>
+				<Play weight="fill" className="size-5" />
+				Play online
+			</Button>
+			<ActivePlayers matchType={GameType.HEAD_TO_HEAD} />
+		</section>
 	);
 }

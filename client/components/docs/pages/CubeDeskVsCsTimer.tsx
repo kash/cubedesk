@@ -8,6 +8,7 @@ import {
 	DocTable,
 	DocTitle,
 } from '@/components/docs/prose';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import React from 'react';
 
 const COMPARISON_ROWS = [
@@ -15,7 +16,7 @@ const COMPARISON_ROWS = [
 	['Open source', 'Yes', 'Yes'],
 	[
 		'Account',
-		'Free account to save solves. You can try the timer without one.',
+		'Use the timer and trainer without an account. Sign up for free to sync solves.',
 		'No account needed',
 	],
 	[
@@ -98,16 +99,18 @@ export default function CubeDeskVsCsTimer() {
 
 			<DocSubheading>A real algorithm trainer</DocSubheading>
 			<DocParagraph>
-				The trainer comes with OLL, PLL, and CLL sets. Pick the cases you&apos;re working
-				on, then drill all of them, a single case, or just your favorites, with scrambles
-				made for each case. You can also build your own trainer for any set of algorithms.
+				Try the <DocLink to="/trainer/333/OLL">3x3 OLL trainer</DocLink>,{' '}
+				<DocLink to="/trainer/333/PLL">3x3 PLL trainer</DocLink>, or{' '}
+				<DocLink to="/trainer/222/CLL">2x2 CLL trainer</DocLink> without an account.
+				Practice one case, a full set, or your favorites with scrambles made for each case.
+				Sign up to build your own trainer for any set of algorithms.
 			</DocParagraph>
 
 			<DocSubheading>Cubing with other people</DocSubheading>
 			<DocParagraph>
-				<DocLink to="/play">Play</DocLink> lets you race someone live in a head-to-head
-				match, first to five wins, either against a random opponent or a friend you send a
-				link to. Matches count toward an Elo rating with a{' '}
+				<DocLink to={PLAY_PATH}>Play</DocLink> lets you race a random opponent or invite a
+				friend with a link. The first player to win three rounds wins the match. Rated
+				matches count toward your Elo on the{' '}
 				<DocLink to="/community/leaderboards">leaderboard</DocLink>. You also get a public
 				profile, a friends list, and links you can share for any solve.
 			</DocParagraph>

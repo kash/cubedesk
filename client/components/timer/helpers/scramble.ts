@@ -1,7 +1,7 @@
 import type {ScrambleSeed} from '@/util/scramble/generate';
 import {setTimerParam} from '@/components/timer/helpers/params';
 import {ITimerContext} from '@/components/timer/Timer';
-import {SCRAMBLE_VERSION} from '@/shared/match/consts';
+import {getMatchSeed, SCRAMBLE_VERSION} from '@/shared/match/consts';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {generateScrambleInWorker} from '@/util/scramble/worker';
 import {getTimerStore} from '@/util/store/getTimer';
@@ -40,10 +40,6 @@ export function getMatchScramble(
 	const scramble = getSeededScramble(scrambleTypeId, getMatchSeed(matchId, solveIndex), false);
 	void getSeededScramble(scrambleTypeId, getMatchSeed(matchId, solveIndex + 1), true);
 	return scramble;
-}
-
-function getMatchSeed(matchId: string, solveIndex: number): string {
-	return `${matchId}:${solveIndex}`;
 }
 
 function getSeededScramble(

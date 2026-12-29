@@ -10,7 +10,6 @@ export default function Elimination() {
 	return (
 		<Game
 			loaded
-			multiplayer
 			defaultEventType="333"
 			getSolveRowInfo={getEliminationSolveRowInfo}
 			getPlayerStatusInfo={getEliminationPlayerStatus}

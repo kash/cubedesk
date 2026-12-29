@@ -35,32 +35,6 @@ export default function TargetTimes(props: Props) {
 		(player) => player.user_id === selectedSolve?.user_id && player.user_id !== me.id,
 	)?.user;
 
-	async function dnfSolve(solve: MatchSolve) {
-		solve.dnf = true;
-		await updateMatchSolve(solve, {dnf: true});
-
-		if (match) {
-			socketClient().emit('playedDnfSolve', match.id, {time: solve.time});
-		}
-
-		const newSolves = [...gameContext.solves];
-		newSolves[newSolves.length - 1] = solve;
-		gameContext.setSolves(newSolves);
-	}
-
-	async function plusTwoSolve(solve: MatchSolve) {
-		solve.plus_two = true;
-		await updateMatchSolve(solve, {plus_two: true});
-
-		if (match) {
-			socketClient().emit('playerPlusTwoSolve', match.id, {time: solve.time});
-		}
-
-		const newSolves = [...gameContext.solves];
-		newSolves[newSolves.length - 1] = solve;
-		gameContext.setSolves(newSolves);
-	}
-
 	const targetTimeCount = timeIndex + 1;
 	const body = new Array(targetTimeCount);
 
@@ -104,36 +78,8 @@ export default function TargetTimes(props: Props) {
 				</Button>
 			);
 
-			if (i === timeIndex - 1 && solve.user_id === me.id) {
-				const actionsDisabled = solve.plus_two || solve.dnf;
-				actions = (
-					<div className="flex flex-row items-center">
-						{actionsDisabled ? null : (
-							<Button
-								variant="ghost"
-								title="Plus two solve"
-								onClick={() => plusTwoSolve(solve)}
-								size="sm"
-								aria-pressed={plusTwo}
-								className={cn({'text-warning': plusTwo})}
-							>
-								{'+2'}
-							</Button>
-						)}
-						{actionsDisabled ? null : (
-							<Button
-								variant="ghost"
-								title="DNF solve"
-								onClick={() => dnfSolve(solve)}
-								size="sm"
-								aria-pressed={dnf}
-								className={cn({'text-error': dnf})}
-							>
-								{'DNF'}
-							</Button>
-						)}
-					</div>
-				);
+			if (i === timeIndex - 1) {
+				actions = <PenaltyButtons solve={solve} />;
 			}
 		} else if (targetTime) {
 			solveInfo = (
@@ -189,5 +135,61 @@ export default function TargetTimes(props: Props) {
 				}}
 			/>
 		</>
+	);
+}
+
+export function PenaltyButtons({solve}: {solve: MatchSolve}) {
+	const {setSolves} = useContext(GameContext);
+	const context = useContext(MatchContext);
+	const match = context?.match;
+	const me = useMe();
+	const [saving, setSaving] = React.useState(false);
+	if (
+		match?.match_session?.rated ||
+		match?.ended_at ||
+		context?.spectating ||
+		solve.user_id !== me.id ||
+		solve.plus_two ||
+		solve.dnf
+	)
+		return null;
+
+	async function apply(penalty: 'dnf' | 'plus_two') {
+		setSaving(true);
+		try {
+			const updated = {...solve, [penalty]: true};
+			await updateMatchSolve(updated, {[penalty]: true});
+			if (match) {
+				const event = penalty === 'dnf' ? 'playedDnfSolve' : 'playerPlusTwoSolve';
+				socketClient().emit(event, match.id, {time: updated.time});
+			} else {
+				setSolves((solves) => solves.map((s) => (s.id === updated.id ? updated : s)));
+			}
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<div className="flex items-center">
+			<Button
+				variant="ghost"
+				title="Plus two solve"
+				size="sm"
+				disabled={saving}
+				onClick={() => apply('plus_two')}
+			>
+				+2
+			</Button>
+			<Button
+				variant="ghost"
+				title="DNF solve"
+				size="sm"
+				disabled={saving}
+				onClick={() => apply('dnf')}
+			>
+				DNF
+			</Button>
+		</div>
 	);
 }

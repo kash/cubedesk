@@ -46,6 +46,8 @@ export interface AllSettings {
 	timer_modules: TimerModuleType[];
 
 	hide_mobile_timer_footer: boolean;
+	hide_timer_signup_prompt: boolean;
+	hide_trainer_signup_prompt: boolean;
 	timer_avg_main: string;
 	timer_avg_1: string;
 	timer_avg_2: string;
@@ -101,6 +103,8 @@ const defaultSettings: AllSettings = {
 	...APP_THEME_PRESETS.dark.values,
 
 	hide_mobile_timer_footer: true,
+	hide_timer_signup_prompt: false,
+	hide_trainer_signup_prompt: false,
 	timer_avg_main: 'pb',
 	timer_avg_1: 'avg',
 	timer_avg_2: 'worst',
