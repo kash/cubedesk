@@ -10,7 +10,6 @@ struct BottomTabs: View {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 	@GestureState private var dragX: CGFloat?
-	@State private var tap = false
 
 	private let tabs = AppTab.allCases
 
@@ -22,32 +21,11 @@ struct BottomTabs: View {
 			let x = dragX.map { min(max($0, step / 2), proxy.size.width - step / 2) } ?? center
 			let width = min(max(0, step - 6), 66)
 			buttons(active: tabs[activeIndex])
-				.phaseAnimator([false, true], trigger: tap) { content, moving in
-					let lifted = supportsGlass && (moving || dragX != nil)
-					content
-						.background {
-							Capsule()
-								.fill(Self.highlight)
-								.frame(width: width, height: 40)
-								.opacity(lifted ? 0 : 1)
-								.position(x: reduceMotion ? center : x, y: Self.height / 2)
-						}
-						.overlay {
-							if #available(iOS 26.0, *), supportsGlass {
-								Color.clear
-									.frame(width: width + 12, height: 50)
-									.glassEffect(.clear, in: .capsule)
-									.scaleEffect(lifted ? 1 : 0.82)
-									.opacity(lifted ? 1 : 0)
-									.position(x: x, y: Self.height / 2)
-									.allowsHitTesting(false)
-							}
-						}
-				} animation: { lifted in
-					lifted ? .easeOut(duration: 0.1) : Motion.press
-				}
-				.animation(reduceMotion ? nil : Motion.snappy, value: selection)
-				.animation(reduceMotion ? nil : Motion.press, value: dragX != nil)
+				.modifier(TabHighlight(
+					x: reduceMotion ? center : x, width: width, dragging: dragX != nil, supportsGlass: supportsGlass
+				))
+				.animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: dragX != nil)
+				.animation(reduceMotion ? nil : .easeOut(duration: 0.22), value: selection)
 				.highPriorityGesture(
 					DragGesture(minimumDistance: 5)
 						.updating($dragX) { value, x, _ in x = value.location.x }
@@ -90,10 +68,7 @@ struct BottomTabs: View {
 		HStack(spacing: 0) {
 			ForEach(tabs, id: \.self) { tab in
 				Button {
-					if selection != tab {
-						tap.toggle()
-						selection = tab
-					}
+					if selection != tab { selection = tab }
 				} label: {
 					tab.icon(selected: active == tab)
 						.foregroundStyle(active == tab ? Color.white : Self.inactive)
@@ -115,5 +90,47 @@ struct BottomTabs: View {
 	private func index(at x: CGFloat, step: CGFloat) -> Int {
 		let index = min(max(Int(x / step), 0), tabs.count - 1)
 		return direction == .rightToLeft ? tabs.count - 1 - index : index
+	}
+}
+
+private struct TabHighlight: ViewModifier, Animatable {
+	let target: CGFloat
+	let width: CGFloat
+	let supportsGlass: Bool
+	var animatableData: AnimatablePair<CGFloat, CGFloat>
+
+	init(x: CGFloat, width: CGFloat, dragging: Bool, supportsGlass: Bool) {
+		target = x
+		self.width = width
+		self.supportsGlass = supportsGlass
+		animatableData = AnimatablePair(x, dragging ? 1 : 0)
+	}
+
+	func body(content: Content) -> some View {
+		let x = animatableData.first
+		let dragLift = animatableData.second
+		let travelLift = abs(target - x) / max(1, width / 2)
+		let lift = supportsGlass ? min(1, max(travelLift, dragLift)) : 0
+		content
+			.background {
+				Capsule()
+					.fill(BottomTabs.highlight)
+					.frame(width: width, height: 40)
+					.opacity(1 - lift)
+					.position(x: x, y: BottomTabs.height / 2)
+					.transaction { $0.animation = nil }
+			}
+			.overlay {
+				if #available(iOS 26.0, *), supportsGlass {
+					Color.clear
+						.frame(width: width + 12, height: 50)
+						.glassEffect(.clear, in: .capsule)
+						.scaleEffect(0.82 + 0.18 * lift)
+						.opacity(lift)
+						.position(x: x, y: BottomTabs.height / 2)
+						.transaction { $0.animation = nil }
+						.allowsHitTesting(false)
+				}
+			}
 	}
 }
