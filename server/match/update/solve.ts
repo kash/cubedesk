@@ -18,6 +18,7 @@ import {generateScramble} from '@/util/scramble/generate';
 import {TRPCError} from '@trpc/server';
 
 const DEVICE_TOLERANCE_MS = 500;
+const DELIVERY_TOLERANCE_MS = 5_000;
 
 type NewMatchSolve = {
 	kind: 'create';
@@ -29,7 +30,7 @@ type NewMatchSolve = {
 type MatchPenalty = {kind: 'penalty'; solveId: string; penalty: 'dnf' | 'plus_two'};
 
 function validateMatchSolve(match: FullMatch, player: FullMatchParticipant, change: NewMatchSolve) {
-	const {solve: input, round, receivedAt} = change;
+	const {solve: input, round} = change;
 	if (!isCurrentRound(player, match.participants, round)) {
 		throw new TRPCError({code: 'BAD_REQUEST', message: 'This is not the current round.'});
 	}
@@ -40,7 +41,7 @@ function validateMatchSolve(match: FullMatch, player: FullMatchParticipant, chan
 		throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid game session.'});
 	}
 
-	const {time, raw_time: raw, started_at: start, ended_at: end, dnf, plus_two: plusTwo} = input;
+	const {time, raw_time: raw, dnf, plus_two: plusTwo} = input;
 	if (raw == null || !Number.isFinite(raw) || raw < 0 || (!dnf && raw === 0)) {
 		throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid solve time.'});
 	}
@@ -53,8 +54,16 @@ function validateMatchSolve(match: FullMatch, player: FullMatchParticipant, chan
 	) {
 		throw new TRPCError({code: 'BAD_REQUEST', message: 'The time and penalty do not agree.'});
 	}
-	if (!match.match_session.rated) return {...input, time: expected};
+	return {...input, raw_time: raw, time: expected};
+}
 
+function validateRatedSolve(
+	match: FullMatch,
+	player: FullMatchParticipant,
+	input: ReturnType<typeof validateMatchSolve>,
+	{round, receivedAt}: NewMatchSolve,
+) {
+	const {raw_time: raw, started_at: start, ended_at: end, dnf, plus_two: plusTwo} = input;
 	if (player.disconnected_at && receivedAt - player.disconnected_at.getTime() >= RECONNECT_MS) {
 		throw new TRPCError({code: 'BAD_REQUEST', message: 'The time to reconnect has expired.'});
 	}
@@ -74,11 +83,11 @@ function validateMatchSolve(match: FullMatch, player: FullMatchParticipant, chan
 		start <= 0 ||
 		end <= start ||
 		Math.abs(end - start - ms) > DEVICE_TOLERANCE_MS ||
-		Math.abs(receivedAt - startedAt - ms) > DEVICE_TOLERANCE_MS
+		Math.abs(receivedAt - startedAt - ms) > DELIVERY_TOLERANCE_MS
 	) {
 		throw new TRPCError({
 			code: 'BAD_REQUEST',
-			message: 'Use the timer to record a rated solve.',
+			message: 'This time could not be verified. Please solve this round again.',
 		});
 	}
 	if (
@@ -105,9 +114,9 @@ async function createMatchSolve(
 	rev: number,
 	match: FullMatch,
 	player: FullMatchParticipant,
+	input: ReturnType<typeof validateMatchSolve>,
 	change: NewMatchSolve,
 ) {
-	const input = validateMatchSolve(match, player, change);
 	const session = {
 		user_id: player.user_id,
 		match_id: match.id,
@@ -182,10 +191,27 @@ export async function writeMatchSolve(
 			throw new TRPCError({code: 'BAD_REQUEST', message: 'This match is not active.'});
 		}
 
-		const solve =
-			change.kind === 'create'
-				? await createMatchSolve(tx, rev, match, player, change)
-				: await applyMatchPenalty(tx, rev, match, player, change);
+		let solve;
+		if (change.kind === 'create') {
+			let input = validateMatchSolve(match, player, change);
+			if (match.match_session.rated) {
+				try {
+					input = validateRatedSolve(match, player, input, change);
+				} catch (error) {
+					const startedAt = player.solve_started_at?.getTime();
+					if (startedAt && change.receivedAt - startedAt < MAX_SOLVE_TIME_MS) {
+						await tx.matchParticipant.update({
+							where: {id: player.id},
+							data: {solve_started_at: null},
+						});
+					}
+					return {error};
+				}
+			}
+			solve = await createMatchSolve(tx, rev, match, player, input, change);
+		} else {
+			solve = await applyMatchPenalty(tx, rev, match, player, change);
+		}
 
 		const index = change.kind === 'create' ? player.solves.length : player.solves.length - 1;
 		player.solves[index] = {
@@ -199,6 +225,8 @@ export async function writeMatchSolve(
 		}
 		return {solve, user: player.user, rated: match.match_session.rated};
 	});
+
+	if ('error' in result) throw result.error;
 
 	if (getSocketIO()) {
 		try {
