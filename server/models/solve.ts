@@ -144,7 +144,7 @@ export function updateSolve(userId: string, id: string, solve: Partial<SolveInpu
 
 	return withSyncRev(userId, (tx, rev) =>
 		tx.solve.update({
-			where: {id, user_id: userId},
+			where: {id, user_id: userId, match_id: null, match_participant_id: null},
 			data: {
 				...toSolveWriteData(solve),
 				plus_two: solve.plus_two ?? false,

@@ -74,8 +74,8 @@ export async function lockActiveMatch(
 
 	const active = await tx.$queryRaw<{id: string}[]>`
 		SELECT id FROM "match" WHERE id = ${matchId}
-		AND started_at IS NOT NULL AND ended_at IS NULL AND NOT aborted
-		AND created_at > NOW() - INTERVAL '1 day' FOR UPDATE
+		AND started_at <= (NOW() AT TIME ZONE 'UTC') AND ended_at IS NULL AND NOT aborted
+		AND created_at > (NOW() AT TIME ZONE 'UTC') - INTERVAL '1 day' FOR UPDATE
 	`;
 	if (!active.length) return null;
 	return getMatchById(matchId, false, tx);
