@@ -8,6 +8,7 @@ public final class AppEnvironment {
 	public let account: AccountStore
 	public let sync: SyncEngine
 	public let smartDevices: SmartDeviceStore
+	public let trainer: TrainerStore
 
 	private let data: LocalData
 
@@ -21,6 +22,7 @@ public final class AppEnvironment {
 		library = data.library
 		sync = data.sync
 		smartDevices = data.smartDevices
+		trainer = data.trainer
 		account = data.account
 	}
 

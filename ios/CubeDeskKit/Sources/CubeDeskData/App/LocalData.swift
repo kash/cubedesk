@@ -18,6 +18,7 @@ final class LocalData {
 	let library: Library
 	let sync = SyncEngine()
 	let smartDevices = SmartDeviceStore()
+	let trainer = TrainerStore()
 	private(set) lazy var account = AccountStore(client: client, tokens: tokens) { [unowned self] account, isNew in
 		try await open(account, isNew: isNew)
 	} closeData: { [unowned self] account, deleting in
@@ -199,6 +200,7 @@ final class LocalData {
 			library.ensureCurrentSession()
 			let sessionID = UUID().uuidString
 			let guestClient = client.authorized(with: nil)
+			trainer.attach(client: guestClient, location: location, accountDirectory: nil)
 			store.onOperation = { [weak store] operation in
 				guard case .createSolve = operation, store?.writeError == nil else { return }
 				Task {
@@ -211,6 +213,7 @@ final class LocalData {
 	private func connect(_ store: LocalStore, accountID: String, token: String? = nil) async {
 		let client = client.authorized(with: token ?? tokens.token(for: accountID))
 		library.client = client
+		trainer.attach(client: client, location: location, accountDirectory: directory(accountID: accountID))
 		sync.hooks = SyncEngine.Hooks(
 			publish: { [weak self] result in self?.publish(result, from: store) },
 			receiveUser: { [weak self] user in await self?.receive(user) },

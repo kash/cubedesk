@@ -6,6 +6,7 @@ final class SmartTimerController {
 	let manager: SmartTimerManager
 	private let engine: TimerEngine
 	private var isActive = false
+	var acceptsEvents: () -> Bool = { true }
 	var inspects: () -> Bool = { false }
 	var isShowingTime: () -> Bool = { false }
 	var clearTime: () -> Void = {}
@@ -31,6 +32,7 @@ final class SmartTimerController {
 	}
 
 	private func handle(_ event: SmartTimerEvent, at date: Date) {
+		guard acceptsEvents() else { return }
 		switch event {
 		case .handsOn: engine.show(.holding)
 		case .handsOff: engine.show(.released)

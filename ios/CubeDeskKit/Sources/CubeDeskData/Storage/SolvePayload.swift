@@ -8,6 +8,8 @@ struct SolvePayload: Codable, Hashable, Sendable {
 	var event_type: String
 	var scramble: String
 	var session_id: String?
+	var trainer_name: String?
+	var training_session_id: String?
 	var started_at: Int64
 	var ended_at: Int64
 	var dnf: Bool
@@ -27,6 +29,8 @@ struct SolvePayload: Codable, Hashable, Sendable {
 		event_type = solve.eventType
 		scramble = solve.scramble
 		session_id = solve.sessionID
+		trainer_name = solve.trainerName
+		training_session_id = solve.trainingSessionID
 		started_at = (solve.startedAt ?? endedAt).milliseconds
 		ended_at = endedAt.milliseconds
 		dnf = solve.dnf
@@ -53,6 +57,8 @@ struct SolvePayload: Codable, Hashable, Sendable {
 			plusTwo: plus_two,
 			fromTimer: session_id != nil,
 			isSmartCube: is_smart_cube,
+			trainerName: trainer_name,
+			trainingSessionID: training_session_id,
 			notes: notes,
 			inspectionTime: inspection_time,
 			smartDeviceID: smart_device_id,

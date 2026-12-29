@@ -38,6 +38,12 @@ final class LatestSolve {
 
 	func show(_ solve: Solve) {
 		forget()
+		if solve.trainerName != nil {
+			saved = library.save(solve)
+			isSaved = true
+			announce(solve, nil)
+			return
+		}
 		saved = solve
 		Task {
 			try? await Task.sleep(for: .milliseconds(24))

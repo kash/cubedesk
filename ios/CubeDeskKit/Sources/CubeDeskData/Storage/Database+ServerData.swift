@@ -200,6 +200,7 @@ extension Database {
 			"""
 			SELECT DISTINCT session_id FROM solves
 			WHERE id IN (SELECT record_id FROM outbox WHERE kind = 'createSolve')
+				AND session_id IS NOT NULL
 				AND session_id NOT IN (SELECT id FROM sessions)
 			"""
 		) { $0.text(0) }

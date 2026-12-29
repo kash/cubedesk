@@ -15,10 +15,13 @@ final class TimerModel {
 	let app: AppModel
 	let engine = TimerEngine()
 	let scramble: ScrambleModel
-	let latest: LatestSolve
+	private let timerLatest: LatestSolve
+	private(set) var practice: PracticeSession?
+	var latest: LatestSolve { practice?.latest ?? timerLatest }
+	private var savedKeypad = TimeKeypad()
 	let cube: SmartCubeController
 	@ObservationIgnored let smartTimer: SmartTimerController
-	@ObservationIgnored let touches: TouchRouter
+	@ObservationIgnored private(set) lazy var touches = makeTouchRouter()
 
 	var keypad = TimeKeypad()
 	var sheet: TimerSheet?
@@ -55,10 +58,9 @@ final class TimerModel {
 		self.app = app
 		context = Context(app.settings)
 		self.scramble = scramble ?? ScrambleModel(provider: app.scrambles)
-		latest = LatestSolve(app: app)
+		timerLatest = LatestSolve(app: app)
 		cube = SmartCubeController(manager: app.smartCubes, devices: app.environment.smartDevices)
 		smartTimer = SmartTimerController(manager: app.smartTimers, engine: engine)
-		touches = TouchRouter(engine: engine)
 		connect()
 		if self.scramble.typeID == event.scramble { prepareStatistics() }
 	}
@@ -74,10 +76,15 @@ final class TimerModel {
 	var supportsSmartCube: Bool { event.supportsSmartCube }
 
 	var input: DeviceSettings.TimerInput {
-		context.input == .smartCube && !supportsSmartCube ? .touch : context.input
+		if let practice {
+			if context.input == .smartTimer && app.smartTimers.phase == .connected { return .smartTimer }
+			if practice.tracksTurns && cube.isConnected && cube.puzzle.eventType == practice.set.eventType { return .smartCube }
+			return .touch
+		}
+		return context.input == .smartCube && !supportsSmartCube ? .touch : context.input
 	}
 
-	var usesKeypad: Bool { context.manualEntry && input == .touch }
+	var usesKeypad: Bool { (practice?.manualEntry ?? context.manualEntry) && input == .touch }
 
 	var showsChrome: Bool { engine.showsChrome }
 
@@ -85,8 +92,30 @@ final class TimerModel {
 }
 
 extension TimerModel {
+	func startPractice(_ session: PracticeSession) {
+		guard practice == nil else { return }
+		engine.cancel()
+		clearSwipeMessage()
+		hasCopiedScramble = false
+		savedKeypad = keypad
+		keypad.clear()
+		practice = session
+		followScramble()
+	}
+
+	func endPractice() {
+		guard let session = practice else { return }
+		engine.cancel()
+		session.touches.cancelHold()
+		clearSwipeMessage()
+		hasCopiedScramble = false
+		practice = nil
+		keypad = savedKeypad
+		followSettings()
+	}
+
 	func followSettings(keepsSolve: Bool = false) {
-		if engine.isActive { return }
+		if engine.isActive || practice != nil { return }
 		let previous = context
 		context = Context(settings)
 		if context != previous {
@@ -112,9 +141,9 @@ extension TimerModel {
 
 	func followScramble() {
 		cube.follow(
-			scramble: scramble.text,
-			eventType: context.eventType,
-			startsWithTurns: isOnScreen && input == .smartCube
+			scramble: practice?.scramble ?? scramble.text,
+			eventType: practice?.set.eventType ?? context.eventType,
+			startsWithTurns: (practice.map { !$0.isPresenting } ?? isOnScreen) && input == .smartCube
 		)
 	}
 
@@ -122,18 +151,11 @@ extension TimerModel {
 		if engine.isInspecting { engine.cancel() }
 	}
 
-	private func connect() {
-		engine.rules = { [settings] in
-			TimerRules(
-				inspects: settings.inspection,
-				inspectionTime: settings.inspectionDelay,
-				startsAfterInspection: settings.inspectionAutoStart && settings.device.timerInput != .smartTimer
-			)
-		}
-		engine.onEvent = { [weak self] in self?.handle($0) }
+	func makeTouchRouter() -> TouchRouter {
+		let touches = TouchRouter(engine: engine)
 		touches.acceptsHolds = { [weak self] in
 			guard let self else { return false }
-			return input == .touch && !usesKeypad && sheet == nil
+			return input == .touch && !usesKeypad && sheet == nil && practice?.isPresenting != true
 		}
 		touches.acceptsTaps = { [weak self] in
 			guard let self else { return false }
@@ -148,12 +170,28 @@ extension TimerModel {
 			press(key)
 			return true
 		}
+		return touches
+	}
+
+	private func connect() {
+		engine.rules = { [settings] in
+			TimerRules(
+				inspects: settings.inspection,
+				inspectionTime: settings.inspectionDelay,
+				startsAfterInspection: settings.inspectionAutoStart && settings.device.timerInput != .smartTimer
+			)
+		}
+		engine.onEvent = { [weak self] in self?.handle($0) }
 		cube.onPuzzleChosen = { [weak self] puzzle in
 			self?.settings.update { $0.eventType = puzzle.eventType }
 			self?.followSettings()
 		}
 		cube.onLinkChanged = { [engine] isLinked in engine.stopsOnTouch = !isLinked }
 		cube.onOutcome = { [weak self] in self?.handle($0) }
+		smartTimer.acceptsEvents = { [weak self] in
+			guard let self else { return false }
+			return engine.isActive || (practice.map { !$0.isPresenting } ?? (app.tab != .trainer))
+		}
 		smartTimer.inspects = { [settings] in settings.inspection }
 		smartTimer.isShowingTime = { [weak self] in self?.latest.solve != nil }
 		smartTimer.clearTime = { [weak self] in self?.latest.forget() }
@@ -183,7 +221,7 @@ extension TimerModel {
 		case .cancelled(let wasSolving):
 			settings.isTiming = false
 			cube.cancelSolve()
-			if wasSolving, input != .smartTimer { scramble.advance() }
+			if wasSolving, input != .smartTimer, practice == nil { scramble.advance() }
 			followSettings()
 		}
 	}
@@ -202,7 +240,7 @@ extension TimerModel {
 	}
 
 	private func beginAttempt() {
-		touches.cancelHold()
+		(practice?.touches ?? touches).cancelHold()
 		clearSwipeMessage()
 		sheet = nil
 		latest.forget()
@@ -215,7 +253,7 @@ extension TimerModel {
 		var solve = Solve(
 			rawTime: timed.time,
 			eventType: context.eventType,
-			scramble: smartSolve?.scramble ?? scramble.text,
+			scramble: smartSolve?.scramble ?? practice?.scramble ?? scramble.text,
 			sessionID: context.sessionID,
 			startedAt: smartSolve?.startedAt ?? timed.startedAt,
 			endedAt: smartSolve?.endedAt ?? timed.endedAt,
@@ -249,7 +287,7 @@ extension TimerModel {
 		var solve = Solve(
 			rawTime: entry.seconds,
 			eventType: context.eventType,
-			scramble: scramble.text,
+			scramble: practice?.scramble ?? scramble.text,
 			sessionID: context.sessionID,
 			startedAt: now.addingTimeInterval(-entry.seconds),
 			endedAt: now
@@ -260,6 +298,11 @@ extension TimerModel {
 	}
 
 	private func add(_ solve: Solve) {
+		if let practice {
+			practice.record(solve)
+			followScramble()
+			return
+		}
 		latest.show(solve)
 		scramble.advance()
 	}
@@ -267,8 +310,12 @@ extension TimerModel {
 
 extension TimerModel {
 	var canUseShortcuts: Bool {
-		isOnScreen && showsChrome && sheet == nil && latest.solveToDelete == nil && app.accountStep == nil
+		(practice.map { !$0.isPresenting } ?? isOnScreen) && showsChrome && sheet == nil
+			&& latest.solveToDelete == nil && app.accountStep == nil
 	}
+
+	private var hasPrevious: Bool { practice?.hasPrevious ?? scramble.hasPrevious }
+	private var canAdvance: Bool { practice != nil || scramble.generatesScrambles }
 
 	private func previewSwipe(_ drag: CGSize) {
 		let action = TimerSwipe(drag)
@@ -279,7 +326,7 @@ extension TimerModel {
 		if drag == .zero {
 			withAnimation(Motion.snappy) { scrambleSlide = 0 }
 		} else if abs(drag.width) > 2 * abs(drag.height) {
-			let available = drag.width < 0 ? scramble.hasPrevious : scramble.generatesScrambles
+			let available = drag.width < 0 ? hasPrevious : canAdvance
 			scrambleSlide = drag.width * (available ? 1 : 0.2)
 		} else {
 			scrambleSlide = 0
@@ -291,10 +338,16 @@ extension TimerModel {
 		clearSwipeMessage()
 		switch swipe {
 		case .previous, .next:
-			guard scramble.generatesScrambles else { return showSwipeMessage("No scramble") }
-			if swipe == .previous && !scramble.hasPrevious { return showSwipeMessage("No previous scramble") }
+			guard canAdvance else { return showSwipeMessage("No scramble") }
+			if swipe == .previous && !hasPrevious { return showSwipeMessage("No previous scramble") }
 			Haptics.shared.select()
-			if swipe == .previous { scramble.goBack() } else { scramble.advance() }
+			if let practice {
+				if swipe == .previous { practice.goBack() } else { practice.advance() }
+			} else if swipe == .previous {
+				scramble.goBack()
+			} else {
+				scramble.advance()
+			}
 		case .plusTwo, .dnf, .clear, .delete:
 			guard let solve = shortcutSolve else { return showSwipeMessage("No solve to edit") }
 			if swipe == .delete {
@@ -309,6 +362,7 @@ extension TimerModel {
 	}
 
 	private var shortcutSolve: Solve? {
+		let filter = practice?.filter ?? self.filter
 		if let solve = latest.solve { return filter.matches(solve) ? solve : nil }
 		guard !app.undo.isOffered else { return nil }
 		return library.solves(filter).first
@@ -337,9 +391,10 @@ extension TimerModel {
 	}
 
 	func copyScramble() {
-		guard canUseShortcuts, !scramble.text.isEmpty else { return }
+		let text = practice?.scramble ?? scramble.text
+		guard canUseShortcuts, !text.isEmpty else { return }
 		Haptics.shared.select()
-		UIPasteboard.general.string = scramble.text
+		UIPasteboard.general.string = text
 		copies += 1
 		let copy = copies
 		withAnimation(Motion.snappy) {

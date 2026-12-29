@@ -7,7 +7,11 @@ extension Library {
 	@discardableResult
 	public func save(_ solve: Solve) -> Solve {
 		var solve = solve
-		solve.sessionID = solve.sessionID.flatMap { session(id: $0)?.id } ?? ensureCurrentSession().id
+		if solve.trainerName?.isEmpty == false || solve.trainingSessionID?.isEmpty == false {
+			solve.sessionID = nil
+		} else {
+			solve.sessionID = solve.sessionID.flatMap { session(id: $0)?.id } ?? ensureCurrentSession().id
+		}
 		solve.eventType = resolved(solve.eventType)
 		solve.smartDeviceID = solve.smartDeviceID.map { resolved($0) }
 		solve.penalty = solve.penalty

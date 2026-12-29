@@ -19,6 +19,7 @@ struct MainTabs: View {
 			}
 			tab(.solves) { SolvesScreen() }
 			tab(.stats) { StatsScreen(feed: statsFeed) }
+			tab(.trainer) { TrainerScreen(timer: timer).id(model.account.account?.id) }
 			tab(.settings) { SettingsScreen() }
 		}
 		.tint(Palette.chart)

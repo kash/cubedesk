@@ -25,6 +25,21 @@ enum TabIcon {
 		}
 	}
 
+	static let trainer = render { path in
+		path.move(to: CGPoint(x: 13, y: 2))
+		path.addLine(to: CGPoint(x: 23, y: 7.5))
+		path.addLine(to: CGPoint(x: 23, y: 18.5))
+		path.addLine(to: CGPoint(x: 13, y: 24))
+		path.addLine(to: CGPoint(x: 3, y: 18.5))
+		path.addLine(to: CGPoint(x: 3, y: 7.5))
+		path.closeSubpath()
+		path.move(to: CGPoint(x: 3, y: 7.5))
+		path.addLine(to: CGPoint(x: 13, y: 13))
+		path.addLine(to: CGPoint(x: 23, y: 7.5))
+		path.move(to: CGPoint(x: 13, y: 13))
+		path.addLine(to: CGPoint(x: 13, y: 24))
+	}
+
 	static let settings = render(rings: [CGPoint(x: 17, y: 8), CGPoint(x: 9, y: 18)]) { path in
 		path.move(to: CGPoint(x: 4, y: 8))
 		path.addLine(to: CGPoint(x: 13.6, y: 8))
@@ -37,7 +52,7 @@ enum TabIcon {
 	}
 
 	static func renderInBackground() {
-		Task.detached(priority: .userInitiated) { _ = (timer, solves, stats, settings) }
+		Task.detached(priority: .userInitiated) { _ = (timer, solves, stats, trainer, settings) }
 	}
 
 	private static func render(
@@ -65,6 +80,7 @@ extension AppTab {
 		case .timer: "Timer"
 		case .solves: "Solves"
 		case .stats: "Stats"
+		case .trainer: "Trainer"
 		case .settings: "Settings"
 		}
 	}
@@ -74,6 +90,7 @@ extension AppTab {
 		case .timer: TabIcon.timer
 		case .solves: TabIcon.solves
 		case .stats: TabIcon.stats
+		case .trainer: TabIcon.trainer
 		case .settings: TabIcon.settings
 		}
 	}

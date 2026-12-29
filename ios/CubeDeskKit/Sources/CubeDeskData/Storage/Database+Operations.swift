@@ -102,8 +102,9 @@ extension Database {
 			"""
 			INSERT OR REPLACE INTO solves (
 				id, time, raw_time, event_type, scramble, session_id, started_at, ended_at, created_at, dnf, plus_two,
-				from_timer, bulk, is_smart_cube, notes, inspection_time, smart_device_id, smart_turn_count, smart_turns
-			) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?10, ?11, 0, ?12, ?13, ?14, ?15, ?16, ?17)
+				from_timer, bulk, is_smart_cube, notes, inspection_time, smart_device_id, smart_turn_count, smart_turns,
+				trainer_name, training_session_id
+			) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8, ?9, ?10, ?11, 0, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)
 			""",
 			[
 				.text(solve.id), .real(solve.time), .real(solve.raw_time), .text(solve.event_type), .text(solve.scramble),
@@ -111,6 +112,7 @@ extension Database {
 				SQLiteValue(solve.plus_two), SQLiteValue(solve.session_id != nil), SQLiteValue(solve.is_smart_cube),
 				SQLiteValue(solve.notes), SQLiteValue(solve.inspection_time), SQLiteValue(solve.smart_device_id),
 				SQLiteValue(solve.smart_turn_count), SQLiteValue(solve.smart_turns),
+				SQLiteValue(solve.trainer_name), SQLiteValue(solve.training_session_id),
 			]
 		)
 	}

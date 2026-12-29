@@ -166,17 +166,19 @@ extension SyncEngine {
 	}
 
 	private func recover(_ solve: SolvePayload, _ entry: OutboxEntry, _ connection: Connection) async throws {
-		let sessions: [RemoteSession] = try await connection.client.query("session.list")
-		if sessions.contains(where: { $0.id == solve.session_id }) {
-			if solve.smart_device_id != nil {
-				_ = try await connection.store.run { try await $0.removeSmartDevice(from: entry) }
-			} else {
-				let message = APIError.serverFailure(message: "").localizedDescription
-				_ = try await connection.store.run { try await $0.setAside(entry, error: message) }
+		if let sessionID = solve.session_id {
+			let sessions: [RemoteSession] = try await connection.client.query("session.list")
+			if !sessions.contains(where: { $0.id == sessionID }) {
+				_ = try await apply(connection) { try await $0.recoverCreate(entry) }
+				return
 			}
-			return
 		}
-		_ = try await apply(connection) { try await $0.recoverCreate(entry) }
+		if solve.smart_device_id != nil {
+			_ = try await connection.store.run { try await $0.removeSmartDevice(from: entry) }
+		} else {
+			let message = APIError.serverFailure(message: "").localizedDescription
+			_ = try await connection.store.run { try await $0.setAside(entry, error: message) }
+		}
 	}
 
 	private func remap(_ old: String, to new: String, _ entry: OutboxEntry, _ connection: Connection) async throws {
