@@ -11,7 +11,7 @@ final class SolveTableController: UITableViewController {
 	private let headerHost = UIHostingController(rootView: AnyView(EmptyView()))
 	private let headerContainer = UIView()
 	private var headerHeight: CGFloat = 0
-	private(set) var contents: SolveListContents?
+	private(set) var rows: SolveTableRows?
 	private(set) var style: SolveRowStyle?
 	private(set) var metrics: SolveRowMetrics?
 	private var selection = SolveSelection()
@@ -77,21 +77,23 @@ final class SolveTableController: UITableViewController {
 	func show(_ contents: SolveListContents?, style: SolveRowStyle) {
 		let isNewStyle = style != self.style
 		self.style = style
-		let previous = self.contents
+		let previous = rows?.contents
 		guard contents !== previous else {
 			if isNewStyle { refreshVisibleRows() }
 			return
 		}
-		if let previous, let contents, previous.query == contents.query {
-			if let path = contents.removedRow(since: previous) {
-				self.contents = contents
-				removeRow(at: path, removingSection: previous.sections[path.section].rows.count == 1)
-				if isNewStyle || previous.hasOneEvent != contents.hasOneEvent { refreshVisibleRows() }
+		if let old = rows, let contents, old.contents.query == contents.query {
+			if let path = contents.removedRow(since: old.contents), let next = old.applying(contents, removing: path) {
+				rows = next
+				if !old.hasPendingSwipe {
+					removeRow(at: path, removingSection: old.section(at: path.section).rows.count == 1)
+				}
+				if isNewStyle || old.contents.hasOneEvent != contents.hasOneEvent { refreshVisibleRows() }
 			} else {
-				replace(previous, with: contents)
+				replace(old, with: contents)
 			}
 		} else {
-			self.contents = contents
+			rows = contents.map(SolveTableRows.init)
 			updateMetrics()
 			tableView.reloadData()
 			layoutHeader()
@@ -113,7 +115,7 @@ final class SolveTableController: UITableViewController {
 
 	@discardableResult
 	private func updateMetrics() -> Bool {
-		let metrics = SolveRowMetrics(isGroupedByDay: contents?.isGroupedByDay != false, traits: traitCollection)
+		let metrics = SolveRowMetrics(isGroupedByDay: rows?.contents.isGroupedByDay != false, traits: traitCollection)
 		if metrics == self.metrics { return false }
 		self.metrics = metrics
 		tableView.rowHeight = metrics.rowHeight
@@ -137,25 +139,33 @@ final class SolveTableController: UITableViewController {
 		tableView.setContentOffset(CGPoint(x: 0, y: -tableView.adjustedContentInset.top), animated: false)
 	}
 
+	func swipeDelete(_ solve: Solve, at path: IndexPath) -> Bool {
+		guard let current = rows, current.contains(path), current.solve(at: path).id == solve.id,
+			actions?.delete(solve) == true else { return false }
+		let removingSection = current.section(at: path.section).rows.count == 1
+		rows?.remove(at: path, removingSection: removingSection)
+		removeRow(at: path, removingSection: removingSection)
+		return true
+	}
+
 	private func removeRow(at path: IndexPath, removingSection: Bool) {
-		tableView.cellForRow(at: path)?.contentView.isHidden = true
 		let update = {
 			if removingSection {
-				self.tableView.deleteSections(IndexSet(integer: path.section), with: .fade)
+				self.tableView.deleteSections(IndexSet(integer: path.section), with: .automatic)
 			} else {
-				self.tableView.deleteRows(at: [path], with: .fade)
+				self.tableView.deleteRows(at: [path], with: .automatic)
 			}
 		}
 		if UIAccessibility.isReduceMotionEnabled { UIView.performWithoutAnimation(update) } else { update() }
-		if !removingSection, let contents, let metrics,
+		if !removingSection, let rows, let metrics,
 			let header = tableView.headerView(forSection: path.section) as? SolveDayHeader {
-			header.configure(contents.sections[path.section], metrics: metrics)
+			header.configure(rows.section(at: path.section), metrics: metrics)
 		}
 	}
 
-	private func replace(_ old: SolveListContents, with new: SolveListContents) {
+	private func replace(_ old: SolveTableRows, with new: SolveListContents) {
 		var positions: [String: CGFloat] = [:]
-		let visible = (tableView.indexPathsForVisibleRows ?? []).filter(contains)
+		let visible = (tableView.indexPathsForVisibleRows ?? []).filter(old.contains)
 		for path in visible {
 			let id = old.solve(at: path).id
 			positions[id] = tableView.rectForRow(at: path).minY - tableView.contentOffset.y
@@ -165,7 +175,7 @@ final class SolveTableController: UITableViewController {
 				.map { (path: $0, position: positions[old.solve(at: path).id] ?? 0) }
 		}.first
 
-		contents = new
+		rows = SolveTableRows(new)
 		updateMetrics()
 		tableView.reloadData()
 		layoutHeader()
@@ -213,19 +223,15 @@ final class SolveTableController: UITableViewController {
 	}
 
 	private func refreshVisibleRows() {
-		for path in (tableView.indexPathsForVisibleRows ?? []).filter(contains) {
+		guard let rows else { return }
+		for path in (tableView.indexPathsForVisibleRows ?? []).filter(rows.contains) {
 			if let cell = tableView.cellForRow(at: path) as? SolveCell { configure(cell, at: path) }
 		}
 	}
 
-	func contains(_ path: IndexPath) -> Bool {
-		guard let contents, contents.sections.indices.contains(path.section) else { return false }
-		return path.row < contents.sections[path.section].rows.count
-	}
-
 	func syncSelection(of cell: UITableViewCell, at path: IndexPath) {
-		guard let contents, contains(path) else { return }
-		let shouldBeSelected = selection.contains(contents.solve(at: path).id)
+		guard let rows, rows.contains(path) else { return }
+		let shouldBeSelected = selection.contains(rows.solve(at: path).id)
 		if shouldBeSelected == cell.isSelected { return }
 		if shouldBeSelected {
 			tableView.selectRow(at: path, animated: false, scrollPosition: .none)

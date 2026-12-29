@@ -26,6 +26,7 @@ final class SolveListContents: Sendable {
 		solvesNewestFirst source: [Solve],
 		query: SolveQuery,
 		hiding hiddenIDs: Set<String> = [],
+		replacing previous: SolveListContents? = nil,
 		calendar: Calendar = .current
 	) {
 		let scope = hiddenIDs.isEmpty ? source : source.filter { !hiddenIDs.contains($0.id) }
@@ -42,7 +43,8 @@ final class SolveListContents: Sendable {
 		let isTooLarge = Self.copiesRows(query) && solves.count > Self.mostRowsCopied
 		self.init(
 			query: query, scope: isTooLarge ? [] : scope, solves: solves, sections: sections,
-			eventCounts: Self.eventCounts(scope), best: summary.best, total: summary.total, timedCount: summary.count
+			eventCounts: Self.eventCounts(scope), best: summary.best, total: summary.total, timedCount: summary.count,
+			removal: previous?.singleRemoval(in: solves)
 		)
 	}
 
@@ -112,12 +114,20 @@ final class SolveListContents: Sendable {
 		let sections = query.order.isByDate
 			? days(in: solves, keeping: unchanged.prefix, and: unchanged.suffix, calendar: calendar)
 			: Self.oneSection(solves)
-		let singleRemoval = self.solves.count == solves.count + 1 && unchanged.prefix + unchanged.suffix == solves.count
 		return SolveListContents(
 			query: query, scope: source, solves: solves, sections: sections,
 			eventCounts: eventCounts.filter { $0.value > 0 }, best: summary.best, total: summary.total,
-			timedCount: summary.count, removal: singleRemoval ? (ObjectIdentifier(self), unchanged.prefix) : nil
+			timedCount: summary.count, removal: singleRemoval(in: solves, unchanged: unchanged)
 		)
+	}
+
+	private func singleRemoval(
+		in updated: [Solve], unchanged: (prefix: Int, suffix: Int)? = nil
+	) -> (ObjectIdentifier, Int)? {
+		guard solves.count == updated.count + 1 else { return nil }
+		let ends = unchanged ?? solves.sharedEnds(with: updated)
+		guard ends.prefix + ends.suffix == updated.count else { return nil }
+		return (ObjectIdentifier(self), ends.prefix)
 	}
 
 	func removedRow(since previous: SolveListContents) -> IndexPath? {

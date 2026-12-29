@@ -52,7 +52,6 @@ final class SolveCell: UITableViewCell {
 	func configure(
 		_ solve: Solve, details: String, style: SolveRowStyle, metrics: SolveRowMetrics, thumbnails: ScrambleThumbnails
 	) {
-		contentView.isHidden = false
 		if metrics != self.metrics {
 			self.metrics = metrics
 			timeLabel.font = metrics.timeFont

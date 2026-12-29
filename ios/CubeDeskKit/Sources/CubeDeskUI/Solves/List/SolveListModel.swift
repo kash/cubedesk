@@ -95,9 +95,7 @@ final class SolveListModel {
 			} onChange: {
 				signal.finish()
 			}
-			if key != shown, !update(to: key, from: library) {
-				await refresh(from: library, settings: settings)
-			}
+			if key != shown { await refresh(from: library, settings: settings) }
 			refreshRecords(from: library)
 			for await _ in changes {}
 		}
@@ -118,22 +116,17 @@ final class SolveListModel {
 		)
 	}
 
-	private func update(to key: RefreshKey, from library: Library) -> Bool {
-		guard let contents, let shown, hiddenIDs.isEmpty, key.query == shown.query, key.day == shown.day,
-			key.hiddenRevision == shown.hiddenRevision,
-			let updated = contents.updated(with: library.solves(shownSolves))
-		else { return false }
-		show(updated, for: key)
-		return true
-	}
-
 	func refresh(from library: Library, settings: SettingsStore) async {
 		if deletion == nil, let id = hiddenIDs.first, library.solve(id: id) == nil { hiddenIDs = [] }
 		let key = refreshKey(for: library)
 		var query = query
 		query.eventType = query.eventType.map { settings.event(id: $0)?.id ?? $0 }
 
-		let updated = await Self.contents(library.solves(shownSolves), query, hiddenIDs)
+		let canUpdate = hiddenIDs.isEmpty && key.query == shown?.query && key.day == shown?.day
+			&& key.hiddenRevision == shown?.hiddenRevision && query == contents?.query
+		let updated = await Self.contents(
+			library.solves(shownSolves), query, hiddenIDs, previous: canUpdate ? contents : nil
+		)
 		if Task.isCancelled || key != refreshKey(for: library) { return }
 		show(updated, for: key)
 	}
@@ -241,10 +234,11 @@ final class SolveListModel {
 	}
 
 	private nonisolated static func contents(
-		_ solves: [Solve], _ query: SolveQuery, _ hiddenIDs: Set<String>
+		_ solves: [Solve], _ query: SolveQuery, _ hiddenIDs: Set<String>, previous: SolveListContents?
 	) async -> SolveListContents {
 		await Task.detached(priority: .userInitiated) {
-			SolveListContents(solvesNewestFirst: solves, query: query, hiding: hiddenIDs)
+			previous?.updated(with: solves)
+				?? SolveListContents(solvesNewestFirst: solves, query: query, hiding: hiddenIDs, replacing: previous)
 		}.value
 	}
 

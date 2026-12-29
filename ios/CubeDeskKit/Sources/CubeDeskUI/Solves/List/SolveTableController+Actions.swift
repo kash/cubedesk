@@ -6,7 +6,7 @@ extension SolveTableController {
 	override func tableView(
 		_ tableView: UITableView, leadingSwipeActionsConfigurationForRowAt path: IndexPath
 	) -> UISwipeActionsConfiguration? {
-		guard let solve = contents?.solve(at: path) else { return nil }
+		guard let solve = rows?.solve(at: path) else { return nil }
 		return UISwipeActionsConfiguration(actions: [
 			penaltyAction(.plusTwo, "+2", UIColor(Palette.orange), solve),
 			penaltyAction(.dnf, "DNF", UIColor(white: 0.25, alpha: 1), solve),
@@ -16,9 +16,9 @@ extension SolveTableController {
 	override func tableView(
 		_ tableView: UITableView, trailingSwipeActionsConfigurationForRowAt path: IndexPath
 	) -> UISwipeActionsConfiguration? {
-		guard let solve = contents?.solve(at: path) else { return nil }
+		guard let solve = rows?.solve(at: path) else { return nil }
 		let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, finish in
-			finish(self?.actions?.delete(solve) == true)
+			finish(self?.swipeDelete(solve, at: path) == true)
 		}
 		delete.image = UIImage(systemName: "trash")
 		delete.backgroundColor = UIColor(Palette.danger)
@@ -41,7 +41,7 @@ extension SolveTableController {
 	override func tableView(
 		_ tableView: UITableView, contextMenuConfigurationForRowAt path: IndexPath, point: CGPoint
 	) -> UIContextMenuConfiguration? {
-		guard !isEditing, let solve = contents?.solve(at: path) else { return nil }
+		guard !isEditing, let solve = rows?.solve(at: path) else { return nil }
 		return UIContextMenuConfiguration(identifier: solve.id as NSString, previewProvider: nil) { [weak self] _ in
 			self?.menu(for: solve)
 		}
