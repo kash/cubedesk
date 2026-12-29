@@ -1,3 +1,4 @@
+import CubeCanvas from '@/components/common/cube/CubeCanvas';
 import ScrambleVisual from '@/components/modules/scramble/ScrambleVisual';
 import {createRecapCube, DEFAULT_SCRAMBLE, parseScramble} from '@/components/recap/recap-cube';
 import {ArrowsLeftRight} from 'phosphor-react';
@@ -14,7 +15,6 @@ interface Props {
 export default function RecapCube({year, scramble, progress}: Props) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const cube = useRef<ReturnType<typeof createRecapCube>>(null);
-	const drag = useRef<{x: number; y: number} | null>(null);
 	const [fallback, setFallback] = useState(false);
 	const personal = useMemo(() => parseScramble(scramble), [scramble]);
 	const moves = useMemo(() => personal ?? DEFAULT_SCRAMBLE.split(' '), [personal]);
@@ -49,25 +49,10 @@ export default function RecapCube({year, scramble, progress}: Props) {
 					/>
 				</div>
 			) : (
-				<canvas
+				<CubeCanvas
 					ref={canvas}
 					aria-label="3×3 cube that solves as you advance through the recap"
-					onPointerDown={(event) => {
-						if (!event.isPrimary) return;
-						drag.current = {x: event.clientX, y: event.clientY};
-						event.currentTarget.setPointerCapture(event.pointerId);
-					}}
-					onPointerMove={(event) => {
-						if (!drag.current || !event.isPrimary) return;
-						cube.current?.rotate(
-							event.clientX - drag.current.x,
-							event.clientY - drag.current.y,
-						);
-						drag.current = {x: event.clientX, y: event.clientY};
-					}}
-					onLostPointerCapture={() => {
-						drag.current = null;
-					}}
+					onRotate={(dx, dy) => cube.current?.rotate(dx, dy)}
 				/>
 			)}
 			<figcaption>
