@@ -7,7 +7,7 @@ struct TimerCenter: View {
 	var body: some View {
 		GeometryReader { proxy in
 			let focused = model.settings.focusMode && !model.usesKeypad
-			let gap = focused && layout.isLandscape ? Spacing.m : Spacing.xl
+			let gap = focused && layout.isCompactLandscape ? Spacing.m : Spacing.xl
 			let top = proxy.frame(in: .global).minY
 			let scrambleHeight = layout.focusTimeY - top - layout.timeHeight / 2 - gap
 				- (layout.showsDevice ? layout.deviceHeight : 0)
@@ -29,6 +29,7 @@ struct TimerCenter: View {
 				Spacer(minLength: 0)
 			}
 			.frame(maxWidth: .infinity, maxHeight: .infinity)
+			.offset(x: focused ? layout.focusOffsetX : 0)
 		}
 		.onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { model.touches.holdRegion = $0 }
 	}

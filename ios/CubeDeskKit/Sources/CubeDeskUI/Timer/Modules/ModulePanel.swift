@@ -146,15 +146,24 @@ struct ModuleBox: View {
 	static let radius: CGFloat = 24
 
 	let model: TimerModel
+	var showsPicker = false
 	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.history
 
 	var body: some View {
-		ModulePage(model: model, module: module)
-			.id(module)
-			.transition(.opacity)
-			.frame(maxWidth: .infinity, maxHeight: .infinity)
-			.panel(radius: Self.radius)
-			.clipShape(.rect(cornerRadius: Self.radius, style: .continuous))
+		VStack(spacing: 0) {
+			if showsPicker {
+				ModulePicker(inColumn: true)
+					.padding(.trailing, Self.inset - ModulePicker.padding)
+					.padding(.top, Spacing.xs)
+					.frame(maxWidth: .infinity, alignment: .trailing)
+			}
+			ModulePage(model: model, module: module)
+				.id(module)
+				.transition(.opacity)
+				.frame(maxWidth: .infinity, maxHeight: .infinity)
+		}
+		.panel(radius: Self.radius)
+		.clipShape(.rect(cornerRadius: Self.radius, style: .continuous))
 	}
 }
 

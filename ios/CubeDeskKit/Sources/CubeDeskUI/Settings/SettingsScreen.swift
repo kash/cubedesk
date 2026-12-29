@@ -3,6 +3,7 @@ import SwiftUI
 struct SettingsScreen: View {
 	@Environment(AppModel.self) private var model
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
+	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
 	@State private var path: [SettingsRoute] = []
 
@@ -25,7 +26,9 @@ struct SettingsScreen: View {
 		.onChange(of: model.account.account?.id) { path = [] }
 	}
 
-	private var isWide: Bool { verticalSizeClass == .compact && !dynamicTypeSize.isAccessibilitySize }
+	private var isWide: Bool {
+		(verticalSizeClass == .compact || horizontalSizeClass == .regular) && !dynamicTypeSize.isAccessibilitySize
+	}
 
 	private var groups: some View {
 		let layout = isWide

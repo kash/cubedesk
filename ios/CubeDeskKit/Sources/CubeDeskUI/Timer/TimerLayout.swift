@@ -5,28 +5,38 @@ struct TimerLayout: Equatable {
 	private static let longScrambles: Set<String> = ["555", "666", "777", "minx"]
 
 	let size: CGSize
+	let focusOffsetX: CGFloat
 	let focusTimeY: CGFloat
 	let trailingInset: CGFloat
-	let isLandscape: Bool
+	let isCompactLandscape: Bool
+	let isExpanded: Bool
 	let scrambleType: String
 	let showsDevice: Bool
 
-	init(frame: CGRect, insets: EdgeInsets, scrambleType: String, showsDevice: Bool) {
+	init(
+		frame: CGRect, insets: EdgeInsets, scrambleType: String, showsDevice: Bool,
+		automaticLayout: DeviceSettings.TimerLayout?
+	) {
 		size = frame.size
 		let screenHeight = frame.height + insets.top + insets.bottom
+		focusOffsetX = automaticLayout == nil ? 0 : (insets.trailing - insets.leading) / 2
 		focusTimeY = frame.minY - insets.top + screenHeight * 0.48
 		trailingInset = insets.trailing
 		self.showsDevice = showsDevice
 		self.scrambleType = scrambleType
-		isLandscape = size.width + insets.leading + insets.trailing > screenHeight
+		isExpanded = automaticLayout == .landscape
+		isCompactLandscape = automaticLayout == nil && frame.width + insets.leading + insets.trailing > screenHeight
 	}
 
 	private var isLong: Bool { Self.longScrambles.contains(scrambleType) }
 
 	private var isShort: Bool { size.height < 640 }
 
+	var usesColumns: Bool { isCompactLandscape || isExpanded }
+
 	var timeSize: CGFloat {
-		if isLandscape { return showsDevice ? 60 : min(size.height * 0.24, 84) }
+		if isExpanded { return 84 }
+		if isCompactLandscape { return showsDevice ? 60 : min(size.height * 0.24, 84) }
 		return isShort ? 64 : 76
 	}
 
@@ -46,8 +56,8 @@ struct TimerLayout: Equatable {
 	}
 
 	var deviceHeight: CGFloat {
-		isLandscape ? 52 : min(max(size.height * 0.2, 96), 150)
+		isCompactLandscape ? 52 : min(max(size.height * 0.2, 96), 150)
 	}
 
-	var scrambleSize: CGFloat { isLong || isLandscape ? 16 : 19 }
+	var scrambleSize: CGFloat { isLong || isCompactLandscape ? 16 : 19 }
 }

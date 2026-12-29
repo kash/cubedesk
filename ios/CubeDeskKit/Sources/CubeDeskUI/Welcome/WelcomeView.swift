@@ -32,6 +32,7 @@ struct WelcomeView: View {
 	@State private var accountStep: AccountStep?
 	@State private var accountResult: AccountResult?
 	@Environment(\.scenePhase) private var scenePhase
+	@Environment(\.automaticTimerLayout) private var automaticLayout
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@AccessibilityFocusState private var readsTitle: Bool
 
@@ -44,6 +45,7 @@ struct WelcomeView: View {
 	}
 
 	private var showsPhone: Bool { page == .layout || page == .input }
+	private var effectiveLayout: DeviceSettings.TimerLayout { automaticLayout ?? layout }
 	private var animation: Animation? { reduceMotion ? nil : .smooth(duration: 0.32) }
 	private var direction: CGFloat { advancing ? 1 : -1 }
 	private var titleDelay: Double { page == .puzzle ? 0.125 : 0.08 }
@@ -119,7 +121,7 @@ struct WelcomeView: View {
 	private func hero(compact: Bool) -> some View {
 		if showsPhone {
 			WelcomePhone(
-				event: event, scramble: scramble, landscape: layout == .landscape,
+				event: event, scramble: scramble, landscape: effectiveLayout == .landscape,
 				input: page == .input ? input : .touch,
 				length: isOpening ? phoneLength : (compact ? 222 : 292),
 				practice: page == .input && input == .touch ? practice : nil
@@ -162,7 +164,8 @@ struct WelcomeView: View {
 
 	private var detail: String {
 		switch page {
-		case .welcome: "Choose your puzzle, layout, and controls."
+		case .welcome:
+			automaticLayout == nil ? "Choose your puzzle, layout, and controls." : "Choose your puzzle and controls."
 		case .puzzle: "Your timer will open with this puzzle."
 		case .layout: "Preview your timer upright or on its side."
 		case .input:
@@ -268,7 +271,7 @@ struct WelcomeView: View {
 		Haptics.shared.select()
 		switch page {
 		case .welcome: move(to: .puzzle)
-		case .puzzle: move(to: .layout)
+		case .puzzle: move(to: automaticLayout == nil ? .layout : .input)
 		case .layout: move(to: .input)
 		case .input: apply(input)
 		}
@@ -280,7 +283,7 @@ struct WelcomeView: View {
 		case .welcome: break
 		case .puzzle: move(to: .welcome)
 		case .layout: move(to: .puzzle)
-		case .input: move(to: .layout)
+		case .input: move(to: automaticLayout == nil ? .layout : .puzzle)
 		}
 	}
 
@@ -293,11 +296,11 @@ struct WelcomeView: View {
 		guard !isOpening else { return }
 		model.settings.update {
 			$0.eventType = event.id
-			$0.device.timerLayout = layout
+			if automaticLayout == nil { $0.device.timerLayout = layout }
 			$0.device.timerInput = choice
 			if choice == .touch { $0.manualEntry = false }
 		}
-		if layout == .landscape, module == nil, ScramblePuzzle.supports(event.scramble) {
+		if effectiveLayout == .landscape, module == nil, ScramblePuzzle.supports(event.scramble) {
 			module = .scramble
 		}
 		withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {

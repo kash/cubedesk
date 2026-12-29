@@ -53,7 +53,10 @@ private struct AccountSheetContent: View {
 				.scrollBounceBehavior(.basedOnSize)
 				.scrollDismissesKeyboard(.interactively)
 			}
-			.background { DotField() }
+			.background {
+				Backdrop()
+				DotField()
+			}
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
 				if flow.canGoBack {
@@ -67,6 +70,7 @@ private struct AccountSheetContent: View {
 			}
 		}
 		.interactiveDismissDisabled(flow.isBusy)
+		.presentationBackground(Palette.canvas)
 		.presentationDragIndicator(.visible)
 		.preferredColorScheme(.dark)
 		.onChange(of: flow.result) {

@@ -4,13 +4,14 @@ import SwiftUI
 struct TimerView: View {
 	let model: TimerModel
 	@Environment(\.scenePhase) private var scenePhase
+	@Environment(\.automaticTimerLayout) private var automaticLayout
 	@State private var hasKeyboard = false
 
 	var body: some View {
 		GeometryReader { proxy in
 			let layout = TimerLayout(
 				frame: proxy.frame(in: .global), insets: proxy.safeAreaInsets, scrambleType: model.scramble.typeID,
-				showsDevice: model.input != .touch
+				showsDevice: model.input != .touch, automaticLayout: automaticLayout
 			)
 			ZStack {
 				Backdrop()
@@ -19,7 +20,7 @@ struct TimerView: View {
 					.accessibilityHidden(true)
 				Confetti(bursts: model.latest.confettiBursts)
 					.ignoresSafeArea()
-				if layout.isLandscape {
+				if layout.usesColumns {
 					LandscapeTimer(model: model, layout: layout)
 				} else {
 					PortraitTimer(model: model, layout: layout)

@@ -1,9 +1,11 @@
+import CubeDeskCore
 import SwiftUI
 
 struct MainTabs: View {
 	let timer: TimerModel
 	let isVisible: Bool
 	@Environment(AppModel.self) private var model
+	@Environment(\.automaticTimerLayout) private var automaticLayout
 	@Environment(\.scenePhase) private var scenePhase
 	@State private var statsFeed = StatsFeed()
 
@@ -13,7 +15,7 @@ struct MainTabs: View {
 		TabView(selection: $model.tab) {
 			tab(.timer) {
 				TimerView(model: timer)
-					.toolbarVisibility(model.settings.focusMode ? .hidden : .automatic, for: .tabBar)
+					.toolbarVisibility(hidesTimerTabs ? .hidden : .automatic, for: .tabBar)
 			}
 			tab(.solves) { SolvesScreen() }
 			tab(.stats) { StatsScreen(feed: statsFeed) }
@@ -38,6 +40,10 @@ struct MainTabs: View {
 		.background { TabBarPresentation(isVisible: isVisible) }
 		.ignoresSafeArea(.keyboard, edges: .bottom)
 		.modifier(FocusMotion())
+	}
+
+	private var hidesTimerTabs: Bool {
+		model.settings.focusMode || (automaticLayout != nil && !timer.showsChrome)
 	}
 
 	private func tab(_ tab: AppTab, @ViewBuilder content: () -> some View) -> some TabContent<AppTab> {

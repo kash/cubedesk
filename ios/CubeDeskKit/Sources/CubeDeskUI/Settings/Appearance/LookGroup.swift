@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LookGroup: View {
 	@Environment(AppModel.self) private var model
+	@Environment(\.automaticTimerLayout) private var automaticLayout
 
 	var body: some View {
 		let font = TimerFont(family: model.settings.device.timerFont)
@@ -17,7 +18,7 @@ struct LookGroup: View {
 				}
 			}
 			.buttonStyle(PressFadeStyle())
-			LayoutRow().id(LayoutRow.scrollID)
+			if automaticLayout == nil { LayoutRow().id(LayoutRow.scrollID) }
 		}
 	}
 }

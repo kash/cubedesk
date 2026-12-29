@@ -9,10 +9,11 @@ struct WelcomePhone: View {
 	let length: CGFloat
 	let practice: WelcomePractice?
 	@Environment(AppModel.self) private var model
+	@Environment(\.automaticTimerLayout) private var automaticLayout
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	private var font: TimerFont { TimerFont(family: model.settings.device.timerFont) }
-	private var breadth: CGFloat { length * 0.49 }
+	private var breadth: CGFloat { length * (automaticLayout == nil ? 0.49 : 0.7) }
 	private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 25, style: .continuous) }
 
 	var body: some View {
@@ -26,7 +27,7 @@ struct WelcomePhone: View {
 		.frame(width: breadth, height: length)
 		.background(Color(hex: 0x050506), in: shape)
 		.clipShape(shape)
-		.overlay { island }
+		.overlay { if automaticLayout == nil { island } }
 		.overlay {
 			shape.strokeBorder(
 				.linearGradient(
@@ -67,11 +68,17 @@ struct WelcomePhone: View {
 						.padding(.vertical, 3)
 				}
 			}
-			tabs
+			if automaticLayout == nil { tabs }
 		}
 		.padding(.horizontal, landscape ? 17 : 11)
 		.padding(.top, landscape ? 8 : 20)
 		.padding(.bottom, landscape ? 7 : 10)
+		.padding(.trailing, automaticLayout == nil ? 0 : 12)
+		.overlay(alignment: .bottomTrailing) {
+			if automaticLayout != nil {
+				tabs.padding(.trailing, 6).padding(.bottom, 12)
+			}
+		}
 	}
 
 	private var previewValue: String {
@@ -156,13 +163,15 @@ struct WelcomePhone: View {
 	}
 
 	private var tabs: some View {
-		HStack(spacing: 0) {
+		let vertical = automaticLayout != nil
+		let layout = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+		return layout {
 			ForEach(AppTab.allCases, id: \.self) { tab in
 				tab.icon.resizable()
 					.frame(width: 8, height: 8)
 					.foregroundStyle(tab == .timer ? Palette.chart : Palette.text)
-					.frame(maxWidth: landscape ? 22 : .infinity)
-					.frame(height: landscape ? 13 : 17)
+					.frame(maxWidth: vertical ? 14 : landscape ? 22 : .infinity)
+					.frame(height: vertical || landscape ? 13 : 17)
 					.background(tab == .timer ? Palette.card : .clear, in: .capsule)
 			}
 		}
