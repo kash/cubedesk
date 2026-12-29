@@ -143,7 +143,7 @@ public struct APIClient: Sendable {
 }
 
 extension APIClient {
-	private static let session: URLSession = {
+	static let session: URLSession = {
 		let configuration = URLSessionConfiguration.ephemeral
 		configuration.httpShouldSetCookies = false
 		configuration.httpCookieAcceptPolicy = .never

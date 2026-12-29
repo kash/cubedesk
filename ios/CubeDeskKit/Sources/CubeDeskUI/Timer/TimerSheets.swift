@@ -7,6 +7,9 @@ struct TimerSheets: ViewModifier {
 	func body(content: Content) -> some View {
 		@Bindable var latest = model.latest
 		content
+			.accessibilityHidden(model.showsPlay)
+			.fullScreenCover(isPresented: $model.showsPlay) { PlayScreen(timer: model) }
+			.onChange(of: model.showsPlay) { model.followScramble() }
 			.sheet(item: $model.sheet, content: sheet)
 			.alert("Delete this solve?", isPresented: $latest.solveToDelete.isPresent(), presenting: latest.solveToDelete) { id in
 				Button("Cancel", role: .cancel) {}

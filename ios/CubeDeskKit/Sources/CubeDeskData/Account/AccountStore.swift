@@ -147,7 +147,7 @@ public final class AccountStore {
 		hasBeenLoggedOut = false
 	}
 
-	private func authorizedClient() throws -> APIClient {
+	func authorizedClient() throws -> APIClient {
 		guard let account, let token = tokens.token(for: account.id) else { throw AccountError.notLoggedIn }
 		return client.authorized(with: token)
 	}

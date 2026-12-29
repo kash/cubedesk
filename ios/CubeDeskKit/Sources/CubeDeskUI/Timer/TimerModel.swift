@@ -17,6 +17,8 @@ final class TimerModel {
 	let scramble: ScrambleModel
 	private let timerLatest: LatestSolve
 	private(set) var practice: PracticeSession?
+	var showsPlay = false
+	var ranked: RankedSession?
 	var latest: LatestSolve { practice?.latest ?? timerLatest }
 	private var savedKeypad = TimeKeypad()
 	let cube: SmartCubeController
@@ -76,6 +78,11 @@ final class TimerModel {
 	var supportsSmartCube: Bool { event.supportsSmartCube }
 
 	var input: DeviceSettings.TimerInput {
+		if ranked != nil {
+			if context.input == .smartTimer && app.smartTimers.phase == .connected { return .smartTimer }
+			if context.input == .smartCube && cube.isConnected && cube.puzzle == .cube3x3 { return .smartCube }
+			return .touch
+		}
 		if let practice {
 			if context.input == .smartTimer && app.smartTimers.phase == .connected { return .smartTimer }
 			if practice.tracksTurns && cube.isConnected && cube.puzzle.eventType == practice.set.eventType { return .smartCube }
@@ -84,7 +91,7 @@ final class TimerModel {
 		return context.input == .smartCube && !supportsSmartCube ? .touch : context.input
 	}
 
-	var usesKeypad: Bool { (practice?.manualEntry ?? context.manualEntry) && input == .touch }
+	var usesKeypad: Bool { ranked == nil && (practice?.manualEntry ?? context.manualEntry) && input == .touch }
 
 	var showsChrome: Bool { engine.showsChrome }
 
@@ -115,7 +122,7 @@ extension TimerModel {
 	}
 
 	func followSettings(keepsSolve: Bool = false) {
-		if engine.isActive || practice != nil { return }
+		if engine.isActive || practice != nil || ranked != nil { return }
 		let previous = context
 		context = Context(settings)
 		if context != previous {
@@ -140,10 +147,17 @@ extension TimerModel {
 	}
 
 	func followScramble() {
+		if let ranked {
+			cube.follow(
+				scramble: ranked.scramble, eventType: "333",
+				startsWithTurns: input == .smartCube && (ranked.canStart || engine.isSolving)
+			)
+			return
+		}
 		cube.follow(
 			scramble: practice?.scramble ?? scramble.text,
 			eventType: practice?.set.eventType ?? context.eventType,
-			startsWithTurns: (practice.map { !$0.isPresenting } ?? isOnScreen) && input == .smartCube
+			startsWithTurns: !showsPlay && (practice.map { !$0.isPresenting } ?? isOnScreen) && input == .smartCube
 		)
 	}
 
@@ -155,6 +169,8 @@ extension TimerModel {
 		let touches = TouchRouter(engine: engine)
 		touches.acceptsHolds = { [weak self] in
 			guard let self else { return false }
+			if let ranked { return ranked.canStart && input == .touch && !app.ignoresTaps }
+			if showsPlay { return false }
 			return input == .touch && !usesKeypad && sheet == nil && practice?.isPresenting != true
 		}
 		touches.acceptsTaps = { [weak self] in
@@ -190,11 +206,14 @@ extension TimerModel {
 		cube.onOutcome = { [weak self] in self?.handle($0) }
 		smartTimer.acceptsEvents = { [weak self] in
 			guard let self else { return false }
+			if showsPlay { return engine.isActive || ranked?.canStart == true }
 			return engine.isActive || (practice.map { !$0.isPresenting } ?? (app.tab != .trainer))
 		}
 		smartTimer.inspects = { [settings] in settings.inspection }
-		smartTimer.isShowingTime = { [weak self] in self?.latest.solve != nil }
-		smartTimer.clearTime = { [weak self] in self?.latest.forget() }
+		smartTimer.isShowingTime = { [weak self] in self?.ranked == nil && self?.latest.solve != nil }
+		smartTimer.clearTime = { [weak self] in
+			if self?.ranked == nil { self?.latest.forget() }
+		}
 	}
 
 	private func handle(_ event: TimerEngine.Event) {
@@ -210,6 +229,7 @@ extension TimerModel {
 			if second == 12 { SoundEffects.shared.inspection(.twelveSeconds) }
 		case .started:
 			settings.isTiming = true
+			if case .solving(let start) = engine.phase { ranked?.started(at: start.date) }
 			Haptics.shared.start()
 			beginAttempt()
 		case .finished(let timed):
@@ -221,7 +241,7 @@ extension TimerModel {
 		case .cancelled(let wasSolving):
 			settings.isTiming = false
 			cube.cancelSolve()
-			if wasSolving, input != .smartTimer, practice == nil { scramble.advance() }
+			if wasSolving, input != .smartTimer, practice == nil, ranked == nil { scramble.advance() }
 			followSettings()
 		}
 	}
@@ -240,6 +260,10 @@ extension TimerModel {
 	}
 
 	private func beginAttempt() {
+		if let ranked {
+			ranked.touches.cancelHold()
+			return
+		}
 		(practice?.touches ?? touches).cancelHold()
 		clearSwipeMessage()
 		sheet = nil
@@ -252,9 +276,9 @@ extension TimerModel {
 		if smartSolve == nil { cube.cancelSolve() }
 		var solve = Solve(
 			rawTime: timed.time,
-			eventType: context.eventType,
-			scramble: smartSolve?.scramble ?? practice?.scramble ?? scramble.text,
-			sessionID: context.sessionID,
+			eventType: ranked == nil ? context.eventType : "333",
+			scramble: ranked?.scramble ?? smartSolve?.scramble ?? practice?.scramble ?? scramble.text,
+			sessionID: ranked == nil ? context.sessionID : nil,
 			startedAt: smartSolve?.startedAt ?? timed.startedAt,
 			endedAt: smartSolve?.endedAt ?? timed.endedAt,
 			isSmartCube: smartSolve != nil,
@@ -264,6 +288,10 @@ extension TimerModel {
 			smartTurns: smartSolve?.encodedTurns
 		)
 		solve.penalty = timed.penalty
+		if let ranked {
+			ranked.finish(solve)
+			return
+		}
 		add(solve)
 	}
 
@@ -310,7 +338,7 @@ extension TimerModel {
 
 extension TimerModel {
 	var canUseShortcuts: Bool {
-		(practice.map { !$0.isPresenting } ?? isOnScreen) && showsChrome && sheet == nil
+		!showsPlay && (practice.map { !$0.isPresenting } ?? isOnScreen) && showsChrome && sheet == nil
 			&& latest.solveToDelete == nil && app.accountStep == nil
 	}
 

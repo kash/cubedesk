@@ -8,6 +8,8 @@ struct SolvePayload: Codable, Hashable, Sendable {
 	var event_type: String
 	var scramble: String
 	var session_id: String?
+	var match_id: String?
+	var game_session_id: String?
 	var trainer_name: String?
 	var training_session_id: String?
 	var started_at: Int64

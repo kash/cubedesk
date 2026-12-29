@@ -1,4 +1,9 @@
 public enum Scrambler {
+	public static func matchScramble(matchID: String, round: Int) async -> String {
+		var random = SeededRandom("\(matchID):\(round)")
+		return generate("333", using: &random)
+	}
+
 	public static func generate(_ typeID: String) -> String {
 		var random = SystemRandomNumberGenerator()
 		return generate(typeID, using: &random)

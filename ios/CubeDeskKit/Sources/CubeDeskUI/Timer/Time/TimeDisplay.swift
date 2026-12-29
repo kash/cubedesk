@@ -32,6 +32,7 @@ struct TimeDisplay: View {
 
 	private var text: String {
 		if let stage = model.engine.inspection { return stage.text }
+		if let ranked = model.ranked { return TimeFormat.string(ranked.displayedTime, decimals: model.decimals) }
 		if model.usesKeypad { return model.keypad.preview(decimals: model.decimals) }
 		let time = model.settings.zeroOutTimeAfterSolve ? 0 : model.latest.solve?.time ?? 0
 		return TimeFormat.string(time, decimals: model.decimals)
@@ -50,6 +51,7 @@ struct TimeDisplay: View {
 		case .plusTwo, .dnf: return Palette.danger
 		case nil: break
 		}
+		if let ranked = model.ranked { return ranked.displayedTime < 0 ? Palette.danger : Palette.text }
 		if model.usesKeypad { return keypadColor }
 		let showsDNF = !model.engine.isSolving && !model.settings.zeroOutTimeAfterSolve && model.latest.solve?.dnf == true
 		return showsDNF ? Palette.danger : Palette.text
