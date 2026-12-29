@@ -5,7 +5,7 @@ struct SwipeGuide: ViewModifier {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	func body(content: Content) -> some View {
-		let drag = timer.touches.swipe
+		let drag = timer.touches.guideDrag
 		content
 			.blur(radius: drag == nil ? 0 : 4)
 			.animation(.easeOut(duration: 0.14), value: drag != nil)

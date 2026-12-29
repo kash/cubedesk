@@ -5,6 +5,7 @@ enum TimerSwipe: CaseIterable {
 	case dnf, plusTwo, clear, previous, next, delete
 
 	static let tolerance: CGFloat = 14
+	static let guideDistance: CGFloat = 28
 	static let distance: CGFloat = 48
 	static let deleteDistance: CGFloat = 80
 

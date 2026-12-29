@@ -19,7 +19,7 @@ final class TouchRouter {
 	private static let tapLimit = 0.24
 	private static let edgeInset: CGFloat = 20
 
-	private(set) var swipe: CGSize?
+	var guideDrag: CGSize? { showsGuide ? swipe : nil }
 	var holdRegion = CGRect.zero
 	var scrambleRegion = CGRect.zero
 	var onDrag: (CGSize) -> Void = { _ in }
@@ -33,6 +33,8 @@ final class TouchRouter {
 	private let engine: TimerEngine
 	private var touches: Set<Int> = []
 	private var contact: Contact?
+	private var swipe: CGSize?
+	private var showsGuide = false
 	private var pressingScramble = false {
 		didSet { if pressingScramble != oldValue { onScramblePress(pressingScramble) } }
 	}
@@ -67,8 +69,9 @@ final class TouchRouter {
 	func moved(_ touch: Int, to point: CGPoint) {
 		guard let contact, contact.id == touch else { return }
 		let drag = contact.distance(to: point)
+		let distance = hypot(drag.width, drag.height)
 		if swipe == nil {
-			guard hypot(drag.width, drag.height) > TimerSwipe.tolerance else { return }
+			guard distance > TimerSwipe.tolerance else { return }
 			cancelPress()
 			guard contact.canSwipe, !engine.isActive else {
 				self.contact = nil
@@ -76,6 +79,7 @@ final class TouchRouter {
 			}
 		}
 		swipe = drag
+		if !showsGuide && distance >= TimerSwipe.guideDistance { showsGuide = true }
 		onDrag(drag)
 	}
 
@@ -116,6 +120,7 @@ final class TouchRouter {
 	private func clearSwipe() {
 		guard swipe != nil else { return }
 		swipe = nil
+		showsGuide = false
 		onDrag(.zero)
 	}
 
