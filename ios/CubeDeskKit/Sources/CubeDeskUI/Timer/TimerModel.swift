@@ -11,7 +11,6 @@ extension EventType {
 @Observable
 final class TimerModel {
 	private static let graceAfterSolve = Duration.milliseconds(400)
-	private static let swipeLength: CGFloat = 56
 
 	let app: AppModel
 	let engine = TimerEngine()
@@ -23,7 +22,10 @@ final class TimerModel {
 
 	var keypad = TimeKeypad()
 	var sheet: TimerSheet?
-	private(set) var pressedAction: TimerAction?
+	private(set) var pressingScramble = false
+	private(set) var swipePreview: TimerSwipe?
+	private(set) var swipeMessage: String?
+	@ObservationIgnored private var messageTimer: Task<Void, Never>?
 	private(set) var hasCopiedScramble = false
 	private(set) var scrambleSlide: CGFloat = 0
 	var isOnScreen = false {
@@ -87,6 +89,10 @@ extension TimerModel {
 		if engine.isActive { return }
 		let previous = context
 		context = Context(settings)
+		if context != previous {
+			touches.cancelHold()
+			clearSwipeMessage()
+		}
 		let isNewEvent = scramble.typeID != event.scramble || previous.eventType != context.eventType
 		if isNewEvent || previous.sessionID != context.sessionID {
 			if !keepsSolve { latest.forget() }
@@ -113,7 +119,6 @@ extension TimerModel {
 	}
 
 	func enteredBackground() {
-		touches.cancelHold()
 		if engine.isInspecting { engine.cancel() }
 	}
 
@@ -132,12 +137,12 @@ extension TimerModel {
 		}
 		touches.acceptsTaps = { [weak self] in
 			guard let self else { return false }
-			return showsChrome && !app.ignoresTaps && sheet == nil
+			return canUseShortcuts && !app.ignoresTaps
 		}
-		touches.onPress = { [weak self] in self?.pressedAction = $0 }
-		touches.onTap = { [weak self] in self?.perform($0) }
-		touches.onSwipe = { [weak self] in self?.slideScramble(by: $0) }
-		touches.onSwipeEnded = { [weak self] in self?.finishSlidingScramble(at: $0) }
+		touches.onScramblePress = { [weak self] in self?.pressingScramble = $0 }
+		touches.onCopyScramble = { [weak self] in self?.copyScramble() }
+		touches.onDrag = { [weak self] in self?.previewSwipe($0) }
+		touches.onSwipe = { [weak self] in self?.perform($0) }
 		touches.onKeypad = { [weak self] key in
 			guard let self, usesKeypad, sheet == nil else { return false }
 			press(key)
@@ -197,6 +202,8 @@ extension TimerModel {
 	}
 
 	private func beginAttempt() {
+		touches.cancelHold()
+		clearSwipeMessage()
 		sheet = nil
 		latest.forget()
 	}
@@ -259,43 +266,66 @@ extension TimerModel {
 }
 
 extension TimerModel {
-	func isEnabled(_ action: TimerAction) -> Bool {
-		switch action {
-		case .plusTwo, .dnf, .delete: latest.solve != nil
-		case .copyScramble: !scramble.text.isEmpty
-		case .newScramble: scramble.generatesScrambles
+	var canUseShortcuts: Bool {
+		isOnScreen && showsChrome && sheet == nil && latest.solveToDelete == nil && app.accountStep == nil
+	}
+
+	private func previewSwipe(_ drag: CGSize) {
+		let action = TimerSwipe(drag)
+		if action != swipePreview {
+			if action == .delete { Haptics.shared.select() }
+			swipePreview = action
 		}
-	}
-
-	func perform(_ action: TimerAction) {
-		guard isEnabled(action) else { return }
-		switch action {
-		case .plusTwo: if let solve = latest.solve { latest.toggle(.plusTwo, on: solve) }
-		case .dnf: if let solve = latest.solve { latest.toggle(.dnf, on: solve) }
-		case .delete: if let solve = latest.solve { latest.requestDelete(solve) }
-		case .copyScramble: copyScramble()
-		case .newScramble:
-			Haptics.shared.select()
-			scramble.advance()
-		}
-	}
-
-	private func canStepScramble(_ distance: CGFloat) -> Bool {
-		distance < 0 ? isEnabled(.newScramble) : scramble.hasPrevious
-	}
-
-	private func slideScramble(by distance: CGFloat) {
-		scrambleSlide = canStepScramble(distance) ? distance : distance * 0.2
-	}
-
-	private func finishSlidingScramble(at distance: CGFloat) {
-		guard abs(distance) > Self.swipeLength, canStepScramble(distance) else {
+		if drag == .zero {
 			withAnimation(Motion.snappy) { scrambleSlide = 0 }
-			return
+		} else if abs(drag.width) > 2 * abs(drag.height) {
+			let available = drag.width < 0 ? scramble.hasPrevious : scramble.generatesScrambles
+			scrambleSlide = drag.width * (available ? 1 : 0.2)
+		} else {
+			scrambleSlide = 0
 		}
-		Haptics.shared.select()
-		scrambleSlide = 0
-		if distance < 0 { scramble.advance() } else { scramble.goBack() }
+	}
+
+	func perform(_ swipe: TimerSwipe) {
+		guard canUseShortcuts, engine.grip == .released else { return }
+		clearSwipeMessage()
+		switch swipe {
+		case .previous, .next:
+			guard scramble.generatesScrambles else { return showSwipeMessage("No scramble") }
+			if swipe == .previous && !scramble.hasPrevious { return showSwipeMessage("No previous scramble") }
+			Haptics.shared.select()
+			if swipe == .previous { scramble.goBack() } else { scramble.advance() }
+		case .plusTwo, .dnf, .clear, .delete:
+			guard let solve = shortcutSolve else { return showSwipeMessage("No solve to edit") }
+			if swipe == .delete {
+				let hidden = latest.solve == nil || settings.zeroOutTimeAfterSolve || usesKeypad
+				latest.requestDelete(solve, confirm: hidden)
+			} else if let penalty = swipe.penalty {
+				latest.setPenalty(penalty, on: solve)
+				let raw = TimeFormat.string(solve.rawTime, decimals: decimals)
+				showSwipeMessage(swipe.feedback(rawTime: raw))
+			}
+		}
+	}
+
+	private var shortcutSolve: Solve? {
+		if let solve = latest.solve { return filter.matches(solve) ? solve : nil }
+		guard !app.undo.isOffered else { return nil }
+		return library.solves(filter).first
+	}
+
+	private func clearSwipeMessage() {
+		messageTimer?.cancel()
+		swipeMessage = nil
+	}
+
+	private func showSwipeMessage(_ message: String) {
+		swipeMessage = message
+		AccessibilityNotification.Announcement(message).post()
+		messageTimer = Task { [weak self] in
+			try? await Task.sleep(for: .seconds(1.5))
+			if !Task.isCancelled { self?.swipeMessage = nil }
+		}
 	}
 
 	private func ignoreTapsBriefly() {
@@ -306,7 +336,8 @@ extension TimerModel {
 		}
 	}
 
-	private func copyScramble() {
+	func copyScramble() {
+		guard canUseShortcuts, !scramble.text.isEmpty else { return }
 		Haptics.shared.select()
 		UIPasteboard.general.string = scramble.text
 		copies += 1

@@ -3,106 +3,123 @@ import Foundation
 
 @MainActor
 final class TouchRouter {
+	private struct Contact {
+		let id: Int
+		let origin: CGPoint
+		let start: TimerMoment
+		let canSwipe: Bool
+		var isDragging = false
+
+		func distance(to point: CGPoint) -> CGSize {
+			CGSize(width: point.x - origin.x, height: point.y - origin.y)
+		}
+	}
+
 	private static let tapLimit = 0.24
-	private static let slip: CGFloat = 32
-	private static let swipeStart: CGFloat = 12
+	private static let edgeInset: CGFloat = 20
 
 	var holdRegion = CGRect.zero
-	var controls: [TimerAction: CGRect] = [:]
 	var scrambleRegion = CGRect.zero
-	var onSwipe: (CGFloat) -> Void = { _ in }
-	var onSwipeEnded: (CGFloat) -> Void = { _ in }
+	var onDrag: (CGSize) -> Void = { _ in }
+	var onSwipe: ((TimerSwipe) -> Void)?
 	var acceptsHolds: () -> Bool = { true }
 	var acceptsTaps: () -> Bool = { true }
-	var onTap: (TimerAction) -> Void = { _ in }
-	var onPress: (TimerAction?) -> Void = { _ in }
+	var onCopyScramble: () -> Void = {}
+	var onScramblePress: (Bool) -> Void = { _ in }
 	var onKeypad: (KeypadKey) -> Bool = { _ in false }
 
 	private let engine: TimerEngine
 	private var touches: Set<Int> = []
-	private var pressed: (touch: Int, action: TimerAction)?
-	private var delayedPress: Task<Void, Never>?
-	private var swipe: (touch: Int, start: CGPoint, isMoving: Bool)?
+	private var contact: Contact?
+	private var pressingScramble = false {
+		didSet { if pressingScramble != oldValue { onScramblePress(pressingScramble) } }
+	}
+	private var deadline: Task<Void, Never>?
 
 	init(engine: TimerEngine) {
 		self.engine = engine
 	}
 
 	func began(_ touch: Int, at point: CGPoint, moment: TimerMoment) {
-		let isFirst = touches.isEmpty
 		touches.insert(touch)
 		if engine.isSolving { return stop(at: moment) }
-		if isFirst, acceptsTaps(), scrambleRegion.contains(point) {
-			swipe = (touch, point, false)
-			return press(.copyScramble, with: touch, at: point, moment: moment)
-		}
-		if isFirst, acceptsTaps(), let action = controls.first(where: { $0.value.contains(point) })?.key {
-			return press(action, with: touch, at: point, moment: moment)
-		}
-		guard acceptsHolds(), holdRegion.contains(point) else { return }
-		engine.press(at: moment)
-	}
+		guard touches.count == 1 else { return cancelHold() }
+		guard holdRegion.contains(point), engine.grip == .released else { return }
 
-	private func press(_ action: TimerAction, with touch: Int, at point: CGPoint, moment: TimerMoment) {
-		pressed = (touch, action)
-		onPress(action)
-		guard acceptsHolds(), holdRegion.contains(point) else { return }
-		delayedPress = Task { [weak self] in
+		let idle = !engine.isActive && acceptsTaps()
+		let canSwipe = idle && onSwipe != nil && holdRegion.insetBy(dx: Self.edgeInset, dy: 0).contains(point)
+		contact = Contact(id: touch, origin: point, start: moment, canSwipe: canSwipe)
+		pressingScramble = idle && scrambleRegion.contains(point)
+		guard acceptsHolds() else { return }
+		if !pressingScramble && (!engine.rules().inspects || engine.isInspecting) {
+			return engine.press(at: moment)
+		}
+		deadline = Task { [weak self] in
 			try? await Task.sleep(until: moment.instant.advanced(by: .seconds(Self.tapLimit)), clock: .continuous)
-			guard let self, !Task.isCancelled else { return }
-			releaseControl()
-			swipe = nil
+			guard let self, !Task.isCancelled, !engine.isSolving, acceptsHolds() else { return }
+			pressingScramble = false
 			engine.press(at: moment)
 		}
 	}
 
-	private func releaseControl() {
-		delayedPress?.cancel()
-		delayedPress = nil
-		pressed = nil
-		onPress(nil)
-	}
-
 	func moved(_ touch: Int, to point: CGPoint) {
-		guard let swipe, swipe.touch == touch else { return }
-		let distance = CGSize(width: point.x - swipe.start.x, height: point.y - swipe.start.y)
-		if !swipe.isMoving {
-			guard abs(distance.width) > Self.swipeStart, abs(distance.width) > abs(distance.height) else { return }
-			self.swipe?.isMoving = true
-			cancelHold()
+		guard let contact, contact.id == touch else { return }
+		let drag = contact.distance(to: point)
+		if !contact.isDragging {
+			guard hypot(drag.width, drag.height) > TimerSwipe.tolerance else { return }
+			cancelPress()
+			guard contact.canSwipe, !engine.isActive else {
+				self.contact = nil
+				return
+			}
+			self.contact?.isDragging = true
+			deadline = Task { [weak self] in
+				try? await Task.sleep(until: contact.start.instant.advanced(by: .seconds(TimerSwipe.timeout)), clock: .continuous)
+				if !Task.isCancelled { self?.cancelHold() }
+			}
 		}
-		onSwipe(distance.width)
+		onDrag(drag)
 	}
 
 	func ended(_ touch: Int, at point: CGPoint, moment: TimerMoment) {
 		guard touches.remove(touch) != nil else { return }
-		let swipe = swipe?.touch == touch ? swipe : nil
-		if swipe != nil { self.swipe = nil }
-		if let swipe, swipe.isMoving {
-			onSwipeEnded(point.x - swipe.start.x)
-		} else if let pressed, pressed.touch == touch {
-			let frame = (swipe == nil ? controls[pressed.action] : scrambleRegion)?.insetBy(dx: -Self.slip, dy: -Self.slip)
-			releaseControl()
-			if frame?.contains(point) == true { onTap(pressed.action) }
-		} else if engine.grip != .holding || touches.isEmpty {
+		defer { if touches.isEmpty { engine.liftedEverything() } }
+		moved(touch, to: point)
+		guard let contact, contact.id == touch else { return }
+		self.contact = nil
+		deadline?.cancel()
+		if contact.isDragging {
+			onDrag(.zero)
+			guard !engine.isActive, acceptsTaps(), moment.seconds(since: contact.start) <= TimerSwipe.timeout,
+				let swipe = TimerSwipe(contact.distance(to: point)) else { return }
+			onSwipe?(swipe)
+		} else if pressingScramble {
+			pressingScramble = false
+			if acceptsTaps() { onCopyScramble() }
+		} else if !engine.isSolving, acceptsHolds() {
+			if !engine.hasPress, engine.rules().inspects { engine.press(at: contact.start) }
 			engine.release(at: moment)
+		} else {
+			cancelPress()
 		}
-		if touches.isEmpty { engine.liftedEverything() }
 	}
 
 	func cancelled(_ touch: Int) {
 		guard touches.remove(touch) != nil else { return }
-		if swipe?.touch == touch {
-			if swipe?.isMoving == true { onSwipeEnded(0) }
-			swipe = nil
-		}
 		cancelHold()
 		if touches.isEmpty { engine.liftedEverything() }
 	}
 
+	private func cancelPress() {
+		deadline?.cancel()
+		pressingScramble = false
+		if engine.hasPress { engine.cancelPress() }
+	}
+
 	func cancelHold() {
-		if pressed != nil { releaseControl() }
-		engine.cancelPress()
+		if contact?.isDragging == true { onDrag(.zero) }
+		contact = nil
+		cancelPress()
 	}
 
 	func keyDown(_ key: TimerKey, at moment: TimerMoment) -> Bool {
@@ -110,6 +127,7 @@ final class TouchRouter {
 			if key == .escape { engine.cancel() } else { stop(at: moment) }
 			return true
 		}
+		if contact != nil { cancelHold() }
 		switch key {
 		case .escape where engine.isInspecting:
 			engine.cancel()

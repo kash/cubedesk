@@ -3,12 +3,13 @@ import SwiftUI
 
 struct WelcomeView: View {
 	private enum Page: Int {
-		case welcome, puzzle, layout, input
+		case welcome, puzzle, shortcuts, layout, input
 
 		var title: String {
 			switch self {
 			case .welcome: "Let’s set up your timer"
 			case .puzzle: "What do you solve most?"
+			case .shortcuts: "Swipe on the timer"
 			case .layout: "Choose your layout"
 			case .input: "How do you time solves?"
 			}
@@ -119,7 +120,10 @@ struct WelcomeView: View {
 
 	@ViewBuilder
 	private func hero(compact: Bool) -> some View {
-		if showsPhone {
+		if page == .shortcuts {
+			SwipePractice()
+				.transition(.welcomeHero(y: 18 * direction, scale: 0.84))
+		} else if showsPhone {
 			WelcomePhone(
 				event: event, scramble: scramble, landscape: effectiveLayout == .landscape,
 				input: page == .input ? input : .touch,
@@ -139,9 +143,11 @@ struct WelcomeView: View {
 			header
 				.id(page)
 				.transition(.welcomeSwap(y: 12 * direction, delay: titleDelay))
-			options
-				.id(page)
-				.transition(.welcomeSwap(y: 18 * direction, delay: titleDelay + 0.035))
+			if page != .shortcuts {
+				options
+					.id(page)
+					.transition(.welcomeSwap(y: 18 * direction, delay: titleDelay + 0.035))
+			}
 			actions
 		}
 	}
@@ -167,6 +173,7 @@ struct WelcomeView: View {
 		case .welcome:
 			automaticLayout == nil ? "Choose your puzzle, layout, and controls." : "Choose your puzzle and controls."
 		case .puzzle: "Your timer will open with this puzzle."
+		case .shortcuts: "Try it on the sample time. Nothing gets saved."
 		case .layout: "Preview your timer upright or on its side."
 		case .input:
 			switch input {
@@ -180,7 +187,7 @@ struct WelcomeView: View {
 	@ViewBuilder
 	private var options: some View {
 		switch page {
-		case .welcome: EmptyView()
+		case .welcome, .shortcuts: EmptyView()
 		case .puzzle: WelcomeEvents(event: $event, animation: animation)
 		case .layout:
 			WelcomeLayouts(selection: $layout, animation: reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.88))
@@ -232,7 +239,7 @@ struct WelcomeView: View {
 	private var actionTitle: String {
 		switch page {
 		case .welcome: "Get started"
-		case .puzzle, .layout: "Continue"
+		case .puzzle, .shortcuts, .layout: "Continue"
 		case .input:
 			switch input {
 			case .touch: "Open timer"
@@ -271,7 +278,8 @@ struct WelcomeView: View {
 		Haptics.shared.select()
 		switch page {
 		case .welcome: move(to: .puzzle)
-		case .puzzle: move(to: automaticLayout == nil ? .layout : .input)
+		case .puzzle: move(to: .shortcuts)
+		case .shortcuts: move(to: automaticLayout == nil ? .layout : .input)
 		case .layout: move(to: .input)
 		case .input: apply(input)
 		}
@@ -282,8 +290,9 @@ struct WelcomeView: View {
 		switch page {
 		case .welcome: break
 		case .puzzle: move(to: .welcome)
-		case .layout: move(to: .puzzle)
-		case .input: move(to: automaticLayout == nil ? .layout : .puzzle)
+		case .shortcuts: move(to: .puzzle)
+		case .layout: move(to: .shortcuts)
+		case .input: move(to: automaticLayout == nil ? .layout : .shortcuts)
 		}
 	}
 

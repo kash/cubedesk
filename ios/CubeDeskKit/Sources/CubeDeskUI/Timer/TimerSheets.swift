@@ -11,6 +11,10 @@ struct TimerSheets: ViewModifier {
 			.alert("Delete this solve?", isPresented: $latest.solveToDelete.isPresent(), presenting: latest.solveToDelete) { id in
 				Button("Cancel", role: .cancel) {}
 				Button("Delete", role: .destructive) { latest.delete(id) }
+			} message: { id in
+				if let solve = model.library.solve(id: id) {
+					Text(TimeFormat.string(solve.time, decimals: model.decimals))
+				}
 			}
 	}
 
@@ -30,6 +34,19 @@ struct TimerSheets: ViewModifier {
 			}
 		case .inspection:
 			InspectionOptions()
+		case .shortcuts:
+			SheetPage("Swipe shortcuts") {
+				VStack(spacing: Spacing.l) {
+					SwipePractice()
+					Text("Try it on the sample time. Nothing gets saved.")
+						.font(.subheadline)
+						.foregroundStyle(Palette.secondaryText)
+						.multilineTextAlignment(.center)
+				}
+				.padding(.horizontal, Spacing.margin)
+			} actions: { EmptyView() }
+			.presentationContentInteraction(.scrolls)
+			.presentationBackground(Palette.canvas)
 		case .solve(let id): SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves):
 			AverageDetailSheet(title: title, time: time, solves: solves)

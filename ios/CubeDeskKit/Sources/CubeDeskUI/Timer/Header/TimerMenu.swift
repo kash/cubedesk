@@ -18,6 +18,7 @@ struct TimerMenu: View {
 					.disabled(model.input != .touch)
 				Button("Previous scramble", systemImage: "arrow.uturn.backward", action: model.scramble.goBack)
 					.disabled(!model.scramble.hasPrevious)
+				Button("Swipe shortcuts", systemImage: "hand.draw") { model.sheet = .shortcuts }
 			}
 			Section("Timer input") {
 				input("Touch", "hand.tap", .touch)

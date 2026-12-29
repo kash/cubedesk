@@ -36,13 +36,17 @@ struct TimerView: View {
 		.modifier(TimerChrome(model: model))
 		.onChange(of: keepsAwake, initial: true) { UIApplication.shared.isIdleTimerDisabled = keepsAwake }
 		.onChange(of: scenePhase) {
+			if scenePhase != .active { model.touches.cancelHold() }
 			if scenePhase == .background { model.enteredBackground() }
 		}
 		.onAppear {
 			model.isOnScreen = true
 			Haptics.shared.prepare()
 		}
-		.onDisappear { model.isOnScreen = false }
+		.onDisappear {
+			model.touches.cancelHold()
+			model.isOnScreen = false
+		}
 	}
 
 	private var keepsAwake: Bool {

@@ -86,16 +86,20 @@ final class LatestSolve {
 	}
 
 	func toggle(_ penalty: Solve.Penalty, on solve: Solve) {
+		setPenalty(solve.penalty == penalty ? .none : penalty, on: solve)
+	}
+
+	func setPenalty(_ penalty: Solve.Penalty, on solve: Solve) {
 		if solve.id == saved?.id, !isSaved { return }
 		Haptics.shared.select()
 		withAnimation(Motion.snappy) {
-			library.setPenalty(solve.penalty == penalty ? .none : penalty, forSolve: solve.id)
+			library.setPenalty(penalty, forSolve: solve.id)
 		}
 	}
 
-	func requestDelete(_ solve: Solve) {
+	func requestDelete(_ solve: Solve, confirm: Bool = false) {
 		if solve.id == saved?.id, !isSaved { return }
-		if settings.confirmDeleteSolve { solveToDelete = solve.id } else { delete(solve.id) }
+		if confirm || settings.confirmDeleteSolve { solveToDelete = solve.id } else { delete(solve.id) }
 	}
 
 	func delete(_ id: String) {

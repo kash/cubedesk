@@ -23,14 +23,15 @@ struct ScrambleText: View {
 					.accessibilityLabel("Scramble, \(scramble.speech)")
 					.accessibilityHint("Copies the scramble")
 					.accessibilityAddTraits(.isButton)
-					.accessibilityAction { model.perform(.copyScramble) }
-					.accessibilityAction(named: "New scramble") { model.perform(.newScramble) }
+					.accessibilityAction { model.copyScramble() }
+					.accessibilityAction(named: "Previous scramble") { model.perform(.previous) }
+					.accessibilityAction(named: "Next scramble") { model.perform(.next) }
 					.accessibilityIdentifier("scramble")
 			}
 		}
 		.animation(nil, value: scramble.text)
 		.offset(x: model.scrambleSlide * 0.7)
-		.opacity(model.pressedAction == .copyScramble ? 0.6 : 1)
+		.opacity(model.pressingScramble ? 0.6 : 1)
 		.overlay(alignment: .top) {
 			Group {
 				if model.hasCopiedScramble {

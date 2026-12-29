@@ -55,6 +55,7 @@ final class TimerEngine {
 	}
 
 	var isActive: Bool { isSolving || isInspecting }
+	var hasPress: Bool { pressedAt != nil }
 
 	func press(at moment: TimerMoment = .now) {
 		if isSolving {

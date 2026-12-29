@@ -45,44 +45,28 @@ private struct HistoryRow: View {
 			Text(TimeFormat.string(solve.time, decimals: model.decimals))
 				.fontWeight(.semibold)
 				.foregroundStyle(solve.dnf ? Palette.red : Palette.text)
-				.frame(minHeight: Self.height)
-				.moduleValue { model.sheet = .solve(solve.id) }
 				.accessibilityLabel("Solve \(number), \(TimeFormat.string(solve.time, decimals: model.decimals))")
-			Spacer(minLength: 0)
-			penalty("+2", isOn: solve.plusTwo, tint: Palette.orange, .plusTwo)
-			penalty("DNF", isOn: solve.dnf, tint: Palette.red, .dnf)
-			Button { model.latest.requestDelete(solve) } label: {
-				Image(systemName: "xmark")
-					.font(.system(size: 11, weight: .medium))
-					.foregroundStyle(Palette.tertiaryText)
-					.frame(width: 34, height: Self.height)
-					.contentShape(.rect)
+			if solve.plusTwo {
+				Text("+2").foregroundStyle(Palette.orange).padding(.leading, Spacing.s)
+			} else if solve.dnf {
+				Text(TimeFormat.string(solve.rawTime, decimals: model.decimals))
+					.foregroundStyle(Palette.secondaryText)
+					.padding(.leading, Spacing.s)
 			}
-			.buttonStyle(PressFadeStyle())
-			.accessibilityLabel("Delete solve")
+			Spacer(minLength: Spacing.s)
+			if let start = solve.startedAt {
+				Text(DayText.time(start)).foregroundStyle(Palette.secondaryText)
+			}
 		}
-		.font(.system(.footnote))
+		.font(.footnote)
 		.monospacedDigit()
 		.lineLimit(1)
 		.minimumScaleFactor(0.7)
 		.dynamicTypeSize(...DynamicTypeSize.accessibility2)
-		.padding(.leading, ModuleBox.inset)
-		.padding(.trailing, Spacing.s + 2)
+		.padding(.horizontal, ModuleBox.inset)
 		.frame(minHeight: Self.height)
+		.accessibilityElement(children: .combine)
+		.moduleValue { model.sheet = .solve(solve.id) }
 		.contextMenu { SolveMenu(model: model, solve: solve) }
-	}
-
-	private func penalty(_ title: String, isOn: Bool, tint: Color, _ penalty: Solve.Penalty) -> some View {
-		Button { model.latest.toggle(penalty, on: solve) } label: {
-			Text(title)
-				.fontWeight(.medium)
-				.foregroundStyle(isOn ? tint : Palette.tertiaryText)
-				.padding(.horizontal, 6)
-				.frame(minWidth: 38, minHeight: Self.height)
-				.contentShape(.rect)
-		}
-		.buttonStyle(PressFadeStyle())
-		.accessibilityLabel(penalty == .dnf ? "Did not finish" : "Plus two")
-		.accessibilityAddTraits(isOn ? .isSelected : [])
 	}
 }

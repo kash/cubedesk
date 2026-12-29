@@ -12,6 +12,13 @@ struct TimeDisplay: View {
 			.accessibilityLabel(label)
 			.accessibilityAddTraits(.updatesFrequently)
 			.accessibilityAction { activate() }
+			.accessibilityActions {
+				if model.canUseShortcuts {
+					ForEach(TimerSwipe.allCases, id: \.self) { swipe in
+						Button(swipe.title) { model.perform(swipe) }
+					}
+				}
+			}
 			.accessibilityIdentifier("time")
 	}
 

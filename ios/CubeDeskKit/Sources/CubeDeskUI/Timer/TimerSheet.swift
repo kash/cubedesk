@@ -1,7 +1,7 @@
 import CubeDeskCore
 
 enum TimerSheet: Identifiable {
-	case sessions, newSession, inspection
+	case sessions, newSession, inspection, shortcuts
 	case solve(String)
 	case average(title: String, time: Double, solves: [Solve])
 	case connectCube
@@ -12,6 +12,7 @@ enum TimerSheet: Identifiable {
 		switch self {
 		case .sessions: "sessions"
 		case .inspection: "inspection"
+		case .shortcuts: "shortcuts"
 		case .newSession: "newSession"
 		case .solve(let id): id
 		case .average(let title, _, _): title
