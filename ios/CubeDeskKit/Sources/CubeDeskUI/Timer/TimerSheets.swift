@@ -5,15 +5,8 @@ struct TimerSheets: ViewModifier {
 	@Bindable var model: TimerModel
 
 	func body(content: Content) -> some View {
-		@Bindable var app = model.app
 		@Bindable var latest = model.latest
 		content
-			.accessibilityHidden(app.showsSettings)
-			.fullScreenCover(isPresented: $app.showsSettings) {
-				SettingsScreen()
-					.accessibilityAddTraits(.isModal)
-					.background { TabBarFader(isHidden: true) }
-			}
 			.sheet(item: $model.sheet, content: sheet)
 			.alert("Delete this solve?", isPresented: $latest.solveToDelete.isPresent(), presenting: latest.solveToDelete) { id in
 				Button("Cancel", role: .cancel) {}

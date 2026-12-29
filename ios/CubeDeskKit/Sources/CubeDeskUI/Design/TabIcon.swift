@@ -28,15 +28,6 @@ enum TabIcon {
 		path.closeSubpath()
 	}
 
-	static let solves = render { path in
-		for y: CGFloat in [6, 13, 20] {
-			path.move(to: CGPoint(x: 3, y: y))
-			path.addLine(to: CGPoint(x: 4, y: y))
-			path.move(to: CGPoint(x: 9, y: y))
-			path.addLine(to: CGPoint(x: 23, y: y))
-		}
-	}
-
 	static let stats = render { path in
 		for (x, top) in [(5.0, 13.0), (13.0, 4.0), (21.0, 9.0)] {
 			path.move(to: CGPoint(x: x, y: 22))
@@ -59,8 +50,18 @@ enum TabIcon {
 		path.addLine(to: CGPoint(x: 13, y: 24))
 	}
 
+	static let settings = render { path in
+		for (x, y): (CGFloat, CGFloat) in [(17, 8), (9, 18)] {
+			path.move(to: CGPoint(x: 4, y: y))
+			path.addLine(to: CGPoint(x: x - 3.4, y: y))
+			path.move(to: CGPoint(x: x + 3.4, y: y))
+			path.addLine(to: CGPoint(x: 22, y: y))
+			path.addEllipse(in: CGRect(x: x - 3.4, y: y - 3.4, width: 6.8, height: 6.8))
+		}
+	}
+
 	static func renderInBackground() {
-		Task.detached(priority: .userInitiated) { _ = (timer, play, solves, stats, trainer) }
+		Task.detached(priority: .userInitiated) { _ = (timer, play, stats, trainer, settings) }
 	}
 
 	private static func render(_ draw: (inout Path) -> Void) -> Image {
@@ -84,9 +85,9 @@ extension AppTab {
 		switch self {
 		case .timer: "Timer"
 		case .play: "1v1"
-		case .solves: "Solves"
 		case .stats: "Stats"
 		case .trainer: "Trainer"
+		case .settings: "Settings"
 		}
 	}
 
@@ -94,9 +95,9 @@ extension AppTab {
 		switch self {
 		case .timer: TabIcon.timer
 		case .play: TabIcon.play
-		case .solves: TabIcon.solves
 		case .stats: TabIcon.stats
 		case .trainer: TabIcon.trainer
+		case .settings: TabIcon.settings
 		}
 	}
 }

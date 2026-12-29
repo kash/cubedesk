@@ -45,8 +45,8 @@ final class SolveListModel {
 
 	private static let undoTime = Duration.seconds(5)
 
-	var scope = Scope.everything
-	var query = SolveQuery() {
+	var scope: Scope
+	var query: SolveQuery {
 		didSet { if query != oldValue { selection.clear() } }
 	}
 
@@ -68,6 +68,11 @@ final class SolveListModel {
 	@ObservationIgnored private var shown: RefreshKey?
 	@ObservationIgnored private var recordsRevision: Int?
 	@ObservationIgnored private var undoTimer: Task<Void, Never>?
+
+	init(filter: SolveFilter) {
+		scope = filter.sessionID.map(Scope.session) ?? .everything
+		query = SolveQuery(eventType: filter.eventType, sessionID: filter.sessionID)
+	}
 
 	func session(in library: Library) -> Session? {
 		switch scope {

@@ -28,7 +28,6 @@ struct TimerHeader: View {
 					TimerModes(model: model)
 					TimerAttention(model: model)
 					TimerMenu(model: model)
-					IconButton("Settings", systemImage: "gearshape") { model.app.showsSettings = true }
 				}
 				.transition(.opacity)
 			}

@@ -6,7 +6,7 @@ import Observation
 import SwiftUI
 
 public enum AppTab: String, Hashable, CaseIterable, Sendable {
-	case timer, play, solves, stats, trainer
+	case timer, play, stats, trainer, settings
 }
 
 @MainActor
@@ -19,11 +19,11 @@ public final class AppModel {
 		didSet { if tab == .timer { Haptics.shared.prepare() } else { Haptics.shared.rest() } }
 	}
 
-	public var showsSettings = false
 	var fadesTabBar = false
 	var ignoresTaps = false
 	var undoLift: CGFloat = 0
 	var accountStep: AccountStep?
+	var solvesFilter: SolveFilter?
 	public var statsFilter: SolveFilter?
 	public private(set) var isReady = false
 	public private(set) var startError: String?
@@ -62,9 +62,14 @@ public final class AppModel {
 		}
 	}
 
-	func showStats(for filter: SolveFilter) {
-		statsFilter = filter
+	public func showSolves(for filter: SolveFilter = SolveFilter()) {
+		solvesFilter = filter
 		tab = .stats
 	}
 
+	func showStats(for filter: SolveFilter) {
+		solvesFilter = nil
+		statsFilter = filter
+		tab = .stats
+	}
 }

@@ -18,9 +18,9 @@ struct MainTabs: View {
 					.toolbarVisibility(hidesTimerTabs ? .hidden : .automatic, for: .tabBar)
 			}
 			tab(.play) { PlayScreen(timer: timer).id(model.account.account?.id) }
-			tab(.solves) { SolvesScreen() }
 			tab(.stats) { StatsScreen(feed: statsFeed) }
 			tab(.trainer) { TrainerScreen(timer: timer).id(model.account.account?.id) }
+			tab(.settings) { SettingsScreen() }
 		}
 		.modifier(SwipeGuide(timer: timer))
 		.tint(Palette.chart)

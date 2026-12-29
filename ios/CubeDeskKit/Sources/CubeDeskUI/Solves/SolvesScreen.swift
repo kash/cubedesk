@@ -2,43 +2,39 @@ import CubeDeskCore
 import SwiftUI
 
 struct SolvesScreen: View {
-	private enum Page: Hashable {
-		case sessions
-	}
-
 	@Environment(AppModel.self) private var model
-	@State private var list = SolveListModel()
-	@State private var path: [Page] = []
+	@State private var list: SolveListModel
+	@State private var isManaging = false
 	@State private var isCreating = false
 	@State private var bottomInset: CGFloat = 0
 
+	init(filter: SolveFilter) {
+		_list = State(initialValue: SolveListModel(filter: filter))
+	}
+
 	var body: some View {
-		NavigationStack(path: $path) {
-			SolveListView(list: list, bottomInset: bottomInset) { listHeader }
-				.ignoresSafeArea(edges: [.horizontal, .bottom])
-				.overlay(alignment: .bottom) { undoBar }
-				.overlay(alignment: .bottom) { selectionBar }
-				.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomInset = $0 }
-				.background { TabBarFader(isHidden: list.isSelecting) }
-				.background { Backdrop() }
-				.navigationTitle(selectionTitle)
-				.navigationBarTitleDisplayMode(.inline)
-				.toolbar {
-					SolvesHeader(list: list, session: session, openSessions: { path = [.sessions] }, create: { isCreating = true })
+		SolveListView(list: list, bottomInset: bottomInset) { listHeader }
+			.ignoresSafeArea(edges: [.horizontal, .bottom])
+			.overlay { message }
+			.overlay(alignment: .bottom) { undoBar }
+			.overlay(alignment: .bottom) { selectionBar }
+			.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomInset = $0 }
+			.background { TabBarFader(isHidden: list.isSelecting) }
+			.background { Backdrop() }
+			.navigationTitle(selectionTitle)
+			.navigationBarTitleDisplayMode(.inline)
+			.toolbar {
+				SolvesHeader(list: list, session: session, openSessions: { isManaging = true }, create: { isCreating = true })
+			}
+			.sheet(isPresented: $isCreating) {
+				NewSessionSheet { list.scope = .current }
+			}
+			.navigationDestination(isPresented: $isManaging) {
+				SessionsScreen { session in
+					list.scope = session.map { isCurrent($0) ? .current : .session($0.id) } ?? .everything
+					isManaging = false
 				}
-				.sheet(isPresented: $isCreating) {
-					NewSessionSheet { list.scope = .current }
-				}
-				.navigationDestination(for: Page.self) { _ in
-					SessionsScreen { session in
-						list.scope = session.map { isCurrent($0) ? .current : .session($0.id) } ?? .everything
-						path = []
-					}
-				}
-		}
-		.overlay {
-			if path.isEmpty { message }
-		}
+			}
 	}
 
 	private var selectionTitle: String {

@@ -31,6 +31,7 @@ struct StatsScreen: View {
 	private var usesTwoColumns: Bool { height == .compact && !typeSize.isAccessibilitySize }
 
 	var body: some View {
+		@Bindable var model = model
 		let filter = scope.filter(in: model)
 		let session = filter.sessionID.map { id in
 			SessionRevision(id: id, revision: model.library.revision(SolveFilter(sessionID: id, fromTimerOnly: false)))
@@ -59,6 +60,20 @@ struct StatsScreen: View {
 					} selectSession: { showSession($0?.id, for: filter) }
 					.dims(while: scrubber)
 				}
+				ToolbarItem(placement: .topBarTrailing) {
+					Button { model.showSolves(for: filter) } label: {
+						HStack(spacing: Spacing.s) {
+							Image(systemName: "list.bullet")
+							Text("Solves")
+						}
+						.font(.subheadline.weight(.medium))
+					}
+					.accessibilityLabel("Solves")
+					.dims(while: scrubber)
+				}
+			}
+			.navigationDestination(item: $model.solvesFilter) { filter in
+				SolvesScreen(filter: filter)
 			}
 			.navigationDestination(isPresented: $isManaging) {
 				SessionsScreen {
