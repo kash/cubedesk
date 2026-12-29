@@ -20,6 +20,7 @@ final class SolveListContents: Sendable {
 	private let eventCounts: [String: Int]
 	private let total: Double
 	private let timedCount: Int
+	private let removal: (source: ObjectIdentifier, index: Int)?
 
 	convenience init(
 		solvesNewestFirst source: [Solve],
@@ -47,7 +48,7 @@ final class SolveListContents: Sendable {
 
 	private init(
 		query: SolveQuery, scope: [Solve], solves: [Solve], sections: [Section], eventCounts: [String: Int],
-		best: Double, total: Double, timedCount: Int
+		best: Double, total: Double, timedCount: Int, removal: (ObjectIdentifier, Int)? = nil
 	) {
 		self.query = query
 		self.scope = scope
@@ -55,6 +56,7 @@ final class SolveListContents: Sendable {
 		self.eventCounts = eventCounts
 		self.total = total
 		self.timedCount = timedCount
+		self.removal = removal
 		self.best = timedCount > 0 ? best : nil
 		mean = timedCount > 0 ? total / Double(timedCount) : nil
 		self.sections = sections
@@ -110,11 +112,20 @@ final class SolveListContents: Sendable {
 		let sections = query.order.isByDate
 			? days(in: solves, keeping: unchanged.prefix, and: unchanged.suffix, calendar: calendar)
 			: Self.oneSection(solves)
+		let singleRemoval = self.solves.count == solves.count + 1 && unchanged.prefix + unchanged.suffix == solves.count
 		return SolveListContents(
 			query: query, scope: source, solves: solves, sections: sections,
 			eventCounts: eventCounts.filter { $0.value > 0 }, best: summary.best, total: summary.total,
-			timedCount: summary.count
+			timedCount: summary.count, removal: singleRemoval ? (ObjectIdentifier(self), unchanged.prefix) : nil
 		)
+	}
+
+	func removedRow(since previous: SolveListContents) -> IndexPath? {
+		guard let removal, removal.source == ObjectIdentifier(previous) else { return nil }
+		let section = previous.section(ofRow: removal.index)
+		let rows = previous.sections[section].rows
+		guard sections.count == previous.sections.count - (rows.count == 1 ? 1 : 0) else { return nil }
+		return IndexPath(indexes: [section, removal.index - rows.lowerBound])
 	}
 
 	private func days(in solves: [Solve], keeping prefix: Int, and suffix: Int, calendar: Calendar) -> [Section] {

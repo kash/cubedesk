@@ -175,8 +175,14 @@ final class SolveListModel {
 		}
 	}
 
-	func requestDelete(_ id: String, from model: AppModel) {
-		if model.settings.confirmDeleteSolve { solveToDelete = id } else { delete(id, from: model) }
+	func requestDelete(_ id: String, from model: AppModel) -> Bool {
+		guard model.library.solve(id: id) != nil else { return false }
+		if model.settings.confirmDeleteSolve {
+			solveToDelete = id
+			return false
+		}
+		delete(id, from: model)
+		return true
 	}
 
 	func delete(_ id: String, from model: AppModel) {

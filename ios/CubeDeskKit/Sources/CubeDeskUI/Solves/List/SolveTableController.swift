@@ -83,7 +83,13 @@ final class SolveTableController: UITableViewController {
 			return
 		}
 		if let previous, let contents, previous.query == contents.query {
-			replace(previous, with: contents)
+			if let path = contents.removedRow(since: previous) {
+				self.contents = contents
+				removeRow(at: path, removingSection: previous.sections[path.section].rows.count == 1)
+				if isNewStyle || previous.hasOneEvent != contents.hasOneEvent { refreshVisibleRows() }
+			} else {
+				replace(previous, with: contents)
+			}
 		} else {
 			self.contents = contents
 			updateMetrics()
@@ -129,6 +135,22 @@ final class SolveTableController: UITableViewController {
 
 	private func scrollToStart() {
 		tableView.setContentOffset(CGPoint(x: 0, y: -tableView.adjustedContentInset.top), animated: false)
+	}
+
+	private func removeRow(at path: IndexPath, removingSection: Bool) {
+		tableView.cellForRow(at: path)?.contentView.isHidden = true
+		let update = {
+			if removingSection {
+				self.tableView.deleteSections(IndexSet(integer: path.section), with: .fade)
+			} else {
+				self.tableView.deleteRows(at: [path], with: .fade)
+			}
+		}
+		if UIAccessibility.isReduceMotionEnabled { UIView.performWithoutAnimation(update) } else { update() }
+		if !removingSection, let contents, let metrics,
+			let header = tableView.headerView(forSection: path.section) as? SolveDayHeader {
+			header.configure(contents.sections[path.section], metrics: metrics)
+		}
 	}
 
 	private func replace(_ old: SolveListContents, with new: SolveListContents) {

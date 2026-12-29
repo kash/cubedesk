@@ -6,6 +6,6 @@ struct SolveTableActions {
 	var setPenalty: (Solve, Solve.Penalty) -> Void
 	var move: (Solve) -> Void
 	var changeEvent: (Solve) -> Void
-	var delete: (Solve) -> Void
+	var delete: (Solve) -> Bool
 	var select: (Solve) -> Void
 }

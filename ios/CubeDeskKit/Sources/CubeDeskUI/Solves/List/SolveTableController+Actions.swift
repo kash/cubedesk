@@ -18,8 +18,7 @@ extension SolveTableController {
 	) -> UISwipeActionsConfiguration? {
 		guard let solve = contents?.solve(at: path) else { return nil }
 		let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, finish in
-			self?.actions?.delete(solve)
-			finish(false)
+			finish(self?.actions?.delete(solve) == true)
 		}
 		delete.image = UIImage(systemName: "trash")
 		delete.backgroundColor = UIColor(Palette.danger)
@@ -73,7 +72,7 @@ extension SolveTableController {
 		]
 		let delete = UIAction(title: "Delete", image: UIImage(systemName: "trash"), attributes: .destructive) {
 			[weak self] _ in
-			self?.actions?.delete(solve)
+			_ = self?.actions?.delete(solve)
 		}
 		return UIMenu(title: style?.description(solve) ?? "", children: [
 			UIMenu(options: .displayInline, preferredElementSize: .small, children: penalties),
