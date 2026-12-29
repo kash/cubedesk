@@ -36,6 +36,7 @@ export interface TimerCustomModuleOptions {
 
 export interface TimerProps {
 	compact?: boolean;
+	onSwipe?: (action: TimerSwipe, context: ITimerContext) => void;
 	onWarmupTime?: (time: number) => void;
 	discordPrompt?: boolean;
 	demoMode?: boolean;
@@ -64,6 +65,8 @@ export interface TimerProps {
 
 	children?: ReactComponentElement<any> | null;
 }
+
+export type TimerSwipe = 'plusTwo' | 'dnf' | 'clear' | 'delete' | 'previous' | 'next';
 
 // Fields without `?` are initialized with defaults in reducers/timer.ts and
 // are therefore always present in the store.
@@ -98,6 +101,7 @@ export interface TimerStore {
 	smartSolvedState: string;
 	/** Cube connected in an unsolved state, so the scramble is hidden until it's solved */
 	smartCubeNeedsSolve: boolean;
+	previousScramble?: string;
 	// Also exist on TimerProps (props override the store in ITimerContext),
 	// so they stay optional to keep the two interfaces compatible
 	scramble?: string;
