@@ -1,5 +1,10 @@
+import type {Prisma} from '@/generated/prisma/client';
 import {getSocketIO} from '@/server/match/init';
-import {MAX_SOLVE_TIME_MS, RECONNECT_MS} from '@/server/match/update/player_activity';
+import {
+	isCurrentRound,
+	MAX_SOLVE_TIME_MS,
+	RECONNECT_MS,
+} from '@/server/match/update/player_activity';
 import {emitMatchUpdate} from '@/server/match/update/send';
 import {saveStandings, sendMatchUpdateById} from '@/server/match/update/standings';
 import {lockActiveMatch} from '@/server/models/match';
@@ -14,43 +19,30 @@ import {TRPCError} from '@trpc/server';
 
 const DEVICE_TOLERANCE_MS = 500;
 
-function validateRatedSolve(match: FullMatch, player: FullMatchParticipant, input: SolveInput) {
+type NewMatchSolve = {
+	kind: 'create';
+	solve: SolveInput;
+	round: number;
+	receivedAt: number;
+	refreshLastSolveAt: boolean;
+};
+type MatchPenalty = {kind: 'penalty'; solveId: string; penalty: 'dnf' | 'plus_two'};
+
+function validateMatchSolve(match: FullMatch, player: FullMatchParticipant, change: NewMatchSolve) {
+	const {solve: input, round, receivedAt} = change;
+	if (!isCurrentRound(player, match.participants, round)) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'This is not the current round.'});
+	}
+	if (input.id && player.solves.some((solve) => solve.id === input.id)) {
+		throw new TRPCError({code: 'CONFLICT', message: 'This solve has already been saved.'});
+	}
+	if (input.session_id != null || input.trainer_name || input.training_session_id != null) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid game session.'});
+	}
+
 	const {time, raw_time: raw, started_at: start, ended_at: end, dnf, plus_two: plusTwo} = input;
-	const event = match.match_session.game_options.event_type;
-	const round = player.solves.length;
-	if (player.disconnected_at && Date.now() - player.disconnected_at.getTime() >= RECONNECT_MS) {
-		throw new TRPCError({code: 'BAD_REQUEST', message: 'The time to reconnect has expired.'});
-	}
-	if (
-		match.participants.length !== 2 ||
-		match.participants.some((p) => p.solves.length < round)
-	) {
-		throw new TRPCError({
-			code: 'BAD_REQUEST',
-			message: 'Wait for the other player to finish this round.',
-		});
-	}
-	if (
-		input.event_type !== event ||
-		!input.scramble ||
-		input.scramble !== generateScramble(event, getMatchSeed(match.id, round))
-	) {
-		throw new TRPCError({
-			code: 'BAD_REQUEST',
-			message: 'This scramble does not match the current round.',
-		});
-	}
-	if (
-		raw == null ||
-		!Number.isFinite(raw) ||
-		raw <= 0 ||
-		(event === '333' && raw < 1) ||
-		raw * 1000 > MAX_SOLVE_TIME_MS
-	) {
-		throw new TRPCError({
-			code: 'BAD_REQUEST',
-			message: 'Rated 3×3 solves must take between 1 and 120 seconds.',
-		});
+	if (raw == null || !Number.isFinite(raw) || raw < 0 || (!dnf && raw === 0)) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid solve time.'});
 	}
 	const expected = dnf ? -1 : raw + (plusTwo ? 2 : 0);
 	if (
@@ -61,65 +53,147 @@ function validateRatedSolve(match: FullMatch, player: FullMatchParticipant, inpu
 	) {
 		throw new TRPCError({code: 'BAD_REQUEST', message: 'The time and penalty do not agree.'});
 	}
+	if (!match.match_session.rated) return {...input, time: expected};
+
+	if (player.disconnected_at && receivedAt - player.disconnected_at.getTime() >= RECONNECT_MS) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'The time to reconnect has expired.'});
+	}
+	const event = match.match_session.game_options.event_type;
+	const ms = Math.round(raw * 1000);
+	if (ms <= 0 || ms / 1000 !== raw || (event === '333' && ms < 1000) || ms > MAX_SOLVE_TIME_MS) {
+		throw new TRPCError({
+			code: 'BAD_REQUEST',
+			message: 'Rated 3×3 solves must take between 1 and 120 seconds.',
+		});
+	}
+	const startedAt = player.solve_started_at?.getTime();
 	if (
-		!player.solve_started_at ||
+		!startedAt ||
 		!start ||
 		!end ||
 		start <= 0 ||
 		end <= start ||
-		Date.now() - player.solve_started_at.getTime() > MAX_SOLVE_TIME_MS + DEVICE_TOLERANCE_MS ||
-		Math.abs(end - start - raw * 1000) > DEVICE_TOLERANCE_MS ||
-		Date.now() - player.solve_started_at.getTime() + DEVICE_TOLERANCE_MS < raw * 1000
+		Math.abs(end - start - ms) > DEVICE_TOLERANCE_MS ||
+		Math.abs(receivedAt - startedAt - ms) > DEVICE_TOLERANCE_MS
 	) {
 		throw new TRPCError({
 			code: 'BAD_REQUEST',
 			message: 'Use the timer to record a rated solve.',
 		});
 	}
-	return expected;
+	if (
+		match.participants.length !== 2 ||
+		input.event_type !== event ||
+		!input.scramble ||
+		input.scramble !== generateScramble(event, getMatchSeed(match.id, round))
+	) {
+		throw new TRPCError({
+			code: 'BAD_REQUEST',
+			message: 'This scramble does not match the current round.',
+		});
+	}
+	return {
+		...input,
+		time: dnf ? -1 : (ms + (plusTwo ? 2000 : 0)) / 1000,
+		started_at: startedAt,
+		ended_at: startedAt + ms,
+	};
 }
 
-export async function createMatchSolve(matchId: string, userId: string, input: SolveInput) {
+async function createMatchSolve(
+	tx: Prisma.TransactionClient,
+	rev: number,
+	match: FullMatch,
+	player: FullMatchParticipant,
+	change: NewMatchSolve,
+) {
+	const input = validateMatchSolve(match, player, change);
+	const session = {
+		user_id: player.user_id,
+		match_id: match.id,
+		game_type: match.match_session.match_type,
+	};
+	let game = await tx.gameSession.findFirst({
+		where: {...session, id: input.game_session_id ?? undefined},
+		select: {id: true},
+	});
+	if (!game) {
+		if (input.game_session_id != null) {
+			throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid game session.'});
+		}
+		game = await tx.gameSession.create({data: session, select: {id: true}});
+	}
+
+	const solve = await insertSolve(tx, rev, player.user_id, {
+		...input,
+		game_session_id: game.id,
+		match_id: match.id,
+		match_participant_id: player.id,
+	});
+	await tx.matchParticipant.update({where: {id: player.id}, data: {solve_started_at: null}});
+	if (change.refreshLastSolveAt) {
+		await tx.userAccount.update({
+			where: {id: player.user_id},
+			data: {last_solve_at: new Date(change.receivedAt)},
+		});
+	}
+	return solve;
+}
+
+function applyMatchPenalty(
+	tx: Prisma.TransactionClient,
+	rev: number,
+	match: FullMatch,
+	player: FullMatchParticipant,
+	change: MatchPenalty,
+) {
+	const last = player.solves.at(-1);
+	if (
+		match.match_session.rated ||
+		!last ||
+		last.id !== change.solveId ||
+		last.dnf ||
+		last.plus_two ||
+		last.raw_time == null
+	) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'This solve cannot be penalized.'});
+	}
+	const dnf = change.penalty === 'dnf';
+	return tx.solve.update({
+		where: {
+			id: last.id,
+			user_id: player.user_id,
+			match_id: match.id,
+			match_participant_id: player.id,
+		},
+		data: {dnf, plus_two: !dnf, time: dnf ? -1 : last.raw_time + 2, rev},
+	});
+}
+
+export async function writeMatchSolve(
+	matchId: string,
+	userId: string,
+	change: NewMatchSolve | MatchPenalty,
+) {
 	const result = await withSyncRev(userId, async (tx, rev) => {
 		const match = await lockActiveMatch(tx, matchId, userId);
 		const player = match?.participants.find((p) => p.user_id === userId);
-		if (!match || !player || player.lost || player.resigned || player.forfeited) {
+		if (!match || !player || player.won || player.lost || player.resigned || player.forfeited) {
 			throw new TRPCError({code: 'BAD_REQUEST', message: 'This match is not active.'});
 		}
-		if (input.id && player.solves.some((solve) => solve.id === input.id)) {
-			throw new TRPCError({code: 'CONFLICT', message: 'This solve has already been saved.'});
-		}
-		const game =
-			input.game_session_id &&
-			(await tx.gameSession.findFirst({
-				where: {id: input.game_session_id, user_id: userId, match_id: matchId},
-				select: {game_type: true},
-			}));
-		if (
-			!game ||
-			game.game_type !== match.match_session.match_type ||
-			input.session_id ||
-			input.trainer_name ||
-			input.training_session_id
-		) {
-			throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid game session.'});
-		}
 
-		const time = match.match_session.rated
-			? validateRatedSolve(match, player, input)
-			: input.time;
-		const solve = await insertSolve(tx, rev, userId, {
-			...input,
-			time,
-			match_participant_id: player.id,
-		});
-		await tx.matchParticipant.update({where: {id: player.id}, data: {solve_started_at: null}});
-		player.solves.push({
+		const solve =
+			change.kind === 'create'
+				? await createMatchSolve(tx, rev, match, player, change)
+				: await applyMatchPenalty(tx, rev, match, player, change);
+
+		const index = change.kind === 'create' ? player.solves.length : player.solves.length - 1;
+		player.solves[index] = {
 			...solve,
 			event_type: solve.event_type ?? '',
 			scramble: solve.scramble ?? '',
-			ended_at: Number(solve.ended_at),
-		});
+			ended_at: solve.ended_at === null ? null : Number(solve.ended_at),
+		};
 		if (!(await saveStandings(tx, match, 'SCORE'))) {
 			throw new TRPCError({code: 'BAD_REQUEST', message: 'This match is not active.'});
 		}
@@ -129,9 +203,9 @@ export async function createMatchSolve(matchId: string, userId: string, input: S
 	if (getSocketIO()) {
 		try {
 			if (!result.rated) {
-				emitMatchUpdate('opponentSolveSaved', {id: matchId}, result.user, {
-					time: result.solve.time,
-				});
+				const event =
+					change.kind === 'create' ? 'opponentSolveSaved' : 'opponentSolveUpdated';
+				emitMatchUpdate(event, {id: matchId}, result.user, {time: result.solve.time});
 			}
 			await sendMatchUpdateById(matchId);
 		} catch (error) {

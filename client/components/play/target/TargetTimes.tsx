@@ -3,12 +3,13 @@ import {GameContext} from '@/components/play/game/Game';
 import {MatchContext} from '@/components/play/match/Match';
 import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import {Button} from '@/components/ui/button';
-import {updateMatchSolve} from '@/db/solves/update';
+import {updateSoloGameSolve} from '@/db/solves/update';
 import {MatchSolve} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
-import {socketClient} from '@/util/socket/socketio';
 import {getTimeString} from '@/util/time';
+import {toastError} from '@/util/toast';
+import {trpc} from '@/util/trpc';
 import {clsx} from 'clsx';
 import React, {ReactNode, useContext} from 'react';
 
@@ -157,14 +158,19 @@ export function PenaltyButtons({solve}: {solve: MatchSolve}) {
 	async function apply(penalty: 'dnf' | 'plus_two') {
 		setSaving(true);
 		try {
-			const updated = {...solve, [penalty]: true};
-			await updateMatchSolve(updated, {[penalty]: true});
 			if (match) {
-				const event = penalty === 'dnf' ? 'playedDnfSolve' : 'playerPlusTwoSolve';
-				socketClient().emit(event, match.id, {time: updated.time});
+				await trpc.solve.applyMatchPenalty.mutate({
+					matchId: match.id,
+					solveId: solve.id,
+					penalty,
+				});
 			} else {
+				const updated = {...solve, [penalty]: true};
+				await updateSoloGameSolve(updated, {[penalty]: true});
 				setSolves((solves) => solves.map((s) => (s.id === updated.id ? updated : s)));
 			}
+		} catch (error) {
+			toastError(error instanceof Error ? error.message : 'Could not apply penalty.');
 		} finally {
 			setSaving(false);
 		}

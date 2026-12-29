@@ -84,7 +84,7 @@ async function deleteSolveOnServer(solve: Solve) {
 	}
 }
 
-export async function updateMatchSolve(solve: MatchSolve, input: Partial<MatchSolve>) {
+export async function updateSoloGameSolve(solve: MatchSolve, input: Partial<MatchSolve>) {
 	updateSolveTime(solve);
 	await saveSolveUpdate(solve.id, input, solve.time);
 }
