@@ -1,21 +1,18 @@
 import BlitzRound from '@/components/play/blitz/BlitzRound';
+import BlitzTimes from '@/components/play/blitz/BlitzTimes';
 import GameCard from '@/components/play/game/GameCard';
+import GameExitButton from '@/components/play/game/GameExitButton';
 import {BlitzIcon} from '@/components/play/game/GameIcons';
+import {SinglePlayerTitle} from '@/components/play/game/SinglePlayer';
 import {Button} from '@/components/ui/button';
-import {
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogTitle,
-	DialogTrigger,
-} from '@/components/ui/dialog';
-import {blitzScore, BlitzSolve, blitzTimeMs} from '@/shared/blitz';
+import {Dialog, DialogContent, DialogTrigger} from '@/components/ui/dialog';
+import {blitzScore, BlitzSolve} from '@/shared/blitz';
 import {generateUUID} from '@/shared/code';
 import {GameType} from '@/shared/match/consts';
 import {api} from '@/util/api';
-import {getTimeString} from '@/util/time';
 import {ArrowsClockwise, Trophy} from 'phosphor-react';
 import React, {useState} from 'react';
+import './blitz.css';
 
 interface Result {
 	solves: BlitzSolve[];
@@ -47,10 +44,18 @@ export default function Blitz() {
 			<DialogTrigger asChild>
 				<GameCard gameType={GameType.BLITZ} best={best} />
 			</DialogTrigger>
-			<DialogContent fullSize noPadding aria-describedby={undefined}>
-				<DialogTitle className="sr-only">Blitz</DialogTitle>
+			<DialogContent
+				fullSize
+				noPadding
+				hideCloseButton
+				aria-describedby={undefined}
+				className="blitz overflow-x-hidden overflow-y-auto border-0"
+			>
+				<SinglePlayerTitle>
+					<BlitzIcon className="size-7" /> Blitz
+				</SinglePlayerTitle>
 				{save.variables ? (
-					<div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-6 px-6 py-16 text-center">
+					<div className="mx-auto flex min-h-full max-w-md flex-col justify-center gap-6 px-6 pt-24 pb-16 text-center">
 						<BlitzResult
 							solves={save.variables.solves}
 							previousBest={save.data?.previousBest}
@@ -66,15 +71,7 @@ export default function Blitz() {
 							</Button>
 						)}
 						<div className="flex flex-col gap-3 min-[380px]:flex-row">
-							<DialogClose asChild>
-								<Button
-									variant="secondary"
-									size="lg"
-									className="min-[380px]:flex-1"
-								>
-									Back to Play
-								</Button>
-							</DialogClose>
+							<GameExitButton size="lg" className="min-[380px]:flex-1" />
 							<Button size="lg" className="min-[380px]:flex-1" onClick={save.reset}>
 								<ArrowsClockwise weight="bold" /> Play again
 							</Button>
@@ -94,8 +91,9 @@ function BlitzResult({solves, previousBest}: Result) {
 	return (
 		<>
 			<div role="status">
-				<div className="text-text/65 flex items-center justify-center gap-2 font-medium">
-					<BlitzIcon className="size-6" /> Blitz · Time’s up
+				<BlitzIcon className="motion-safe:animate-in motion-safe:zoom-in-75 mx-auto mb-4 size-20 drop-shadow-[0_4px_24px_#8b5cf688] duration-300" />
+				<div className="blitz-accent text-sm font-semibold tracking-widest uppercase">
+					Time’s up
 				</div>
 				<h2 className="mt-4 text-5xl font-semibold tracking-tight">
 					{score} {score === 1 ? 'solve' : 'solves'}
@@ -107,21 +105,7 @@ function BlitzResult({solves, previousBest}: Result) {
 					</p>
 				)}
 			</div>
-			{solves.length > 0 && (
-				<ol
-					aria-label="Solve times"
-					className="bg-tmo-module/5 flex flex-wrap justify-center gap-x-4 gap-y-2 rounded-xl p-4 text-sm tabular-nums"
-				>
-					{solves.map((solve, index) => (
-						<li key={index}>
-							{solve.penalty === 'DNF'
-								? 'DNF'
-								: getTimeString(blitzTimeMs(solve) / 1000)}
-							{solve.penalty === '+2' && '+'}
-						</li>
-					))}
-				</ol>
-			)}
+			<BlitzTimes solves={solves} />
 		</>
 	);
 }

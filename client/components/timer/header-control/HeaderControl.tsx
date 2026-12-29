@@ -53,6 +53,7 @@ export default function HeaderControl() {
 	const context = useTimerContext();
 	const {focusMode, eventType} = context;
 	const headerOptions = context.headerOptions || {};
+	const isGame = !!headerOptions.exitButton;
 
 	const mobileMode = useGeneral('mobile_mode');
 	const shortLandscape = useGeneral('short_landscape');
@@ -172,9 +173,10 @@ export default function HeaderControl() {
 
 	const timerTypeDropdown = !focusMode && !headerOptions.hideTimerType && !compactInput && (
 		<div className="flex items-center gap-1">
-			{modeIndicators}
+			{!isGame && modeIndicators}
 			<SelectField
 				label="Timer input type"
+				openLeft={isGame}
 				value={timerType}
 				onValueChange={changeTimerType}
 				options={timerTypeOptions.map(({value, text, disabled}) => ({
@@ -195,9 +197,10 @@ export default function HeaderControl() {
 		<SessionSwitcher searchable={!mobileMode} />
 	);
 
-	let topRightButton = (
+	let timerMenu = (
 		<ActionMenu
 			noMargin
+			openLeft={isGame}
 			options={[
 				{
 					text: 'Full Screen',
@@ -258,21 +261,32 @@ export default function HeaderControl() {
 	);
 
 	if (focusMode) {
-		topRightButton = (
+		timerMenu = (
 			<Button
 				variant="ghost"
 				onClick={() => toggleSetting('focus_mode')}
 				size="icon"
 				aria-label="Exit focus mode"
 			>
-				<X />
+				{isGame ? <CrosshairSimple /> : <X />}
 			</Button>
 		);
 	}
 
 	const showGuestHeader = !me && !focusMode;
+	const timerControls = (
+		<>
+			{compactInput && !isGame && (
+				<div className="flex h-9 items-center">{modeIndicators}</div>
+			)}
+			{timerTypeDropdown}
+			{timerMenu}
+			{isGame && modeIndicators}
+		</>
+	);
 	const leftControls = (
 		<>
+			{isGame && timerControls}
 			{headerOptions.customHeadersLeft}
 			{sessionSwitcher}
 			{cubePicker}
@@ -288,16 +302,16 @@ export default function HeaderControl() {
 	);
 	const rightControls = (
 		<>
-			{compactInput && <div className="flex h-9 items-center">{modeIndicators}</div>}
-			{timerTypeDropdown}
-			{topRightButton}
+			{!isGame && timerControls}
 			{!focusMode && headerOptions?.customHeadersRight}
+			{headerOptions.exitButton}
 		</>
 	);
+	const dimControls = !!context.timeStartedAt && !headerOptions.customHeadersLeft;
 	const headerClass = clsx(
 		'top-0 z-30 transition-opacity duration-200 ease-in-out focus-within:z-[10000]',
 		mobileMode ? 'relative shrink-0' : 'absolute',
-		{'pointer-events-none opacity-10': !!context.timeStartedAt && !headerOptions.customHeadersLeft},
+		{'pointer-events-none opacity-10': dimControls && !isGame},
 	);
 
 	return (
@@ -316,21 +330,23 @@ export default function HeaderControl() {
 						headerClass,
 						'box-border grid w-full grid-cols-3 justify-between p-5',
 						{
-							'!grid-cols-[auto_minmax(0,1fr)_auto]': (!me && mobileMode) || !!headerOptions.customHeadersLeft,
+							'!grid-cols-[auto_minmax(0,1fr)_auto]': !me && mobileMode,
+							'!grid-cols-[minmax(0,1fr)_auto_auto]': isGame,
 							'px-3': !!headerOptions.customHeadersLeft && mobileMode,
 							'short:p-2.5': !mobileMode,
 						},
 					)}
 				>
-					<div className="flex items-center gap-2.5">{leftControls}</div>
-					<div className="flex items-center justify-center">{aboutLink}</div>
 					<div
-						className={clsx('flex items-start justify-end gap-2.5', {
-							'pr-12': headerOptions.reserveCloseButtonSpace,
+						className={clsx('flex items-center gap-2.5', {
+							'flex-wrap pr-2.5': isGame,
+							'pointer-events-none opacity-10': isGame && dimControls,
 						})}
 					>
-						{rightControls}
+						{leftControls}
 					</div>
+					<div className="flex items-center justify-center">{aboutLink}</div>
+					<div className="flex items-center justify-end gap-2.5">{rightControls}</div>
 				</div>
 			)}
 			<Dialog

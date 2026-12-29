@@ -1,4 +1,4 @@
-import {COLOR_MAP} from '@/components/modules/scramble/ScrambleVisual';
+import ScrambledCube from '@/components/play/game/ScrambledCube';
 import {getNewScramble} from '@/components/timer/helpers/scramble';
 import SmartScramble from '@/components/timer/time-display/timer-scramble/SmartScramble';
 import Timer, {useTimerContext} from '@/components/timer/Timer';
@@ -7,7 +7,6 @@ import {getAverage} from '@/db/solves/stats/solves/average/get-average';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
-import {layoutCube} from '@/util/scramble/visual/cube';
 import {getTimeString} from '@/util/time';
 import {ArrowsClockwise, Fire, Trophy} from 'phosphor-react';
 import React, {useEffect, useState} from 'react';
@@ -130,7 +129,11 @@ function WarmupScramble({refresh}: {refresh: () => void}) {
 			</div>
 			<div className="flex min-h-20 items-center gap-4 sm:gap-6">
 				{scramble && !smartCubeNeedsSolve && (
-					<ScrambledCube key={scramble} scramble={scramble} />
+					<ScrambledCube
+						key={scramble}
+						scramble={scramble}
+						className="motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:spin-in-[-12deg] size-16 shrink-0 drop-shadow-lg sm:size-20"
+					/>
 				)}
 				<div
 					aria-label="Scramble"
@@ -148,42 +151,6 @@ function WarmupScramble({refresh}: {refresh: () => void}) {
 		</div>
 	);
 }
-
-const ScrambledCube = React.memo(function ScrambledCube({scramble}: {scramble: string}) {
-	const faces = layoutCube(scramble, 3);
-	if (!faces?.U || !faces.R) return null;
-
-	function face(stickers: string[], transform: string) {
-		return (
-			<g transform={transform}>
-				<rect width="30" height="30" fill="#15161b" rx="1.5" />
-				{stickers.map((color, index) => (
-					<rect
-						key={index}
-						x={(index % 3) * 10 + 0.7}
-						y={Math.floor(index / 3) * 10 + 0.7}
-						width="8.6"
-						height="8.6"
-						rx="1.2"
-						fill={COLOR_MAP[color]}
-					/>
-				))}
-			</g>
-		);
-	}
-
-	return (
-		<svg
-			aria-hidden
-			viewBox="-1 -1 62 68"
-			className="motion-safe:animate-in motion-safe:zoom-in-75 motion-safe:spin-in-[-12deg] size-16 shrink-0 drop-shadow-lg sm:size-20"
-		>
-			{face(faces.U, 'matrix(1 .55 -1 .55 30 0)')}
-			{face(faces.F, 'matrix(1 .55 0 1.1 0 16.5)')}
-			{face(faces.R, 'matrix(1 -.55 0 1.1 30 33)')}
-		</svg>
-	);
-});
 
 export function WarmupStats({times}: {times: number[]}) {
 	const valid = times.filter((time) => time >= 0);

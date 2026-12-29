@@ -99,7 +99,8 @@ export default function Timer(props: TimerProps) {
 	let timerLayout = props.timerLayout || useSettings('timer_layout');
 
 	const bottomLayout = useBottomLayoutFits(
-		timerLayout === 'bottom' &&
+		!props.customLayout &&
+			timerLayout === 'bottom' &&
 			!mobileMode &&
 			!focusMode &&
 			!loading &&
@@ -259,10 +260,35 @@ export default function Timer(props: TimerProps) {
 		'[view-transition-name:timer-main]': mobileMode,
 	});
 	const mainTimeClass = clsx({
+		'w-full': props.customLayout && manualEntry && !isSmart && !isSmartTimer,
 		'@container flex w-[95%] max-w-[580px] flex-row items-center justify-between':
 			(isSmart || isSmartTimer) && !mobileMode,
 		'flex w-full flex-col items-center gap-2': (isSmart || isSmartTimer) && mobileMode,
 	});
+
+	const display = (
+		<div className={mainTimeClass}>
+			<TimeDisplay />
+			{smartDevicePanel}
+		</div>
+	);
+
+	const CustomLayout = props.customLayout;
+	if (CustomLayout) {
+		return (
+			<TimerContext.Provider value={context}>
+				<KeyWatcher>
+					<div className="flex min-h-full flex-col">
+						<CustomLayout>
+							{display}
+							{props.children}
+						</CustomLayout>
+						{mobileManualEntry && <div className="pb-4" ref={setMobileNumpadSlot} />}
+					</div>
+				</KeyWatcher>
+			</TimerContext.Provider>
+		);
+	}
 
 	const timeBar = (
 		<div ref={bottomLayout.mainRef} data-timer-main className={mainClass}>
@@ -273,10 +299,7 @@ export default function Timer(props: TimerProps) {
 					</div>
 				)}
 				<TimerScramble />
-				<div className={mainTimeClass}>
-					<TimeDisplay />
-					{smartDevicePanel}
-				</div>
+				{display}
 			</div>
 		</div>
 	);

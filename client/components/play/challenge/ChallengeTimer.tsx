@@ -1,3 +1,4 @@
+import GameExitButton from '@/components/play/game/GameExitButton';
 import FirstSolveHint from '@/components/timer/time-display/FirstSolveHint';
 import Timer from '@/components/timer/Timer';
 import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
@@ -22,8 +23,11 @@ export default function ChallengeTimer({title, event, scramble, onClose, onSolve
 				if (!open) onClose();
 			}}
 		>
-			<DialogContent fullSize noPadding aria-describedby={undefined}>
-				<DialogTitle className="absolute top-5 left-5 z-20 text-sm">{title}</DialogTitle>
+			<DialogContent fullSize noPadding hideCloseButton aria-describedby={undefined}>
+				<div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-3 p-5">
+					<DialogTitle className="m-0 text-sm">{title}</DialogTitle>
+					<GameExitButton />
+				</div>
 				<Timer
 					inDialog
 					focusMode
