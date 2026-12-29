@@ -8,6 +8,7 @@ import {
 } from '@/components/layout/Routes';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
+import {toastError} from '@/util/toast';
 import {whenIdle} from '@/util/when_idle';
 import React, {useEffect, useState} from 'react';
 import {
@@ -16,6 +17,7 @@ import {
 	Redirect,
 	Route,
 	RouteComponentProps,
+	useHistory,
 	useLocation,
 } from 'react-router-dom';
 
@@ -46,7 +48,7 @@ function usePreloadPages(page: PageContext | undefined) {
 	const inApp = !!page && !page.standalone && (!!me || !page.renderBeforeAppLoad);
 
 	useEffect(() => {
-		if (pagesPreloaded || !appLoaded || !inApp) {
+		if (pagesPreloaded || !appLoaded || !inApp || !navigator.onLine) {
 			return;
 		}
 		pagesPreloaded = true;
@@ -65,6 +67,7 @@ function usePreloadPages(page: PageContext | undefined) {
 
 export function PageRoutes() {
 	const location = useLocation();
+	const history = useHistory();
 	const [shownLocation, setShownLocation] = useState(location);
 
 	const nextPage = findPage(location.pathname);
@@ -80,18 +83,21 @@ export function PageRoutes() {
 		}
 
 		let cancelled = false;
-		loadPage(nextPage)
-			.catch(() => undefined)
-			.then(() => {
-				if (!cancelled) {
-					setShownLocation(location);
-				}
-			});
+		loadPage(nextPage).then(
+			() => {
+				if (!cancelled) setShownLocation(location);
+			},
+			() => {
+				if (cancelled) return;
+				toastError('Connect to the internet to open this page.');
+				history.replace(shownLocation);
+			},
+		);
 
 		return () => {
 			cancelled = true;
 		};
-	}, [waiting, nextPage, location]);
+	}, [waiting, nextPage, location, history, shownLocation]);
 
 	const current = waiting ? shownLocation : location;
 	usePreloadPages(findPage(current.pathname));

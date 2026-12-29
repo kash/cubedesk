@@ -9,11 +9,7 @@ import {
 } from '@/components/layout/Routes';
 import {PageRoutes} from '@/components/map-route';
 import reducers from '@/reducers/reducers';
-import {
-	getClientEntryAssets,
-	getClientPreloadFiles,
-	hasClientManifest,
-} from '@/server/client_assets';
+import {getClientEntryAssets, getClientFiles, hasClientManifest} from '@/server/client_assets';
 import {ErrorCode} from '@/server/constants/errors';
 import htmlTemplate, {
 	APP_HTML_PLACEHOLDER,
@@ -23,6 +19,7 @@ import htmlTemplate, {
 	STATE_PLACEHOLDER,
 } from '@/server/html_template';
 import {initUserAccount} from '@/server/models/store';
+import {practiceWorker} from '@/server/offline';
 import {getDemoScramble, startDemoScrambles} from '@/server/services/demo-scrambles';
 import {logger} from '@/server/services/logger';
 import {createTRPCContext} from '@/server/trpc/context';
@@ -92,7 +89,9 @@ function getPreloadLinks(page: PageContext): string {
 	let links = preloadLinksByPage.get(page);
 	if (links === undefined) {
 		const entry = getClientEntryAssets();
-		const files = entry ? [entry.jsFile, ...getClientPreloadFiles(getPageSources(page))] : [];
+		const files = entry
+			? [entry.jsFile, ...getClientFiles(getPageSources(page), 'preload')]
+			: [];
 		links = files
 			.map((file) => `<link rel="modulepreload" href="${getAssetUri(distBase, file)}">`)
 			.join('');
@@ -231,6 +230,21 @@ export function mapPathToPage() {
 		throw new Error(
 			'Client build manifest is missing. Run pnpm build before starting the server.',
 		);
+	}
+
+	if (!isDev) {
+		const paths = ['/', '/solves', '/stats', '/settings/timer'];
+		const sources = routes.flatMap((route) =>
+			!('redirect' in route) && paths.includes(route.path) ? getPageSources(route) : [],
+		);
+		const files = getClientFiles(sources, 'offline').map((file) => getAssetUri(distBase, file));
+		const shell = getPageTemplate().replace(PLACEHOLDER_PATTERN, (key) =>
+			key === STATE_PLACEHOLDER ? 'null' : '',
+		);
+		const worker = practiceWorker(files, shell, paths);
+		global.app.get('/sw.js', (_req, res) => {
+			res.set('Cache-Control', 'no-cache').type('application/javascript').send(worker);
+		});
 	}
 
 	startDemoScrambles();

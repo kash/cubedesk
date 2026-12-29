@@ -17,6 +17,7 @@ import {api} from '@/util/api';
 import {cn} from '@/util/cn';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {getFullFormattedDate} from '@/util/dates';
+import {useOnline} from '@/util/hooks/useOnline';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
@@ -42,11 +43,12 @@ export default function SolveInfo(props: Props) {
 	const dbSolve = fetchSolve(solveId);
 	const localSolve = dbSolve ?? props.solve;
 	const demoSolve = localSolve?.demo_mode;
+	const online = useOnline();
 	const details = api.solve.get.useQuery(
 		{id: solveId},
-		{enabled: !demoSolve, retry: false, refetchOnWindowFocus: false, gcTime: 0},
+		{enabled: !demoSolve && online, retry: false, refetchOnWindowFocus: false, gcTime: 0},
 	);
-	const solve = demoSolve ? localSolve : details.data;
+	const solve = details.data ? {...details.data, ...localSolve} : localSolve;
 	const user = solve?.user;
 	const share = api.solve.share.useMutation();
 
@@ -96,14 +98,14 @@ export default function SolveInfo(props: Props) {
 	}
 
 	function toggleEditMode() {
-		if (editMode && !demoSolve) {
+		if (editMode && !demoSolve && online) {
 			void details.refetch();
 		}
 
 		setEditMode(!editMode);
 	}
 
-	if (!demoSolve && details.isFetching) {
+	if (!localSolve && details.isFetching) {
 		return (
 			<div className="relative pt-5">
 				<Loading />
@@ -111,7 +113,7 @@ export default function SolveInfo(props: Props) {
 		);
 	}
 
-	if (!demoSolve && details.isError) {
+	if (!localSolve && details.isError) {
 		return (
 			<div className="text-text flex flex-col items-center gap-4 py-8">
 				<p>Could not load this solve. Please try again.</p>
@@ -234,7 +236,7 @@ export default function SolveInfo(props: Props) {
 		},
 	];
 
-	const shareLink = !demoSolve && (
+	const shareLink = !demoSolve && online && (
 		<Button variant="secondary" onClick={copyShareLink} disabled={share.isPending}>
 			Share Link
 			<Copy weight="bold" aria-hidden="true" />

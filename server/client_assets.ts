@@ -5,6 +5,8 @@ interface ManifestChunk {
 	file: string;
 	css?: string[];
 	imports?: string[];
+	dynamicImports?: string[];
+	assets?: string[];
 	isEntry?: boolean;
 }
 
@@ -48,14 +50,19 @@ function getChunkKey(source: string, chunks: Manifest): string | null {
 	return null;
 }
 
-function collectStaticImports(chunks: Manifest, key: string, visited: Set<string>) {
+function collectImports(chunks: Manifest, key: string, visited: Set<string>, offline: boolean) {
 	if (visited.has(key) || !chunks[key]) {
 		return;
 	}
 
 	visited.add(key);
 	for (const imported of chunks[key].imports || []) {
-		collectStaticImports(chunks, imported, visited);
+		collectImports(chunks, imported, visited, offline);
+	}
+	if (offline && key !== ENTRY_SOURCE) {
+		for (const imported of chunks[key].dynamicImports ?? []) {
+			collectImports(chunks, imported, visited, offline);
+		}
 	}
 }
 
@@ -78,21 +85,26 @@ export function getClientEntryAssets(source = ENTRY_SOURCE): ClientEntryAssets |
 	};
 }
 
-export function getClientPreloadFiles(pageSources: string[]): string[] {
+export function getClientFiles(pageSources: string[], mode: 'preload' | 'offline'): string[] {
 	const chunks = getManifest();
-	if (!chunks?.[ENTRY_SOURCE]) {
-		return [];
-	}
+	const entry = getClientEntryAssets();
+	if (!chunks || !entry) return [];
 
 	const keys = new Set<string>();
-	collectStaticImports(chunks, ENTRY_SOURCE, keys);
-	for (const source of pageSources) {
+	for (const source of [ENTRY_SOURCE, ...pageSources]) {
 		const key = getChunkKey(source, chunks);
-		if (key) {
-			collectStaticImports(chunks, key, keys);
-		}
+		if (key) collectImports(chunks, key, keys, mode === 'offline');
 	}
 
-	keys.delete(ENTRY_SOURCE);
-	return Array.from(keys, (key) => chunks[key].file);
+	if (mode === 'preload') {
+		keys.delete(ENTRY_SOURCE);
+		return Array.from(keys, (key) => chunks[key].file);
+	}
+
+	const files = new Set(entry.cssFiles);
+	for (const key of keys) {
+		files.add(chunks[key].file);
+		for (const asset of chunks[key].assets ?? []) files.add(asset);
+	}
+	return Array.from(files);
 }

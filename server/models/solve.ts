@@ -27,6 +27,7 @@ export const miniSolveSelect = {
 	trainer_name: true,
 	bulk: true,
 	scramble: true,
+	notes: true,
 	from_timer: true,
 	training_session_id: true,
 	dnf: true,

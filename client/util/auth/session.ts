@@ -7,6 +7,7 @@ import {
 	getDemoDatabase,
 	setActiveUserId,
 } from '@/db/persist/database';
+import {forgetPracticeAccount} from '@/db/persist/offline';
 import {getSessionDb} from '@/db/sessions/init';
 import {getSettingsDb} from '@/db/settings/init';
 import {clearLocalSettings} from '@/db/settings/local';
@@ -105,6 +106,7 @@ async function clearAccount(userId: string, reason: SessionEnd) {
 	}
 
 	try {
+		forgetPracticeAccount(userId);
 		if (reason !== 'logout') clearLocalSettings(userId);
 	} catch (error) {
 		failed = true;
@@ -112,6 +114,9 @@ async function clearAccount(userId: string, reason: SessionEnd) {
 	}
 
 	try {
+		if (reason === 'deleted') {
+			await getDemoDatabase()?.pendingSolves.where('userId').equals(userId).delete();
+		}
 		await Promise.race([
 			clearStoredAccount(userId),
 			new Promise<never>((_, reject) =>

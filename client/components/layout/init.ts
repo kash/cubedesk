@@ -6,6 +6,8 @@ import {disablePersistence, getActiveUserId, ownsLocalData} from '@/db/persist/d
 import {loadDemoSolves} from '@/db/persist/demo';
 import {removeLegacyLocalData} from '@/db/persist/legacy';
 import {holdTabLock} from '@/db/persist/locks';
+import {rememberPracticeAccount} from '@/db/persist/offline';
+import {startPracticeSync} from '@/db/persist/practice';
 import {loadLocalSnapshot, refetchSolvesAndSessions} from '@/db/persist/sync';
 import {initSessionDb} from '@/db/sessions/init';
 import {initSettingsDb, SettingValue} from '@/db/settings/init';
@@ -72,14 +74,16 @@ export async function initAppData(
 
 	const promises: Promise<unknown>[] = [
 		initStatsModule(dispatch, bootstrap),
-		initSettings(me.id, bootstrap),
+		initSettings(me, bootstrap),
 		initSolvesAndSessions(me),
 	];
 
 	// Not needed to show the app, so loaded in the background. Trainer data loads when something first needs it.
-	getAllFriends(dispatch).catch((error) => {
-		console.error('Could not load friends', error);
-	});
+	if (navigator.onLine) {
+		getAllFriends(dispatch).catch((error) => {
+			console.error('Could not load friends', error);
+		});
+	}
 
 	try {
 		await Promise.all(promises);
@@ -99,12 +103,12 @@ async function initSolvesAndSessions(me: UserAccount) {
 	if (local) {
 		initSolveDb(local.solves);
 		initSessionDb(local.sessions);
-		if (local.current) {
-			return;
-		}
 	}
 
-	void refetchSolvesAndSessions(me, {hasLocalData: !!local});
+	if (navigator.onLine && !local?.current) {
+		void refetchSolvesAndSessions(me, {hasLocalData: !!local});
+	}
+	startPracticeSync(me.id);
 }
 
 /**
@@ -139,7 +143,8 @@ async function initStatsModule(dispatch: Dispatch<any>, bootstrap: AppBootstrap 
 	dispatch(initStatsModuleStore(statsModule));
 }
 
-async function initSettings(userId: string, bootstrap: AppBootstrap | null) {
+async function initSettings(me: UserAccount, bootstrap: AppBootstrap | null) {
+	const userId = me.id;
 	const backendSettings = (bootstrap ? bootstrap.settings : await trpc.setting.get.query()) ?? {};
 
 	if (getActiveUserId() !== userId) return;
@@ -167,6 +172,7 @@ async function initSettings(userId: string, bootstrap: AppBootstrap | null) {
 	}
 
 	initSettingsDb(settings);
+	rememberPracticeAccount(me, settings);
 }
 
 async function getAllFriends(dispatch) {

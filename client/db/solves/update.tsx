@@ -1,5 +1,6 @@
 import {getStore} from '@/components/store';
 import {deleteDemoSolve, saveDemoSolve} from '@/db/persist/demo';
+import {queuePracticeChange} from '@/db/persist/practice';
 import {beginOp, LocalOp} from '@/db/persist/writes';
 import {getSolveDb} from '@/db/solves/init';
 import {checkForCurrentAverageUpdate} from '@/db/solves/stats/solves/cache/average-cache';
@@ -18,6 +19,7 @@ import {trpc} from '@/util/trpc';
 
 export async function createSolveDb(solveInput: Solve) {
 	const solve = sanitizeSolve(solveInput);
+	if (solveInput.from_timer && !solve.session_id) solve.from_timer = true;
 	const stored = getSolveDb().insert({
 		...solve,
 	});
@@ -26,8 +28,12 @@ export async function createSolveDb(solveInput: Solve) {
 
 	if (solve.demo_mode) {
 		saveDemoSolve(stored);
-		await createDemoSolve();
+		if (navigator.onLine) await createDemoSolve();
 		return;
+	}
+
+	if (stored.from_timer) {
+		return queuePracticeChange(stored, 'create');
 	}
 
 	const op = beginOp('solve.create', {putSolves: [stored]});
@@ -47,20 +53,19 @@ async function createDemoSolve() {
 
 	try {
 		await trpc.demoSolve.create.mutate({demo_session_id: browserSessionId});
-	} catch (e) {
-		toastError('Could not save solve. Please check your connection.');
+	} catch (error) {
+		console.warn('Could not record demo activity', error);
 	}
 }
 
-/**
- * Removes the solve right away, then deletes it on the server in the background. Restores it if the server fails.
- */
 export function deleteSolveDb(solve: Solve) {
 	getSolveDb().remove(solve.id);
 	postProcessDbUpdate(solve, {type: 'delete'});
 
 	if (solve.demo_mode) {
 		deleteDemoSolve(solve.id);
+	} else if (solve.from_timer) {
+		void queuePracticeChange(solve, 'delete');
 	} else {
 		void deleteSolveOnServer(solve);
 	}
@@ -105,6 +110,8 @@ export async function updateSolveDb(solve: Solve, input: Partial<Solve> = {}) {
 
 	if (solve.demo_mode && updated) {
 		saveDemoSolve(updated);
+	} else if (updated?.from_timer) {
+		return queuePracticeChange(updated, input);
 	} else if (updated) {
 		op = beginOp('solve.update', {putSolves: [updated]});
 		await op.durable;

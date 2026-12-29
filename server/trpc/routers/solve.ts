@@ -1,6 +1,7 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import type {SolveInput} from '@/types/solve';
 import {createMatchSolve} from '@/server/match/update/solve';
+import {practiceChange, syncPracticeChange} from '@/server/models/practice';
 import {
 	createSolve,
 	deleteSolve,
@@ -106,6 +107,10 @@ async function assertMatchEditable(prisma: PrismaClient, matchId: string, userId
 }
 
 export const solveRouter = router({
+	sync: protectedProcedure
+		.input(practiceChange)
+		.mutation(({ctx, input}) => syncPracticeChange(ctx.prisma, ctx.user.id, input)),
+
 	list: protectedProcedure.query(async ({ctx}) => {
 		const solves = await ctx.prisma.solve.findMany({
 			where: {

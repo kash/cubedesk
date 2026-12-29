@@ -40,7 +40,8 @@ function startAppData(me: UserAccount, dispatch: Dispatch<any>, callback: () => 
 	}
 	appDataStarted = true;
 
-	initSocketIO();
+	if (navigator.onLine) initSocketIO();
+	else window.addEventListener('online', initSocketIO, {once: true});
 	initAppData(me, dispatch, callback);
 }
 
