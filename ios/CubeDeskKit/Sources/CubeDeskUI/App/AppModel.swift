@@ -6,7 +6,7 @@ import Observation
 import SwiftUI
 
 public enum AppTab: String, Hashable, CaseIterable, Sendable {
-	case timer, solves, stats, trainer, settings
+	case timer, solves, stats, trainer, play
 }
 
 @MainActor
@@ -19,6 +19,7 @@ public final class AppModel {
 		didSet { if tab == .timer { Haptics.shared.prepare() } else { Haptics.shared.rest() } }
 	}
 
+	public var showsSettings = false
 	var fadesTabBar = false
 	var ignoresTaps = false
 	var undoLift: CGFloat = 0

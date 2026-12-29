@@ -35,7 +35,10 @@ enum LaunchOptions {
 				? SmartTimerManager(simulating: [SimulatedSmartTimer()], defaults: preferences)
 				: SmartTimerManager()
 		)
-		if let tab = environment["CUBEDESK_TAB"].flatMap(AppTab.init) { model.tab = tab }
+		if let tab = environment["CUBEDESK_TAB"] {
+			if tab == "settings" { model.showsSettings = true }
+			else if let selection = AppTab(rawValue: tab) { model.tab = selection }
+		}
 		return model
 	}
 	#else

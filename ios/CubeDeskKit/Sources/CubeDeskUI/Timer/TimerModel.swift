@@ -17,7 +17,6 @@ final class TimerModel {
 	let scramble: ScrambleModel
 	private let timerLatest: LatestSolve
 	private(set) var practice: PracticeSession?
-	var showsPlay = false
 	var ranked: RankedSession?
 	var latest: LatestSolve { practice?.latest ?? timerLatest }
 	private var savedKeypad = TimeKeypad()
@@ -157,7 +156,7 @@ extension TimerModel {
 		cube.follow(
 			scramble: practice?.scramble ?? scramble.text,
 			eventType: practice?.set.eventType ?? context.eventType,
-			startsWithTurns: !showsPlay && (practice.map { !$0.isPresenting } ?? isOnScreen) && input == .smartCube
+			startsWithTurns: (practice.map { !$0.isPresenting } ?? isOnScreen) && input == .smartCube
 		)
 	}
 
@@ -170,7 +169,7 @@ extension TimerModel {
 		touches.acceptsHolds = { [weak self] in
 			guard let self else { return false }
 			if let ranked { return ranked.canStart && input == .touch && !app.ignoresTaps }
-			if showsPlay { return false }
+			if app.tab == .play { return false }
 			return input == .touch && !usesKeypad && sheet == nil && practice?.isPresenting != true
 		}
 		touches.acceptsTaps = { [weak self] in
@@ -206,7 +205,7 @@ extension TimerModel {
 		cube.onOutcome = { [weak self] in self?.handle($0) }
 		smartTimer.acceptsEvents = { [weak self] in
 			guard let self else { return false }
-			if showsPlay { return engine.isActive || ranked?.canStart == true }
+			if app.tab == .play { return engine.isActive || ranked?.canStart == true }
 			return engine.isActive || (practice.map { !$0.isPresenting } ?? (app.tab != .trainer))
 		}
 		smartTimer.inspects = { [settings] in settings.inspection }
@@ -338,7 +337,7 @@ extension TimerModel {
 
 extension TimerModel {
 	var canUseShortcuts: Bool {
-		!showsPlay && (practice.map { !$0.isPresenting } ?? isOnScreen) && showsChrome && sheet == nil
+		ranked == nil && (practice.map { !$0.isPresenting } ?? isOnScreen) && showsChrome && sheet == nil
 			&& latest.solveToDelete == nil && app.accountStep == nil
 	}
 

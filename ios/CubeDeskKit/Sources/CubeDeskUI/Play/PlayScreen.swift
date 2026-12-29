@@ -3,60 +3,45 @@ import SwiftUI
 
 struct PlayScreen: View {
 	let timer: TimerModel
-	@Environment(\.dismiss) private var dismiss
 	@Environment(AppModel.self) private var model
-	@State private var accountStep: AccountStep?
 	@State private var session: RankedSession?
 	@State private var overview: RankedOverview?
 	@State private var error: String?
 
 	var body: some View {
-		Group {
+		NavigationStack {
+			ScrollView {
+				VStack(spacing: Spacing.l) {
+					lobby
+					if let error {
+						Text(error)
+							.font(.subheadline)
+							.foregroundStyle(Palette.secondaryText)
+						Button("Retry") { Task { await refresh() } }.buttonStyle(.outline)
+					}
+					if let overview {
+						RankedOverviewView(overview: overview)
+					} else if !model.account.isGuest, error == nil {
+						ProgressView().padding(.top, Spacing.xl)
+					}
+				}
+				.frame(maxWidth: 600)
+				.padding(.horizontal, Spacing.margin)
+				.padding(.vertical, Spacing.s)
+				.frame(maxWidth: .infinity)
+			}
+			.accessibilityHidden(session != nil)
+			.background { Backdrop() }
+			.navigationTitle("1v1")
+			.navigationBarTitleDisplayMode(.large)
+			.refreshable { await refresh() }
+			.task { await refresh() }
+		}
+		.fullScreenCover(isPresented: $session.isPresent()) {
 			if let session {
 				RankedArena(timer: timer, session: session, join: join) { self.session = nil }
-					.id(session.id)
-			} else {
-				NavigationStack {
-					ScrollView {
-						VStack(spacing: Spacing.l) {
-							lobby
-							if let error {
-								Text(error)
-									.font(.subheadline)
-									.foregroundStyle(Palette.secondaryText)
-								Button("Retry") { Task { await refresh() } }.buttonStyle(.outline)
-							}
-							if let overview {
-								RankedOverviewView(overview: overview)
-							} else if !model.account.isGuest, error == nil {
-								ProgressView().padding(.top, Spacing.xl)
-							}
-						}
-						.frame(maxWidth: 600)
-						.padding(.horizontal, Spacing.margin)
-						.padding(.vertical, Spacing.s)
-						.frame(maxWidth: .infinity)
-					}
-					.background { Backdrop() }
-					.navigationTitle("1v1")
-					.navigationBarTitleDisplayMode(.large)
-					.toolbar {
-						ToolbarItem(placement: .topBarTrailing) {
-							Button("Close", systemImage: "xmark") { dismiss() }
-						}
-					}
-					.refreshable { await refresh() }
-					.task(id: model.account.account?.id) { await refresh() }
-				}
+					.background { TabBarFader(isHidden: true) }
 			}
-		}
-		.background { Backdrop() }
-		.preferredColorScheme(.dark)
-		.sheet(item: $accountStep) { AccountSheet(step: $0) }
-		.onChange(of: model.account.account?.id) {
-			session = nil
-			overview = nil
-			error = nil
 		}
 	}
 
@@ -75,8 +60,8 @@ struct PlayScreen: View {
 			if model.account.isGuest {
 				Text("Log in to find an opponent, earn Elo and see your match history.")
 					.foregroundStyle(Palette.secondaryText)
-				Button("Log in to play") { accountStep = .logIn }.buttonStyle(.primary)
-				Button("Create account") { accountStep = .signUp }.buttonStyle(.secondary)
+				Button("Log in to play") { model.accountStep = .logIn }.buttonStyle(.primary)
+				Button("Create account") { model.accountStep = .signUp }.buttonStyle(.secondary)
 			} else {
 				Button("Join lobby", systemImage: "person.2.fill", action: join)
 					.buttonStyle(.primary)
@@ -101,6 +86,7 @@ struct PlayScreen: View {
 
 	private func join() {
 		do {
+			timer.followSettings()
 			session = try RankedSession(timer: timer)
 		} catch {
 			session = nil

@@ -22,16 +22,17 @@ struct RankedArena: View {
 				RankedLobby(session: session, join: join, done: done)
 			}
 		}
-		.task(id: scenePhase == .background) {
+		.task(id: scenePhase == .background ? nil : session.id) {
 			if scenePhase != .background { await session.run() }
 		}
-		.task { await session.heartbeat() }
+		.task(id: session.id) { await session.heartbeat() }
 		.onAppear { Haptics.shared.prepare() }
 		.onChange(of: scenePhase == .active && !session.closed, initial: true) {
 			UIApplication.shared.isIdleTimerDisabled = scenePhase == .active && !session.closed
 		}
 		.onDisappear {
 			session.close()
+			Haptics.shared.rest()
 			UIApplication.shared.isIdleTimerDisabled = false
 		}
 		.onChange(of: scenePhase) {

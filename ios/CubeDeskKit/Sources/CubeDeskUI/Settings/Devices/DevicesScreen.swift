@@ -4,7 +4,6 @@ import SwiftUI
 
 struct DevicesScreen: View {
 	@Environment(AppModel.self) private var model
-	@Environment(\.dismiss) private var dismiss
 	@State private var deviceToRename: SmartDevice?
 	@State private var deviceToRemove: SmartDevice?
 	@State private var name = ""
@@ -55,7 +54,7 @@ struct DevicesScreen: View {
 	private var isEmpty: Bool { store.devices.isEmpty && model.smartTimers.timerName == nil }
 
 	private func goToTimer() {
-		dismiss()
+		model.showsSettings = false
 		model.tab = .timer
 	}
 

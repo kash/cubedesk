@@ -5,6 +5,7 @@ struct SettingsScreen: View {
 	@Environment(\.verticalSizeClass) private var verticalSizeClass
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	@Environment(\.dynamicTypeSize) private var dynamicTypeSize
+	@State private var accountStep: AccountStep?
 	@State private var path: [SettingsRoute] = []
 
 	var body: some View {
@@ -21,8 +22,14 @@ struct SettingsScreen: View {
 			.background { Backdrop() }
 			.navigationTitle("Settings")
 			.navigationBarTitleDisplayMode(.large)
+			.toolbar {
+				ToolbarItem(placement: .confirmationAction) {
+					Button("Done") { model.showsSettings = false }
+				}
+			}
 			.navigationDestination(for: SettingsRoute.self, destination: destination)
 		}
+		.sheet(item: $accountStep) { AccountSheet(step: $0) }
 		.onChange(of: model.account.account?.id) { path = [] }
 	}
 
@@ -36,7 +43,7 @@ struct SettingsScreen: View {
 			: AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.xl))
 		return layout {
 			SettingsSections {
-				AccountHeader { model.accountStep = $0 }
+				AccountHeader { accountStep = $0 }
 				TimerGroup()
 			}
 			if !isWide { Hairline() }

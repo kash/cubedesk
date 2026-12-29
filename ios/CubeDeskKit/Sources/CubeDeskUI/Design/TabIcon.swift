@@ -40,27 +40,24 @@ enum TabIcon {
 		path.addLine(to: CGPoint(x: 13, y: 24))
 	}
 
-	static let settings = render(rings: [CGPoint(x: 17, y: 8), CGPoint(x: 9, y: 18)]) { path in
-		path.move(to: CGPoint(x: 4, y: 8))
-		path.addLine(to: CGPoint(x: 13.6, y: 8))
-		path.move(to: CGPoint(x: 20.4, y: 8))
-		path.addLine(to: CGPoint(x: 22, y: 8))
-		path.move(to: CGPoint(x: 4, y: 18))
-		path.addLine(to: CGPoint(x: 5.6, y: 18))
-		path.move(to: CGPoint(x: 12.4, y: 18))
-		path.addLine(to: CGPoint(x: 22, y: 18))
+	static let play = render { path in
+		for x: CGFloat in [5, 23] {
+			path.move(to: CGPoint(x: x - 3, y: 8.5))
+			path.addLine(to: CGPoint(x: x, y: 6))
+			path.addLine(to: CGPoint(x: x, y: 20))
+		}
+		path.move(to: CGPoint(x: 9, y: 10.5))
+		path.addLine(to: CGPoint(x: 13, y: 20))
+		path.addLine(to: CGPoint(x: 17, y: 10.5))
 	}
 
 	static func renderInBackground() {
-		Task.detached(priority: .userInitiated) { _ = (timer, solves, stats, trainer, settings) }
+		Task.detached(priority: .userInitiated) { _ = (timer, solves, stats, trainer, play) }
 	}
 
-	private static func render(
-		rings: [CGPoint] = [], _ draw: (inout Path) -> Void
-	) -> Image {
+	private static func render(_ draw: (inout Path) -> Void) -> Image {
 		var path = Path()
 		draw(&path)
-		for ring in rings { path.addEllipse(in: CGRect(x: ring.x - 3.4, y: ring.y - 3.4, width: 6.8, height: 6.8)) }
 		let size = CGSize(width: 26, height: 26)
 		let image = UIGraphicsImageRenderer(size: size).image { context in
 			let canvas = context.cgContext
@@ -81,7 +78,7 @@ extension AppTab {
 		case .solves: "Solves"
 		case .stats: "Stats"
 		case .trainer: "Trainer"
-		case .settings: "Settings"
+		case .play: "1v1"
 		}
 	}
 
@@ -91,7 +88,7 @@ extension AppTab {
 		case .solves: TabIcon.solves
 		case .stats: TabIcon.stats
 		case .trainer: TabIcon.trainer
-		case .settings: TabIcon.settings
+		case .play: TabIcon.play
 		}
 	}
 }

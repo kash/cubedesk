@@ -27,17 +27,8 @@ struct TimerHeader: View {
 					Spacer(minLength: Spacing.s)
 					TimerModes(model: model)
 					TimerAttention(model: model)
-					Button("1v1") { model.showsPlay = true }
-						.font(.system(.footnote, weight: .semibold))
-						.foregroundStyle(Palette.chart)
-						.padding(.horizontal, 10)
-						.frame(height: 28)
-						.background(Palette.chart.opacity(0.13), in: .capsule)
-						.frame(minHeight: ControlHeight.compact)
-						.contentShape(.rect)
-						.buttonStyle(PressFadeStyle())
-						.accessibilityHint("Opens ranked 3×3 matches")
 					TimerMenu(model: model)
+					IconButton("Settings", systemImage: "gearshape") { model.app.showsSettings = true }
 				}
 				.transition(.opacity)
 			}
