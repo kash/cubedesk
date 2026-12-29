@@ -12,3 +12,9 @@ build
 .tool-versions
 *.tsbuildinfo
 generated
+
+# Xcode
+xcuserdata
+*.xcuserstate
+ios/**/.build
+ios/**/.swiftpm

@@ -35,6 +35,9 @@
 			"<rootDir>/build/",
 			"<rootDir>/dist/"
 		],
+		"modulePathIgnorePatterns": [
+			"<rootDir>/ios/"
+		],
 		"moduleNameMapper": {
 			"^@/generated/(.*)$": "<rootDir>/generated/$1",
 			"^@/types/(.*)$": "<rootDir>/types/$1",

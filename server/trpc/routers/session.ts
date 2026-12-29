@@ -38,11 +38,18 @@ export const sessionRouter = router({
 	create: protectedProcedure
 		.input(
 			z.object({
+				id: z.uuid().optional(),
 				name: z.string().optional(),
 			})
 		)
 		.mutation(async ({ctx, input}) => {
+			const existing = input.id ? await getSessionById(input.id) : null;
+			if (existing?.user_id === ctx.user.id) {
+				return existing;
+			}
+
 			const newSession = await createSession(ctx.user.id, {
+				...(input.id && {id: input.id}),
 				name: input.name || 'New Session',
 			});
 			await updateOrderOfSessionsForUser(ctx.user.id);
