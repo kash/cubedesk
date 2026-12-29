@@ -19,6 +19,7 @@ export interface ImportableData {
 	solves: SolveInput[];
 	sessions: SessionInput[];
 	sessionIdEventTypeMap?: Record<string, string>;
+	sourceTypes?: Record<string, string>;
 }
 
 export interface IImportDataContext {
@@ -27,8 +28,8 @@ export interface IImportDataContext {
 	setFile: reactState<File>;
 	eventType: string;
 	setEventType: reactState<string>;
-	importableData: ImportableData;
-	setImportableData: reactState<ImportableData>;
+	importableData: ImportableData | null;
+	setImportableData: reactState<ImportableData | null>;
 	importLocked: boolean;
 	setImportLocked: reactState<boolean>;
 	importing: boolean;
@@ -57,7 +58,7 @@ export default function ImportData(props: Props) {
 	const {importType} = props;
 
 	const [file, setFile] = useState<File>(null as any);
-	const [importableData, setImportableData] = useState<ImportableData>(null as any);
+	const [importableData, setImportableData] = useState<ImportableData | null>(null);
 	const [eventType, setEventType] = useState<string>('');
 	const [importing, setImporting] = useState<boolean>(false);
 	const [importLocked, setImportLocked] = useState(false);
@@ -68,7 +69,7 @@ export default function ImportData(props: Props) {
 			timerImportData = {
 				name: 'csTimer',
 				getImportableData: parseCsTimerData,
-				acceptedFileTypes: ['.txt'],
+				acceptedFileTypes: ['.txt', '.json'],
 				instructions: <CsTimerInstructions />,
 			};
 			break;
@@ -108,9 +109,14 @@ export default function ImportData(props: Props) {
 						</>
 					}
 				/>
-				{timerImportData.instructions}
-				<ProcessData />
-				<ReviewImport />
+				{importableData ? (
+					<ReviewImport data={importableData} />
+				) : (
+					<>
+						{timerImportData.instructions}
+						<ProcessData />
+					</>
+				)}
 			</div>
 		</ImportDataContext.Provider>
 	);

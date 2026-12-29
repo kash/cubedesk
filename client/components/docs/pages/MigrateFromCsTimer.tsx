@@ -54,8 +54,8 @@ export default function MigrateFromCsTimer() {
 
 			<DocHeading id="review-and-import">Step 3: Review and import</DocHeading>
 			<DocParagraph>
-				Before anything is saved, CubeDesk shows how many solves and sessions it found,
-				along with a list of your sessions. From here you can:
+				Check the solve count, penalties and personal best for each session before you
+				import. You can make changes here.
 			</DocParagraph>
 			<DocList>
 				<li>Rename a session</li>
@@ -63,41 +63,40 @@ export default function MigrateFromCsTimer() {
 				<li>Remove a session and its solves so they aren&apos;t imported</li>
 			</DocList>
 			<DocParagraph>
-				CubeDesk detects each session&apos;s puzzle from its csTimer scramble type. If a
-				session has the wrong puzzle, for example a one-handed or blindfolded session that
-				should be its own event, change it here. When everything looks right, click{' '}
-				<strong>Import data</strong>. When the import finishes, CubeDesk takes you to your{' '}
-				<DocLink to="/sessions">Sessions</DocLink> page.
+				CubeDesk matches each session to an event using its csTimer scramble type. If
+				CubeDesk doesn&apos;t recognize a type, choose an event or remove that session. When
+				everything looks right, click <strong>Import data</strong>. When the import
+				finishes, CubeDesk takes you to your <DocLink to="/sessions">Sessions</DocLink>{' '}
+				page.
 			</DocParagraph>
 
 			<DocHeading id="what-gets-imported">What gets imported</DocHeading>
 			<DocList>
-				<li>Every session, with its name and order</li>
-				<li>Every solve time</li>
+				<li>Selected sessions, with their names and relative order</li>
+				<li>Solve times and any phase splits</li>
 				<li>+2 and DNF penalties</li>
 				<li>Scrambles</li>
 				<li>Comments, which become the solve&apos;s notes in CubeDesk</li>
 				<li>The date and time of each solve</li>
 			</DocList>
 			<DocParagraph>
-				Inspection times, multi-phase split times, and your csTimer settings aren&apos;t
-				imported. You can set up your timer preferences in{' '}
-				<DocLink to="/settings/timer">Settings → Timer</DocLink>.
+				Inspection times and your csTimer settings aren&apos;t imported. You can set up your
+				timer preferences in <DocLink to="/settings/timer">Settings → Timer</DocLink>.
 			</DocParagraph>
 
 			<DocHeading id="existing-data">What happens to my existing CubeDesk solves?</DocHeading>
 			<DocParagraph>
-				Nothing. Imported sessions are added alongside your existing sessions, and nothing
-				is overwritten. Every import creates new sessions, so import each csTimer file only
-				once to avoid duplicates.
+				CubeDesk adds new sessions after your existing ones.{' '}
+				<strong>Skip duplicate solves</strong> is on by default. A solve matches when its
+				event, start time, raw time and scramble are the same. CubeDesk keeps your existing
+				notes and penalties. Solves without a start time are always included.
 			</DocParagraph>
 
 			<DocHeading id="troubleshooting">Troubleshooting</DocHeading>
 			<DocList>
 				<li>
-					<strong>&quot;Could not parse csTimer data&quot;</strong> or{' '}
-					<strong>&quot;missing required properties&quot;</strong>: the file isn&apos;t a
-					csTimer export, or it was changed after downloading. Export it again with{' '}
+					If you see <strong>&quot;Could not parse csTimer data&quot;</strong>, the file
+					may have changed after downloading. Export it again with{' '}
 					<strong>Export to file</strong> and upload the new file without opening or
 					editing it.
 				</li>
@@ -117,8 +116,9 @@ export default function MigrateFromCsTimer() {
 			<DocParagraph>
 				You can download a copy of all your CubeDesk solves and sessions at any time. Go to{' '}
 				<DocLink to="/settings/data">Settings → Data</DocLink> and click{' '}
-				<strong>Export data</strong>. To restore it later, use <strong>Import data</strong>{' '}
-				and choose <strong>Import from CubeDesk</strong>.
+				<strong>Export data → CubeDesk backup</strong>. To restore it later, choose{' '}
+				<strong>Import data → Import from CubeDesk</strong>. To take your solves back to
+				csTimer, choose <strong>Export data → Export to csTimer</strong>.
 			</DocParagraph>
 		</>
 	);

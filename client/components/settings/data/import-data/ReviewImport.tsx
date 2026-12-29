@@ -1,45 +1,74 @@
 import Checkbox from '@/components/common/Checkbox';
 import EventPicker from '@/components/common/EventPicker';
-import InputLegend from '@/components/common/inputs/input/InputLegend';
-import {ImportDataContext, ImportDataType} from '@/components/settings/data/import-data/ImportData';
-import ImportSection from '@/components/settings/data/import-data/ImportSection';
+import {
+	ImportableData,
+	ImportDataContext,
+	ImportDataType,
+} from '@/components/settings/data/import-data/ImportData';
+import SolveSummary, {countLabel} from '@/components/settings/data/import-data/SolveSummary';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
-import {Separator} from '@/components/ui/separator';
 import {Spinner} from '@/components/ui/spinner';
 import {clearLocalData} from '@/db/persist/sync';
+import {useSolveSyncState} from '@/db/persist/sync-status';
+import {getSolveDb} from '@/db/solves/init';
 import {generateUUID} from '@/shared/code';
+import {importStartTimes, newImportSolves} from '@/shared/import';
 import {MAX_IMPORT_SESSIONS, MAX_IMPORT_SOLVES} from '@/shared/request_limits';
 import {SolveInput} from '@/types/solve';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 import {TRPCClientError} from '@trpc/client';
-import {X} from 'phosphor-react';
-import React, {ReactNode, useContext, useRef, useState} from 'react';
+import {Warning, X} from 'phosphor-react';
+import React, {useContext, useMemo, useRef, useState} from 'react';
 
-export default function ReviewImport() {
+function bySession(solves: SolveInput[]) {
+	const grouped = new Map<string, SolveInput[]>();
+	for (const solve of solves) {
+		if (!solve.session_id) continue;
+		const rows = grouped.get(solve.session_id) ?? [];
+		rows.push(solve);
+		grouped.set(solve.session_id, rows);
+	}
+	return grouped;
+}
+
+export default function ReviewImport({data}: {data: ImportableData}) {
 	const context = useContext(ImportDataContext);
-	const attempt = useRef<string | null>(null);
 	const submitted = useRef<Parameters<typeof trpc.imports.run.mutate>[0] | null>(null);
 	const running = useRef(false);
 	const [importEmptySessions, setImportEmptySessions] = useState(false);
-
-	const data = context.importableData;
-	if (!data) {
-		return null;
-	}
-
-	const sessionIdsWithSolves = new Set(data.solves.map((solve) => solve.session_id));
-	const hasEmptySessions = data.sessions.some((session) => !sessionIdsWithSolves.has(session.id));
-	const sessionsToImport = importEmptySessions
-		? data.sessions
-		: data.sessions.filter((session) => sessionIdsWithSolves.has(session.id));
+	const [skipDuplicates, setSkipDuplicates] = useState(true);
+	const syncing = useSolveSyncState() !== 'idle';
+	const original = useMemo(() => bySession(data.solves), [data.solves]);
+	const solves = useMemo(() => {
+		if (!skipDuplicates || syncing) return data.solves;
+		const starts = importStartTimes(data.solves);
+		const existing = getSolveDb()
+			.all()
+			.filter(
+				(solve) => solve.from_timer && solve.started_at && starts.has(solve.started_at),
+			);
+		return newImportSolves(data.solves, existing);
+	}, [data.solves, skipDuplicates, syncing]);
+	const grouped = useMemo(() => bySession(solves), [solves]);
+	const hasEmptySessions = data.sessions.some(({id}) => !id || !original.has(id));
+	const visible = data.sessions.filter(({id}) => importEmptySessions || (id && original.has(id)));
+	const sessionsToImport = visible.filter(({id}) => !id || !original.has(id) || grouped.has(id));
+	const skipped = data.solves.length - solves.length;
+	const undated = useMemo(
+		() => data.solves.filter((solve) => !solve.started_at || solve.started_at < 0).length,
+		[data.solves],
+	);
+	const needsReview =
+		data.sessionIdEventTypeMap &&
+		visible.some(({id}) => id && original.has(id) && !data.sessionIdEventTypeMap?.[id]);
 
 	async function importData() {
 		if (running.current) return;
 		if (
-			data.solves.length > MAX_IMPORT_SOLVES ||
-			sessionsToImport.length > MAX_IMPORT_SESSIONS
+			!submitted.current &&
+			(solves.length > MAX_IMPORT_SOLVES || sessionsToImport.length > MAX_IMPORT_SESSIONS)
 		) {
 			toastError(
 				`Import up to ${MAX_IMPORT_SOLVES.toLocaleString()} solves and ${MAX_IMPORT_SESSIONS.toLocaleString()} sessions at a time. Try fewer sessions or a smaller file.`,
@@ -50,22 +79,21 @@ export default function ReviewImport() {
 		context.setImporting(true);
 		context.setImportLocked(true);
 		try {
-			if (!attempt.current) {
-				attempt.current = generateUUID();
+			if (!submitted.current) {
 				// Freeze the payload for retries, even if the review controls later change.
 				submitted.current = JSON.parse(
 					JSON.stringify({
-						attemptId: attempt.current,
+						attemptId: generateUUID(),
+						skipDuplicates,
 						source:
 							context.importType === ImportDataType.CS_TIMER ? 'cstimer' : 'cubedesk',
 						sessions: sessionsToImport,
-						solves: data.solves,
+						solves,
 					}),
 				);
 			}
 			const result = await trpc.imports.run.mutate(submitted.current!);
 			if (result.status === 'failed') {
-				attempt.current = null;
 				submitted.current = null;
 				context.setImportLocked(false);
 				throw new Error(
@@ -82,10 +110,11 @@ export default function ReviewImport() {
 		} catch (e) {
 			if (
 				e instanceof TRPCClientError &&
-				(e.data?.code === 'BAD_REQUEST' || e.data?.code === 'PAYLOAD_TOO_LARGE')
+				(e.data?.code === 'BAD_REQUEST' ||
+					e.data?.code === 'PAYLOAD_TOO_LARGE' ||
+					(!context.importLocked && e.data?.code === 'TOO_MANY_REQUESTS'))
 			) {
 				// Validation rejected the request before an attempt was accepted.
-				attempt.current = null;
 				submitted.current = null;
 				context.setImportLocked(false);
 			}
@@ -97,157 +126,165 @@ export default function ReviewImport() {
 		}
 	}
 
-	function updateSessionName(sessionId: string, sessionName: string) {
-		const sessions = data.sessions;
-		for (const session of sessions) {
-			if (session.id === sessionId) {
-				session.name = sessionName;
-				break;
-			}
-		}
-
+	function updateSessionName(id: string, name: string) {
 		context.setImportableData({
 			...data,
-			sessions,
+			sessions: data.sessions.map((session) =>
+				session.id === id ? {...session, name} : session,
+			),
 		});
 	}
 
-	function removeSession(sessionId: string) {
-		const sessions = [...data.sessions];
-		for (let i = 0; i < sessions.length; i += 1) {
-			const session = sessions[i];
-			if (session.id === sessionId) {
-				sessions.splice(i, 1);
-				break;
-			}
-		}
-
-		const newSolves: SolveInput[] = [];
-		for (const solve of data.solves) {
-			if (solve.session_id !== sessionId) {
-				newSolves.push(solve);
-			}
-		}
-
+	function removeSession(id: string) {
 		context.setImportableData({
 			...data,
-			sessions,
-			solves: newSolves,
+			sessions: data.sessions.filter((session) => session.id !== id),
+			solves: data.solves.filter((solve) => solve.session_id !== id),
 		});
 	}
 
-	function updateSessionEventType(sessionId: string, eventType: string) {
-		const newSessionId = {
-			...data.sessionIdEventTypeMap,
-			[sessionId]: eventType,
-		};
-
-		const solves = [...data.solves];
-		for (const solve of solves) {
-			if (solve.session_id === sessionId) {
-				solve.event_type = eventType;
-			}
-		}
-
+	function updateSessionEventType(id: string, event: string) {
 		context.setImportableData({
 			...data,
-			sessionIdEventTypeMap: newSessionId,
-			solves,
+			sessionIdEventTypeMap: {...data.sessionIdEventTypeMap, [id]: event},
+			solves: data.solves.map((solve) =>
+				solve.session_id === id ? {...solve, event_type: event} : solve,
+			),
 		});
-	}
-
-	let sessionMapper: ReactNode[] = [];
-	if (data.sessionIdEventTypeMap) {
-		sessionMapper = sessionsToImport.map((session) => {
-			const sessionId = session.id as string;
-			const eventType = data.sessionIdEventTypeMap?.[sessionId];
-			return (
-				<div className="flex flex-row items-center justify-between" key={sessionId}>
-					<div className="flex w-1/3 flex-row">
-						<Input
-							value={session.name || ''}
-							onChange={(e) => updateSessionName(sessionId, e.target.value)}
-							aria-label={'Session name'}
-							className="mb-2"
-						/>
-					</div>
-					<div className="flex w-1/3 flex-row justify-end">
-						<EventPicker
-							onChange={(ct) => updateSessionEventType(sessionId, ct.id)}
-							value={eventType || ''}
-						/>
-					</div>
-					<div className="flex w-1/3 flex-row justify-end">
-						<Button
-							variant="ghost"
-							onClick={() => removeSession(sessionId)}
-							size="icon"
-							aria-label="Review Import"
-						>
-							<X />
-						</Button>
-					</div>
-				</div>
-			);
-		});
-
-		sessionMapper.splice(
-			0,
-			0,
-			<div
-				className="border-tmo-module/15 mt-[15px] mb-2 flex flex-row items-center justify-between border-t-2 pt-[15px]"
-				key="session-header-row"
-			>
-				<div className="flex w-1/3 flex-row">
-					<InputLegend text="Session Name" />
-				</div>
-				<div className="flex w-1/3 flex-row justify-end">
-					<InputLegend text="Event Type" />
-				</div>
-				<div className="flex w-1/3 flex-row justify-end">
-					<InputLegend text="Remove" />
-				</div>
-			</div>,
-		);
 	}
 
 	return (
-		<div>
-			<Separator className="my-6" />
-			<ImportSection
-				title="Review & import"
-				description="Please make sure that the number below look correct. Then click Import data!"
-			>
-				<div className="my-5">
-					<h4 className="text-text mb-2.5 text-[1.1rem] font-bold">
-						Solves:{' '}
-						<span className="text-secondary">
-							{data.solves.length.toLocaleString()}
-						</span>
-					</h4>
-					<h4 className="text-text mb-2.5 text-[1.1rem] font-bold">
-						Sessions:{' '}
-						<span className="text-secondary">
-							{sessionsToImport.length.toLocaleString()}
-						</span>
-					</h4>
-					<div inert={context.importLocked}>
-						{sessionMapper}
-						{hasEmptySessions ? (
-							<Checkbox
-								text="Import empty sessions"
-								checked={importEmptySessions}
-								onCheckedChange={setImportEmptySessions}
-							/>
-						) : null}
+		<div className="space-y-4">
+			<div inert={context.importLocked}>
+				<div className="flex items-center justify-between gap-2">
+					<span className="text-text/70 truncate text-sm">{context.file.name}</span>
+					<Button
+						variant="secondary"
+						size="sm"
+						onClick={() => context.setImportableData(null)}
+					>
+						Change file
+					</Button>
+				</div>
+				<Checkbox
+					text="Skip duplicate solves"
+					checked={skipDuplicates}
+					onCheckedChange={setSkipDuplicates}
+				/>
+				{skipped > 0 && (
+					<p className="text-text/65 mb-2 ml-6 text-xs">
+						Matches use the event, start time, raw time and scramble. Saved notes and
+						penalties stay unchanged.
+					</p>
+				)}
+				{skipDuplicates && undated > 0 && (
+					<p className="text-warning mb-2 ml-6 text-xs">
+						{countLabel(undated, 'solve')} without a start time will be imported without
+						checking for duplicates.
+					</p>
+				)}
+				{hasEmptySessions && (
+					<Checkbox
+						text="Import empty sessions"
+						checked={importEmptySessions}
+						onCheckedChange={setImportEmptySessions}
+					/>
+				)}
+				{needsReview && (
+					<p className="text-warning mt-4 flex items-start gap-2 text-sm" role="alert">
+						<Warning className="mt-0.5 size-4 shrink-0" />
+						Choose an event for each unrecognized scramble type or remove the session.
+					</p>
+				)}
+				{data.sessionIdEventTypeMap && (
+					<div className="divide-tmo-module/15 border-tmo-module/15 mt-4 max-h-[45vh] divide-y overflow-y-auto border-y">
+						{visible.map((session) => {
+							const id = session.id!;
+							const event = data.sessionIdEventTypeMap?.[id] ?? '';
+							const source = data.sourceTypes?.[id] || 'Missing scramble type';
+							const rows = grouped.get(id) ?? [];
+							const total = original.get(id)?.length ?? 0;
+							return (
+								<div
+									className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+									key={id}
+								>
+									<label className="col-span-2 min-w-0 sm:col-span-1">
+										<span className="text-text/65 mb-1 block text-xs">
+											Session name
+										</span>
+										<Input
+											value={session.name}
+											onChange={(e) => updateSessionName(id, e.target.value)}
+										/>
+									</label>
+									<div className="min-w-0">
+										<div
+											className="text-text/65 mb-1 truncate text-xs"
+											title={source}
+										>
+											Event · {source}
+										</div>
+										{total ? (
+											<EventPicker
+												value={event}
+												handlePrefix={event ? undefined : 'Choose event'}
+												pickerProps={{
+													fullWidth: true,
+													triggerProps: {
+														className:
+															'w-full min-w-0 aria-invalid:border-warning aria-invalid:text-warning',
+														'aria-invalid': !event,
+													},
+												}}
+												onChange={(ct) => updateSessionEventType(id, ct.id)}
+											/>
+										) : (
+											<div className="text-text/65 flex h-9 items-center text-sm">
+												Empty session
+											</div>
+										)}
+									</div>
+									<Button
+										variant="ghost"
+										onClick={() => removeSession(id)}
+										size="icon"
+										aria-label={`Remove ${session.name}`}
+									>
+										<X />
+									</Button>
+									<div className="col-span-full">
+										<SolveSummary solves={rows} skipped={total - rows.length} />
+									</div>
+								</div>
+							);
+						})}
+					</div>
+				)}
+			</div>
+			<div className="flex flex-wrap items-center justify-between gap-3">
+				<div aria-live="polite">
+					<div className="font-medium">
+						{countLabel(solves.length, 'solve')} ·{' '}
+						{countLabel(sessionsToImport.length, 'session')}
+					</div>
+					<div className="text-text/65 text-sm">
+						{syncing
+							? 'Checking saved solves…'
+							: skipped
+								? `${countLabel(skipped, 'duplicate')} skipped`
+								: 'Existing sessions stay unchanged.'}
 					</div>
 				</div>
 				<Button
-					variant="default"
 					onClick={importData}
 					size="lg"
 					disabled={
-						context.importing || (!sessionsToImport.length && !data.solves.length)
+						context.importing ||
+						(!context.importLocked &&
+							(syncing ||
+								needsReview ||
+								(!sessionsToImport.length && !solves.length)))
 					}
 					aria-busy={context.importing}
 				>
@@ -258,7 +295,7 @@ export default function ReviewImport() {
 							: 'Import data'}
 					{context.importing ? <Spinner aria-hidden="true" /> : null}
 				</Button>
-			</ImportSection>
+			</div>
 		</div>
 	);
 }

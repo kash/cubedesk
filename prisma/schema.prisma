@@ -360,6 +360,7 @@ model Solve {
   user_id              String
   time                 Float
   raw_time             Float?
+  phase_splits_ms      Int[]             @default([])
   event_type           String?
   scramble             String?
   session_id           String?

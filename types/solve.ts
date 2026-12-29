@@ -6,6 +6,7 @@ export interface SolveInput {
 	id?: string | null;
 	time?: number | null;
 	raw_time?: number | null;
+	phase_splits_ms?: number[];
 	event_type?: string | null;
 	scramble?: string | null;
 	game_session_id?: string | null;
@@ -35,6 +36,7 @@ export interface Solve {
 	id: string;
 	time: number;
 	raw_time: number | null;
+	phase_splits_ms?: number[];
 	event_type: string;
 	scramble: string;
 	game_session_id: string | null;
