@@ -13,9 +13,13 @@ const alertClass =
 export interface TimerAlertOptions {
 	text: string;
 	icon: Icon;
+	duration?: number;
 }
 
-export function displayTimerAlert({text, icon: AlertIcon}: TimerAlertOptions, dontHide?: boolean) {
+export function displayTimerAlert(
+	{text, icon: AlertIcon, duration = HIDE_NOTIF_TIMEOUT}: TimerAlertOptions,
+	dontHide?: boolean,
+) {
 	setTimerParams({
 		notification: (
 			<div className={`${alertClass} translate-y-0 opacity-100`}>
@@ -47,7 +51,7 @@ export function displayTimerAlert({text, icon: AlertIcon}: TimerAlertOptions, do
 				}),
 			});
 			setTimer(NOTIFICATION_TIMEOUT, setTimeout(removeTimerNotifications, 300));
-		}, HIDE_NOTIF_TIMEOUT),
+		}, duration),
 	);
 }
 
