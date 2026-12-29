@@ -41,12 +41,6 @@ app.get('/health', (_req, res) => {
 	res.sendStatus(200);
 });
 
-app.get('/.well-known/apple-app-site-association', (_req, res) => {
-	const prefix = process.env.IOS_APP_ID_PREFIX;
-	const apps = prefix && /^[A-Z0-9]{10}$/.test(prefix) ? [`${prefix}.io.cubedesk.ios`] : [];
-	res.json({webcredentials: {apps}});
-});
-
 async function setupViteMiddleware(server: http.Server | https.Server) {
 	if (!isDev) {
 		return;
