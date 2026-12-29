@@ -22,6 +22,7 @@ struct MainTabs: View {
 			tab(.trainer) { TrainerScreen(timer: timer).id(model.account.account?.id) }
 			tab(.settings) { SettingsScreen() }
 		}
+		.modifier(SwipeGuide(timer: timer))
 		.tint(Palette.chart)
 		.sensoryFeedback(.selection, trigger: model.tab)
 		.onChange(of: scenePhase) { if scenePhase == .background { model.undo.finish() } }

@@ -1,14 +1,15 @@
 import CoreGraphics
 import Foundation
+import Observation
 
 @MainActor
+@Observable
 final class TouchRouter {
 	private struct Contact {
 		let id: Int
 		let origin: CGPoint
 		let start: TimerMoment
 		let canSwipe: Bool
-		var isDragging = false
 
 		func distance(to point: CGPoint) -> CGSize {
 			CGSize(width: point.x - origin.x, height: point.y - origin.y)
@@ -18,6 +19,7 @@ final class TouchRouter {
 	private static let tapLimit = 0.24
 	private static let edgeInset: CGFloat = 20
 
+	private(set) var swipe: CGSize?
 	var holdRegion = CGRect.zero
 	var scrambleRegion = CGRect.zero
 	var onDrag: (CGSize) -> Void = { _ in }
@@ -65,19 +67,15 @@ final class TouchRouter {
 	func moved(_ touch: Int, to point: CGPoint) {
 		guard let contact, contact.id == touch else { return }
 		let drag = contact.distance(to: point)
-		if !contact.isDragging {
+		if swipe == nil {
 			guard hypot(drag.width, drag.height) > TimerSwipe.tolerance else { return }
 			cancelPress()
 			guard contact.canSwipe, !engine.isActive else {
 				self.contact = nil
 				return
 			}
-			self.contact?.isDragging = true
-			deadline = Task { [weak self] in
-				try? await Task.sleep(until: contact.start.instant.advanced(by: .seconds(TimerSwipe.timeout)), clock: .continuous)
-				if !Task.isCancelled { self?.cancelHold() }
-			}
 		}
+		swipe = drag
 		onDrag(drag)
 	}
 
@@ -88,11 +86,10 @@ final class TouchRouter {
 		guard let contact, contact.id == touch else { return }
 		self.contact = nil
 		deadline?.cancel()
-		if contact.isDragging {
-			onDrag(.zero)
-			guard !engine.isActive, acceptsTaps(), moment.seconds(since: contact.start) <= TimerSwipe.timeout,
-				let swipe = TimerSwipe(contact.distance(to: point)) else { return }
-			onSwipe?(swipe)
+		if let swipe {
+			clearSwipe()
+			guard !engine.isActive, acceptsTaps(), let action = TimerSwipe(swipe) else { return }
+			onSwipe?(action)
 		} else if pressingScramble {
 			pressingScramble = false
 			if acceptsTaps() { onCopyScramble() }
@@ -116,8 +113,14 @@ final class TouchRouter {
 		if engine.hasPress { engine.cancelPress() }
 	}
 
+	private func clearSwipe() {
+		guard swipe != nil else { return }
+		swipe = nil
+		onDrag(.zero)
+	}
+
 	func cancelHold() {
-		if contact?.isDragging == true { onDrag(.zero) }
+		clearSwipe()
 		contact = nil
 		cancelPress()
 	}
