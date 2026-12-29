@@ -354,6 +354,7 @@ export default function Match(props: MatchProps) {
 					scramble={params.disabled ? ' ' : scramble || ''}
 					disabled={!!params.disabled || !!spectating}
 					hideScramble={!!params.disabled}
+					hideScrambleActions
 				/>
 			);
 		}
