@@ -6,6 +6,7 @@ import {bulkActionsRouter} from '@/server/trpc/routers/bulk_actions';
 import {challengeRouter} from '@/server/trpc/routers/challenge';
 import {customEventTypeRouter} from '@/server/trpc/routers/custom_event_type';
 import {customTrainerRouter} from '@/server/trpc/routers/custom_trainer';
+import {dailyScrambleRouter} from '@/server/trpc/routers/daily_scramble';
 import {demoSolveRouter} from '@/server/trpc/routers/demo_solve';
 import {forgotPasswordRouter} from '@/server/trpc/routers/forgot_password';
 import {friendshipRouter} from '@/server/trpc/routers/friendship';
@@ -39,6 +40,7 @@ export const appRouter = router({
 	solve: solveRouter,
 	stats: statsRouter,
 	sync: syncRouter,
+	dailyScramble: dailyScrambleRouter,
 	demoSolve: demoSolveRouter,
 	user: userRouter,
 	notificationPref: notificationPrefRouter,

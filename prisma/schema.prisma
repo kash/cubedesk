@@ -57,6 +57,7 @@ model UserAccount {
   match_lobbies                 MatchLobby[]
   match_searches                MatchSearch[]
   play_visits                   PlayVisit[]
+  daily_attempts                DailyAttempt[]
   match_participations          MatchParticipant[]
   recap_shares                  RecapShare[]
   match_sessions_created        MatchSession[]          @relation("created_by")
@@ -450,6 +451,30 @@ model PlayVisit {
   @@id([day, user_id])
   @@index([user_id])
   @@map("play_visit")
+}
+
+model DailyScramble {
+  day      DateTime       @id @db.Date
+  scramble String
+  attempts DailyAttempt[]
+
+  @@map("daily_scramble")
+}
+
+model DailyAttempt {
+  day         DateTime      @db.Date
+  user_id     String
+  revealed_at DateTime      @default(now())
+  started_at  DateTime?
+  time_ms     Int?
+  plus_two    Boolean       @default(false)
+  submitted   Boolean       @default(false)
+  daily       DailyScramble @relation(fields: [day], references: [day], onDelete: Cascade)
+  user        UserAccount   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@id([user_id, day])
+  @@index([day, submitted, time_ms])
+  @@map("daily_attempt")
 }
 
 model MatchSearch {

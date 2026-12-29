@@ -2,6 +2,7 @@ import PageTitle from '@/components/common/PageTitle';
 import Blitz from '@/components/play/blitz/Blitz';
 import NewChallenge from '@/components/play/challenge/NewChallenge';
 import RecentChallenges from '@/components/play/challenge/RecentChallenges';
+import DailyCard from '@/components/play/daily/DailyCard';
 import GameChallenger from '@/components/play/game/GameChallenger';
 import {PLAY_PATH} from '@/components/play/helpers/links';
 import Elimination from '@/components/play/logic/Elimination';
@@ -67,7 +68,14 @@ export default function Play() {
 						<Blitz />
 					</section>
 				</aside>
-				{inLobby ? <Lobby onClose={() => setInLobby(false)} /> : <RankedOverview />}
+				{inLobby ? (
+					<Lobby onClose={() => setInLobby(false)} />
+				) : (
+					<div className="min-w-0 space-y-5">
+						<DailyCard />
+						<RankedOverview />
+					</div>
+				)}
 			</div>
 		</div>
 	);

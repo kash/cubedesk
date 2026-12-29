@@ -1,4 +1,5 @@
 export const PLAY_PATH = '/play/';
+export const DAILY_PATH = '/play/daily';
 export const ELIMINATION_PATH = '/play/elimination';
 
 export function getChallengeLink(id: string) {

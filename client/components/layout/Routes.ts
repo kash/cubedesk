@@ -3,6 +3,7 @@ import {DOC_PAGES} from '@/components/docs/doc-pages';
 import App from '@/components/layout/App';
 import {isLazyPage, lazyPage} from '@/components/layout/lazy-page';
 import {
+	DAILY_PATH,
 	ELIMINATION_PATH,
 	getChallengeLink,
 	getMatchPath,
@@ -92,6 +93,10 @@ const OAuthService = lazyPage(
 const Challenge = lazyPage(
 	() => import('@/components/play/challenge/Challenge'),
 	'client/components/play/challenge/Challenge',
+);
+const DailyScramble = lazyPage(
+	() => import('@/components/play/daily/DailyScramble'),
+	'client/components/play/daily/DailyScramble',
 );
 const Elimination = lazyPage(
 	() => import('@/components/play/logic/Elimination'),
@@ -298,6 +303,7 @@ export const routes: (PageContext | RedirectPath)[] = [
 
 	// Play
 	route(PLAY_PATH, null, App, Play),
+	route(DAILY_PATH, null, App, DailyScramble),
 	noIndex(route(getChallengeLink(':id'), null, App, Challenge, false)),
 	route(ELIMINATION_PATH, App, PlayWrapper, Elimination),
 	routeRedirect(`${ELIMINATION_PATH}/:linkCode`, ELIMINATION_PATH, 301),

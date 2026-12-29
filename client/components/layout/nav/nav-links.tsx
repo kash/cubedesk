@@ -28,7 +28,7 @@ export const NAV_LINKS: NavLinkProps[] = [
 		link: '/',
 	},
 	{
-		name: '1v1',
+		name: 'Play',
 		icon: <Sword weight="bold" />,
 		match: /^\/play/,
 		link: PLAY_PATH,
