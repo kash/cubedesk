@@ -366,7 +366,6 @@ export default function Match(props: MatchProps) {
 				}}
 			>
 				<DialogContent
-					width={1500}
 					noPadding={!!duel}
 					overflowHidden
 					fullSize
