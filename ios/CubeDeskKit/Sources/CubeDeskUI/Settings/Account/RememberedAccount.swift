@@ -3,23 +3,26 @@ import SwiftUI
 
 struct RememberedAccount: View {
 	let account: Account
-	var action: (() -> Void)?
+	let logIn: () -> Void
+	let forget: () -> Void
 
 	var body: some View {
-		if let action {
-			Button(action: action) {
-				row.overlay(alignment: .trailing) {
-					Text("Log in")
-						.font(.system(.subheadline, weight: .medium))
-						.foregroundStyle(Palette.text)
-						.padding(.trailing, Spacing.l)
-				}
+		ZStack(alignment: .trailing) {
+			Button(action: logIn) {
+				row
+					.padding(.trailing, ControlHeight.compact)
+					.padding(Spacing.m)
+					.contentShape(.rect)
 			}
 			.buttonStyle(PressFadeStyle())
 			.accessibilityLabel("Log in as \(account.username)")
-		} else {
-			row
+			.accessibilityValue(account.email)
+			Button("Forget \(account.username) on this device", systemImage: "xmark", action: forget)
+				.labelStyle(.iconOnly)
+				.buttonStyle(.quiet)
+				.padding(.trailing, Spacing.s)
 		}
+		.outlined(radius: Radius.card, color: Palette.line)
 	}
 
 	private var row: some View {
@@ -36,10 +39,7 @@ struct RememberedAccount: View {
 			.lineLimit(1)
 			.truncationMode(.middle)
 			.multilineTextAlignment(.leading)
-			Spacer(minLength: action == nil ? 0 : 64)
+			Spacer(minLength: 0)
 		}
-		.padding(Spacing.m)
-		.outlined(radius: Radius.card, color: Palette.line)
-		.accessibilityElement(children: .combine)
 	}
 }

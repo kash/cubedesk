@@ -10,7 +10,7 @@ struct AccountSheet: View {
 	var body: some View {
 		AccountSheetContent(
 			flow: AccountSheetFlow(account: WelcomeAccount(store: model.account), step: step),
-			remembered: usesRememberedAccount ? model.account.remembered : nil,
+			rememberedEmail: usesRememberedAccount ? model.account.remembered?.email : nil,
 			onFinish: onFinish
 		)
 		.modifier(GuestImportPrompt(account: model.account))
@@ -20,16 +20,16 @@ struct AccountSheet: View {
 private struct AccountSheetContent: View {
 	@State private var flow: AccountSheetFlow
 	@State private var draft: AccountDraft
-	private let remembered: Account?
+	private let rememberedEmail: String?
 	let onFinish: (AccountResult) -> Void
 	@Environment(\.dismiss) private var dismiss
 
-	init(flow: AccountSheetFlow, remembered: Account?, onFinish: @escaping (AccountResult) -> Void) {
+	init(flow: AccountSheetFlow, rememberedEmail: String?, onFinish: @escaping (AccountResult) -> Void) {
 		self.onFinish = onFinish
-		self.remembered = remembered
+		self.rememberedEmail = rememberedEmail
 		_flow = State(initialValue: flow)
 		let draft = AccountDraft()
-		draft.email = remembered?.email ?? ""
+		draft.email = rememberedEmail ?? ""
 		_draft = State(initialValue: draft)
 	}
 
@@ -84,7 +84,7 @@ private struct AccountSheetContent: View {
 	private var form: some View {
 		switch flow.step {
 		case .signUp: SignUpForm(director: flow, draft: draft).transition(.settle)
-		case .logIn: LogInForm(director: flow, draft: draft, remembered: remembered).transition(.settle)
+		case .logIn: LogInForm(director: flow, draft: draft, rememberedEmail: rememberedEmail).transition(.settle)
 		case .resetEmail: ResetEmailForm(director: flow, draft: draft).transition(.settle)
 		case .resetCode: ResetCodeForm(director: flow, draft: draft).transition(.settle)
 		case .resetPassword: ResetPasswordForm(director: flow, draft: draft).transition(.settle)

@@ -13,7 +13,7 @@ struct AccountHeader: View {
 				.buttonStyle(PressFadeStyle())
 		} else if let remembered = model.account.remembered {
 			VStack(spacing: Spacing.xs) {
-				RememberedAccount(account: remembered) { open(.logIn) }
+				RememberedAccount(account: remembered, logIn: { open(.logIn) }, forget: model.account.forgetRemembered)
 				Button("Log in to a different account") { usesAnotherAccount = true }
 					.buttonStyle(.quiet)
 			}

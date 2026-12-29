@@ -1,4 +1,3 @@
-import CubeDeskData
 import SwiftUI
 
 struct LogInForm: View {
@@ -8,8 +7,7 @@ struct LogInForm: View {
 
 	let director: AccountSheetFlow
 	@Bindable var draft: AccountDraft
-	var remembered: Account?
-	@State private var usesAnother = false
+	let rememberedEmail: String?
 	@State private var submission = AccountSubmission()
 	@FocusState private var focus: Field?
 
@@ -22,13 +20,9 @@ struct LogInForm: View {
 			error: submission.error?.message,
 			submit: submit
 		) {
-			if let known {
-				RememberedAccount(account: known)
-			} else {
-				WelcomeField(title: "Email", text: $draft.email, kind: .loginEmail, hasError: submission.error?.field == .email)
-					.focused($focus, equals: .email)
-					.onSubmit { focus = .password }
-			}
+			WelcomeField(title: "Email", text: $draft.email, kind: .loginEmail, hasError: submission.error?.field == .email)
+				.focused($focus, equals: .email)
+				.onSubmit { focus = .password }
 			WelcomeField(title: "Password", text: $draft.password, kind: .password, hasError: submission.error?.field == .password, submitLabel: .go)
 				.focused($focus, equals: .password)
 				.onSubmit(submit)
@@ -42,25 +36,22 @@ struct LogInForm: View {
 			.buttonStyle(PressFadeStyle())
 			.frame(maxWidth: .infinity, alignment: .trailing)
 		} footer: {
-			if known == nil {
-				Button("Create account") { director.openStep(.signUp) }.buttonStyle(.quiet)
-			} else {
+			if let rememberedEmail, draft.email == rememberedEmail {
 				Button("Use another account", action: useAnother).buttonStyle(.quiet)
+			} else {
+				Button("Create account") { director.openStep(.signUp) }.buttonStyle(.quiet)
 			}
 		}
 		.onChange(of: [draft.email, draft.password]) { submission.clear() }
 		.task {
-			focus = known == nil ? .email : .password
+			focus = draft.trimmedEmail.isEmpty ? .email : .password
 		}
 		.onChange(of: submission.error?.field) { _, field in
 			if field == .password { focus = .password }
 		}
 	}
 
-	private var known: Account? { usesAnother ? nil : remembered }
-
 	private func useAnother() {
-		withAnimation(Motion.snappy) { usesAnother = true }
 		draft.email = ""
 		draft.password = ""
 		focus = .email
