@@ -64,12 +64,13 @@ struct CubeResetButton: View {
 				orbit.reset(animated: !reduceMotion)
 			} label: {
 				Image(systemName: "arrow.counterclockwise")
-					.font(.system(size: 15, weight: .medium))
+					.font(.system(size: 13, weight: .medium))
 					.foregroundStyle(Palette.secondaryText.opacity(0.62))
 					.frame(width: 44, height: 44)
 					.contentShape(.circle)
 			}
 			.buttonStyle(PressFadeStyle())
+			.offset(x: 14, y: 10)
 			.accessibilityLabel("Reset cube orientation")
 			.transition(.opacity.animation(.easeOut(duration: 0.15)))
 		}
