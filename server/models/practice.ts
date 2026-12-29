@@ -55,6 +55,7 @@ export async function syncPracticeChange(
 			id,
 			user_id: userId,
 			match_id: null,
+			match_participant_id: null,
 			game_session_id: null,
 			from_timer: true,
 		};

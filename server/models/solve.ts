@@ -22,12 +22,13 @@ export const miniSolveSelect = {
 	id: true,
 	time: true,
 	raw_time: true,
+	phase_splits_ms: true,
+	notes: true,
 	event_type: true,
 	session_id: true,
 	trainer_name: true,
 	bulk: true,
 	scramble: true,
-	notes: true,
 	from_timer: true,
 	training_session_id: true,
 	dnf: true,
@@ -145,7 +146,7 @@ export function updateSolve(userId: string, id: string, solve: Partial<SolveInpu
 
 	return withSyncRev(userId, (tx, rev) =>
 		tx.solve.update({
-			where: {id, user_id: userId},
+			where: {id, user_id: userId, match_id: null, match_participant_id: null},
 			data: {
 				...toSolveWriteData(solve),
 				plus_two: solve.plus_two ?? false,
@@ -168,6 +169,7 @@ export function prepareImportedSolves(userId: string, solves: SolveInput[]) {
 			...toSolveWriteData(solve),
 			time: requireSolveTime(solve),
 			bulk: true,
+			phase_splits_ms: solve.phase_splits_ms ?? [],
 			started_at: Number.isFinite(solve.started_at) ? solve.started_at : null,
 			ended_at: Number.isFinite(solve.ended_at) ? solve.ended_at : null,
 			id,

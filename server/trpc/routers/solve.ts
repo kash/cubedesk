@@ -1,6 +1,6 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import type {SolveInput} from '@/types/solve';
-import {createMatchSolve} from '@/server/match/update/solve';
+import {writeMatchSolve} from '@/server/match/update/solve';
 import {practiceChange, syncPracticeChange} from '@/server/models/practice';
 import {
 	createSolve,
@@ -22,7 +22,6 @@ import {
 	getSolveMethodSteps,
 	prepareSmartSolve,
 } from '@/server/util/solve/solve_method';
-import {isMatchType} from '@/shared/match/consts';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
 
@@ -48,7 +47,7 @@ export const solveInputSchema = z.object({
 	is_smart_cube: z.boolean().nullish(),
 	training_session_id: z.string().nullish(),
 	smart_device_id: z.string().nullish(),
-	match_id: z.string().nullish(),
+	match_id: z.string().min(1).nullish(),
 	match_participant_id: z.string().nullish(),
 	smart_turn_count: z.number().int().nullish(),
 	smart_turns: z.string().nullish(),
@@ -61,7 +60,9 @@ async function assertSolveRefsOwned(prisma: PrismaClient, userId: string, refs: 
 	const [sessions, gameSessions, smartDevices] = await Promise.all([
 		refs.session_id ? prisma.session.count({where: {id: refs.session_id, user_id: userId}}) : 1,
 		refs.game_session_id
-			? prisma.gameSession.count({where: {id: refs.game_session_id, user_id: userId}})
+			? prisma.gameSession.count({
+					where: {id: refs.game_session_id, user_id: userId, match_id: null},
+				})
 			: 1,
 		refs.smart_device_id
 			? prisma.smartDevice.count({where: {id: refs.smart_device_id, user_id: userId}})
@@ -70,39 +71,6 @@ async function assertSolveRefsOwned(prisma: PrismaClient, userId: string, refs: 
 
 	if (!sessions || !gameSessions || !smartDevices) {
 		throw new TRPCError({code: 'NOT_FOUND'});
-	}
-}
-
-async function assertMatchEditable(prisma: PrismaClient, matchId: string, userId: string) {
-	const participant = await prisma.matchParticipant.findUnique({
-		where: {
-			match_id_user_id: {
-				match_id: matchId,
-				user_id: userId,
-			},
-		},
-		select: {
-			id: true,
-			match: {
-				select: {
-					ended_at: true,
-					match_session: {select: {rated: true, match_type: true}},
-				},
-			},
-		},
-	});
-	const match = participant?.match;
-
-	if (!match || !isMatchType(match.match_session.match_type)) {
-		throw new TRPCError({code: 'NOT_FOUND'});
-	}
-
-	if (match.match_session.rated) {
-		throw new TRPCError({code: 'BAD_REQUEST', message: 'Rated results cannot be edited'});
-	}
-
-	if (match.ended_at) {
-		throw new TRPCError({code: 'BAD_REQUEST', message: 'This match has ended'});
 	}
 }
 
@@ -123,29 +91,64 @@ export const solveRouter = router({
 		return solves.map(serializeSolveTimestamps);
 	}),
 
-	create: protectedProcedure.input(solveInputSchema).mutation(async ({ctx, input}) => {
-		const {user} = ctx;
+	create: protectedProcedure
+		.input(solveInputSchema.extend({round: z.int().nonnegative().optional()}))
+		.mutation(async ({ctx, input: {round, ...input}}) => {
+			const {user} = ctx;
+			const receivedAt = Date.now();
+			const refreshLastSolveAt =
+				!user.last_solve_at ||
+				receivedAt - user.last_solve_at.getTime() > LAST_SOLVE_AT_REFRESH_MS;
+			await assertSolveRefsOwned(
+				ctx.prisma,
+				user.id,
+				input.match_id ? {smart_device_id: input.smart_device_id} : input,
+			);
 
-		await assertSolveRefsOwned(ctx.prisma, user.id, input);
+			const solve = prepareSmartSolve({...input, match_participant_id: null, bulk: false});
+			if (input.match_id) {
+				if (round === undefined) {
+					throw new TRPCError({
+						code: 'BAD_REQUEST',
+						message: 'Refresh the match to load the current round.',
+					});
+				}
+				const saved = await writeMatchSolve(input.match_id, user.id, {
+					kind: 'create',
+					solve,
+					round,
+					receivedAt,
+					refreshLastSolveAt,
+				});
+				return serializeSolveTimestamps(saved);
+			}
 
-		input.match_participant_id = null;
-		input.bulk = false;
-		const lastSolveAtIsStale =
-			!user.last_solve_at ||
-			Date.now() - user.last_solve_at.getTime() > LAST_SOLVE_AT_REFRESH_MS;
-		const solve = prepareSmartSolve(input);
-		const [createdSolve] = await Promise.all([
-			input.match_id
-				? createMatchSolve(input.match_id, user.id, solve)
-				: createSolve(user.id, solve),
-			lastSolveAtIsStale &&
-				updateUserAccountWithParams(user.id, {
-					last_solve_at: new Date(),
-				}),
-		]);
+			const [createdSolve] = await Promise.all([
+				createSolve(user.id, solve),
+				refreshLastSolveAt &&
+					updateUserAccountWithParams(user.id, {
+						last_solve_at: new Date(),
+					}),
+			]);
 
-		return serializeSolveTimestamps(createdSolve);
-	}),
+			return serializeSolveTimestamps(createdSolve);
+		}),
+
+	applyMatchPenalty: protectedProcedure
+		.input(
+			z.object({
+				matchId: z.string().min(1),
+				solveId: z.string().min(1),
+				penalty: z.enum(['dnf', 'plus_two']),
+			}),
+		)
+		.mutation(async ({ctx, input}) => {
+			await writeMatchSolve(input.matchId, ctx.user.id, {
+				kind: 'penalty',
+				solveId: input.solveId,
+				penalty: input.penalty,
+			});
+		}),
 
 	get: protectedProcedure.input(z.object({id: z.string()})).query(async ({ctx, input}) => {
 		const solve = await getOwnedSolve(input.id, ctx.user.id);
@@ -208,8 +211,11 @@ export const solveRouter = router({
 				throw new TRPCError({code: 'NOT_FOUND'});
 			}
 
-			if (solve.match_id) {
-				await assertMatchEditable(ctx.prisma, solve.match_id, ctx.user.id);
+			if (solve.match_id != null || solve.match_participant_id != null) {
+				throw new TRPCError({
+					code: 'BAD_REQUEST',
+					message: 'Match results cannot be edited',
+				});
 			}
 
 			const {session_id, game_session_id, smart_device_id} = input.input;

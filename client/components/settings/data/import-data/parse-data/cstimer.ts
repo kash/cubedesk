@@ -1,235 +1,158 @@
-import {IImportDataContext, ImportableData} from '@/components/settings/data/import-data/ImportData';
+import type {ImportableData} from '@/components/settings/data/import-data/ImportData';
+import type {EVENT_TYPES} from '@/util/cubes/event_types';
 import {generateUUID} from '@/shared/code';
-import {SessionInput} from '@/types/session';
-import {SolveInput} from '@/types/solve';
+import {rawMilliseconds} from '@/shared/import';
+import {Session, SessionInput} from '@/types/session';
+import {Solve, SolveInput} from '@/types/solve';
 
-const CSTIMER_CUBEDESK_EVENT_TYPE_MAP = {
-	'333': '333',
-	'333wca': '333',
-	'222': '222',
-	'222so': '222',
-	'444': '444',
-	'444wca': '444',
-	'555': '555',
-	'555wca': '555',
-	'666': '666',
-	'666wca': '666',
-	'777': '777',
-	'777wca': '777',
-	'333ni': '333',
-	'333fm': '333',
-	'333bf': '333',
-	'333oh': '333',
-	'333ft': '333',
-	clkwca: 'clock',
-	mgmp: 'minx',
-	pyrso: 'pyraminx',
-	ksbso: 'skewb',
-	mgmc: 'minx',
-	mgmo: 'minx',
-	pyro: 'pyraminx',
-	pyrm: 'pyraminx',
-	pyrl4e: 'pyraminx',
-	pyr4c: 'pyraminx',
-	pyrnb: 'pyraminx',
-	'444yj': '444',
-	'444m': '444',
-	'222o': '222',
-	'2223': '222',
-	'222eg': '222',
-	'222eg0': '222',
-	'222eg1': '222',
-	'5edge': '555',
-	'222eg2': '222',
-	'666si': '666',
-	'666p': '666',
-	'666s': '666',
-	'6edge': '666',
-	'777si': '777',
-	'777p': '777',
-	'777s': '777',
-	'7edge': '777',
-	skbso: 'skewb',
-	skbo: 'skewb',
-	skb: 'skewb',
-	skbnb: 'skewb',
-	sq1t: 'sq1',
-	sq1h: 'sq1',
-	sqrcsp: 'sq1',
-	sqrs: 'sq1',
-	ftoso: 'fto',
-	fto: 'fto',
-};
+const scrambleTypes = {
+	'222': ['222so', '222', '222o', '2223', '222eg', '222eg0', '222eg1', '222eg2'],
+	'333': ['333', '333wca', '333o', '333noob'],
+	'444': ['444wca', '444', '444yj', '444m', '4edge'],
+	'555': ['555wca', '555', '5edge'],
+	'666': ['666wca', '666', '666si', '666p', '666s', '6edge'],
+	'777': ['777wca', '777', '777si', '777p', '777s', '7edge'],
+	'333oh': ['333oh'],
+	'333bl': ['333ni', '333bf', '333bld', '333bl'],
+	clock: ['clkwca', 'clock'],
+	minx: ['mgmp', 'mgmc', 'mgmo', 'minx'],
+	pyram: ['pyrso', 'pyro', 'pyrm', 'pyrl4e', 'pyr4c', 'pyrnb', 'pyram', 'pyraminx'],
+	skewb: ['skbso', 'ksbso', 'skbo', 'skb', 'skbnb', 'skewb'],
+	sq1: ['sqrs', 'sq1t', 'sq1h', 'sqrcsp', 'sq1'],
+	fto: ['ftoso', 'fto'],
+} satisfies Partial<Record<keyof typeof EVENT_TYPES, string[]>>;
 
-// Penalty (-1 = DNF, 2000 = +2), Solve Time
-type CsTimerSolveTime = [number, number];
-
-// Solve Time, Scramble, Notes, Started At
-type CsTimerSolve = [CsTimerSolveTime, string, string, number];
-
-interface CsTimerSession {
-	id: string;
-	key: string;
-	name: string;
-	rank: number;
-	eventType: string;
+const events = new Map<string, string>();
+const scramblers = new Map<string, string>();
+for (const [event, types] of Object.entries(scrambleTypes)) {
+	scramblers.set(event, types[0]);
+	for (const type of types) events.set(type, event);
 }
 
-interface CsTimerProperties {
-	sessionData: CsTimerSession[];
-	useIns: string;
-	input: string;
-	color: string;
-	scrFlt: string;
-	session: string | number;
-	srcType: string;
+type CsTimerSolve = [[number, number, ...number[]], string, string, number];
+
+interface SessionData {
+	name?: string | number;
+	rank?: number;
+	scr?: string;
+	opt?: {scrType?: string; phases?: number};
 }
 
-export function parseCsTimerData(txt: string, context: IImportDataContext): ImportableData {
-	const csTimerData = parseAndValidateInput(txt);
-	const properties = getCsTimerProperties(csTimerData);
+function decode<T>(value: T | string): T {
+	return typeof value === 'string' ? JSON.parse(value) : value;
+}
 
-	const solves = getAllSolves(csTimerData, properties.sessionData);
-	const sessions = getSessionInputFromCsTimerSessionData(properties.sessionData);
-
-	const sessionIdEventTypeMap = {};
-	for (const session of properties.sessionData) {
-		sessionIdEventTypeMap[session.id] = session.eventType;
-	}
-
-	return {
-		solves,
-		sessions,
-		sessionIdEventTypeMap,
+export function parseCsTimerData(txt: string): ImportableData {
+	let data: {
+		properties: string | {sessionData?: string | Record<string, SessionData>};
+		[key: `session${string}`]: string | CsTimerSolve[];
 	};
-}
-
-function getSessionInputFromCsTimerSessionData(sessionData: CsTimerSession[]): SessionInput[] {
-	return sessionData.map((ses) => ({
-		id: ses.id,
-		name: ses.name,
-		order: ses.rank,
-	}));
-}
-
-function parseAndValidateInput(txt: string) {
-	let data: Record<string, any>;
-
-	if (typeof txt === 'string') {
-		try {
-			data = JSON.parse(txt);
-		} catch (e) {
-			throw new Error('Invalid input. Could not parse csTimer data.');
-		}
-	} else if (typeof txt === 'object') {
-		data = txt;
-	} else {
+	let metadata: Record<string, SessionData>;
+	try {
+		data = JSON.parse(txt);
+		const properties = decode(data.properties);
+		metadata = decode(properties.sessionData ?? {});
+	} catch {
 		throw new Error('Invalid input. Could not parse csTimer data.');
 	}
 
-	if (!data.properties) {
-		throw new Error('Invalid input. csTimer data is missing required properties.');
+	const keys = new Set(Object.keys(metadata).filter((key) => /^\d+$/.test(key)));
+	for (const key of Object.keys(data)) {
+		if (/^session\d+$/.test(key)) keys.add(key.slice(7));
 	}
+	if (!keys.size) throw new Error('No csTimer sessions found in this file.');
 
-	return data;
-}
-
-function getCsTimerProperties(data: Record<string, any>): CsTimerProperties {
-	const props = data.properties;
-	const sessionData = getSessionData(props.sessionData);
-
-	return {
-		...props,
-		sessionData,
-	};
-}
-
-function getSessionData(sesData: string | object) {
-	let sessionData = sesData;
-	if (typeof sesData === 'string') {
-		sessionData = JSON.parse(sesData);
-	}
-
-	const sessionInput: CsTimerSession[] = [];
-	const sessionKeys = Object.keys(sessionData);
-	for (const sessionId of sessionKeys) {
-		const ses = sessionData[sessionId];
-
-		let eventType = '333';
-		const srcType = ses?.opt?.scrType;
-
-		if (srcType && CSTIMER_CUBEDESK_EVENT_TYPE_MAP[srcType]) {
-			eventType = CSTIMER_CUBEDESK_EVENT_TYPE_MAP[srcType];
-		}
-
-		sessionInput.push({
-			id: generateUUID(),
-			key: String(sessionId),
-			name: String(ses.name),
-			rank: ses.rank,
-			eventType,
-		});
-	}
-
-	return sessionInput;
-}
-
-function getAllSolves(data: Record<string, CsTimerSolve[]>, sessionData: CsTimerProperties['sessionData']) {
+	const sessions: SessionInput[] = [];
 	const solves: SolveInput[] = [];
-	for (const session of sessionData) {
-		const sessionKey = `session${session.key}`;
-		const csSolves: CsTimerSolve[] = data[sessionKey] || [];
-
-		for (const solve of csSolves) {
-			const input = getSolveInputFromCsTimerSolve(solve, session);
-			solves.push(input);
+	const sessionIdEventTypeMap: Record<string, string> = {};
+	const sourceTypes: Record<string, string> = {};
+	for (const key of keys) {
+		const session = metadata[key];
+		const id = generateUUID();
+		const name = String(session?.name ?? key);
+		const source = String(session?.opt?.scrType ?? session?.scr ?? '');
+		const event = events.get(source) ?? '';
+		sessionIdEventTypeMap[id] = event;
+		sourceTypes[id] = source;
+		sessions.push({id, name, order: session?.rank ?? Number(key)});
+		const rows = decode<CsTimerSolve[]>(data[`session${key}`] ?? []);
+		if (!Array.isArray(rows)) throw new Error(`Invalid session “${name}”.`);
+		for (const row of rows) {
+			const [[penalty, milliseconds, ...splits], scramble, notes, timestamp] = row;
+			const started = Math.round(Number(timestamp) * 1000);
+			if (
+				![-1, 0, 2000].includes(penalty) ||
+				!Number.isFinite(milliseconds) ||
+				milliseconds < 0
+			) {
+				throw new Error(`Invalid time or penalty in session “${name}”.`);
+			}
+			const raw = milliseconds / 1000;
+			solves.push({
+				time: penalty === -1 ? -1 : raw + penalty / 1000,
+				raw_time: raw,
+				plus_two: penalty === 2000,
+				dnf: penalty === -1,
+				phase_splits_ms: splits.length ? splits.reverse() : undefined,
+				scramble: (scramble ?? '').trim().replace(/\s+/g, ' '),
+				event_type: event,
+				session_id: id,
+				notes: notes || '',
+				started_at: started || null,
+				ended_at: started ? started + Math.round(milliseconds) : null,
+			});
 		}
 	}
-
-	return solves;
+	sessions.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+	return {sessions, solves, sessionIdEventTypeMap, sourceTypes};
 }
 
-function getSolveInputFromCsTimerSolve(csSolve: CsTimerSolve, session: CsTimerSession): SolveInput {
-	// Handle solve time
-	const solveTime = csSolve[0];
-	const penalty = solveTime[0];
-	let rawTime = solveTime[1];
-	const plusTwo = penalty === 2000;
-	const dnf = penalty === -1;
-	let time = rawTime;
-
-	// Handle scramble
-	let scramble = csSolve[1];
-	scramble.replace('\n', '');
-	scramble = scramble.replace(/\s+/g, ' ');
-	scramble = scramble.trim();
-
-	// Handle notes
-	const notes = csSolve[2] || '';
-
-	// Handle start time
-	const startTime = Number(csSolve[3]) * 1000;
-	const endTime = startTime + rawTime;
-
-	rawTime /= 1000;
-	time /= 1000;
-
-	if (plusTwo) {
-		time += 2;
-	} else if (dnf) {
-		time = -1;
+export function csTimerSessions(sessions: Session[], solves: Solve[]) {
+	const groups = new Map<string, Map<string, Solve[]>>();
+	for (const solve of solves) {
+		if (!solve.session_id) continue;
+		const session = groups.get(solve.session_id) ?? new Map<string, Solve[]>();
+		groups.set(solve.session_id, session);
+		const event = solve.event_type === 'pyraminx' ? 'pyram' : solve.event_type;
+		const rows = session.get(event) ?? [];
+		session.set(event, rows);
+		rows.push(solve);
 	}
 
-	return {
-		time,
-		raw_time: rawTime,
-		plus_two: plusTwo,
-		dnf,
-		scramble,
-		event_type: session.eventType,
-		session_id: session.id,
-		notes,
-		started_at: startTime,
-		ended_at: endTime,
-	};
+	return sessions.flatMap(({id, name}) => {
+		const session = groups.get(id);
+		if (!session) return [];
+		return Array.from(session, ([event, rows]) => ({
+			name,
+			event,
+			scrType: scramblers.get(event) ?? 'input',
+			mixed: session.size > 1,
+			solves: rows.sort((a, b) => (a.started_at ?? 0) - (b.started_at ?? 0)),
+		}));
+	});
+}
+
+export function exportCsTimerData(sessions: ReturnType<typeof csTimerSessions>) {
+	const data: Record<string, CsTimerSolve[]> = {};
+	const metadata: Record<string, SessionData> = {};
+	sessions.forEach(({name, scrType, solves}, index) => {
+		const rank = index + 1;
+		let phases = 1;
+		data[`session${rank}`] = solves.map((solve): CsTimerSolve => {
+			const penalty = solve.dnf ? -1 : solve.plus_two ? 2000 : 0;
+			const splits = solve.phase_splits_ms ?? [];
+			phases = Math.max(phases, splits.length + 1);
+			return [
+				[penalty, rawMilliseconds(solve), ...splits.slice().reverse()],
+				solve.scramble || '',
+				solve.notes || '',
+				(solve.started_at || 0) / 1000,
+			];
+		});
+		metadata[rank] = {name, rank, opt: {scrType, phases}};
+	});
+	return JSON.stringify({
+		...data,
+		properties: {session: 1, sessionN: sessions.length, sessionData: JSON.stringify(metadata)},
+	});
 }

@@ -262,6 +262,16 @@ export default function SolveInfo(props: Props) {
 					>
 						{time}
 					</h2>
+					{solve.phase_splits_ms?.length && solve.raw_time != null ? (
+						<div className="text-text/75 text-center text-sm tabular-nums">
+							Phases{' '}
+							{[...solve.phase_splits_ms, Math.round(solve.raw_time * 1000)]
+								.map((end, i, times) =>
+									getTimeString((end - (times[i - 1] ?? 0)) / 1000, 3),
+								)
+								.join(' + ')}
+						</div>
+					) : null}
 					<div className="border-button mx-auto mt-5 mb-[25px] flex w-full flex-col items-center border-b-2 pb-[25px]">
 						{!demoSolve && user && <Avatar small user={user} hideBadges />}
 						<div className="mt-[15px] flex flex-row items-center gap-2.5">

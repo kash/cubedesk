@@ -136,8 +136,6 @@ function getMatchStandings(
 		output.push(out);
 	}
 
-	output.sort((a, b) => a.points - b.points);
-
 	// If there is no winner, but lost count shows that player is lost, then set the winner
 	if (
 		!match.ended_at &&
@@ -156,5 +154,10 @@ function getMatchStandings(
 		}
 	}
 
-	return output;
+	return output.sort(
+		(a, b) =>
+			Number(b.status === PlayerStatus.Won) - Number(a.status === PlayerStatus.Won) ||
+			b.points - a.points ||
+			a.participantId.localeCompare(b.participantId),
+	);
 }
