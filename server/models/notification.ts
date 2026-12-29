@@ -1,3 +1,4 @@
+import {NotificationType} from '@/server/@types/enums';
 import {getPrisma} from '@/server/database';
 import {Notification as NotificationSchema} from '@/types/notification';
 import {publicUserSelect, UserAccount} from '@/types/user';
@@ -9,6 +10,31 @@ const notificationInclude = {
 		select: publicUserSelect,
 	},
 };
+
+export async function notifyAdminsOfReport(reportedUser: Pick<UserAccount, 'id' | 'username'>) {
+	const prisma = getPrisma();
+	const admins = await prisma.userAccount.findMany({
+		where: {admin: true, id: {not: reportedUser.id}},
+		select: {id: true},
+	});
+	if (!admins.length) return;
+
+	const message = `${reportedUser.username || 'A user'} was reported`;
+	await prisma.notification.createMany({
+		data: admins.map(({id}) => ({
+			user_id: id,
+			triggering_user_id: reportedUser.id,
+			notification_type: NotificationType.USER_REPORT,
+			notification_category_name: 'Moderation',
+			subject: message,
+			in_app_message: message,
+			message,
+			icon: 'flag',
+			link: `${process.env.BASE_URI}/admin/reports`,
+			link_text: 'Review reports →',
+		})),
+	});
+}
 
 export async function getNotificationById(id: string): Promise<NotificationSchema | null> {
 	return await getPrisma().notification.findUnique({

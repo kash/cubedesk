@@ -1,6 +1,8 @@
 import {getPrisma} from '@/server/database';
+import {notifyAdminsOfReport} from '@/server/models/notification';
 import {getReportSummaries} from '@/server/models/report';
 import {getUserById} from '@/server/models/user_account';
+import {reportError} from '@/server/services/errors';
 import {adminProcedure, protectedProcedure, router} from '@/server/trpc/trpc';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
@@ -51,6 +53,10 @@ export const reportRouter = router({
 					created_by_id: ctx.user.id,
 				},
 			});
+
+			await notifyAdminsOfReport(user).catch((error) =>
+				reportError('Could not notify admins of user report', error),
+			);
 
 			return {id: report.id};
 		}),
