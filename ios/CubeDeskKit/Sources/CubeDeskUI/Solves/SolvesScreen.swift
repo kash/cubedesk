@@ -6,7 +6,11 @@ struct SolvesScreen: View {
 	@State private var list: SolveListModel
 	@State private var isManaging = false
 	@State private var isCreating = false
-	@State private var bottomInset: CGFloat = 0
+	@State private var safeAreaBottom: CGFloat = 0
+
+	private var bottomInset: CGFloat {
+		list.isSelecting ? max(safeAreaBottom, SelectionBar.height + Spacing.xl) : safeAreaBottom
+	}
 
 	init(filter: SolveFilter) {
 		_list = State(initialValue: SolveListModel(filter: filter))
@@ -18,7 +22,7 @@ struct SolvesScreen: View {
 			.overlay { message }
 			.overlay(alignment: .bottom) { undoBar }
 			.overlay(alignment: .bottom) { selectionBar }
-			.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomInset = $0 }
+			.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { safeAreaBottom = $0 }
 			.background { TabBarFader(isHidden: list.isSelecting) }
 			.background { Backdrop() }
 			.navigationTitle(selectionTitle)

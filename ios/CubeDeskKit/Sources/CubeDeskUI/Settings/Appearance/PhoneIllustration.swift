@@ -42,14 +42,16 @@ struct PhoneIllustration: View {
 	}
 
 	private var tabs: some View {
-		HStack(spacing: 5) {
-			ForEach(0..<4, id: \.self) { index in
-				Circle().fill(Palette.white.opacity(index == 0 ? 0.9 : 0.4)).frame(width: 2.5, height: 2.5)
+		HStack(spacing: 1) {
+			ForEach(AppTab.allCases, id: \.self) { tab in
+				tab.icon(selected: tab == .timer).resizable()
+					.frame(width: 5, height: 5)
+					.foregroundStyle(tab == .timer ? Color.white : BottomTabs.inactive)
+					.frame(maxWidth: .infinity)
+					.frame(height: 8)
+					.background(tab == .timer ? BottomTabs.highlight : .clear, in: .capsule)
 			}
 		}
-		.padding(.horizontal, 6)
-		.frame(height: 9)
-		.background(Palette.white.opacity(0.1), in: .capsule)
 	}
 
 	private var center: some View {

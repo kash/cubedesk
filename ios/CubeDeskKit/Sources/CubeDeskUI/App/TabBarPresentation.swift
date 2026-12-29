@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TabBarPresentation: UIViewRepresentable {
 	let isVisible: Bool
+	let bottomInset: CGFloat
 	@Environment(AppModel.self) private var model
 
 	func makeUIView(context: Context) -> TabBarPresentationView {
@@ -9,13 +10,14 @@ struct TabBarPresentation: UIViewRepresentable {
 	}
 
 	func updateUIView(_ view: TabBarPresentationView, context: Context) {
-		view.update(isVisible: isVisible, faded: model.fadesTabBar, ignoresTaps: model.ignoresTaps)
+		view.update(isVisible: isVisible, bottomInset: bottomInset, faded: model.fadesTabBar, ignoresTaps: model.ignoresTaps)
 	}
 }
 
 final class TabBarPresentationView: UIView {
 	private weak var tabs: UITabBarController?
 	private var isVisible = false
+	private var bottomInset: CGFloat = 0
 	private var faded = false
 	private var ignoresTaps = false
 
@@ -25,8 +27,9 @@ final class TabBarPresentationView: UIView {
 		if window != nil { Task { apply(animated: false) } }
 	}
 
-	func update(isVisible: Bool, faded: Bool, ignoresTaps: Bool) {
+	func update(isVisible: Bool, bottomInset: CGFloat, faded: Bool, ignoresTaps: Bool) {
 		self.isVisible = isVisible
+		self.bottomInset = bottomInset
 		self.faded = faded
 		self.ignoresTaps = ignoresTaps
 		apply(animated: true)
@@ -35,6 +38,9 @@ final class TabBarPresentationView: UIView {
 	private func apply(animated: Bool) {
 		if tabs == nil { tabs = window?.rootViewController.flatMap(Self.tabs) }
 		guard let tabs else { return }
+		if tabs.additionalSafeAreaInsets.bottom != bottomInset {
+			tabs.additionalSafeAreaInsets.bottom = bottomInset
+		}
 		tabs.view.accessibilityElementsHidden = !isVisible
 		let bar = tabs.tabBar
 		bar.isUserInteractionEnabled = isVisible && !faded && !ignoresTaps

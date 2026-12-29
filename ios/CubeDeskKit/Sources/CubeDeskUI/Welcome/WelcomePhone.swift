@@ -167,15 +167,16 @@ struct WelcomePhone: View {
 		let layout = vertical ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
 		return layout {
 			ForEach(AppTab.allCases, id: \.self) { tab in
-				tab.icon.resizable()
+				let selected = tab == .timer
+				tab.icon(selected: selected).resizable()
 					.frame(width: 8, height: 8)
-					.foregroundStyle(tab == .timer ? Palette.chart : Palette.text)
+					.foregroundStyle(selected ? Color.white : BottomTabs.inactive)
 					.frame(maxWidth: vertical ? 14 : landscape ? 22 : .infinity)
-					.frame(height: vertical || landscape ? 13 : 17)
-					.background(tab == .timer ? Palette.card : .clear, in: .capsule)
+					.frame(height: 13)
+					.background(selected ? (vertical ? Palette.card : BottomTabs.highlight) : .clear, in: .capsule)
 			}
 		}
 		.padding(1)
-		.background(Palette.raised, in: .capsule)
+		.background(vertical ? Palette.raised : .clear, in: .capsule)
 	}
 }

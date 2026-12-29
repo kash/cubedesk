@@ -6,24 +6,33 @@ struct MainTabs: View {
 	let isVisible: Bool
 	@Environment(AppModel.self) private var model
 	@Environment(\.automaticTimerLayout) private var automaticLayout
+	@Environment(\.verticalSizeClass) private var height
 	@Environment(\.scenePhase) private var scenePhase
 	@State private var statsFeed = StatsFeed()
 
 	var body: some View {
 		@Bindable var model = model
 		@Bindable var account = model.account
-		TabView(selection: $model.tab) {
-			tab(.timer) {
-				TimerView(model: timer)
-					.toolbarVisibility(hidesTimerTabs ? .hidden : .automatic, for: .tabBar)
-			}
-			tab(.play) { PlayScreen(timer: timer).id(model.account.account?.id) }
-			tab(.stats) { StatsScreen(feed: statsFeed) }
-			tab(.trainer) { TrainerScreen(timer: timer).id(model.account.account?.id) }
-			tab(.settings) { SettingsScreen() }
+		GeometryReader { proxy in
+			let bottom = (height == .compact ? Spacing.l : 22) - proxy.safeAreaInsets.bottom
+			tabs
+				.background {
+					TabBarPresentation(isVisible: isVisible, bottomInset: showsBottomTabs ? BottomTabs.height + bottom : 0)
+				}
+				.overlay(alignment: .bottom) {
+					if showsBottomTabs && !model.fadesTabBar {
+						BottomTabs(selection: $model.tab)
+							.padding(.bottom, bottom)
+							.allowsHitTesting(!model.ignoresTaps)
+							.transition(.asymmetric(
+								insertion: .opacity.animation(.easeOut(duration: 0.35)),
+								removal: .opacity.animation(.easeOut(duration: 0.16))
+							))
+					}
+				}
 		}
 		.modifier(SwipeGuide(timer: timer))
-		.tint(Palette.chart)
+		.tint(.white)
 		.sensoryFeedback(.selection, trigger: model.tab)
 		.onChange(of: scenePhase) { if scenePhase == .background { model.undo.finish() } }
 		.task(id: model.library.isLoaded) {
@@ -39,22 +48,39 @@ struct MainTabs: View {
 		} message: {
 			Text("Your solves are safe. Log in again to see them.")
 		}
-		.background { TabBarPresentation(isVisible: isVisible) }
 		.ignoresSafeArea(.keyboard, edges: .bottom)
 		.modifier(FocusMotion())
 	}
 
-	private var hidesTimerTabs: Bool {
-		model.settings.focusMode || (automaticLayout != nil && !timer.showsChrome)
+	private var tabs: some View {
+		@Bindable var model = model
+		return TabView(selection: $model.tab) {
+			tab(.timer) { TimerView(model: timer) }
+			tab(.play) { PlayScreen(timer: timer).id(model.account.account?.id) }
+			tab(.stats) { StatsScreen(feed: statsFeed) }
+			tab(.trainer) { TrainerScreen(timer: timer).id(model.account.account?.id) }
+			tab(.settings) { SettingsScreen() }
+		}
+	}
+
+	private var showsBottomTabs: Bool {
+		automaticLayout == nil && (model.tab != .timer || !model.settings.focusMode)
+	}
+
+	private func systemBar(for tab: AppTab) -> Visibility {
+		guard automaticLayout != nil else { return .hidden }
+		if tab == .timer && (model.settings.focusMode || !timer.showsChrome) { return .hidden }
+		return .automatic
 	}
 
 	private func tab(_ tab: AppTab, @ViewBuilder content: () -> some View) -> some TabContent<AppTab> {
 		Tab(value: tab) {
 			content()
-				.tint(.white)
 				.modifier(UndoOverlay(tab: tab))
+				.toolbarVisibility(systemBar(for: tab), for: .tabBar)
+				.tint(.white)
 		} label: {
-			tab.icon.accessibilityLabel(tab.title)
+			tab.icon(selected: automaticLayout != nil && model.tab == tab).accessibilityLabel(tab.title)
 		}
 	}
 }

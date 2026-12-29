@@ -2,6 +2,8 @@ import CubeDeskCore
 import SwiftUI
 
 struct SelectionBar: View {
+	static let height: CGFloat = 60
+
 	let list: SolveListModel
 	@Environment(AppModel.self) private var model
 
@@ -38,7 +40,7 @@ struct SelectionBar: View {
 		}
 		.foregroundStyle(isDisabled ? Palette.tertiaryText : color)
 		.animation(Motion.fade, value: isDisabled)
-		.frame(maxWidth: .infinity, minHeight: 60)
+		.frame(maxWidth: .infinity, minHeight: Self.height)
 		.contentShape(.rect)
 	}
 
