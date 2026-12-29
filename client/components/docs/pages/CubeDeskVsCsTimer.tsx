@@ -56,8 +56,8 @@ const COMPARISON_ROWS = [
 	],
 	[
 		'Smart cubes and timers',
-		'GAN, MoYu, QiYi, GoCube and Giiker cubes, GAN smart timers, StackMat',
-		'Most popular Bluetooth cubes, GAN smart timers, StackMat',
+		'GAN, MoYu, QiYi, GoCube and Giiker cubes, GAN and QiYi smart timers, StackMat',
+		'Most popular Bluetooth cubes, GAN and QiYi smart timers, StackMat',
 	],
 	['Works offline', 'Needs a connection', 'Yes, once the page has loaded'],
 	[

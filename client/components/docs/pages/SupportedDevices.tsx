@@ -79,6 +79,12 @@ const TIMERS: DeviceFamily[] = [
 		models: [{name: 'GAN Smart Timer'}, {name: 'GAN Halo Smart Timer'}],
 	},
 	{
+		brand: 'QiYi',
+		name: 'QiYi smart timers',
+		connection: 'bluetooth',
+		models: [{name: 'QiYi Smart Timer'}, {name: 'QiYi Smart Timer V2'}],
+	},
+	{
 		brand: 'Speed Stacks',
 		name: 'StackMat',
 		connection: 'wired',
@@ -89,13 +95,6 @@ const TIMERS: DeviceFamily[] = [
 		name: 'MoYu AI Timer',
 		connection: 'bluetooth',
 		models: [{name: 'MoYu AI Timer'}],
-		comingSoon: true,
-	},
-	{
-		brand: 'QiYi',
-		name: 'QiYi Smart Timer',
-		connection: 'bluetooth',
-		models: [{name: 'QiYi Smart Timer'}],
 		comingSoon: true,
 	},
 ];

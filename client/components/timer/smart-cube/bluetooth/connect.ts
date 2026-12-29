@@ -11,7 +11,8 @@ import SmartCube, {
 import {GAN_CIC_LIST} from '@/util/gan/cube';
 import {MOYU_CIC_LIST, MOYU32_NAME_PREFIX, MOYU32_SERVICE} from '@/util/moyu/cube';
 import {MHC_NAME_PREFIX, MHC_SERVICE} from '@/util/moyu/mhc';
-import {isQiyiCube, QIYI_CIC_LIST, QIYI_NAME_PREFIXES, QIYI_SERVICE} from '@/util/qiyi/cube';
+import {isQiyiCube, QIYI_NAME_PREFIXES, QIYI_SERVICE} from '@/util/qiyi/cube';
+import {QIYI_CIC_LIST} from '@/util/qiyi/shared';
 import {findPermittedDevice, waitForAdvertisement} from '@/util/smart-cube/connection';
 import {toastError} from '@/util/toast';
 
