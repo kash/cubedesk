@@ -12,7 +12,6 @@ final class ScrambleModel {
 
 	@ObservationIgnored private(set) var tokens: [ScrambleToken] = []
 	@ObservationIgnored private(set) var speech = ""
-	@ObservationIgnored private(set) lazy var stage = CubeStage()
 	@ObservationIgnored private let provider: ScrambleProvider
 	@ObservationIgnored private var later: [String] = []
 	@ObservationIgnored private var earlier: [String] = [] {

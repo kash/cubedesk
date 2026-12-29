@@ -6,8 +6,10 @@ struct ScrambleModule: View {
 	@Environment(\.verticalSizeClass) private var height
 
 	var body: some View {
-		if ScramblePuzzle.supports(model.scramble.typeID) {
-			ScramblePuzzle(scramble: model.scramble.text, typeID: model.scramble.typeID, stage: model.scramble.stage)
+		if model.scramble.isGenerating {
+			Color.clear
+		} else if ScramblePuzzle.supports(model.scramble.typeID) {
+			ScramblePuzzle(scramble: model.scramble.text, typeID: model.scramble.typeID)
 				.padding(height == .compact && !alongsideStats ? Spacing.l : 0)
 		} else if alongsideStats {
 			VStack(spacing: Spacing.s) {
