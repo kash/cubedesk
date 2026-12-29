@@ -56,12 +56,10 @@ export interface ClientToServerEvents extends OverlayClientEvents {
 	playerJoinedLobby: (requestId: string) => void;
 	playerReadyForMatch: (lobbyId: string) => void;
 	playerLeftLobby: () => void;
-	playerStartedSolve: (matchId: string, startedAtUnix: number, round?: number) => void;
+	playerStartedSolve: (matchId: string, startedAtUnix: number, round: number) => void;
 	playerEndedSolve: (matchId: string, endedAtUnix: number, finalTimeMillis: number) => void;
 	playerResignedMatch: (matchId: string) => void;
 	playerAbortedMatch: (matchId: string) => void;
-	playedDnfSolve: (matchId: string, solve: {time: number}) => void;
-	playerPlusTwoSolve: (matchId: string, solve: {time: number}) => void;
 	playerLeftGame: (matchId: string) => void;
 	matchHeartbeat: (matchId: string) => void;
 	playerSentChatMessage: (data: MatchInputChatMessage) => void;
