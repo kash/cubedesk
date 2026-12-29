@@ -123,3 +123,13 @@ public extension ButtonStyle where Self == QuietButtonStyle {
 public extension ButtonStyle where Self == OutlineButtonStyle {
 	static var outline: OutlineButtonStyle { OutlineButtonStyle() }
 }
+
+public struct PressFadeStyle: ButtonStyle {
+	public init() {}
+
+	public func makeBody(configuration: Configuration) -> some View {
+		configuration.label
+			.opacity(configuration.isPressed ? 0.5 : 1)
+			.animation(configuration.isPressed ? nil : Motion.fade, value: configuration.isPressed)
+	}
+}

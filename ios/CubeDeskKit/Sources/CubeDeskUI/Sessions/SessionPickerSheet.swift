@@ -2,8 +2,6 @@ import CubeDeskCore
 import SwiftUI
 
 struct SessionPickerSheet: View {
-	private static let searchThreshold = 8
-
 	let selection: String?
 	var makesNewCurrent = true
 	var title = "Sessions"
@@ -18,34 +16,30 @@ struct SessionPickerSheet: View {
 	@FocusState private var isNameFocused: Bool
 
 	var body: some View {
-		VStack(spacing: 0) {
-			header
-			if isNaming { nameField }
-			if showsSearch {
-				SearchField(prompt: "Search sessions", text: $search)
-					.padding(.horizontal, Spacing.margin)
-					.padding(.bottom, Spacing.s)
+		NavigationStack {
+			VStack(spacing: 0) {
+				if isNaming { nameField }
+				list
 			}
-			list
+			.navigationTitle(title)
+			.navigationBarTitleDisplayMode(.inline)
+			.toolbar {
+				CloseSheetButton()
+				if canCreate {
+					ToolbarItem(placement: .topBarTrailing) {
+						if isNaming {
+							Button("Cancel", action: toggleNaming)
+						} else {
+							Button("New session", systemImage: "plus", action: toggleNaming)
+						}
+					}
+				}
+			}
+			.sessionSearch(text: $search, count: model.library.sessions.count)
 		}
 		.presentationDetents([.medium, .large])
 		.presentationDragIndicator(.visible)
-		.presentationBackground(Palette.sheet)
 		.task(id: model.library.revision(SolveFilter())) { store.refresh(from: model.library) }
-	}
-
-	private var header: some View {
-		ScreenHeader(title, trailing: {
-			if canCreate {
-				Button { toggleNaming() } label: {
-					IconButtonLabel(systemImage: "plus", isOn: isNaming)
-				}
-				.buttonStyle(PressFadeStyle())
-				.accessibilityLabel("New session")
-			}
-		})
-		.padding(.horizontal, Spacing.margin)
-		.padding(.top, Spacing.xl)
 	}
 
 	private var nameField: some View {
@@ -107,8 +101,6 @@ struct SessionPickerSheet: View {
 	}
 
 	private var store: SessionOverviewStore { model.sessionOverviews }
-
-	private var showsSearch: Bool { model.library.sessions.count > Self.searchThreshold }
 
 	private var sessions: [Session] {
 		model.library.sessions.filter { session in

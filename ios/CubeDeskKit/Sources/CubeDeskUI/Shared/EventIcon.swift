@@ -17,6 +17,19 @@ struct EventIcon: View {
 		.accessibilityHidden(true)
 	}
 
+	private static let menuImages = NSCache<NSString, UIImage>()
+
+	static func menuImage(for event: EventType) -> Image {
+		let icon = EventIcon(event: event, size: 22)
+		let key = "\(icon.puzzle)-\(icon.badge ?? "")" as NSString
+		if let image = menuImages.object(forKey: key) { return Image(uiImage: image) }
+		let renderer = ImageRenderer(content: icon.padding(2))
+		renderer.scale = 3
+		guard let image = renderer.uiImage else { return Image(systemName: "cube") }
+		menuImages.setObject(image, forKey: key)
+		return Image(uiImage: image)
+	}
+
 	private func mark(_ symbol: String) -> some View {
 		Image(systemName: symbol)
 			.font(.system(size: size * 0.27, weight: .bold))

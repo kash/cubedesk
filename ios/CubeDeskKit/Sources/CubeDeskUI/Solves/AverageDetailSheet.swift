@@ -50,7 +50,7 @@ struct AverageDetailSheet: View {
 				.padding(.bottom, Spacing.xxl)
 			}
 		} actions: {
-			IconButton("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
+			Button("Share as text", systemImage: "square.and.arrow.up") { sheet = .text }
 		}
 		.presentationContentInteraction(.resizes)
 		.sheet(item: $sheet) { sheet in

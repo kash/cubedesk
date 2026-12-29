@@ -3,6 +3,11 @@ import CubeDeskData
 import SwiftUI
 
 struct StatsScreen: View {
+	private struct SessionRevision: Equatable {
+		let id: String
+		let revision: Int
+	}
+
 	private struct Following: Equatable {
 		let filter: SolveFilter
 		let isShown: Bool
@@ -12,10 +17,13 @@ struct StatsScreen: View {
 	@Environment(\.verticalSizeClass) private var height
 	@Environment(\.dynamicTypeSize) private var typeSize
 	let feed: StatsFeed
+	@State private var sessionEvents: [String] = []
 	@State private var scope = StatsScope()
 	@State private var sheet: StatsSheet?
 	@State private var scrubber = Scrubber()
 	@State private var scroll = ScrollPosition(edge: .top)
+	@State private var isManaging = false
+	@State private var isCreating = false
 	@State private var actions = StatsActions()
 
 	private var isEmpty: Bool { model.library.isLoaded && model.library.count() == 0 }
@@ -24,6 +32,9 @@ struct StatsScreen: View {
 
 	var body: some View {
 		let filter = scope.filter(in: model)
+		let session = filter.sessionID.map { id in
+			SessionRevision(id: id, revision: model.library.revision(SolveFilter(sessionID: id, fromTimerOnly: false)))
+		}
 		NavigationStack {
 			ScrollView {
 				page(filter)
@@ -35,12 +46,39 @@ struct StatsScreen: View {
 			.scrollPosition($scroll)
 			.scrollIndicators(.hidden)
 			.overlay { emptyState(filter) }
-			.screenHeader { header(filter).dims(while: scrubber) }
+			.background { Backdrop() }
+			.navigationBarTitleDisplayMode(.inline)
+			.toolbar {
+				ToolbarItem(placement: .topBarLeading) {
+					LibraryFilters(
+						eventID: filter.eventType, eventIDs: eventIDs(filter),
+						session: filter.sessionID.flatMap { model.library.session(id: $0) },
+						manage: { isManaging = true }, create: { isCreating = true }
+					) { event in
+						show(StatsScope(SolveFilter(eventType: event, sessionID: filter.sessionID)))
+					} selectSession: { showSession($0?.id, for: filter) }
+					.dims(while: scrubber)
+				}
+			}
+			.navigationDestination(isPresented: $isManaging) {
+				SessionsScreen {
+					showSession($0?.id, for: filter)
+					isManaging = false
+				}
+			}
+			.sheet(isPresented: $isCreating) {
+				NewSessionSheet { showSession(model.library.currentSession?.id, for: filter) }
+			}
 		}
 		.environment(\.usesTwoColumns, usesTwoColumns)
 		.environment(\.statsActions, actions)
 		.onChange(of: filter, initial: true) { _, filter in actions = makeActions(for: filter) }
 		.sheet(item: $sheet) { sheet(for: $0) }
+		.task(id: session) {
+			guard let session else { return }
+			let events = await model.library.eventTypes(inSession: session.id)
+			if !Task.isCancelled { sessionEvents = events }
+		}
 		.task(id: Following(filter: filter, isShown: model.tab == .stats)) {
 			if model.tab == .stats { await feed.follow(filter, of: model) }
 		}
@@ -53,11 +91,21 @@ struct StatsScreen: View {
 		.onChange(of: model.settings.eventType) { scope = StatsScope() }
 	}
 
-	private func header(_ filter: SolveFilter) -> some View {
-		StatsHeader(filter: filter) { event in
-			show(StatsScope(SolveFilter(eventType: event, sessionID: filter.sessionID)))
-		} onSession: { id in
-			show(StatsScope(SolveFilter(eventType: event(filter.eventType, in: id), sessionID: id)))
+	private func eventIDs(_ filter: SolveFilter) -> [String] {
+		if filter.sessionID != nil { return sessionEvents }
+		return model.library.eventsSolved.map(\.eventType)
+	}
+
+	private func showSession(_ id: String?, for filter: SolveFilter) {
+		Task {
+			var event = filter.eventType
+			if let id {
+				let events = await model.library.eventTypes(inSession: id)
+				guard filter == scope.filter(in: model) else { return }
+				sessionEvents = events
+				if let selected = event, !events.contains(selected) { event = events.first }
+			}
+			show(StatsScope(SolveFilter(eventType: event, sessionID: id)))
 		}
 	}
 
@@ -108,12 +156,6 @@ struct StatsScreen: View {
 		case .solve(let id): SolveDetailSheet(solveID: id)
 		case .average(let title, let time, let solves): AverageDetailSheet(title: title, time: time, solves: solves)
 		}
-	}
-
-	private func event(_ event: String?, in session: String?) -> String? {
-		guard let event, let session else { return event }
-		let events = model.library.eventTypes(inSession: session)
-		return events.contains(event) ? event : events.first
 	}
 
 	private func makeActions(for filter: SolveFilter) -> StatsActions {

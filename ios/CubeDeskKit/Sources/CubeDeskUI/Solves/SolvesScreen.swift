@@ -9,6 +9,7 @@ struct SolvesScreen: View {
 	@Environment(AppModel.self) private var model
 	@State private var list = SolveListModel()
 	@State private var path: [Page] = []
+	@State private var isCreating = false
 	@State private var bottomInset: CGFloat = 0
 
 	var body: some View {
@@ -19,10 +20,14 @@ struct SolvesScreen: View {
 				.overlay(alignment: .bottom) { selectionBar }
 				.onGeometryChange(for: CGFloat.self, of: \.safeAreaInsets.bottom) { bottomInset = $0 }
 				.background { TabBarFader(isHidden: list.isSelecting) }
-				.screenHeader {
-					SolvesHeader(
-						list: list, session: session, openSessions: { path = [.sessions] }
-					)
+				.background { Backdrop() }
+				.navigationTitle(selectionTitle)
+				.navigationBarTitleDisplayMode(.inline)
+				.toolbar {
+					SolvesHeader(list: list, session: session, openSessions: { path = [.sessions] }, create: { isCreating = true })
+				}
+				.sheet(isPresented: $isCreating) {
+					NewSessionSheet { list.scope = .current }
 				}
 				.navigationDestination(for: Page.self) { _ in
 					SessionsScreen { session in
@@ -34,6 +39,11 @@ struct SolvesScreen: View {
 		.overlay {
 			if path.isEmpty { message }
 		}
+	}
+
+	private var selectionTitle: String {
+		guard list.isSelecting else { return "" }
+		return list.selectedCount == 0 ? "Select solves" : "\(CountText.number(list.selectedCount)) selected"
 	}
 
 	private var session: Session? { list.session(in: model.library) }

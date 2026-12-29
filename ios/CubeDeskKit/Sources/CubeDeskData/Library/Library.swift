@@ -76,14 +76,17 @@ public final class Library {
 		settings.sessionID.flatMap { session(id: $0) }
 	}
 
-	public func eventTypes(inSession id: String) -> [String] {
+	public func eventTypes(inSession id: String) async -> [String] {
 		let filter = SolveFilter(sessionID: resolved(id), fromTimerOnly: false)
 		let current = revision(filter)
 		if let known = sessionEventTypes[id], known.revision == current { return known.eventTypes }
 
-		var seen: Set<String> = []
-		let eventTypes = solves(filter).compactMap { seen.insert($0.eventType).inserted ? $0.eventType : nil }
-		sessionEventTypes[id] = (current, eventTypes)
+		let solves = solves(filter)
+		let eventTypes = await Task.detached(priority: .userInitiated) {
+			var seen: Set<String> = []
+			return solves.compactMap { seen.insert($0.eventType).inserted ? $0.eventType : nil }
+		}.value
+		if current == revision(filter) { sessionEventTypes[id] = (current, eventTypes) }
 		return eventTypes
 	}
 

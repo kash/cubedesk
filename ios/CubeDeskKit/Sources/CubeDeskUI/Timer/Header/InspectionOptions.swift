@@ -22,6 +22,6 @@ struct InspectionOptions: View {
 		}
 		.presentationDetents([.height(290), .large])
 		.presentationDragIndicator(.visible)
-		.presentationBackground(Palette.sheet)
+		.presentationCompactAdaptation(.sheet)
 	}
 }

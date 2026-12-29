@@ -22,5 +22,4 @@ public enum ControlHeight {
 	public static let regular: CGFloat = 50
 	public static let compact: CGFloat = 44
 	public static let small: CGFloat = 38
-	public static let header: CGFloat = 52
 }

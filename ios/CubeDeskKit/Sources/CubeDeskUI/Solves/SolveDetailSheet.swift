@@ -33,7 +33,6 @@ struct SolveDetailSheet: View {
 					.frame(maxWidth: .infinity, maxHeight: .infinity)
 			}
 		}
-		.dropdownHost()
 		.presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(500), .large])
 		.presentationDragIndicator(.visible)
 		.presentationCompactAdaptation(.sheet)
@@ -74,11 +73,8 @@ struct SolveDetailSheet: View {
 			if columns {
 				let columnWidth = (width - Spacing.xl) / 2
 				HStack(spacing: Spacing.xl) {
-					DetailScroll(editingNotes: isEditingNotes) { _ in
-						VStack(spacing: Spacing.m) {
-							heading(solve)
-							facts(solve)
-						}
+					factsColumn(solve) { _ in
+						heading(solve).padding(.bottom, Spacing.m)
 					}
 					DetailScroll { scroll in
 						scramble(solve, scroll, width: columnWidth)
@@ -88,12 +84,9 @@ struct SolveDetailSheet: View {
 				VStack(spacing: 0) {
 					heading(solve)
 						.fixedSize(horizontal: false, vertical: true)
-					DetailScroll(editingNotes: isEditingNotes) { scroll in
-						VStack(spacing: 0) {
-							scramble(solve, scroll, width: width)
-								.padding(.top, Spacing.m)
-							facts(solve)
-						}
+					factsColumn(solve) { scroll in
+						scramble(solve, scroll, width: width)
+							.padding(.top, Spacing.m)
 					}
 				}
 			}
@@ -157,6 +150,23 @@ struct SolveDetailSheet: View {
 		}
 	}
 
+	private func factsColumn(
+		_ solve: Solve, @ViewBuilder above: @escaping (ScrollViewProxy) -> some View
+	) -> some View {
+		VStack(spacing: 0) {
+			DetailScroll(editingNotes: isEditingNotes) { scroll in
+				VStack(spacing: 0) {
+					above(scroll)
+					facts(solve)
+				}
+			}
+			if isEditingNotes {
+				Hairline()
+				NotesEditor(text: $notes, isEditing: $isEditingNotes)
+			}
+		}
+	}
+
 	private func facts(_ solve: Solve) -> some View {
 		VStack(spacing: 0) {
 			DetailRow(label: "Event") {
@@ -189,9 +199,8 @@ struct SolveDetailSheet: View {
 				Hairline()
 				DetailRow(label: "Smart cube") { Text(name) }
 			}
-			Hairline()
+			if !isEditingNotes { Hairline() }
 			NotesField(solve: solve, savedNotes: details?.notes, text: $notes, isEditing: $isEditingNotes)
-				.id(NotesField.scrollID)
 		}
 	}
 
@@ -213,22 +222,20 @@ struct SolveDetailSheet: View {
 	private static let replayID = "replay"
 
 	private func more(_ solve: Solve) -> some View {
-		Dropdown(sections: { moreOptions(solve) }) {
-			IconButtonLabel(systemImage: "ellipsis")
-		}
-		.accessibilityLabel("More")
-	}
-
-	private func moreOptions(_ solve: Solve) -> [DropdownSection] {
-		[DropdownSection(items: [
-			DropdownItem(title: "Copy scramble", systemImage: "doc.on.doc", isDisabled: solve.scramble.isEmpty) {
+		Menu {
+			Button("Copy scramble", systemImage: "doc.on.doc") {
 				UIPasteboard.general.string = solve.scramble
 				Haptics.shared.succeed()
-			},
-			DropdownItem(title: "Delete solve", systemImage: "trash", role: .destructive) {
+			}
+			.disabled(solve.scramble.isEmpty)
+			Button("Delete solve", systemImage: "trash", role: .destructive) {
 				if model.settings.confirmDeleteSolve { confirmsDelete = true } else { delete() }
-			},
-		])]
+			}
+		} label: {
+			IconButtonLabel(systemImage: "ellipsis")
+		}
+		.menuOrder(.fixed)
+		.accessibilityLabel("More")
 	}
 
 	private var font: TimerFont { TimerFont(family: model.settings.device.timerFont) }
@@ -243,6 +250,7 @@ struct SolveDetailSheet: View {
 private struct DetailScroll<Content: View>: View {
 	var editingNotes = false
 	@ViewBuilder let content: (ScrollViewProxy) -> Content
+	@State private var position = ScrollPosition()
 
 	var body: some View {
 		ScrollViewReader { scroll in
@@ -250,12 +258,9 @@ private struct DetailScroll<Content: View>: View {
 				content(scroll)
 					.frame(maxWidth: .infinity)
 			}
-			.onScrollGeometryChange(for: CGFloat.self) { geometry in
-				max(0, geometry.contentSize.height - geometry.containerSize.height)
-			} action: { previous, overflow in
-				if editingNotes && overflow > previous {
-					scroll.scrollTo(NotesField.scrollID, anchor: .bottom)
-				}
+			.scrollPosition($position)
+			.onScrollGeometryChange(for: CGFloat.self, of: \.containerSize.height) { previous, height in
+				if editingNotes && height < previous { position.scrollTo(edge: .bottom) }
 			}
 			.scrollDismissesKeyboard(.interactively)
 			.scrollIndicators(.hidden)

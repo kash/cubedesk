@@ -5,6 +5,7 @@ struct SessionDropdown: View {
 	let session: Session?
 	var allowsAll = true
 	var isInHeader = true
+	var maxTitleWidth: CGFloat?
 	var manage: (() -> Void)?
 	let create: () -> Void
 	let select: (Session?) -> Void
@@ -12,12 +13,31 @@ struct SessionDropdown: View {
 
 	var body: some View {
 		let name = session?.displayName ?? (allowsAll ? "All solves" : "None")
-		Dropdown(sections: sections) {
+		Menu {
+			Section {
+				Button("New session", systemImage: "plus", action: create)
+				if let manage {
+					Button("Manage sessions", systemImage: "folder", action: manage)
+				}
+			}
+			Picker("Session", selection: Binding(get: { session?.id }, set: { id in
+				guard id != session?.id else { return }
+				Haptics.shared.select()
+				select(id.flatMap { model.library.session(id: $0) })
+			})) {
+				if allowsAll { Text("All solves").tag(nil as String?) }
+				ForEach(model.library.sessions) { option in
+					Text(option.displayName).tag(Optional(option.id))
+				}
+			}
+			.pickerStyle(.inline)
+		} label: {
 			if isInHeader {
 				HStack(spacing: 5) {
 					Text(name)
 						.font(.system(.footnote, weight: .medium))
 						.lineLimit(1)
+						.frame(maxWidth: maxTitleWidth)
 					Image(systemName: "chevron.down")
 						.font(.system(size: 9, weight: .semibold))
 						.opacity(0.7)
@@ -32,28 +52,8 @@ struct SessionDropdown: View {
 					.contentShape(.rect)
 			}
 		}
+		.menuOrder(.fixed)
 		.accessibilityLabel(isInHeader ? "Session, \(name)" : name)
 		.accessibilityHint("Changes the session")
-	}
-
-	private func sections() -> [DropdownSection] {
-		var sessions = model.library.sessions.map { option in
-			DropdownItem(title: option.displayName, isSelected: option.id == session?.id) {
-				guard option.id != session?.id else { return }
-				Haptics.shared.select()
-				select(option)
-			}
-		}
-		var actions = [DropdownItem(title: "New session", systemImage: "plus", action: create)]
-		if let manage {
-			actions.append(DropdownItem(title: "Manage sessions", systemImage: "folder", action: manage))
-		}
-		if allowsAll {
-			sessions.insert(DropdownItem(title: "All solves", isSelected: session == nil) {
-				Haptics.shared.select()
-				select(nil)
-			}, at: 0)
-		}
-		return [DropdownSection(items: sessions), DropdownSection(items: actions)]
 	}
 }

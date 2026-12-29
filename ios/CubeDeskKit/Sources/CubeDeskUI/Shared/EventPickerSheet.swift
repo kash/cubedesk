@@ -8,19 +8,18 @@ struct EventPickerSheet: View {
 	@Environment(\.dismiss) private var dismiss
 
 	var body: some View {
-		VStack(spacing: 0) {
-			ScreenHeader("Events")
-				.padding(.horizontal, Spacing.sheetMargin)
-				.padding(.top, Spacing.xl + Spacing.xs)
+		NavigationStack {
 			ScrollView {
 				EventGrid(events: events, selection: selection, choose: choose)
 					.padding(.horizontal, Spacing.sheetMargin - EventCell.outset)
 					.padding(.bottom, Spacing.xl)
 			}
+			.navigationTitle("Events")
+			.navigationBarTitleDisplayMode(.inline)
+			.toolbar { CloseSheetButton() }
 		}
 		.presentationDetents([.fraction(0.68), .large])
 		.presentationDragIndicator(.visible)
-		.presentationBackground(Palette.sheet)
 	}
 
 	private var events: [EventType] {

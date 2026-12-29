@@ -17,7 +17,9 @@ struct SettingsScreen: View {
 				}
 				.onChange(of: model.settings.device.timerLayout) { keepLayoutVisible(scroll) }
 			}
-			.screenHeader { ScreenHeader("Settings") }
+			.background { Backdrop() }
+			.navigationTitle("Settings")
+			.navigationBarTitleDisplayMode(.large)
 			.navigationDestination(for: SettingsRoute.self, destination: destination)
 		}
 		.onChange(of: model.account.account?.id) { path = [] }

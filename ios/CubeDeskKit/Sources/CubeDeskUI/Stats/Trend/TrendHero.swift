@@ -40,9 +40,15 @@ struct TrendHero: View {
 					.accessibilityLabel("Solve times, \(data.range.title.lowercased())")
 					.accessibilityChartDescriptor(TrendDescriptor(data: data))
 				if ranges.count > 1 {
-					SegmentedControl(ranges, selection: selectedRange, title: \.label)
-						.padding(.top, Spacing.l)
-						.dims(while: scrubber)
+					Picker("Solve range", selection: selectedRange.animation(Motion.snappy)) {
+						ForEach(ranges, id: \.self) { range in
+							Text(range.label).tag(range)
+						}
+					}
+					.pickerStyle(.segmented)
+					.sensoryFeedback(.selection, trigger: range)
+					.padding(.top, Spacing.l)
+					.dims(while: scrubber)
 				}
 			}
 			.onChange(of: data.range) { scrubber.clear() }

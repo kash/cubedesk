@@ -2,8 +2,6 @@ import CubeDeskCore
 import SwiftUI
 
 struct SessionsScreen: View {
-	private static let searchThreshold = 8
-
 	var allowsAll = true
 	let onSelect: (Session?) -> Void
 	@Environment(AppModel.self) private var model
@@ -11,18 +9,10 @@ struct SessionsScreen: View {
 	@State private var action: SessionAction?
 	@State private var isCreating = false
 	@State private var search = ""
-	@State private var isTitleVisible = true
-	@ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 28
 
 	var body: some View {
 		List {
 			Group {
-				title
-				if model.library.sessions.count > Self.searchThreshold {
-					SearchField(prompt: "Search sessions", text: $search)
-						.padding(.horizontal, Spacing.margin)
-						.padding(.bottom, Spacing.m)
-				}
 				if allowsAll, search.isEmpty { everything }
 				let sessions = sessions
 				ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
@@ -46,41 +36,19 @@ struct SessionsScreen: View {
 		.environment(\.defaultMinListRowHeight, 0)
 		.scrollContentBackground(.hidden)
 		.scrollDismissesKeyboard(.immediately)
-		.onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top < 40 } action: { _, isVisible in
-			withAnimation(Motion.fade) { isTitleVisible = isVisible }
+		.background { if allowsAll { Backdrop() } }
+		.navigationTitle("Sessions")
+		.navigationBarTitleDisplayMode(.large)
+		.toolbar {
+			if !allowsAll { CloseSheetButton() }
+			ToolbarItem(placement: .topBarTrailing) {
+				Button("New session", systemImage: "plus") { isCreating = true }
+			}
 		}
-		.screenHeader { header }
+		.sessionSearch(text: $search, count: model.library.sessions.count)
 		.task(id: model.library.revision(SolveFilter())) { store.refresh(from: model.library) }
 		.sessionActions($action)
 		.sheet(isPresented: $isCreating) { NewSessionSheet() }
-	}
-
-	private var header: some View {
-		HStack(spacing: Spacing.s) {
-			IconButton("Back", systemImage: "chevron.left") { dismiss() }
-			Spacer()
-			IconButton("New session", systemImage: "plus") { isCreating = true }
-		}
-		.frame(height: ControlHeight.compact)
-		.overlay {
-			Text("Sessions")
-				.font(.system(size: 17, weight: .semibold))
-				.foregroundStyle(Palette.text)
-				.opacity(isTitleVisible ? 0 : 1)
-				.accessibilityHidden(true)
-		}
-		.padding(.top, Spacing.xs)
-	}
-
-	private var title: some View {
-		Text("Sessions")
-			.font(.system(size: titleSize, weight: .semibold))
-			.tracking(-0.5)
-			.foregroundStyle(Palette.text)
-			.padding(.horizontal, Spacing.margin)
-			.padding(.top, Spacing.m)
-			.padding(.bottom, Spacing.m)
-			.accessibilityAddTraits(.isHeader)
 	}
 
 	private var everything: some View {

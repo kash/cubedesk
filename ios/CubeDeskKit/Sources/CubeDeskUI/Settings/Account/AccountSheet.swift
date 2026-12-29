@@ -34,34 +34,37 @@ private struct AccountSheetContent: View {
 	}
 
 	var body: some View {
-		GeometryReader { proxy in
-			ScrollView {
-				VStack(spacing: Spacing.xl + Spacing.s) {
-					Lockup()
-						.fill(Palette.text)
-						.aspectRatio(Lockup.aspectRatio, contentMode: .fit)
-						.frame(height: 22)
-						.accessibilityLabel("CubeDesk")
-					ZStack(alignment: .top) { form }
+		NavigationStack {
+			GeometryReader { proxy in
+				ScrollView {
+					VStack(spacing: Spacing.xl + Spacing.s) {
+						Lockup()
+							.fill(Palette.text)
+							.aspectRatio(Lockup.aspectRatio, contentMode: .fit)
+							.frame(height: 22)
+							.accessibilityLabel("CubeDesk")
+						ZStack(alignment: .top) { form }
+					}
+					.frame(maxWidth: 420)
+					.padding(.horizontal, Spacing.xl + Spacing.xs)
+					.padding(.bottom, ControlHeight.compact)
+					.frame(maxWidth: .infinity, minHeight: proxy.size.height)
 				}
-				.frame(maxWidth: 420)
-				.padding(.horizontal, Spacing.xl + Spacing.xs)
-				.padding(.bottom, ControlHeight.compact)
-				.frame(maxWidth: .infinity, minHeight: proxy.size.height)
+				.scrollBounceBehavior(.basedOnSize)
+				.scrollDismissesKeyboard(.interactively)
 			}
-			.scrollBounceBehavior(.basedOnSize)
-			.scrollDismissesKeyboard(.interactively)
-		}
-		.background { DotField() }
-		.screenHeader {
-			HStack {
+			.background { DotField() }
+			.navigationBarTitleDisplayMode(.inline)
+			.toolbar {
 				if flow.canGoBack {
-					IconButton("Back", systemImage: "chevron.left") { flow.goBack() }.transition(.opacity)
+					ToolbarItem(placement: .topBarLeading) {
+						Button("Back", systemImage: "chevron.left") { flow.goBack() }
+					}
 				}
-				Spacer()
+				ToolbarItem(placement: .topBarTrailing) {
+					Button("Close", systemImage: "xmark") { dismiss() }.disabled(flow.isBusy)
+				}
 			}
-			.frame(height: ControlHeight.compact)
-			.padding(.top, Spacing.m)
 		}
 		.interactiveDismissDisabled(flow.isBusy)
 		.presentationDragIndicator(.visible)

@@ -23,10 +23,8 @@ struct SolveFilterMenu: View {
 				}
 			}
 		} label: {
-			IconButtonLabel(systemImage: "line.3.horizontal.decrease", isOn: isActive)
+			Label("Sort and filter", systemImage: isActive ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
 		}
-		.buttonStyle(PressFadeStyle())
-		.accessibilityLabel("Sort and filter")
 		.accessibilityValue(isActive ? "On" : "")
 	}
 

@@ -13,12 +13,14 @@ struct SheetPage<Content: View, Actions: View>: View {
 	}
 
 	var body: some View {
-		VStack(spacing: 0) {
-			ScreenHeader(title, trailing: { HStack(spacing: Spacing.s) { actions } })
-				.padding(.horizontal, Spacing.margin)
-				.padding(.top, Spacing.l)
-				.padding(.bottom, Spacing.s)
+		NavigationStack {
 			content
+				.navigationTitle(title)
+				.navigationBarTitleDisplayMode(.inline)
+				.toolbar {
+					CloseSheetButton()
+					ToolbarItemGroup(placement: .topBarTrailing) { actions }
+				}
 		}
 		.overlay(alignment: .bottom) {
 			if model.undo.isOffered {
@@ -26,6 +28,15 @@ struct SheetPage<Content: View, Actions: View>: View {
 			}
 		}
 		.presentationDragIndicator(.visible)
-		.presentationBackground(Palette.canvas)
+	}
+}
+
+struct CloseSheetButton: ToolbarContent {
+	@Environment(\.dismiss) private var dismiss
+
+	var body: some ToolbarContent {
+		ToolbarItem(placement: .cancellationAction) {
+			Button("Close", systemImage: "xmark") { dismiss() }
+		}
 	}
 }

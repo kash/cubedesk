@@ -8,7 +8,11 @@ struct RecordsSheet: View {
 	var body: some View {
 		NavigationStack {
 			ScrollView {
-				LazyVStack(spacing: 0) {
+				LazyVStack(alignment: .leading, spacing: 0) {
+					Text("\(CountText.number(records.count)) singles")
+						.font(.callout)
+						.foregroundStyle(Palette.secondaryText)
+						.padding(.bottom, Spacing.m)
 					ForEach(records) { record in
 						if record.id != records.first?.id { Hairline() }
 						RecordRow(record: record, isStanding: record.id == records.first?.id) { _ in openedSolve = record }
@@ -16,10 +20,9 @@ struct RecordsSheet: View {
 				}
 				.padding(.horizontal, Spacing.margin)
 			}
-			.screenHeader {
-				ScreenHeader("Personal bests", subtitle: "\(CountText.number(records.count)) singles")
-					.padding(.top, Spacing.m)
-			}
+			.navigationTitle("Personal bests")
+			.navigationBarTitleDisplayMode(.large)
+			.toolbar { CloseSheetButton() }
 		}
 		.presentationDragIndicator(.visible)
 		.sheet(item: $openedSolve) { SolveDetailSheet(solveID: $0.solveID) }

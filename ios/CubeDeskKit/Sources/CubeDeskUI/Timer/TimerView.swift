@@ -77,13 +77,11 @@ private struct CancelFade: ViewModifier {
 
 private struct TimerFollower: View {
 	let model: TimerModel
-	@Environment(DropdownCenter.self) private var dropdowns
 
 	var body: some View {
 		TabBarFader(isHidden: model.isOnScreen && !model.showsChrome)
 			.onChange(of: TimerModel.Context(model.settings), initial: true) { model.followSettings() }
 			.onChange(of: model.scramble.text) { model.followScramble() }
-			.onChange(of: model.showsChrome) { if !model.showsChrome { dropdowns.dismiss() } }
 	}
 }
 

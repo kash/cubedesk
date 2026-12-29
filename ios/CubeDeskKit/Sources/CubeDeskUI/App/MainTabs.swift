@@ -21,7 +21,6 @@ struct MainTabs: View {
 		}
 		.tint(Palette.chart)
 		.sensoryFeedback(.selection, trigger: model.tab)
-		.dropdownHost()
 		.onChange(of: scenePhase) { if scenePhase == .background { model.undo.finish() } }
 		.task(id: model.library.isLoaded) {
 			if !model.library.isLoaded { statsFeed.reset() }

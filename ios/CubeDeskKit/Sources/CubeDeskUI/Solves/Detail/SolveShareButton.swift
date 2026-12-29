@@ -11,13 +11,18 @@ struct SolveShareButton: View {
 	@State private var copied: String?
 
 	var body: some View {
-		Dropdown(sections: options) {
+		Menu {
+			Button("Link", systemImage: "link") { isSharing = true }
+				.disabled(!model.library.hasRemoteDetails)
+			Button("Text", systemImage: "text.alignleft", action: copyText)
+		} label: {
 			if isSharing {
 				ProgressView().frame(width: ControlHeight.small, height: ControlHeight.small)
 			} else {
 				IconButtonLabel(systemImage: copied == nil ? "square.and.arrow.up" : "checkmark")
 			}
 		}
+		.menuOrder(.fixed)
 		.disabled(isSharing)
 		.accessibilityLabel(copied ?? "Share")
 		.accessibilityHint(model.library.hasRemoteDetails ? "Copy a public link or text" : "Copy text. Log in to share a link.")
@@ -43,15 +48,6 @@ struct SolveShareButton: View {
 		} message: { message in
 			Text(message)
 		}
-	}
-
-	private func options() -> [DropdownSection] {
-		[DropdownSection(items: [
-			DropdownItem(title: "Link", systemImage: "link", isDisabled: !model.library.hasRemoteDetails) {
-				isSharing = true
-			},
-			DropdownItem(title: "Text", systemImage: "text.alignleft", action: copyText),
-		])]
 	}
 
 	private func copyText() {

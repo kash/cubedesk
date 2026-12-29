@@ -1,56 +1,40 @@
 import CubeDeskCore
 import SwiftUI
 
-struct SolvesHeader: View {
-	@Bindable var list: SolveListModel
+struct SolvesHeader: ToolbarContent {
+	let list: SolveListModel
 	let session: Session?
 	let openSessions: () -> Void
-	@State private var isCreating = false
+	let create: () -> Void
 	@Environment(AppModel.self) private var model
 
-	var body: some View {
-		HStack(spacing: Spacing.s) {
-			if list.isSelecting { selection } else { controls }
-		}
-		.buttonStyle(.outline)
-		.frame(height: ControlHeight.compact)
-		.padding(.top, Spacing.xs)
-		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
-	}
-
-	@ViewBuilder private var controls: some View {
-		HStack(spacing: 0) {
-			EventDropdown(event: list.query.eventType.flatMap { model.settings.event(id: $0) }, filterIDs: { list.contents?.events ?? [] }) {
-				list.query.eventType = $0?.id
+	var body: some ToolbarContent {
+		if list.isSelecting {
+			ToolbarItem(placement: .topBarLeading) {
+				Button(isEverythingSelected ? "Select none" : "Select all") {
+					Haptics.shared.select()
+					if isEverythingSelected { list.selection.clear() } else { list.selection.selectEverything() }
+				}
 			}
-			SessionDropdown(session: session, manage: openSessions, create: { isCreating = true }) { session in
-				list.scope = session.map { .session($0.id) } ?? .everything
+			ToolbarItem(placement: .topBarTrailing) {
+				Button("Done") { withAnimation(Motion.snappy) { list.isSelecting = false } }
 			}
-			.sheet(isPresented: $isCreating) {
-				NewSessionSheet { list.scope = .current }
+		} else {
+			ToolbarItem(placement: .topBarLeading) {
+				LibraryFilters(
+					eventID: list.query.eventType, eventIDs: list.contents?.events ?? [],
+					session: session, manage: openSessions, create: create
+				) { event in
+					list.query.eventType = event
+				} selectSession: { session in
+					list.scope = session.map { .session($0.id) } ?? .everything
+				}
+			}
+			ToolbarItemGroup(placement: .topBarTrailing) {
+				SolveFilterMenu(list: list)
+				moreMenu
 			}
 		}
-		Spacer(minLength: 0)
-		SolveFilterMenu(list: list)
-		moreMenu
-	}
-
-	@ViewBuilder private var selection: some View {
-		Text(list.selectedCount == 0 ? "Select solves" : "\(CountText.number(list.selectedCount)) selected")
-			.font(.system(.body, weight: .semibold))
-			.monospacedDigit()
-			.foregroundStyle(Palette.text)
-			.lineLimit(1)
-			.minimumScaleFactor(0.6)
-			.accessibilityAddTraits(.isHeader)
-		Spacer(minLength: 0)
-		Button(isEverythingSelected ? "Select none" : "Select all") {
-			Haptics.shared.select()
-			if isEverythingSelected { list.selection.clear() } else { list.selection.selectEverything() }
-		}
-		.fixedSize()
-		Button("Done") { withAnimation(Motion.snappy) { list.isSelecting = false } }
-			.fixedSize()
 	}
 
 	private var moreMenu: some View {
@@ -65,10 +49,8 @@ struct SolvesHeader: View {
 			}
 			.disabled(count == 0)
 		} label: {
-			IconButtonLabel(systemImage: "ellipsis")
+			Label("More", systemImage: "ellipsis")
 		}
-		.buttonStyle(PressFadeStyle())
-		.accessibilityLabel("More")
 	}
 
 	private var count: Int { list.contents?.solves.count ?? 0 }

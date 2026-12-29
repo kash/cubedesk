@@ -97,29 +97,27 @@ struct ModuleColumn: View {
 	let trailingInset: CGFloat
 
 	@Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
-	@Environment(DropdownCenter.self) private var dropdowns
-	@State private var pickerID = UUID()
 	@State private var hideAt: ContinuousClock.Instant?
 	@State private var isVisible = true
 
 	var body: some View {
-		let isOpen = dropdowns.menu?.id == pickerID
+		let showsPicker = isVisible || voiceOver
 		ModuleBox(model: model)
 			.overlay {
-				if isVisible || isOpen || voiceOver {
-					ModulePicker(id: pickerID)
-						.padding(.trailing, ModuleBox.inset - ModulePicker.padding)
-						.padding(.top, Spacing.xs)
-						.background {
-							Palette.card.opacity(0.96)
-								.padding(-20)
-								.blur(radius: 10)
-								.allowsHitTesting(false)
-						}
-						.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-						.clipShape(RoundedRectangle(cornerRadius: ModuleBox.radius, style: .continuous).inset(by: 1))
-						.transition(.opacity)
-				}
+				ModulePicker(inColumn: true)
+					.padding(.trailing, ModuleBox.inset - ModulePicker.padding)
+					.padding(.top, Spacing.xs)
+					.background {
+						Palette.card.opacity(0.96)
+							.padding(-20)
+							.blur(radius: 10)
+							.allowsHitTesting(false)
+					}
+					.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+					.clipShape(RoundedRectangle(cornerRadius: ModuleBox.radius, style: .continuous).inset(by: 1))
+					.opacity(showsPicker ? 1 : 0)
+					.allowsHitTesting(showsPicker)
+					.accessibilityHidden(!showsPicker)
 			}
 			.padding(.trailing, trailingInset)
 			.contentShape(.rect)
@@ -129,19 +127,16 @@ struct ModuleColumn: View {
 			}.onEnded { _ in reveal() })
 			.padding(.trailing, -trailingInset)
 			.onAppear { reveal() }
-			.onChange(of: isOpen) {
-				if !isOpen { reveal(for: .seconds(1)) }
-			}
-			.task(id: isOpen ? nil : hideAt) {
-				guard !isOpen, let hideAt else { return }
+			.task(id: hideAt) {
+				guard let hideAt else { return }
 				do { try await Task.sleep(until: hideAt, clock: .continuous) } catch { return }
 				withAnimation(Motion.fade) { isVisible = false }
 			}
 	}
 
-	private func reveal(for duration: Duration = .seconds(3)) {
+	private func reveal() {
 		if !isVisible { withAnimation(.easeOut(duration: 0.12)) { isVisible = true } }
-		hideAt = .now.advanced(by: duration)
+		hideAt = .now.advanced(by: .seconds(3))
 	}
 }
 
@@ -165,12 +160,19 @@ struct ModuleBox: View {
 
 struct ModulePicker: View {
 	static let padding: CGFloat = 10
-	var id: UUID?
+	var inColumn = false
 
 	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.history
 
 	var body: some View {
-		Dropdown(sections: sections, anchor: .topTrailing, id: id) {
+		Menu {
+			Picker("Panel", selection: $module.animation(Motion.fade)) {
+				ForEach(DeviceSettings.TimerModule.defaults, id: \.self) { choice in
+					Label(choice.title, systemImage: choice.symbol).tag(choice)
+				}
+			}
+			.pickerStyle(.inline)
+		} label: {
 			HStack(spacing: 5) {
 				Text(module.title)
 					.font(.system(.footnote, weight: .medium))
@@ -179,21 +181,13 @@ struct ModulePicker: View {
 					.font(.system(size: 9, weight: .semibold))
 					.opacity(0.7)
 			}
-			.foregroundStyle(id == nil ? Palette.secondaryText : Palette.text)
+			.foregroundStyle(inColumn ? Palette.text : Palette.secondaryText)
 			.padding(.horizontal, Self.padding)
 			.frame(minHeight: ControlHeight.small)
 			.contentShape(.rect)
 		}
+		.menuOrder(.fixed)
 		.accessibilityLabel("Panel, \(module.title)")
-	}
-
-	private func sections() -> [DropdownSection] {
-		let items = DeviceSettings.TimerModule.defaults.map { choice in
-			DropdownItem(title: choice.title, systemImage: choice.symbol, isSelected: choice == module) {
-				withAnimation(Motion.fade) { module = choice }
-			}
-		}
-		return [DropdownSection(items: items)]
 	}
 }
 

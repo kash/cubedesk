@@ -24,7 +24,7 @@ struct ConnectSheet<Hero: View, Content: View>: View {
 		.scrollDismissesKeyboard(.interactively)
 		.presentationDetents([.height(height)])
 		.presentationDragIndicator(.visible)
-		.presentationBackground(Palette.sheet)
+		.presentationCompactAdaptation(.sheet)
 	}
 }
 
