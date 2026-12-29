@@ -32,7 +32,7 @@ import {PublicUserAccount} from '@/types/user';
 import {useMe} from '@/util/hooks/useMe';
 import {isSocketConnected, socketClient} from '@/util/socket/socketio';
 import {toastError, toastSuccess} from '@/util/toast';
-import {Copy, Flag, LinkSimple} from 'phosphor-react';
+import {Copy, LinkSimple} from 'phosphor-react';
 import React, {createContext, useCallback, useContext, useEffect, useRef, useState} from 'react';
 
 interface MatchProps {
@@ -261,22 +261,8 @@ export default function Match(props: MatchProps) {
 		headerOptions: {
 			...timerParams.headerOptions,
 			hideManualEntry: !!match?.match_session?.rated,
-			reserveCloseButtonSpace: !canResign,
 			customHeadersLeft: (
 				<>
-					{canResign && (
-						<Button
-							variant="outline"
-							className="text-error h-10 px-3"
-							onClick={() =>
-								setExitAction(
-									anySolves ? 'playerResignedMatch' : 'playerAbortedMatch',
-								)
-							}
-						>
-							<Flag weight="fill" /> Resign
-						</Button>
-					)}
 					{duel && match && (
 						<CompactScore match={match} duel={duel} messages={messages} />
 					)}
@@ -363,14 +349,19 @@ export default function Match(props: MatchProps) {
 			<Dialog
 				open
 				onOpenChange={(open) => {
-					if (!open) exitMatch();
+					if (open) return;
+					if (canResign) {
+						setExitAction(anySolves ? 'playerResignedMatch' : 'playerAbortedMatch');
+					} else {
+						exitMatch();
+					}
 				}}
 			>
 				<DialogContent
 					noPadding={!!duel}
 					overflowHidden
 					fullSize
-					hideCloseButton={canResign}
+					hideCloseButton
 				>
 					<DialogTitle className="sr-only">Match timer</DialogTitle>
 					{timerBody}

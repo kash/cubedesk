@@ -1,15 +1,14 @@
-import {BlitzIcon} from '@/components/play/game/GameIcons';
-import {RootState} from '@/reducers/reducers';
-import {BLITZ_DURATION_MS} from '@/shared/blitz';
+import BlitzDial from '@/components/play/blitz/BlitzDial';
+import BlitzTimes from '@/components/play/blitz/BlitzTimes';
+import {useTimerContext} from '@/components/timer/Timer';
+import {blitzRemainingMs, blitzScore, BlitzSolve} from '@/shared/blitz';
 import {cn} from '@/util/cn';
 import {getTimerStore} from '@/util/store/getTimer';
-import {Pause, Trophy} from 'phosphor-react';
+import {Lightning, Pause, Trophy} from 'phosphor-react';
 import React, {useEffect, useRef, useState} from 'react';
-import {useSelector} from 'react-redux';
 
 interface Props {
-	remaining: number;
-	score: number;
+	solves: BlitzSolve[];
 	best: number;
 	onExpire: () => void;
 	onCancel: (startedAt: number, ms: number) => void;
@@ -20,10 +19,11 @@ function formatClock(ms: number) {
 	return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-export default function BlitzClock({remaining, score, best, onExpire, onCancel}: Props) {
-	const start = useSelector((state: RootState) =>
-		state.timer.solving ? state.timer.timeStartedAt : null,
-	);
+export default function BlitzClock({solves, best, onExpire, onCancel}: Props) {
+	const {timeStartedAt, solving, focusMode} = useTimerContext();
+	const start = solving ? timeStartedAt : null;
+	const remaining = blitzRemainingMs(solves);
+	const score = blitzScore(solves);
 	const previousStart = useRef<Date | null>(null);
 	const [now, setNow] = useState(Date.now);
 
@@ -51,47 +51,55 @@ export default function BlitzClock({remaining, score, best, onExpire, onCancel}:
 
 	const elapsed = start ? Math.max(0, now - start.getTime()) : 0;
 	const left = Math.max(0, remaining - elapsed);
-	const urgent = left <= 10000;
-
 	return (
-		<div className="pointer-events-none absolute inset-x-0 top-0 z-20 select-none">
-			<div className="bg-tmo-module/10 h-1.5">
-				<div
-					className={cn('h-full origin-left bg-violet-500', {'bg-error': urgent})}
-					style={{transform: `scaleX(${left / BLITZ_DURATION_MS})`}}
-				/>
-			</div>
-			<div className="mx-auto flex max-w-3xl items-center justify-between gap-3 py-4 pr-14 pl-4 sm:py-6 sm:pl-12">
-				<div className="hidden items-center gap-2 text-xl font-medium sm:flex">
-					<BlitzIcon className="size-7" /> Blitz
-				</div>
-				<div className="flex items-center gap-2">
-					<span
-						role="timer"
-						aria-label="Time left"
-						className={cn('text-3xl font-semibold tabular-nums sm:text-4xl', {
-							'text-error': urgent,
-						})}
-					>
+		<div
+			className={cn('blitz-clock', {
+				'is-running': !!start,
+				'is-urgent': left <= 10000,
+				'is-focused': focusMode,
+			})}
+		>
+			<div className="blitz-instruments">
+				<div className="blitz-stat">
+					<span>Time left</span>
+					<strong role="timer" aria-label="Time left" className="blitz-accent">
 						{formatClock(left)}
-					</span>
-					{!start && (
-						<span className="text-text/60 flex items-center gap-1 text-sm">
-							<Pause weight="fill" /> Paused
-						</span>
-					)}
+					</strong>
+					<div>
+						{start ? (
+							<>
+								<Lightning weight="fill" className="blitz-accent" /> Running
+							</>
+						) : (
+							<>
+								<Pause weight="fill" /> Paused
+							</>
+						)}
+					</div>
 				</div>
-				<div className="flex items-center gap-4 tabular-nums">
-					<span role="status" className="text-lg font-medium">
-						{score} {score === 1 ? 'solve' : 'solves'}
-					</span>
-					{best > 0 && (
-						<span className="text-text/60 hidden items-center gap-1.5 text-sm sm:flex">
-							<Trophy weight="fill" className="text-amber-500" /> Best {best}
+				{!focusMode && <BlitzDial left={left} solves={solves} />}
+				<div className="blitz-stat">
+					<span>Solves</span>
+					<strong role="status">
+						<span key={score} className="inline-block">
+							{score}
 						</span>
-					)}
+						<span className="sr-only">{score === 1 ? ' solve' : ' solves'}</span>
+					</strong>
+					<div>
+						<Trophy weight="fill" className="text-amber-500" /> Best {best || '—'}
+					</div>
 				</div>
 			</div>
+			{!focusMode && (
+				<div className="blitz-splits text-text/55 flex min-h-6 items-center justify-center text-sm">
+					{solves.length ? (
+						<BlitzTimes solves={solves} recent />
+					) : (
+						<span>Clock pauses between solves</span>
+					)}
+				</div>
+			)}
 		</div>
 	);
 }

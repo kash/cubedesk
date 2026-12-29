@@ -78,7 +78,7 @@ export interface IGameContext extends GameProps {
 	setEventType: reactState<string>;
 
 	// More
-	toggleTimer: () => void;
+	startGame: () => void;
 	closeTimer: () => void;
 	linkCode?: string;
 	updateScramble: () => void;
@@ -150,13 +150,14 @@ export default function Game(props: GameProps) {
 		if (!multiplayer) loadScramble(eventType, timeIndex);
 	}
 
-	function toggleTimer() {
-		setShowTimer(!showTimer);
+	function startGame() {
+		setShowTimer(true);
 		setSessionId(null);
 		setTimeIndex(0);
 		setSolves([]);
 		setMatchOpen(false);
-		if (!showTimer) loadScramble(eventType, 0);
+		setScramble('');
+		loadScramble(eventType, 0);
 	}
 
 	function closeTimer() {
@@ -170,10 +171,11 @@ export default function Game(props: GameProps) {
 
 	// TODO FUTURE handle this on the DB side
 	function retrySolve() {
-		const solvesRep = [...solves];
-		solvesRep.pop();
-		setTimeIndex(solvesRep.length);
-		setSolves(solvesRep);
+		const failed = solves.at(-1);
+		if (!failed) return;
+		setScramble(failed.scramble);
+		setTimeIndex(solves.length - 1);
+		setSolves(solves.slice(0, -1));
 	}
 
 	const contextValue: IGameContext = {
@@ -195,7 +197,7 @@ export default function Game(props: GameProps) {
 		linkCode,
 		closeTimer,
 		updateScramble,
-		toggleTimer,
+		startGame,
 		retrySolve,
 	};
 
@@ -206,7 +208,7 @@ export default function Game(props: GameProps) {
 				{multiplayer ? (
 					<GameChallenger />
 				) : (
-					<GameCard gameType={gameType} onClick={toggleTimer} />
+					<GameCard gameType={gameType} onClick={startGame} />
 				)}
 			</GameContext.Provider>
 			<Dialog

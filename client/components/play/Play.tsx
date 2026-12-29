@@ -14,8 +14,7 @@ import {Trophy} from 'phosphor-react';
 import React, {useEffect, useState} from 'react';
 import {Link, useHistory, useLocation} from 'react-router-dom';
 
-const mobilePanel =
-	'@max-[46rem]/play:rounded-2xl @max-[46rem]/play:border @max-[46rem]/play:border-tmo-module/15 @max-[46rem]/play:bg-tmo-module/[0.08]';
+const playCard = 'border-tmo-module/15 bg-tmo-module/[0.08] min-w-0 rounded-2xl border';
 
 export default function Play() {
 	const history = useHistory();
@@ -49,31 +48,24 @@ export default function Play() {
 					aria-label="Play options"
 					inert={inLobby}
 					className={cn(
-						'border-tmo-module/15 bg-tmo-module/[0.08] contents min-w-0 flex-col rounded-2xl border @[46rem]/play:order-last @[46rem]/play:flex',
+						'contents min-w-0 flex-col gap-5 @[46rem]/play:order-last @[46rem]/play:flex',
 						{'hidden opacity-50': inLobby},
 					)}
 				>
-					<div className={cn(mobilePanel, 'p-5')}>
+					<div className={cn(playCard, 'p-5')}>
 						<GameChallenger onJoin={() => setInLobby(true)} />
 					</div>
-					<div
-						className={cn(
-							mobilePanel,
-							'@[46rem]/play:border-tmo-module/10 order-last min-w-0 @[46rem]/play:border-t',
-						)}
-					>
-						<div className="p-5">
-							<NewChallenge />
-							<RecentChallenges />
-						</div>
-						<section className="border-tmo-module/10 border-t px-2 py-4">
-							<h2 className="text-text/55 mb-1 px-3 text-xs font-semibold tracking-wider uppercase">
-								Single player
-							</h2>
-							<Elimination />
-							<Blitz />
-						</section>
+					<div className={cn(playCard, 'order-last p-5')}>
+						<NewChallenge />
+						<RecentChallenges />
 					</div>
+					<section className={cn(playCard, 'order-last px-2 py-4')}>
+						<h2 className="text-text/55 mb-1 px-3 text-xs font-semibold tracking-wider uppercase">
+							Single player
+						</h2>
+						<Elimination />
+						<Blitz />
+					</section>
 				</aside>
 				{inLobby ? <Lobby onClose={() => setInLobby(false)} /> : <RankedOverview />}
 			</div>
