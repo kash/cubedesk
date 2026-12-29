@@ -977,6 +977,7 @@ model Setting {
   inspection_delay                    Int               @default(15)
   inverse_time_list                   Boolean           @default(false)
   hide_time_when_solving              Boolean           @default(false)
+  whole_seconds_when_solving          Boolean           @default(false)
   nav_collapsed                       Boolean           @default(false)
   pb_confetti                         Boolean           @default(true)
   play_inspection_sound               Boolean           @default(false)

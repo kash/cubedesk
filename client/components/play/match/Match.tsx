@@ -354,6 +354,7 @@ export default function Match(props: MatchProps) {
 					scramble={params.disabled ? ' ' : scramble || ''}
 					disabled={!!params.disabled || !!spectating}
 					hideScramble={!!params.disabled}
+					hideScrambleActions
 				/>
 			);
 		}
@@ -366,7 +367,6 @@ export default function Match(props: MatchProps) {
 				}}
 			>
 				<DialogContent
-					width={1500}
 					noPadding={!!duel}
 					overflowHidden
 					fullSize

@@ -47,6 +47,7 @@ export default function TimeDisplay() {
 	const inspectionOn = useSettings('inspection');
 	const {manualEntry} = context;
 	const hideTimeWhenSolving = useSettings('hide_time_when_solving');
+	const wholeSecondsWhenSolving = useSettings('whole_seconds_when_solving');
 	const timerFontFamily = useSettings('timer_font_family');
 	const timerType = useSettings('timer_type');
 	const stackMatOn = timerType === 'stackmat';
@@ -143,6 +144,8 @@ export default function TimeDisplay() {
 		}
 	} else if (stackMatIdle && !stackMatConnected(stackMatStatus)) {
 		timeStr = '--:--';
+	} else if (solving && wholeSecondsWhenSolving) {
+		timeStr = getTimeString(Math.floor(time), 0);
 	} else {
 		timeStr = getTimeString(time);
 	}
