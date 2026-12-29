@@ -17,7 +17,7 @@ export default function DailyBoard({today}: {today: number}) {
 		{refetchInterval: yesterday ? false : 60_000},
 	);
 	return (
-		<section className="border-tmo-module/10 bg-tmo-module/[0.025] rounded-2xl border">
+		<section className="border-tmo-module/10 bg-tmo-module/[0.025] overflow-hidden rounded-2xl border">
 			<header className="flex flex-wrap items-center justify-between gap-3 p-5 sm:px-7">
 				<h2 className="flex items-center gap-2 text-lg font-medium tracking-tight">
 					<Trophy weight="fill" className="size-5 text-amber-500" />
@@ -70,13 +70,13 @@ export default function DailyBoard({today}: {today: number}) {
 								<th className="w-32 pr-5 text-right font-medium sm:pr-7">Time</th>
 							</tr>
 						</thead>
-						<tbody className="divide-tmo-module/10 divide-y">
+						<tbody className="divide-tmo-module/10 divide-y [&_td]:py-3 [&_td]:align-middle">
 							{data.leaders.map(({user, rank, timeMs, plusTwo}) => (
 								<tr
 									key={user.id}
 									className={cn({'bg-sky-500/5': user.id === me.id})}
 								>
-									<td className="text-text/65 py-3 pl-5 sm:pl-7">{rank}</td>
+									<td className="text-text/65 pl-5 sm:pl-7">{rank}</td>
 									<td>
 										<Avatar user={user} small hideBadges />
 									</td>
