@@ -10,6 +10,7 @@ struct ModulePage: View {
 		case .history: HistoryModule(model: model)
 		case .stats: StatsModule(model: model).padding(ModuleBox.inset)
 		case .scramble: ScrambleModule(model: model).padding(ModuleBox.inset)
+		case .scrambleStats: ScrambleStatsModule(model: model)
 		case .lastSolve: LastSolveModule(model: model).padding(ModuleBox.inset)
 		case .timeDistribution: DistributionModule(model: model).padding(ModuleBox.inset)
 		case .consistency: ConsistencyModule(model: model).padding(ModuleBox.inset)

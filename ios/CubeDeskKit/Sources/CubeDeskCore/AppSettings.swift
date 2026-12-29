@@ -53,6 +53,7 @@ public struct DeviceSettings: Hashable, Sendable, Codable {
 		case history
 		case stats
 		case scramble
+		case scrambleStats = "scramble_stats"
 		case lastSolve = "last_solve"
 		case timeDistribution = "time_distro"
 		case consistency
@@ -60,7 +61,7 @@ public struct DeviceSettings: Hashable, Sendable, Codable {
 		case none
 
 		public static let defaults: [TimerModule] = [
-			.history, .stats, .scramble, .solveGraph, .timeDistribution, .consistency, .lastSolve,
+			.history, .stats, .scramble, .scrambleStats, .solveGraph, .timeDistribution, .consistency, .lastSolve,
 		]
 	}
 }
