@@ -6,6 +6,7 @@ import {
 	SmartTimerConnection,
 	SmartTimerConnectionError,
 	SmartTimerEvent,
+	SmartTimerMacAddressRequired,
 } from '@/util/smart-timer/protocol';
 import {toastError} from '@/util/toast';
 
@@ -16,7 +17,11 @@ const BLIND_RECONNECT_DELAY = 2500;
 /** reconnecting: waiting for the last timer to be turned on or come back in range */
 export type SmartTimerStatus = 'disconnected' | 'reconnecting' | 'connecting' | 'connected';
 
-export type SmartTimerConnectorState = {status: SmartTimerStatus; brand: SmartTimerBrand | null};
+export type SmartTimerConnectorState = {
+	status: SmartTimerStatus;
+	brand: SmartTimerBrand | null;
+	macAddressDevice?: BluetoothDevice;
+};
 
 function readLastDeviceId() {
 	try {
@@ -62,8 +67,12 @@ class SmartTimerConnector {
 	private connection: SmartTimerConnection | null = null;
 	private reconnectController: AbortController | null = null;
 
-	private setState(status: SmartTimerStatus, brand: SmartTimerBrand | null = null) {
-		this.state = {status, brand};
+	private setState(
+		status: SmartTimerStatus,
+		brand: SmartTimerBrand | null = null,
+		macAddressDevice?: BluetoothDevice,
+	) {
+		this.state = {status, brand, macAddressDevice};
 		this.stateChanges.emit(this.state);
 	}
 
@@ -100,6 +109,11 @@ class SmartTimerConnector {
 		await this.open(device, isActive, false);
 	};
 
+	connectWithMac = async (macAddress?: string) => {
+		const device = this.state.macAddressDevice;
+		if (device) await this.open(device, this.beginAttempt(), false, macAddress);
+	};
+
 	/** Reconnect to the last timer without the device picker, once it's on and in range */
 	autoReconnect = async () => {
 		if (this.state.status !== 'disconnected') return;
@@ -130,7 +144,12 @@ class SmartTimerConnector {
 	};
 
 	/** quiet: failures aren't shown, for reconnects the user didn't ask for */
-	private open = async (device: BluetoothDevice, isActive: () => boolean, quiet: boolean) => {
+	private open = async (
+		device: BluetoothDevice,
+		isActive: () => boolean,
+		quiet: boolean,
+		macAddress?: string,
+	) => {
 		this.setState('connecting');
 
 		try {
@@ -138,7 +157,7 @@ class SmartTimerConnector {
 			if (!driver)
 				throw new SmartTimerConnectionError("This smart timer isn't supported yet.");
 
-			const connection = await driver.connect(device);
+			const connection = await driver.connect(device, macAddress);
 			if (!isActive()) {
 				connection.disconnect();
 				return;
@@ -158,6 +177,10 @@ class SmartTimerConnector {
 			this.setState('connected', driver.brand);
 		} catch (error) {
 			if (!isActive()) return;
+			if (!quiet && error instanceof SmartTimerMacAddressRequired) {
+				this.setState('connecting', null, device);
+				return;
+			}
 			this.setState('disconnected');
 			if (quiet) return;
 

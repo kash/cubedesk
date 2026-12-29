@@ -1,9 +1,10 @@
 // Shared types for Bluetooth smart timers, each brand's driver translates its own protocol into these events
 import EventStream from '@/util/smart-cube/events';
 
-export type SmartTimerBrand = 'gan';
+export type SmartTimerBrand = 'gan' | 'qiyi';
 
 export type SmartTimerEvent =
+	| {type: 'INSPECTION'}
 	| {type: 'HANDS_ON'}
 	/** Hands came off before the timer was ready to start */
 	| {type: 'HANDS_OFF'}
@@ -32,8 +33,10 @@ export interface SmartTimerDriver {
 	manufacturerData?: number[];
 	/** Pressing reset on an idle timer starts inspection, for timers that can't run inspection themselves */
 	resetStartsInspection: boolean;
-	connect(device: BluetoothDevice): Promise<SmartTimerConnection>;
+	connect(device: BluetoothDevice, macAddress?: string): Promise<SmartTimerConnection>;
 }
 
 /** Connection failure whose message is safe to show the user */
 export class SmartTimerConnectionError extends Error {}
+
+export class SmartTimerMacAddressRequired extends Error {}
