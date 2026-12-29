@@ -26,6 +26,7 @@ struct WelcomeView: View {
 	@State private var practice = WelcomePractice()
 	@State private var event = EventType.cube3x3
 	@State private var layout: DeviceSettings.TimerLayout
+	@State private var phoneLayout = DeviceSettings.TimerLayout.portrait
 	@State private var input: DeviceSettings.TimerInput
 	@AppStorage(ModuleBox.key) private var module: DeviceSettings.TimerModule?
 	@State private var scramble: ScrambleModel
@@ -46,7 +47,9 @@ struct WelcomeView: View {
 	}
 
 	private var showsPhone: Bool { page == .layout || page == .input }
-	private var effectiveLayout: DeviceSettings.TimerLayout { automaticLayout ?? layout }
+	private var effectiveLayout: DeviceSettings.TimerLayout {
+		automaticLayout ?? (layout == .auto ? phoneLayout : layout)
+	}
 	private var animation: Animation? { reduceMotion ? nil : .smooth(duration: 0.32) }
 	private var direction: CGFloat { advancing ? 1 : -1 }
 	private var titleDelay: Double { page == .puzzle ? 0.125 : 0.08 }
@@ -105,6 +108,18 @@ struct WelcomeView: View {
 			AccountSheet(step: step) { accountResult = $0 }
 		}
 		.onAppear { Haptics.shared.prepare() }
+		.task {
+			guard automaticLayout == nil else { return }
+			let device = UIDevice.current
+			device.beginGeneratingDeviceOrientationNotifications()
+			defer { device.endGeneratingDeviceOrientationNotifications() }
+			phoneLayout = device.orientation.isLandscape ? .landscape : .portrait
+			let changes = NotificationCenter.default.notifications(named: UIDevice.orientationDidChangeNotification)
+			for await _ in changes.map({ _ in () }) {
+				guard !isOpening, device.orientation.isValidInterfaceOrientation else { continue }
+				withAnimation(animation) { phoneLayout = device.orientation.isLandscape ? .landscape : .portrait }
+			}
+		}
 		.onChange(of: event, initial: true) {
 			if scramble.typeID != event.scramble { scramble.load(typeID: event.scramble) }
 			if !event.supportsSmartCube && input == .smartCube { input = .touch }
@@ -174,7 +189,7 @@ struct WelcomeView: View {
 			automaticLayout == nil ? "Choose your puzzle, layout, and controls." : "Choose your puzzle and controls."
 		case .puzzle: "Your timer will open with this puzzle."
 		case .shortcuts: "Try it on the sample time. Nothing gets saved."
-		case .layout: "Preview your timer upright or on its side."
+		case .layout: "Auto rotates the timer with your phone."
 		case .input:
 			switch input {
 			case .touch: practice.hint

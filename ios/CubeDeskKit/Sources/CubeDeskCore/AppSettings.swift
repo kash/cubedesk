@@ -24,7 +24,7 @@ public struct AppSettings: Hashable, Sendable {
 
 public struct DeviceSettings: Hashable, Sendable, Codable {
 	public var timerInput = TimerInput.touch
-	public var timerLayout = TimerLayout.portrait
+	public var timerLayout = TimerLayout.auto
 	public var timerFont = "Roboto Mono"
 	public var timerModules = TimerModule.defaults
 
@@ -46,7 +46,7 @@ public struct DeviceSettings: Hashable, Sendable, Codable {
 	}
 
 	public enum TimerLayout: String, Hashable, Sendable, Codable, CaseIterable {
-		case portrait, landscape
+		case auto, portrait, landscape
 	}
 
 	public enum TimerModule: String, Hashable, Sendable, Codable, CaseIterable {

@@ -109,7 +109,9 @@ public struct RootView: View {
 
 	private func showWhenReady(_ timer: TimerModel) async {
 		guard showsWelcome, let handoff else { return }
-		if !hasHinge, rotatesOnEntry != (model.settings.device.timerLayout == .landscape) {
+		let layout = model.settings.device.timerLayout
+		let wantsLandscape = layout == .auto ? UIDevice.current.orientation.isLandscape : layout == .landscape
+		if !hasHinge, rotatesOnEntry != wantsLandscape {
 			do { try await Task.sleep(for: .milliseconds(700)) } catch { return }
 		}
 		guard !Task.isCancelled, showsWelcome else { return }

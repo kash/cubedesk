@@ -52,13 +52,14 @@ struct WelcomeEvents: View {
 struct WelcomeLayouts: View {
 	@Binding var selection: DeviceSettings.TimerLayout
 	let animation: Animation?
+	@Environment(\.dynamicTypeSize) private var typeSize
 
 	var body: some View {
-		HStack(spacing: 10) {
+		let options = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+		options {
 			ForEach(DeviceSettings.TimerLayout.allCases, id: \.self) { layout in
-				let portrait = layout == .portrait
-				WelcomeOption(title: portrait ? "Portrait" : "Landscape", selected: layout == selection) {
-					Image(systemName: portrait ? "iphone" : "iphone.landscape")
+				WelcomeOption(title: layout.title, selected: layout == selection) {
+					Image(systemName: symbol(for: layout))
 						.font(.system(size: 33, weight: .medium))
 				} action: {
 					Haptics.shared.select()
@@ -66,7 +67,15 @@ struct WelcomeLayouts: View {
 				}
 			}
 		}
-		.frame(maxWidth: 262)
+		.frame(maxWidth: 360)
+	}
+
+	private func symbol(for layout: DeviceSettings.TimerLayout) -> String {
+		switch layout {
+		case .auto: "rectangle.portrait.rotate"
+		case .portrait: "iphone"
+		case .landscape: "iphone.landscape"
+		}
 	}
 }
 
