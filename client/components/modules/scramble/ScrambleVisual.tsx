@@ -1,10 +1,10 @@
 import Empty from '@/components/common/Empty';
 import Face from '@/components/modules/scramble/Face';
-import PuzzleSvg from '@/components/modules/scramble/PuzzleSvg';
+import PuzzleSvg, {PuzzleSvgVisual} from '@/components/modules/scramble/PuzzleSvg';
 import {getEventTypeInfoById, getScrambleTypeById} from '@/util/cubes/util';
+import {layoutClock} from '@/util/scramble/visual/clock';
 import {layoutCube} from '@/util/scramble/visual/cube';
 import {layoutFto} from '@/util/scramble/visual/fto';
-import {PuzzleVisual} from '@/util/scramble/visual/geometry';
 import {layoutMegaminx} from '@/util/scramble/visual/megaminx';
 import {layoutPyraminx} from '@/util/scramble/visual/pyraminx';
 import {layoutSkewb} from '@/util/scramble/visual/skewb';
@@ -30,8 +30,9 @@ export const COLOR_MAP = {
 
 const PUZZLE_LAYOUTS: Record<
 	string,
-	(scramble: string, frontFace: boolean) => PuzzleVisual | null
+	(scramble: string, frontFace: boolean) => PuzzleSvgVisual | null
 > = {
+	clock: layoutClock,
 	fto: layoutFto,
 	minx: layoutMegaminx,
 	pyram: layoutPyraminx,

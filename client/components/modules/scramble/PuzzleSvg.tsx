@@ -1,11 +1,15 @@
+import ClockSvg from '@/components/modules/scramble/ClockSvg';
 import {COLOR_MAP} from '@/components/modules/scramble/ScrambleVisual';
 import {cn} from '@/util/cn';
+import {ClockVisual} from '@/util/scramble/visual/clock';
 import {Point, PuzzleVisual} from '@/util/scramble/visual/geometry';
 import CSS from 'csstype';
 import React from 'react';
 
+export type PuzzleSvgVisual = PuzzleVisual | ClockVisual;
+
 interface Props {
-	visual: PuzzleVisual;
+	visual: PuzzleSvgVisual;
 	width?: string;
 	frontFace?: boolean;
 }
@@ -30,15 +34,18 @@ export default function PuzzleSvg(props: Props) {
 		style.height = width;
 	}
 
+	const className = cn('max-h-full', {
+		'h-full w-full': frontFace && !width,
+		'w-full max-w-[320px]': !frontFace,
+	});
+	if ('front' in visual) {
+		return (
+			<ClockSvg visual={visual} frontFace={frontFace} className={className} style={style} />
+		);
+	}
+
 	return (
-		<svg
-			viewBox={`0 0 ${visual.width} ${visual.height}`}
-			className={cn('max-h-full', {
-				'h-full w-full': frontFace && !width,
-				'w-full max-w-[320px]': !frontFace,
-			})}
-			style={style}
-		>
+		<svg viewBox={`0 0 ${visual.width} ${visual.height}`} className={className} style={style}>
 			{visual.polygons.map((polygon, index) => {
 				const color = COLOR_MAP[polygon.color];
 				return (
