@@ -11,7 +11,10 @@ const notificationInclude = {
 	},
 };
 
-export async function notifyAdminsOfReport(reportedUser: Pick<UserAccount, 'id' | 'username'>) {
+export async function notifyAdminsOfReport(
+	reportedUser: Pick<UserAccount, 'id' | 'username'>,
+	reporterCount: number,
+) {
 	const prisma = getPrisma();
 	const admins = await prisma.userAccount.findMany({
 		where: {admin: true, id: {not: reportedUser.id}},
@@ -19,7 +22,7 @@ export async function notifyAdminsOfReport(reportedUser: Pick<UserAccount, 'id' 
 	});
 	if (!admins.length) return;
 
-	const message = `${reportedUser.username || 'A user'} was reported`;
+	const message = `${reportedUser.username || 'A user'} was reported by ${reporterCount} different users`;
 	await prisma.notification.createMany({
 		data: admins.map(({id}) => ({
 			user_id: id,

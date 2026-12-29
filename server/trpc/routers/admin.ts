@@ -1,6 +1,7 @@
 import {getUserAccountForAdmin} from '@/server/models/admin';
 import {createBanLog, deactivateAllBanLogs} from '@/server/models/ban_log';
 import {refundElo} from '@/server/models/elo_log';
+import {resolveReportsOfUserId} from '@/server/models/report';
 import {deleteAllPublishedSolves} from '@/server/models/top_solve';
 import {
 	banUserAccountForever,
@@ -13,7 +14,6 @@ import {
 import {deleteUserAccount} from '@/server/resources/delete_account';
 import {getAdminMetrics} from '@/server/services/admin_metrics';
 import {getDuelMetrics} from '@/server/services/duel_metrics';
-import {resolveReportsOfUserId} from '@/server/trpc/routers/report';
 import {adminProcedure, router} from '@/server/trpc/trpc';
 import {clearExpiredBan} from '@/server/util/auth';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
