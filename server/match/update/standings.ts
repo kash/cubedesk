@@ -64,9 +64,12 @@ export async function saveStandings(
 	tx: Prisma.TransactionClient,
 	match: FullMatch,
 	reason: MatchEndReason,
-) {
+): Promise<boolean> {
+	if (match.ended_at || match.aborted) return false;
 	const standings = getMatchStandings(match, getMatchTypeByMatch(match));
 	const winnerId = standings.find((player) => player.status === PlayerStatus.Won)?.userId;
+	if (winnerId && !(await updateMatchWithWinner(tx, match, winnerId, reason))) return false;
+
 	for (const [position, player] of standings.entries()) {
 		await tx.matchParticipant.update({
 			where: {id: player.participantId},
@@ -77,7 +80,7 @@ export async function saveStandings(
 			},
 		});
 	}
-	if (winnerId) await updateMatchWithWinner(tx, match, winnerId, reason);
+	return true;
 }
 
 function getMatchStandings(

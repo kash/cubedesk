@@ -9,11 +9,12 @@ export async function updateMatchWithWinner(
 	match: FullMatch,
 	winnerId: string,
 	endReason: MatchEndReason,
-) {
-	await tx.match.update({
+): Promise<boolean> {
+	const {count} = await tx.match.updateMany({
 		where: {id: match.id, ended_at: null},
 		data: {ended_at: new Date(), winner_id: winnerId, end_reason: endReason},
 	});
+	if (count !== 1) return false;
 
 	const parts = match.participants;
 	if (
@@ -21,7 +22,7 @@ export async function updateMatchWithWinner(
 		parts.length !== 2 ||
 		!parts.some((part) => part.solves.length)
 	) {
-		return;
+		return true;
 	}
 
 	const loserId = parts[0].user_id === winnerId ? parts[1].user_id : parts[0].user_id;
@@ -60,4 +61,5 @@ export async function updateMatchWithWinner(
 		opponent_new_game_count: winner.games,
 		opponent_new_elo_rating: winnerNewElo,
 	});
+	return true;
 }
