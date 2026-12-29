@@ -11,7 +11,7 @@ final class LatestSolve {
 		let eventType: String
 	}
 
-	private(set) var confettiBursts = 0
+	private(set) var confettiSolveID: String?
 	var solveToDelete: String?
 
 	private let app: AppModel
@@ -58,6 +58,7 @@ final class LatestSolve {
 	func forget() {
 		saved = nil
 		isSaved = false
+		confettiSolveID = nil
 		best = nil
 	}
 
@@ -82,7 +83,7 @@ final class LatestSolve {
 			withAnimation(Motion.fade) { dismissRecord() }
 		}
 		Haptics.shared.celebrate()
-		if settings.pbConfetti { confettiBursts += 1 }
+		if settings.pbConfetti { confettiSolveID = solve.id }
 	}
 
 	private func announce(_ solve: Solve, _ personalBest: PersonalBest?) {

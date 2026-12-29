@@ -18,7 +18,7 @@ struct TimerView: View {
 				TouchSurface(router: model.touches, listensToKeyboard: listensToKeyboard)
 					.ignoresSafeArea()
 					.accessibilityHidden(true)
-				Confetti(bursts: model.latest.confettiBursts)
+				Confetti(solveID: model.latest.confettiSolveID)
 					.ignoresSafeArea()
 				if layout.usesColumns {
 					LandscapeTimer(model: model, layout: layout)
