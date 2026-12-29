@@ -9,6 +9,25 @@ enum TabIcon {
 		path.addLine(to: CGPoint(x: 15.4, y: 2.6))
 	}
 
+	static let play = render { path in
+		path.move(to: CGPoint(x: 7.5, y: 12.5))
+		path.addLine(to: CGPoint(x: 16, y: 3))
+		path.addLine(to: CGPoint(x: 23, y: 3))
+		path.addLine(to: CGPoint(x: 23, y: 10))
+		path.addLine(to: CGPoint(x: 13.5, y: 18.5))
+		path.move(to: CGPoint(x: 10.5, y: 15.5))
+		path.addLine(to: CGPoint(x: 17, y: 9))
+		path.move(to: CGPoint(x: 6, y: 11))
+		path.addLine(to: CGPoint(x: 15, y: 20))
+		path.addLine(to: CGPoint(x: 12.5, y: 22.5))
+		path.addLine(to: CGPoint(x: 9.5, y: 19.5))
+		path.addLine(to: CGPoint(x: 6, y: 23))
+		path.addLine(to: CGPoint(x: 3, y: 20))
+		path.addLine(to: CGPoint(x: 6.5, y: 16.5))
+		path.addLine(to: CGPoint(x: 3.5, y: 13.5))
+		path.closeSubpath()
+	}
+
 	static let solves = render { path in
 		for y: CGFloat in [6, 13, 20] {
 			path.move(to: CGPoint(x: 3, y: y))
@@ -40,19 +59,8 @@ enum TabIcon {
 		path.addLine(to: CGPoint(x: 13, y: 24))
 	}
 
-	static let play = render { path in
-		for x: CGFloat in [5, 23] {
-			path.move(to: CGPoint(x: x - 3, y: 8.5))
-			path.addLine(to: CGPoint(x: x, y: 6))
-			path.addLine(to: CGPoint(x: x, y: 20))
-		}
-		path.move(to: CGPoint(x: 9, y: 10.5))
-		path.addLine(to: CGPoint(x: 13, y: 20))
-		path.addLine(to: CGPoint(x: 17, y: 10.5))
-	}
-
 	static func renderInBackground() {
-		Task.detached(priority: .userInitiated) { _ = (timer, solves, stats, trainer, play) }
+		Task.detached(priority: .userInitiated) { _ = (timer, play, solves, stats, trainer) }
 	}
 
 	private static func render(_ draw: (inout Path) -> Void) -> Image {
@@ -75,20 +83,20 @@ extension AppTab {
 	var title: String {
 		switch self {
 		case .timer: "Timer"
+		case .play: "1v1"
 		case .solves: "Solves"
 		case .stats: "Stats"
 		case .trainer: "Trainer"
-		case .play: "1v1"
 		}
 	}
 
 	@MainActor var icon: Image {
 		switch self {
 		case .timer: TabIcon.timer
+		case .play: TabIcon.play
 		case .solves: TabIcon.solves
 		case .stats: TabIcon.stats
 		case .trainer: TabIcon.trainer
-		case .play: TabIcon.play
 		}
 	}
 }

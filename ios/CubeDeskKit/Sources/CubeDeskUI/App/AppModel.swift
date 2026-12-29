@@ -6,7 +6,7 @@ import Observation
 import SwiftUI
 
 public enum AppTab: String, Hashable, CaseIterable, Sendable {
-	case timer, solves, stats, trainer, play
+	case timer, play, solves, stats, trainer
 }
 
 @MainActor

@@ -17,10 +17,10 @@ struct MainTabs: View {
 				TimerView(model: timer)
 					.toolbarVisibility(hidesTimerTabs ? .hidden : .automatic, for: .tabBar)
 			}
+			tab(.play) { PlayScreen(timer: timer).id(model.account.account?.id) }
 			tab(.solves) { SolvesScreen() }
 			tab(.stats) { StatsScreen(feed: statsFeed) }
 			tab(.trainer) { TrainerScreen(timer: timer).id(model.account.account?.id) }
-			tab(.play) { PlayScreen(timer: timer).id(model.account.account?.id) }
 		}
 		.modifier(SwipeGuide(timer: timer))
 		.tint(Palette.chart)
