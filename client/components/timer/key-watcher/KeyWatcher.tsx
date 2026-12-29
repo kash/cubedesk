@@ -1,3 +1,4 @@
+import type {TimerSwipe} from '@/components/timer/@types/interfaces';
 import {
 	endTimer,
 	resetTimerParams,
@@ -28,9 +29,33 @@ interface Props {
 	children: ReactNode;
 }
 
+interface TimerTouch {
+	start: Touch;
+	startedAt: number;
+	holding: boolean;
+	canSwipe: boolean;
+}
+
+const HOLD_TOLERANCE = 14;
+const SWIPE_DISTANCE = 48;
+const DELETE_DISTANCE = 80;
+const SWIPE_TIMEOUT = 500;
+
+function getSwipeAction(dx: number, dy: number): TimerSwipe | null {
+	if (Math.hypot(dx, dy) < SWIPE_DISTANCE) return null;
+	if (Math.abs(dx) > 2 * Math.abs(dy)) return dx < 0 ? 'previous' : 'next';
+	if (Math.abs(dy) > 2 * Math.abs(dx)) {
+		if (dy < 0) return 'plusTwo';
+		return dy >= DELETE_DISTANCE ? 'delete' : null;
+	}
+	if (dy < 0) return dx < 0 ? 'dnf' : 'clear';
+	return null;
+}
+
 export default function KeyWatcher(props: Props) {
 	const pointerInteraction = useRef(false);
 	const capturedSpace = useRef(false);
+	const activeTouch = useRef<TimerTouch | null>(null);
 	const context = useTimerContext();
 	const {
 		eventType,
@@ -41,6 +66,7 @@ export default function KeyWatcher(props: Props) {
 		inInspection,
 		spaceTimerStarted,
 		startEnabled,
+		onSwipe,
 	} = context;
 
 	const dialogBlocked = useDialogBlocked();
@@ -61,50 +87,102 @@ export default function KeyWatcher(props: Props) {
 	useWindowListener('keydown', keydownSpace);
 	useDocumentListener('keyup', escapePressed);
 	useWindowListener('touchstart', touchStart);
+	useWindowListener('touchmove', touchMove);
 	useWindowListener('touchend', touchEnd);
+	useWindowListener('touchcancel', cancelTouch);
+	useWindowListener('blur', cancelTouch);
 
 	useEffect(() => {
 		setTimerParam('startEnabled', true);
 	}, []);
 
-	function touchStart(e) {
-		let target = e.target;
+	function touchStart(e: TouchEvent) {
+		if (e.touches.length !== 1) return cancelTouch();
+		if (
+			!(e.target instanceof Element) ||
+			!e.target.closest('[data-timer-main]') ||
+			e.target.closest(
+				'button, a, input, select, textarea:enabled, [contenteditable], [data-popup-content]',
+			)
+		)
+			return;
 
-		while (target.parentNode) {
-			if (
-				target.nodeName === 'BUTTON' ||
-				target.nodeName === 'TEXTAREA' ||
-				target.nodeName === 'INPUT'
-			) {
-				return;
-			}
+		const canSwipe = !!onSwipe && !timeStartedAt && !inInspection && !spaceTimerStarted;
+		const onScramble = !!e.target.closest('textarea:disabled');
+		if (onScramble) {
+			if (!canSwipe || !canUseTimer()) return;
+		} else if (!keydownSpace(e, true)) return;
 
-			if (target.hasAttribute?.('data-timer-main')) {
-				keydownSpace(e, true);
-				return;
-			}
+		activeTouch.current = {
+			start: e.touches[0],
+			startedAt: e.timeStamp,
+			holding: !onScramble,
+			canSwipe,
+		};
+	}
 
-			target = target.parentNode;
+	function cancelTouch() {
+		if (activeTouch.current?.holding) clearHold();
+		activeTouch.current = null;
+	}
+
+	function touchMove(e: TouchEvent) {
+		const touch = activeTouch.current;
+		if (!touch?.holding || !onSwipe) return;
+		const current = e.changedTouches[0];
+		const dx = current.clientX - touch.start.clientX;
+		const dy = current.clientY - touch.start.clientY;
+		if (Math.hypot(dx, dy) > HOLD_TOLERANCE) {
+			touch.holding = false;
+			clearHold();
 		}
 	}
 
-	function touchEnd(e) {
-		let target = e.target;
-
-		while (target.parentNode) {
-			if (target.hasAttribute?.('data-timer-main')) {
-				keyupSpace(e, true);
-				return;
-			}
-
-			target = target.parentNode;
+	function touchEnd(e: TouchEvent) {
+		const touch = activeTouch.current;
+		if (!touch) return;
+		const end = e.changedTouches[0];
+		if (e.touches.length || end.identifier !== touch.start.identifier || !canUseTimer()) {
+			return cancelTouch();
 		}
+
+		touchMove(e);
+		activeTouch.current = null;
+		if (touch.holding) return keyupSpace(e, true);
+		if (
+			!touch.canSwipe ||
+			!onSwipe ||
+			timeStartedAt ||
+			inInspection ||
+			e.timeStamp - touch.startedAt > SWIPE_TIMEOUT
+		)
+			return;
+
+		const action = getSwipeAction(
+			end.clientX - touch.start.clientX,
+			end.clientY - touch.start.clientY,
+		);
+		if (action) onSwipe(action, context);
+	}
+
+	function canUseTimer() {
+		return (
+			!isPopupOpen() &&
+			!dialogBlocked &&
+			!smartTimerOn &&
+			startEnabled &&
+			!timerDisabled &&
+			!disabled &&
+			!editScramble &&
+			!smartCubeSelected(context) &&
+			!!getEventTypeInfoById(eventType ?? '')
+		);
 	}
 
 	function keydownSpace(e, touch = false, allowButton = false) {
 		const freezeTime = getSettings().freeze_time;
 
-		if (e.key === 'Escape' || isPopupOpen()) return;
+		if (e.key === 'Escape' || !canUseTimer()) return;
 		if (
 			!touch &&
 			e.target instanceof Element &&
@@ -116,29 +194,8 @@ export default function KeyWatcher(props: Props) {
 		)
 			return;
 
-		const solveOpen = dialogBlocked;
-
-		// Checking for various conditions where we don't want to start the timer
-		if (
-			smartTimerOn ||
-			solveOpen ||
-			!startEnabled ||
-			timerDisabled ||
-			disabled ||
-			editScramble ||
-			smartCubeSelected(context)
-		) {
-			return;
-		}
-
-		const validEventType = getEventTypeInfoById(eventType ?? '');
-
-		if (!validEventType) {
-			return;
-		}
-
 		if (timeStartedAt) {
-			e.preventDefault();
+			if (!touch) e.preventDefault();
 			endTimer(context);
 
 			if (inspection) {
@@ -159,7 +216,7 @@ export default function KeyWatcher(props: Props) {
 		}
 		if ((!inspection && stackMatOn) || (stackMatOn && inspection && inInspection)) return;
 
-		e.preventDefault();
+		if (!touch) e.preventDefault();
 
 		if (!spaceTimerStarted) {
 			const now = new Date();
@@ -172,7 +229,7 @@ export default function KeyWatcher(props: Props) {
 					canStart: true,
 				});
 
-				return;
+				return true;
 			}
 
 			setTimerParams({
@@ -187,7 +244,13 @@ export default function KeyWatcher(props: Props) {
 					});
 				}, freezeTime * 1000),
 			);
+			return true;
 		}
+	}
+
+	function clearHold() {
+		stopTimer(START_TIMEOUT);
+		setTimerParams({spaceTimerStarted: 0, canStart: false});
 	}
 
 	function keyupSpace(e, touch = false) {
@@ -203,24 +266,13 @@ export default function KeyWatcher(props: Props) {
 		)
 			return;
 
-		if (getTimer(START_TIMEOUT)) {
-			stopTimer(START_TIMEOUT);
-		}
-
+		clearHold();
 		if (inspection && !inInspection) {
 			startInspection();
-			setTimerParams({
-				spaceTimerStarted: 0,
-				canStart: false,
-			});
 			return;
 		}
 
 		const now = new Date();
-		setTimerParams({
-			spaceTimerStarted: 0,
-			canStart: false,
-		});
 
 		// Ignore events where space was held for less than .5s
 		if (now.getTime() - spaceTimerStarted < freezeTime * 1000) return;

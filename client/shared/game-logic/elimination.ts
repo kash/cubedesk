@@ -9,15 +9,16 @@ export function getEliminationPlayerStatus(
 	timeIndex: number,
 	solves: MatchSolve[],
 ): PlayerStatusInfo {
-	const {targetTime} = getTargetTime(timeIndex);
-	const lost = solves.some(
+	const failedIndex = solves.findIndex(
 		(_, index) =>
 			getEliminationSolveRowInfo(myId, index, solves).solveStatus === PlayerStatus.Lost,
 	);
+	const lost = failedIndex !== -1;
+	const {targetTime} = getEliminationTarget(lost ? failedIndex : timeIndex);
 
 	return {
 		status: lost ? PlayerStatus.Lost : PlayerStatus.Playing,
-		points: solves.length,
+		points: lost ? failedIndex : solves.length,
 		statusBody: getTimeString(targetTime),
 		statusPrompt: 'Time to beat',
 	};
@@ -29,7 +30,7 @@ export function getEliminationSolveRowInfo(
 	solves: MatchSolve[],
 ): GameSolveRow {
 	const lastSolve = solves[timeIndex];
-	const {percent, targetTime} = getTargetTime(timeIndex);
+	const {percent, targetTime} = getEliminationTarget(timeIndex);
 
 	const dnf = lastSolve?.dnf;
 	const solveTime = lastSolve?.time;
@@ -55,7 +56,7 @@ export function getEliminationSolveRowInfo(
 	};
 }
 
-function getTargetTime(timeIndex: number) {
+export function getEliminationTarget(timeIndex: number) {
 	let percent = 100;
 	let targetTime = MatchConst.ELIMINATION_START_TIME_SECONDS;
 	for (let i = 0; i < timeIndex; i += 1) {

@@ -86,6 +86,9 @@ export async function createMatchSolve(matchId: string, userId: string, input: S
 		if (!match || !player || player.lost || player.resigned || player.forfeited) {
 			throw new TRPCError({code: 'BAD_REQUEST', message: 'This match is not active.'});
 		}
+		if (input.id && player.solves.some((solve) => solve.id === input.id)) {
+			throw new TRPCError({code: 'CONFLICT', message: 'This solve has already been saved.'});
+		}
 		const game =
 			input.game_session_id &&
 			(await tx.gameSession.findFirst({
@@ -117,7 +120,9 @@ export async function createMatchSolve(matchId: string, userId: string, input: S
 			scramble: solve.scramble ?? '',
 			ended_at: Number(solve.ended_at),
 		});
-		await saveStandings(tx, match, 'SCORE');
+		if (!(await saveStandings(tx, match, 'SCORE'))) {
+			throw new TRPCError({code: 'BAD_REQUEST', message: 'This match is not active.'});
+		}
 		return {solve, user: player.user, rated: match.match_session.rated};
 	});
 

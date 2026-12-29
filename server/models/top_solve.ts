@@ -1,9 +1,9 @@
-import type {Solve} from '@/generated/prisma/client';
+import type {Prisma, PrismaClient} from '@/generated/prisma/client';
 import {getAverage} from '@/db/solves/stats/solves/average/get-average';
-import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {solveSummarySelect} from '@/server/models/solve';
 import {generateUUID} from '@/shared/code';
+import {TRPCError} from '@trpc/server';
 
 export async function deleteAllPublishedSolves(user) {
 	return Promise.all([deleteAllTopSolves(user), deleteAllTopAverages(user)]);
@@ -42,15 +42,6 @@ export function deleteTopSolveById(id) {
 	});
 }
 
-export function deleteTopAverage(eventType, user) {
-	return getPrisma().topAverage.deleteMany({
-		where: {
-			user_id: user.id,
-			event_type: eventType,
-		},
-	});
-}
-
 export function deleteTopAverageById(id) {
 	return getPrisma().topAverage.delete({
 		where: {
@@ -71,22 +62,52 @@ export function submitTopSolve(user, solve) {
 	});
 }
 
-export function submitTopAverage(user: {id: string}, solves: Array<Pick<Solve, 'id' | 'time' | 'event_type'>>) {
-	const avg = getAverage(solves);
+export async function submitTopAverage(db: PrismaClient, userId: string, solveIds: string[]) {
+	const solves = await db.solve.findMany({
+		where: {
+			id: {in: solveIds},
+			user_id: userId,
+			from_timer: true,
+			bulk: false,
+			match_id: null,
+			match_participant_id: null,
+		},
+		select: {event_type: true, time: true, dnf: true},
+	});
 
-	const data = {
-		user_id: user.id,
-		time: avg,
-		event_type: solves[0].event_type,
-	};
-
-	for (let i = 0; i < solves.length; i += 1) {
-		data[`solve_${i + 1}_id`] = solves[i].id;
+	if (
+		solves.length !== solveIds.length ||
+		solves.some(({time, dnf}) => !Number.isFinite(time) || (dnf ? time !== -1 : time <= 0))
+	) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid timer solves'});
 	}
 
-	return getPrisma().topAverage.create({
-		data: data as Prisma.TopAverageUncheckedCreateInput,
-	});
+	const eventType = solves[0].event_type;
+	if (!eventType?.trim() || solves.some((solve) => solve.event_type !== eventType)) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Solves must be from the same event'});
+	}
+
+	const time = getAverage(solves);
+	if (!Number.isFinite(time) || time <= 0) {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid average of five'});
+	}
+
+	const entry = {user_id: userId, event_type: eventType};
+	const [, average] = await db.$transaction([
+		db.topAverage.deleteMany({where: entry}),
+		db.topAverage.create({
+			data: {
+				...entry,
+				time,
+				solve_1_id: solveIds[0],
+				solve_2_id: solveIds[1],
+				solve_3_id: solveIds[2],
+				solve_4_id: solveIds[3],
+				solve_5_id: solveIds[4],
+			},
+		}),
+	]);
+	return average;
 }
 
 export function getUserTopSolves(user) {

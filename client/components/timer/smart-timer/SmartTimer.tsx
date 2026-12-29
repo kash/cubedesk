@@ -9,6 +9,8 @@ import {
 } from '@/components/timer/helpers/events';
 import {setTimerParams} from '@/components/timer/helpers/params';
 import BluetoothStatus from '@/components/timer/smart-cube/bluetooth-status/BluetoothStatus';
+import {MacAddressResponse} from '@/components/timer/smart-cube/bluetooth/smart_cube';
+import MacAddressPrompt from '@/components/timer/smart-cube/mac-address/MacAddressPrompt';
 import {smartTimer} from '@/components/timer/smart-timer/connect';
 import SmartTimerVisual, {SmartTimerPhase} from '@/components/timer/smart-timer/SmartTimerVisual';
 import {ITimerContext, useTimerContext} from '@/components/timer/Timer';
@@ -16,6 +18,7 @@ import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {getSetting} from '@/db/settings/query';
 import {isBluetoothAvailable} from '@/util/smart-cube/bluetooth';
+import {canReadMacAddress} from '@/util/smart-cube/mac';
 import {SMART_TIMER_DRIVERS} from '@/util/smart-timer/drivers';
 import {SmartTimerEvent} from '@/util/smart-timer/protocol';
 import {getTimerStore} from '@/util/store/getTimer';
@@ -34,6 +37,27 @@ function cancelSolve() {
 	});
 }
 
+/** Reset cancels whatever is in progress or clears the last time, and on an idle timer starts inspection */
+function handleReset(solving: boolean) {
+	const finalTime = getTimerStore('finalTime') ?? 0;
+	if (solving) {
+		cancelSolve();
+	} else if (
+		getTimerStore('inInspection') ||
+		getTimerStore('spaceTimerStarted') ||
+		finalTime > 0
+	) {
+		cancelInspection();
+		setTimerParams({spaceTimerStarted: 0, canStart: false, finalTime: -1});
+	} else if (
+		getSetting('inspection') &&
+		smartTimer.state.brand &&
+		SMART_TIMER_DRIVERS[smartTimer.state.brand].resetStartsInspection
+	) {
+		startInspection();
+	}
+}
+
 export default function SmartTimer() {
 	const context = useTimerContext();
 	// Timer events arrive outside of React, so they read the latest context and store instead of a render's copy
@@ -42,7 +66,7 @@ export default function SmartTimer() {
 		contextRef.current = context;
 	}, [context]);
 
-	const [{status}, setConnectorState] = useState(smartTimer.state);
+	const [{status, macAddressDevice}, setConnectorState] = useState(smartTimer.state);
 	const [phase, setPhase] = useState<SmartTimerPhase>('idle');
 	const [bluetoothUnavailable, setBluetoothUnavailable] = useState(false);
 	const connected = status === 'connected';
@@ -71,6 +95,11 @@ export default function SmartTimer() {
 		const solving = getTimerStore('solving');
 
 		switch (event.type) {
+			case 'INSPECTION':
+				if (!solving && !getTimerStore('inInspection') && getSetting('inspection')) {
+					startInspection();
+				}
+				break;
 			case 'HANDS_ON':
 				if (solving) return;
 				setPhase('hands_on');
@@ -103,6 +132,7 @@ export default function SmartTimer() {
 				);
 				break;
 			case 'RESET':
+				setPhase('idle');
 				handleReset(solving);
 				break;
 			case 'DISCONNECT':
@@ -114,35 +144,20 @@ export default function SmartTimer() {
 		}
 	}
 
-	/** Reset cancels whatever is in progress or clears the last time, and on an idle timer starts inspection */
-	function handleReset(solving: boolean) {
-		setPhase('idle');
-
-		const finalTime = getTimerStore('finalTime') ?? 0;
-		if (solving) {
-			cancelSolve();
-		} else if (
-			getTimerStore('inInspection') ||
-			getTimerStore('spaceTimerStarted') ||
-			finalTime > 0
-		) {
-			cancelInspection();
-			setTimerParams({spaceTimerStarted: 0, canStart: false, finalTime: -1});
-		} else if (
-			getSetting('inspection') &&
-			smartTimer.state.brand &&
-			SMART_TIMER_DRIVERS[smartTimer.state.brand].resetStartsInspection
-		) {
-			startInspection();
-		}
-	}
-
 	async function connect() {
 		if (await isBluetoothAvailable()) {
 			smartTimer.connect();
 		} else {
 			setBluetoothUnavailable(true);
 		}
+	}
+
+	function respondToMacAddressRequest(response: MacAddressResponse) {
+		if (response.action === 'cancel') {
+			smartTimer.disconnect({forget: false});
+			return;
+		}
+		smartTimer.connectWithMac(response.action === 'submit' ? response.macAddress : undefined);
 	}
 
 	const solving = !!context.timeStartedAt;
@@ -208,6 +223,26 @@ export default function SmartTimer() {
 				action={action}
 				wide
 			/>
+			<Dialog
+				open={!!macAddressDevice}
+				onOpenChange={(open) => {
+					if (!open) smartTimer.disconnect({forget: false});
+				}}
+			>
+				{macAddressDevice && (
+					<DialogContent>
+						<MacAddressPrompt
+							device="timer"
+							reason={
+								canReadMacAddress(macAddressDevice)
+									? 'detection-failed'
+									: 'unsupported'
+							}
+							onRespond={respondToMacAddressRequest}
+						/>
+					</DialogContent>
+				)}
+			</Dialog>
 			<Dialog open={bluetoothUnavailable} onOpenChange={setBluetoothUnavailable}>
 				{bluetoothUnavailable && (
 					<DialogContent>

@@ -64,6 +64,7 @@ const defaultSettings = {
 	inspection_delay: 15,
 	inverse_time_list: false,
 	hide_time_when_solving: false,
+	whole_seconds_when_solving: false,
 	nav_collapsed: false,
 	pb_confetti: true,
 	play_inspection_sound: false,

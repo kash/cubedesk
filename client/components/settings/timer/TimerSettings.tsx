@@ -96,6 +96,12 @@ export default function TimerSettings() {
 					/>
 				</SettingRow>
 				<SettingRow
+					title="Show whole seconds while solving"
+					description="Your final time still uses the decimal places selected above."
+					settingName="whole_seconds_when_solving"
+					isSwitch
+				/>
+				<SettingRow
 					title="Timer input type"
 					description="Select between using your keyboard (space bar), a StackMat, a smart cube, or a Bluetooth smart timer to start the timer."
 				>

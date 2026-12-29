@@ -1,8 +1,10 @@
 import {GAN_TIMER_DRIVER} from '@/util/gan/timer';
+import {QIYI_TIMER_DRIVER} from '@/util/qiyi/timer';
 import {SmartTimerBrand, SmartTimerDriver} from '@/util/smart-timer/protocol';
 
 export const SMART_TIMER_DRIVERS: Record<SmartTimerBrand, SmartTimerDriver> = {
 	gan: GAN_TIMER_DRIVER,
+	qiyi: QIYI_TIMER_DRIVER,
 };
 
 const DRIVERS = Object.values(SMART_TIMER_DRIVERS);

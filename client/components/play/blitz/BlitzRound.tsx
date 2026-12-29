@@ -1,9 +1,11 @@
 import BlitzClock from '@/components/play/blitz/BlitzClock';
+import GameExitButton from '@/components/play/game/GameExitButton';
+import {SinglePlayerRound} from '@/components/play/game/SinglePlayer';
 import {getNewScramble} from '@/components/timer/helpers/scramble';
 import FirstSolveHint from '@/components/timer/time-display/FirstSolveHint';
 import Timer, {useTimerContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
-import {blitzRemainingMs, blitzScore, BlitzSolve} from '@/shared/blitz';
+import {blitzRemainingMs, BlitzSolve} from '@/shared/blitz';
 import {Solve} from '@/types/solve';
 import {useSettings} from '@/util/hooks/useSettings';
 import React, {useEffect, useState} from 'react';
@@ -19,7 +21,6 @@ export default function BlitzRound({best, onFinish}: Props) {
 	const [solves, setSolves] = useState<Attempt[]>([]);
 	const [scramble, setScramble] = useState('');
 	const [failed, setFailed] = useState(false);
-	const remaining = blitzRemainingMs(solves);
 	const last = solves.at(-1);
 
 	useEffect(() => {
@@ -66,39 +67,49 @@ export default function BlitzRound({best, onFinish}: Props) {
 		update([...solves.slice(0, -1), {...last, penalty}]);
 	}
 
+	if (failed) {
+		return (
+			<div className="flex h-full items-center justify-center gap-2">
+				<GameExitButton />
+				<Button onClick={() => setFailed(false)}>Retry loading scramble</Button>
+			</div>
+		);
+	}
+
 	return (
-		<>
+		<Timer
+			inDialog
+			ignorePbEvents
+			customLayout={SinglePlayerRound}
+			headerOptions={{
+				hideManualEntry: true,
+				hideSessionSelector: true,
+				hideNewSession: true,
+				hideEventType: true,
+				exitButton: <GameExitButton />,
+			}}
+			eventType="333"
+			scrambleLocked
+			hideScrambleActions
+			disabled={!scramble}
+			scramble={scramble}
+			solvesFilter={{}}
+			subTimerActions={
+				<div className="flex min-h-9 items-center">
+					<LastSolve last={last} onPenalty={applyPenalty} />
+				</div>
+			}
+			onSolve={onSolve}
+		>
 			<BlitzClock
 				best={best}
-				score={blitzScore(solves)}
-				remaining={remaining}
+				solves={solves}
 				onExpire={() => onFinish(solves)}
 				onCancel={(startedAt, ms) =>
 					update([...solves, {ms, startedAt, scramble, penalty: 'DNF', cancelled: true}])
 				}
 			/>
-			{failed ? (
-				<div className="flex h-full items-center justify-center">
-					<Button onClick={() => setFailed(false)}>Retry loading scramble</Button>
-				</div>
-			) : (
-				<Timer
-					inDialog
-					focusMode
-					ignorePbEvents
-					timerLayout="bottom"
-					headerOptions={{hide: true, hideManualEntry: true}}
-					eventType="333"
-					scrambleLocked
-					hideScrambleActions
-					disabled={!scramble}
-					scramble={scramble}
-					solvesFilter={{}}
-					subTimerActions={<LastSolve last={last} onPenalty={applyPenalty} />}
-					onSolve={onSolve}
-				/>
-			)}
-		</>
+		</Timer>
 	);
 }
 
@@ -111,11 +122,12 @@ function LastSolve({
 }) {
 	const {timeStartedAt, inInspection} = useTimerContext();
 	const keyboard = useSettings('timer_type') === 'keyboard';
+	const inspection = useSettings('inspection');
 	if (timeStartedAt || inInspection) return null;
 	if (last?.cancelled) return <span className="text-text/60">Canceled · DNF</span>;
-	if (!last) return keyboard ? <FirstSolveHint /> : null;
+	if (!last) return keyboard && !inspection ? <FirstSolveHint /> : null;
 	return (
-		<div className="mt-2 flex items-center gap-2">
+		<div className="flex items-center gap-2">
 			{(['+2', 'DNF'] as const).map((penalty) => (
 				<Button
 					key={penalty}

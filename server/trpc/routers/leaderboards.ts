@@ -1,7 +1,6 @@
 import type {Prisma} from '@/generated/prisma/client';
 import type {Serialized} from '@/types/serialized';
 import {
-	deleteTopAverage,
 	deleteTopAverageById,
 	deleteTopSolve,
 	deleteTopSolveById,
@@ -137,28 +136,13 @@ export const leaderboardsRouter = router({
 	publishTopAverages: protectedProcedure
 		.input(
 			z.object({
-				solveIds: z.array(z.string()).length(5, 'Invalid solve IDs'),
+				solveIds: z
+					.array(z.string())
+					.length(5, 'Invalid solve IDs')
+					.refine((ids) => new Set(ids).size === ids.length, 'Duplicate solve IDs'),
 			}),
 		)
-		.mutation(async ({ctx, input}) => {
-			const {user} = ctx;
-
-			const found = await ctx.prisma.solve.findMany({
-				where: {id: {in: input.solveIds}, user_id: user.id},
-				select: publishableSolveSelect,
-			});
-			const byId = new Map(found.map((solve) => [solve.id, solve]));
-			const validSolves = input.solveIds.flatMap((id) => {
-				const solve = byId.get(id);
-				return solve ? [solve] : [];
-			});
-			if (validSolves.length !== input.solveIds.length) {
-				throw new TRPCError({code: 'BAD_REQUEST', message: 'Invalid solve IDs'});
-			}
-
-			await deleteTopAverage(validSolves[0].event_type, user);
-			return submitTopAverage(user, validSolves);
-		}),
+		.mutation(({ctx, input}) => submitTopAverage(ctx.prisma, ctx.user.id, input.solveIds)),
 
 	deleteTopSolve: protectedProcedure
 		.input(

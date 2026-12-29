@@ -2,12 +2,10 @@
 import {QiyiProtocolDriver} from '@/util/qiyi/protocol';
 import Aes128 from '@/util/smart-cube/aes';
 import {connectSmartCube, MessageEncrypter, SmartCubeProtocol} from '@/util/smart-cube/connection';
-import {readMacAddress} from '@/util/smart-cube/mac';
 
 /** Bluetooth name prefixes, QY-QYSC-S-XXXX for the QiYi AI and XMD-TornadoV4-i-XXXX for the X-Man Tornado V4 AI */
 export const QIYI_NAME_PREFIXES = ['QY-QYSC', 'XMD-TornadoV4-i'];
 export const QIYI_SERVICE = '0000fff0-0000-1000-8000-00805f9b34fb';
-export const QIYI_CIC_LIST = [0x0504];
 
 const QIYI_CHARACTERISTIC = '0000fff6-0000-1000-8000-00805f9b34fb';
 const QIYI_KEY = new Uint8Array([
@@ -47,11 +45,6 @@ const QIYI_PROTOCOL: SmartCubeProtocol = {
 
 export function isQiyiCube(name: string) {
 	return QIYI_NAME_PREFIXES.some((prefix) => name.startsWith(prefix));
-}
-
-/** The MAC address is in the first 6 bytes of QiYi manufacturer data */
-export function readQiyiMacAddress(device: BluetoothDevice) {
-	return readMacAddress(device, QIYI_CIC_LIST, 6);
 }
 
 const MAC_PREFIXES: Record<string, string[]> = {

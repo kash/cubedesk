@@ -14,6 +14,7 @@ export interface AllSettings {
 	inspection_delay: number;
 	inverse_time_list: boolean;
 	hide_time_when_solving: boolean;
+	whole_seconds_when_solving: boolean;
 	inspection_auto_start: boolean;
 	nav_collapsed: boolean;
 	timer_decimal_points: number;
@@ -65,6 +66,7 @@ const defaultSettings: AllSettings = {
 	inspection_delay: 15,
 	inverse_time_list: false,
 	hide_time_when_solving: false,
+	whole_seconds_when_solving: false,
 	inspection_auto_start: false,
 	nav_collapsed: false,
 	timer_decimal_points: 2,

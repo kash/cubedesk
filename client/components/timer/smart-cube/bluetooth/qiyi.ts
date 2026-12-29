@@ -1,5 +1,6 @@
 import EncryptedSmartCube from '@/components/timer/smart-cube/bluetooth/encrypted_cube';
-import {connectQiyiCube, guessQiyiMacAddresses, readQiyiMacAddress} from '@/util/qiyi/cube';
+import {connectQiyiCube, guessQiyiMacAddresses} from '@/util/qiyi/cube';
+import {readQiyiMacAddress} from '@/util/qiyi/shared';
 
 /** QiYi AI and X-Man Tornado V4 AI */
 export default class QiYi extends EncryptedSmartCube {
