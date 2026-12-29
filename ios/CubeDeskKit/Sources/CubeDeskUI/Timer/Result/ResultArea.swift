@@ -9,10 +9,7 @@ struct ResultArea: View {
 			TimerCaption(model: model)
 				.frame(minHeight: 10)
 			ZStack {
-				if model.showsChrome, let swipe = model.swipePreview {
-					Label(swipe.title, systemImage: swipe.arrow)
-						.foregroundStyle(swipe == .delete ? Palette.danger : Palette.text)
-				} else if model.showsChrome, let message = model.swipeMessage {
+				if model.showsChrome, let message = model.swipeMessage {
 					Text(message)
 						.foregroundStyle(Palette.secondaryText)
 						.transition(.drift(y: 4))

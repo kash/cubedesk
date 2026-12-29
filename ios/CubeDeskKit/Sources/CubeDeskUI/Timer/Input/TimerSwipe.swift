@@ -5,16 +5,17 @@ enum TimerSwipe: CaseIterable {
 	case dnf, plusTwo, clear, previous, next, delete
 
 	static let tolerance: CGFloat = 14
-	static let timeout = 0.5
+	static let distance: CGFloat = 48
+	static let deleteDistance: CGFloat = 80
 
 	init?(_ drag: CGSize) {
 		let x = drag.width
 		let y = drag.height
-		guard hypot(x, y) >= 48 else { return nil }
+		guard hypot(x, y) >= Self.distance else { return nil }
 		if abs(x) > 2 * abs(y) {
 			self = x < 0 ? .previous : .next
 		} else if abs(y) > 2 * abs(x) {
-			guard y < 0 || y >= 80 else { return nil }
+			guard y < 0 || y >= Self.deleteDistance else { return nil }
 			self = y < 0 ? .plusTwo : .delete
 		} else if y < 0 {
 			self = x < 0 ? .dnf : .clear
