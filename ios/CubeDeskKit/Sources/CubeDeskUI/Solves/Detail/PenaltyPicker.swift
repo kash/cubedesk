@@ -11,18 +11,32 @@ struct PenaltyPicker: View {
 				.font(.system(.callout))
 				.foregroundStyle(Palette.secondaryText)
 			Spacer(minLength: 0)
+			PenaltyButtons(penalty: penalty) { value in
+				Haptics.shared.select()
+				withAnimation(Motion.snappy) { select(value) }
+			}
+		}
+		.frame(minHeight: 50)
+		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
+	}
+}
+
+struct PenaltyButtons: View {
+	let penalty: Solve.Penalty
+	let select: (Solve.Penalty) -> Void
+
+	var body: some View {
+		HStack(spacing: Spacing.s) {
 			choice("+2", .plusTwo, tint: Palette.orange, label: "Plus two")
 			choice("DNF", .dnf, tint: Palette.red, label: "Did not finish")
 		}
-		.frame(minHeight: 50)
 		.dynamicTypeSize(...DynamicTypeSize.accessibility1)
 	}
 
 	private func choice(_ title: String, _ value: Solve.Penalty, tint: Color, label: String) -> some View {
 		let selected = penalty == value
 		return Button {
-			Haptics.shared.select()
-			withAnimation(Motion.snappy) { select(selected ? .none : value) }
+			select(selected ? .none : value)
 		} label: {
 			Text(title)
 				.font(.system(.footnote, weight: .semibold))
