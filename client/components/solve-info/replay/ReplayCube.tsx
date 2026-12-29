@@ -1,0 +1,86 @@
+import type {createCubeScene} from '@/components/common/cube/scene';
+import CubeCanvas from '@/components/common/cube/CubeCanvas';
+import Loading from '@/components/common/Loading';
+import ScrambleVisual from '@/components/modules/scramble/ScrambleVisual';
+import {Replay} from '@/components/solve-info/replay/replay';
+import {Button} from '@/components/ui/button';
+import {SMART_PUZZLES} from '@/util/smart-cube/puzzle';
+import {ArrowsLeftRight, Cube} from 'phosphor-react';
+import React, {memo, useEffect, useRef, useState} from 'react';
+
+export default memo(function ReplayCube({replay, cursor}: {replay: Replay; cursor: number}) {
+	const canvas = useRef<HTMLCanvasElement>(null);
+	const [motion] = useState(() =>
+		typeof window === 'undefined'
+			? null
+			: window.matchMedia('(prefers-reduced-motion: reduce)'),
+	);
+	const [scene, setScene] = useState<ReturnType<typeof createCubeScene>>();
+	const {moves, turns, event} = replay;
+	const {size} = SMART_PUZZLES[event];
+	const position = moves.length - turns.length + cursor;
+
+	useEffect(() => {
+		let cancelled = false;
+		let model: ReturnType<typeof createCubeScene>;
+		import('@/components/common/cube/scene')
+			.then(({createCubeScene}) => {
+				if (cancelled || !canvas.current) return;
+				model = createCubeScene(canvas.current, moves, size);
+				model?.cube.rotation.set(0.49, -0.68, 0);
+				setScene(model);
+			})
+			.catch(() => {
+				if (!cancelled) setScene(null);
+			});
+		return () => {
+			cancelled = true;
+			model?.dispose();
+		};
+	}, [moves, size]);
+
+	useEffect(() => {
+		scene?.draw(motion?.matches ? Math.floor(position) : position);
+	}, [scene, position, motion]);
+
+	if (scene === null) {
+		return (
+			<div className="mx-auto w-full max-w-60 py-4">
+				<ScrambleVisual
+					eventType={event}
+					scramble={moves.slice(0, position).join(' ')}
+					compact
+				/>
+			</div>
+		);
+	}
+
+	return (
+		<div className="relative flex flex-col items-center">
+			{!scene && (
+				<div className="absolute inset-0 grid place-items-center">
+					<Loading />
+				</div>
+			)}
+			<CubeCanvas
+				ref={canvas}
+				aria-label={`${size}×${size} cube at turn ${Math.floor(cursor)}`}
+				className="size-56 max-w-full cursor-grab touch-none active:cursor-grabbing @2xl:size-64"
+				onRotate={(dx, dy) => scene?.rotate(dx, dy)}
+			/>
+			<span className="text-text/60 flex items-center gap-1.5 text-xs">
+				<ArrowsLeftRight aria-hidden /> Drag to rotate
+			</span>
+			<Button
+				size="icon-sm"
+				variant="ghost"
+				className="absolute top-0 right-0"
+				aria-label="Reset view"
+				title="Reset view"
+				onClick={() => scene?.resetView()}
+			>
+				<Cube />
+			</Button>
+		</div>
+	);
+});

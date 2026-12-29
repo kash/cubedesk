@@ -4,6 +4,8 @@ import HorizontalNav from '@/components/common/HorizontalNav';
 import Loading from '@/components/common/Loading';
 import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
 import NotesInfo from '@/components/solve-info/NotesInfo';
+import {useReplay} from '@/components/solve-info/replay/replay';
+import SolveReplay from '@/components/solve-info/replay/SolveReplay';
 import ScrambleInfo from '@/components/solve-info/ScrambleInfo';
 import SolutionInfo from '@/components/solve-info/SolutionInfo';
 import StatsInfo from '@/components/solve-info/stats-info/StatsInfo';
@@ -50,6 +52,11 @@ export default function SolveInfo(props: Props) {
 	);
 	const solve = details.data ? {...details.data, ...localSolve} : localSolve;
 	const user = solve?.user;
+	const replay = useReplay(
+		solve?.event_type,
+		solve?.scramble,
+		solve?.is_smart_cube ? solve.smart_turns : null,
+	);
 	const share = api.solve.share.useMutation();
 
 	async function copyShareLink() {
@@ -146,12 +153,14 @@ export default function SolveInfo(props: Props) {
 
 	const pageMap = {
 		scramble: <ScrambleInfo {...childBody} />,
+		replay: replay && <SolveReplay key={solveId} replay={replay} />,
 		solution: <SolutionInfo {...childBody} />,
 		stats: <StatsInfo {...childBody} />,
 		notes: <NotesInfo {...childBody} />,
 	};
 
-	const infoBody = pageMap[page];
+	const activePage = page === 'replay' && !replay ? 'scramble' : page;
+	const infoBody = pageMap[activePage];
 
 	let editButton: ReactNode = (
 		<Button variant={editMode ? 'default' : 'secondary'} onClick={toggleEditMode}>
@@ -229,6 +238,7 @@ export default function SolveInfo(props: Props) {
 			id: 'scramble',
 			value: 'Scramble',
 		},
+		...(replay ? [{id: 'replay', value: 'Replay'}] : []),
 		...smartPages,
 		{
 			id: 'notes',
@@ -297,7 +307,7 @@ export default function SolveInfo(props: Props) {
 					</div>
 					<div className="flex flex-col items-center">
 						<div className="mb-5 flex w-full items-start">
-							<HorizontalNav tabId={page} onChange={onPageChange} tabs={pages} />
+							<HorizontalNav tabId={activePage} onChange={onPageChange} tabs={pages} />
 						</div>
 						{infoBody}
 					</div>

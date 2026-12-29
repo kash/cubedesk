@@ -569,6 +569,7 @@ export function getSharedSolveAnalysis(
 		const steps = hasSolveSteps(solve.event_type) ? getSolveSteps(turns) : {};
 		return {
 			solution: processSmartTurns(turns, true).join(' '),
+			smart_turns: encodeSmartTurns(turns),
 			smart_turn_count: solve.smart_turn_count,
 			raw_time: solve.raw_time,
 			inspection_time: solve.inspection_time,

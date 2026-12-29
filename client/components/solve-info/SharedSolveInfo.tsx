@@ -1,9 +1,12 @@
+import type {SharedSolve} from '@/components/solve-page/solve-data';
 import Avatar from '@/components/common/avatar/Avatar';
+import {useReplay} from '@/components/solve-info/replay/replay';
+import SolveReplay from '@/components/solve-info/replay/SolveReplay';
 import ScrambleInfo from '@/components/solve-info/ScrambleInfo';
 import SolutionInfo from '@/components/solve-info/SolutionInfo';
 import StatsInfo from '@/components/solve-info/stats-info/StatsInfo';
 import {Badge} from '@/components/ui/badge';
-import {SolveAnalysis, SolveSummary} from '@/types/solve';
+import {SolveSummary} from '@/types/solve';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {getFullFormattedDate} from '@/util/dates';
 import {useSettings} from '@/util/hooks/useSettings';
@@ -14,13 +17,15 @@ import React from 'react';
 interface Props {
 	solve: SolveSummary;
 	user?: React.ComponentProps<typeof Avatar>['user'];
-	analysis?: (Omit<SolveAnalysis, 'time'> & {solution: string}) | null;
+	analysis?: SharedSolve['analysis'];
 }
 
 export default function SharedSolveInfo({solve, user, analysis}: Props) {
 	const timerFontFamily = useSettings('timer_font_family');
 	const smartSolve = analysis && {...analysis, time: solve.time};
+	const replay = useReplay(solve.event_type, solve.scramble, analysis?.smart_turns);
 	const sections = [
+		...(replay ? [{id: 'replay', title: 'Replay', body: <SolveReplay replay={replay} />}] : []),
 		{id: 'scramble', title: 'Scramble', body: <ScrambleInfo solve={solve} fullPage />},
 		...(smartSolve
 			? [

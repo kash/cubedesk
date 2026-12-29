@@ -34,7 +34,12 @@ export default function SolvePage() {
 				description={`View the details of this ${time} ${eventType} solve by ${user}. CubeDesk is the most advanced speedcubing timer, analytics, and trainer application.`}
 			/>
 			<div className="bg-module box-border w-full max-w-[600px] rounded-md px-5 py-[25px] lg:max-w-[900px] lg:px-10">
-				<SharedSolveInfo solve={solve} user={solve.user} analysis={solve.analysis} />
+				<SharedSolveInfo
+					key={shareCode}
+					solve={solve}
+					user={solve.user}
+					analysis={solve.analysis}
+				/>
 			</div>
 		</div>
 	);
