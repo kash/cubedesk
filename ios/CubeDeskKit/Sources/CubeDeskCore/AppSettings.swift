@@ -50,18 +50,19 @@ public struct DeviceSettings: Hashable, Sendable, Codable {
 	}
 
 	public enum TimerModule: String, Hashable, Sendable, Codable, CaseIterable {
+		case scrambleStats = "scramble_stats"
 		case history
 		case stats
 		case scramble
-		case scrambleStats = "scramble_stats"
 		case lastSolve = "last_solve"
 		case timeDistribution = "time_distro"
 		case consistency
 		case solveGraph = "solve_graph"
 		case none
 
+		public static let initial: TimerModule = .scrambleStats
 		public static let defaults: [TimerModule] = [
-			.history, .stats, .scramble, .scrambleStats, .solveGraph, .timeDistribution, .consistency, .lastSolve,
+			initial, .history, .stats, .scramble, .solveGraph, .timeDistribution, .consistency, .lastSolve,
 		]
 	}
 }

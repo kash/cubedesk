@@ -28,7 +28,6 @@ struct WelcomeView: View {
 	@State private var layout: DeviceSettings.TimerLayout
 	@State private var phoneLayout = DeviceSettings.TimerLayout.portrait
 	@State private var input: DeviceSettings.TimerInput
-	@AppStorage(ModuleBox.key) private var module: DeviceSettings.TimerModule?
 	@State private var scramble: ScrambleModel
 	@State private var phoneLength: CGFloat = 0
 	@State private var accountStep: AccountStep?
@@ -323,9 +322,6 @@ struct WelcomeView: View {
 			if automaticLayout == nil { $0.device.timerLayout = layout }
 			$0.device.timerInput = choice
 			if choice == .touch { $0.manualEntry = false }
-		}
-		if effectiveLayout == .landscape, module == nil, ScramblePuzzle.supports(event.scramble) {
-			module = .scramble
 		}
 		withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
 			isOpening = true

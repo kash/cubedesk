@@ -147,7 +147,7 @@ struct ModuleBox: View {
 
 	let model: TimerModel
 	var showsPicker = false
-	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.history
+	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.initial
 
 	var body: some View {
 		VStack(spacing: 0) {
@@ -171,7 +171,7 @@ struct ModulePicker: View {
 	static let padding: CGFloat = 10
 	var inColumn = false
 
-	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.history
+	@AppStorage(ModuleBox.key) private var module = DeviceSettings.TimerModule.initial
 
 	var body: some View {
 		Menu {
@@ -220,7 +220,7 @@ extension DeviceSettings.TimerModule {
 		case .history: "Solves"
 		case .stats: "Stats"
 		case .scramble: "Scramble"
-		case .scrambleStats: "Scramble & stats"
+		case .scrambleStats: "Overview"
 		case .lastSolve: "Last solve"
 		case .timeDistribution: "Time distribution"
 		case .consistency: "Solves per day"
