@@ -36,6 +36,7 @@ export function DemoImportProvider({children}: {children: React.ReactNode}) {
 		if (
 			!me ||
 			!appLoaded ||
+			!navigator.onLine ||
 			checkedLeftovers.current ||
 			window.location.pathname === '/account/danger-zone'
 		)

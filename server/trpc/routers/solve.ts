@@ -1,6 +1,7 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import type {SolveInput} from '@/types/solve';
 import {writeMatchSolve} from '@/server/match/update/solve';
+import {practiceChange, syncPracticeChange} from '@/server/models/practice';
 import {
 	createSolve,
 	deleteSolve,
@@ -74,6 +75,10 @@ async function assertSolveRefsOwned(prisma: PrismaClient, userId: string, refs: 
 }
 
 export const solveRouter = router({
+	sync: protectedProcedure
+		.input(practiceChange)
+		.mutation(({ctx, input}) => syncPracticeChange(ctx.prisma, ctx.user.id, input)),
+
 	list: protectedProcedure.query(async ({ctx}) => {
 		const solves = await ctx.prisma.solve.findMany({
 			where: {

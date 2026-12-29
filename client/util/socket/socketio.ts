@@ -38,7 +38,7 @@ function onDisconnect(reason: Socket.DisconnectReason) {
 
 	setTimeout(() => {
 		// TODO FUTURE investigate this
-		if (socket && !socket.connected) {
+		if (navigator.onLine && socket && !socket.connected) {
 			toastError('Lost connection to server. Please check your connection to the Internet.');
 		}
 	}, SocketConst.CLIENT_RECONNECT_BEFORE_ALERT_TIMEOUT_MS);

@@ -55,9 +55,11 @@ export default function Notifications({right}: Props) {
 		async (pageArg: number, resetList?: boolean, updateCount?: boolean) => {
 			setLoading(true);
 
-			const notifs = await utils.notification.list.fetch({
-				page: pageArg,
-			});
+			const notifs = await utils.notification.list.fetch({page: pageArg}).catch(() => null);
+			if (!notifs) {
+				setLoading(false);
+				return;
+			}
 
 			if (!notifs.length) {
 				if (resetList) {

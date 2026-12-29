@@ -49,5 +49,5 @@ export const trpc = createTRPCClient<AppRouter>({
 });
 
 export function checkSession() {
-	if (getActiveUserId()) void trpc.user.me.query().catch(() => {});
+	if (getActiveUserId() && navigator.onLine) void trpc.user.me.query().catch(() => {});
 }

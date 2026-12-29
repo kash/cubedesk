@@ -87,7 +87,11 @@ async function updatePartialSettings(payload: Partial<AllSettings>) {
 	emitSettingUpdateEvent(localSettingUpdates);
 
 	emitSettingUpdateEvent(apiSettingUpdates);
-	setSettingApi(apiSettingUpdates);
+	if (navigator.onLine) {
+		void setSettingApi(apiSettingUpdates).catch((error) => {
+			console.warn('Setting saved on this device only', error);
+		});
+	}
 }
 
 function setSettingLocal(setVals: SettingValue[]) {

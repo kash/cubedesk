@@ -1,5 +1,6 @@
 import {generateUUID} from '@/shared/code';
 
+export const SOLVE_SYNC_LOCK = 'cubedesk-solve-sync';
 export const TAB_ID = generateUUID();
 
 const TAB_LOCK_PREFIX = 'cubedesk-tab-';

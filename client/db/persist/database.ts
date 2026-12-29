@@ -9,6 +9,16 @@ import Dexie, {type EntityTable} from 'dexie';
  */
 export const DATA_VERSION = 3;
 
+export interface PendingSolve {
+	userId: string;
+	id: string;
+	version: string;
+	solve: Solve | null;
+	create: boolean;
+	attempted: boolean;
+	patch: Partial<Pick<Solve, 'dnf' | 'plus_two' | 'notes' | 'scramble'>>;
+}
+
 export interface SyncMeta {
 	key: 'sync';
 	userId: string;
@@ -34,11 +44,16 @@ export interface PendingOp {
 	createdAt: number;
 }
 
+export function pendingSolvesFor(db: CubedeskDb, userId: string) {
+	return db.pendingSolves.where('userId').equals(userId);
+}
+
 export class CubedeskDb extends Dexie {
 	solves!: EntityTable<Solve, 'id'>;
 	sessions!: EntityTable<Session, 'id'>;
 	meta!: EntityTable<SyncMeta, 'key'>;
 	pendingOps!: EntityTable<PendingOp, 'id'>;
+	pendingSolves!: Dexie.Table<PendingSolve, [string, string]>;
 	demoSolves!: EntityTable<Solve, 'id'>;
 	demoTrainerSettings!: EntityTable<DemoTrainerSettings, 'id'>;
 
@@ -61,6 +76,10 @@ export class CubedeskDb extends Dexie {
 		});
 		this.version(4).stores({
 			demoTrainerSettings: 'id',
+		});
+
+		this.version(5).stores({
+			pendingSolves: '[userId+id], userId',
 		});
 
 		// A newer version of the app was opened in another tab. Let it upgrade, and stop persisting from this one.

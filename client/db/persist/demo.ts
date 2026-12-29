@@ -1,6 +1,7 @@
 import type {DemoTrainerSettings} from '@/db/trainer/init';
 import {CubedeskDb, getDemoDatabase} from '@/db/persist/database';
 import {Solve} from '@/types/solve';
+import {toastError} from '@/util/toast';
 
 export async function loadDemoSolves(): Promise<Solve[]> {
 	const db = getDemoDatabase();
@@ -46,13 +47,11 @@ export function saveDemoTrainerSettings(settings: DemoTrainerSettings) {
 
 async function runDemoWrite(label: string, write: (db: CubedeskDb) => Promise<unknown>) {
 	const db = getDemoDatabase();
-	if (!db) {
-		return;
-	}
-
 	try {
+		if (!db) throw new Error('IndexedDB unavailable');
 		await write(db);
 	} catch (error) {
 		console.error(`Demo write failed (${label})`, error);
+		toastError('Could not save this change on your device. Check your browser storage.');
 	}
 }

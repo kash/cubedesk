@@ -4,6 +4,7 @@ import {setSetting} from '@/db/settings/update';
 import {fetchDemoSolveCount} from '@/db/solves/query';
 import {Solve} from '@/types/solve';
 import {useMe} from '@/util/hooks/useMe';
+import {useOnline} from '@/util/hooks/useOnline';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {CloudArrowUp} from 'phosphor-react';
@@ -13,13 +14,14 @@ const SOLVES_BEFORE_PROMPT = 5;
 
 export default function SignupPrompt({solvesFilter}: {solvesFilter: Partial<Solve>}) {
 	const me = useMe();
+	const online = useOnline();
 	const hideSetting = solvesFilter.from_timer
 		? 'hide_timer_signup_prompt'
 		: 'hide_trainer_signup_prompt';
 	const dismissed = useSettings(hideSetting);
 	useSolveDb();
 
-	if (me || dismissed || fetchDemoSolveCount(solvesFilter) < SOLVES_BEFORE_PROMPT) {
+	if (!online || me || dismissed || fetchDemoSolveCount(solvesFilter) < SOLVES_BEFORE_PROMPT) {
 		return null;
 	}
 

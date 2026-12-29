@@ -7,8 +7,9 @@ import {
 	disablePersistence,
 	getActiveUserId,
 	getDatabase,
+	pendingSolvesFor,
 } from '@/db/persist/database';
-import {getLiveTabIds} from '@/db/persist/locks';
+import {getLiveTabIds, SOLVE_SYNC_LOCK, withLock} from '@/db/persist/locks';
 import {beginSolveSync} from '@/db/persist/sync-status';
 import {
 	applyChanges,
@@ -67,21 +68,34 @@ export async function loadLocalSnapshot(
 async function readSnapshot(db: CubedeskDb, user: SyncUser): Promise<LocalSnapshot | null> {
 	const markedStale = isLocalDataMarkedStale();
 
-	return db.transaction('r', [db.meta, db.pendingOps, db.solves, db.sessions], async () => {
-		const meta = await db.meta.get('sync');
-		if (!meta || meta.userId !== user.id || meta.dataVersion !== DATA_VERSION) {
-			return null;
-		}
+	return db.transaction(
+		'r',
+		[db.meta, db.pendingOps, db.solves, db.sessions, db.pendingSolves],
+		async () => {
+			const meta = await db.meta.get('sync');
+			if (!meta || meta.userId !== user.id || meta.dataVersion !== DATA_VERSION) {
+				const queued = await pendingSolvesFor(db, user.id).toArray();
+				if (!queued.length) return null;
+				return {
+					solves: queued.flatMap(({solve}) => (solve ? [solve] : [])),
+					sessions: [],
+					current: false,
+				};
+			}
 
-		const current =
-			!markedStale &&
-			meta.valid &&
-			meta.hash === (user.offline_hash ?? null) &&
-			!(await db.pendingOps.count());
+			const current =
+				!markedStale &&
+				meta.valid &&
+				meta.hash === (user.offline_hash ?? null) &&
+				!(await db.pendingOps.count());
 
-		const [solves, sessions] = await Promise.all([db.solves.toArray(), db.sessions.toArray()]);
-		return {solves, sessions, current};
-	});
+			const [solves, sessions] = await Promise.all([
+				db.solves.toArray(),
+				db.sessions.toArray(),
+			]);
+			return {solves, sessions, current};
+		},
+	);
 }
 
 /**
@@ -104,7 +118,28 @@ export async function refetchSolvesAndSessions(
 	const sessionChanges = trackChanges(getSessionDb());
 
 	try {
-		await downloadSolvesAndSessions(user, options, solveChanges, sessionChanges);
+		await withLock(SOLVE_SYNC_LOCK, async () => {
+			if (getActiveUserId() !== user.id) return;
+			const db = getDatabase();
+			if (db) {
+				const queued = await pendingSolvesFor(db, user.id)
+					.toArray()
+					.catch((error) => {
+						console.error('Could not read unsynced solves', error);
+						disablePersistence('pending solves unreadable');
+						return [];
+					});
+				if (getActiveUserId() !== user.id) return;
+				const changed = solveChanges.ids();
+				for (const {id, solve} of queued) {
+					if (changed.has(id)) continue;
+					if (solve) getSolveDb().put(solve);
+					else getSolveDb().remove(id);
+					solveChanges.keep(id);
+				}
+			}
+			await downloadSolvesAndSessions(user, options, solveChanges, sessionChanges);
+		});
 	} finally {
 		solveChanges.stop();
 		sessionChanges.stop();
@@ -184,7 +219,7 @@ async function downloadSolvesAndSessions(
 	initSessionDb(sessionChanges.applyTo(sessions));
 
 	if (persist) {
-		writeSnapshot(user.id, hash, rev, orphanOpIds);
+		await writeSnapshot(user.id, hash, rev, orphanOpIds);
 	} else {
 		enqueueWrite('invalidate', (db) =>
 			db.meta.update('sync', {valid: false}).then(() => undefined),
@@ -301,7 +336,8 @@ async function syncChanges(
 			await applyChanges(db, local);
 
 			// Changes still in flight may or may not have reached the server, so the counts can't be compared
-			const changesInFlight = await db.pendingOps.count();
+			const changesInFlight =
+				(await db.pendingOps.count()) || (await pendingSolvesFor(db, userId).count());
 			if (!changesInFlight) {
 				const [solveCount, sessionCount] = await Promise.all([
 					db.solves.count(),
@@ -342,6 +378,7 @@ interface ChangeTracker<T extends {id: string}> {
 	applyTo: (records: T[]) => T[];
 	// The ids of records changed in memory so far
 	ids: () => Set<string>;
+	keep: (id: string) => void;
 	// Runs changes that come from the server, which are not tracked
 	mute: (change: () => void) => void;
 	stop: () => void;
@@ -359,6 +396,7 @@ function trackChanges<T extends {id: string}>(table: MemoryTable<T>): ChangeTrac
 	return {
 		stop,
 		ids: () => new Set(changedIds),
+		keep: (id) => changedIds.add(id),
 		mute: (change) => {
 			muted = true;
 			try {
@@ -417,7 +455,7 @@ function writeSnapshot(userId: string, hash: string | null, rev: number, orphanO
 	const solves = getSolveDb().all();
 	const sessions = getSessionDb().all();
 
-	enqueueWrite(
+	return enqueueWrite(
 		'snapshot',
 		async (db) => {
 			await db.meta.delete('sync');
@@ -427,7 +465,8 @@ function writeSnapshot(userId: string, hash: string | null, rev: number, orphanO
 			await db.solves.bulkAdd(solves);
 			await db.sessions.bulkAdd(sessions);
 
-			const changesInFlight = await db.pendingOps.count();
+			const changesInFlight =
+				(await db.pendingOps.count()) || (await pendingSolvesFor(db, userId).count());
 			await db.meta.put({
 				key: 'sync',
 				userId,

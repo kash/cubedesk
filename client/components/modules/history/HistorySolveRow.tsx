@@ -1,3 +1,4 @@
+import {useSolvePending} from '@/db/persist/practice';
 import {toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
 import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
@@ -21,6 +22,7 @@ const dimmedActionClass = 'opacity-60 hover:opacity-100 focus-visible:opacity-10
 
 export default function HistorySolveRow(props: Props) {
 	const {index, solve, disabled} = props;
+	const pending = useSolvePending('session_id' in solve ? solve.id : undefined);
 
 	function openSolve() {
 		props.onOpenSolve(solve);
@@ -88,7 +90,11 @@ export default function HistorySolveRow(props: Props) {
 
 	return (
 		<div className="box-border flex h-9 w-full flex-row items-center gap-2.5 pr-[5px]">
-			<div className="text-text min-w-10 shrink-0 text-base opacity-60">
+			<div
+				className={cn('text-text min-w-10 shrink-0 text-base opacity-60', {
+					'opacity-45': pending,
+				})}
+			>
 				{(index + 1).toLocaleString()}.
 			</div>
 			<button
@@ -97,6 +103,7 @@ export default function HistorySolveRow(props: Props) {
 					textButtonClass,
 					'font-semibold underline-offset-4 hover:underline focus-visible:underline',
 					{
+						'opacity-75': pending,
 						'text-error': dnf,
 						'text-warning': !dnf && plusTwo,
 						'text-secondary': !dnf && !plusTwo,

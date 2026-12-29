@@ -1,6 +1,6 @@
 import type {TimerProps} from '@/components/timer/@types/interfaces';
 import {waitForSolveSync} from '@/db/persist/sync-status';
-import {fetchSessionById} from '@/db/sessions/query';
+import {fetchSessionById, fetchSessions} from '@/db/sessions/query';
 import {createSessionDb} from '@/db/sessions/update';
 import {getSetting} from '@/db/settings/query';
 import {setSetting} from '@/db/settings/update';
@@ -31,6 +31,11 @@ export async function initTimer({inDialog, demoMode}: Pick<TimerProps, 'inDialog
 		await waitForSolveSync();
 		const currentSessionId = getSetting('session_id');
 		if (!currentSessionId || !fetchSessionById(currentSessionId)) {
+			if (!navigator.onLine) {
+				const existing = fetchSessions()[0];
+				if (existing) setSetting('session_id', existing.id);
+				return;
+			}
 			const session = await createSessionDb({
 				name: 'New Session',
 			});

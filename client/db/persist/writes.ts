@@ -47,15 +47,20 @@ export function enqueueWrite(
 		try {
 			const committed = await db.transaction(
 				'rw',
-				[db.meta, db.pendingOps, db.solves, db.sessions],
+				[db.meta, db.pendingOps, db.solves, db.sessions, db.pendingSolves],
 				async () => {
 					const meta = await db.meta.get('sync');
 					if (!ownsLocalData(userId)) return false;
 					if (meta && meta.userId !== userId) {
-						if (label !== 'snapshot') return false;
+						if (label !== 'snapshot' && label !== 'practice') return false;
+						if (label === 'practice') {
+							await db.solves.clear();
+							await db.sessions.clear();
+							await db.meta.delete('sync');
+						}
 						await db.pendingOps.clear();
 					}
-					if (!meta && label !== 'snapshot') {
+					if (meta?.userId !== userId && label !== 'snapshot') {
 						await db.meta.put({
 							key: 'sync',
 							userId,

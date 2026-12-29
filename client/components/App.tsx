@@ -1,12 +1,14 @@
 import ErrorBoundary from '@/components/common/ErrorBoundary';
 import {findPage, loadPage} from '@/components/layout/Routes';
 import {setStore} from '@/components/store';
+import {getPracticeState} from '@/db/persist/offline';
 import reducers from '@/reducers/reducers';
 import {TRPCProvider} from '@/util/api';
 import {initAccountSession} from '@/util/auth/session';
 import {hasFrameFromBundle, initSentry} from '@/util/sentry';
 import {initThemeFromLocalStorage} from '@/util/themes/theme_init';
 import {checkSession} from '@/util/trpc';
+import {onlineManager} from '@tanstack/react-query';
 import {createRoot, hydrateRoot} from 'react-dom/client';
 import {Provider} from 'react-redux';
 import {BrowserRouter} from 'react-router-dom';
@@ -14,7 +16,13 @@ import {applyMiddleware, createStore} from 'redux';
 import '@/styles/index.css';
 import {thunk} from 'redux-thunk';
 
-const preloadedState = JSON.parse(window.__STORE__);
+onlineManager.setOnline(navigator.onLine);
+const preloadedState = window.__STORE__ ? JSON.parse(window.__STORE__) : getPracticeState();
+if (process.env.ENV !== 'development' && 'serviceWorker' in navigator && window.__STORE__) {
+	void navigator.serviceWorker.register('/sw.js').catch((error) => {
+		console.warn('Offline practice is unavailable', error);
+	});
+}
 initThemeFromLocalStorage(preloadedState?.account?.me?.id);
 const store = createStore(reducers, preloadedState, applyMiddleware(thunk));
 
