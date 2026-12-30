@@ -1,6 +1,7 @@
 // Encrypted smart cube connection shared by GAN, MoYu and QiYi cubes, adapted from gan-web-bluetooth (MIT) by Andy Fedotov
 import Aes128 from '@/util/smart-cube/aes';
 import {watchAdvertisements} from '@/util/smart-cube/bluetooth';
+import {eventHostTime, SmartCubeClock} from '@/util/smart-cube/clock';
 import EventStream from '@/util/smart-cube/events';
 import {parseMacAddress} from '@/util/smart-cube/mac';
 import {
@@ -155,6 +156,7 @@ export class SaltedCubeEncrypter implements MessageEncrypter {
 export class SmartCubeConnection implements SmartCubeTransport, CubeConnection {
 	readonly events = new EventStream<SmartCubeEvent>();
 	private queue = new GattQueue();
+	private clock = new SmartCubeClock();
 
 	constructor(
 		private device: BluetoothDevice,
@@ -179,15 +181,18 @@ export class SmartCubeConnection implements SmartCubeTransport, CubeConnection {
 		}
 	}
 
-	private onStateUpdate = async () => {
+	private onStateUpdate = async (notification: Event) => {
+		const receivedAt = eventHostTime(notification);
 		const value = this.stateCharacteristic.value;
 		if (!value || value.byteLength < 16) return;
 
 		const message = this.encrypter.decrypt(
 			new Uint8Array(value.buffer, value.byteOffset, value.byteLength),
 		);
-		const events = await this.driver.handleStateEvent(this, message);
-		events.forEach((event) => this.events.emit(event));
+		const events = await this.driver.handleStateEvent(this, message, receivedAt);
+		for (const event of this.clock.stamp(events)) {
+			this.events.emit(event.type === 'GYRO' ? {...event, receivedAt} : event);
+		}
 	};
 
 	private onDisconnect = async () => {

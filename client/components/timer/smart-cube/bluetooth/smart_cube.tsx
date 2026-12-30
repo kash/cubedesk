@@ -2,6 +2,7 @@ import {turnSmartCube} from '@/actions/timer';
 import {getStore} from '@/components/store';
 // @ts-nocheck
 import {setTimerParams} from '@/components/timer/helpers/params';
+import {hostNow, hostToWallClock, SmartTurnTiming} from '@/util/smart-cube/clock';
 import {SmartCubeOrientation} from '@/util/smart-cube/protocol';
 import {SmartPuzzle} from '@/util/smart-cube/puzzle';
 import {toastError} from '@/util/toast';
@@ -18,7 +19,7 @@ export interface SmartCubeCallbacks {
 	/** Cube reported its actual state on connect, as a Kociemba facelets string */
 	onInitialState: (facelets: string, puzzle: SmartPuzzle) => void;
 	/** Cube's gyroscope reported a new orientation, only sent by cubes that have one */
-	onOrientation: (orientation: SmartCubeOrientation) => void;
+	onOrientation: (orientation: SmartCubeOrientation, receivedAt: number) => void;
 	onDisconnected: () => void;
 	isActive: () => boolean;
 }
@@ -103,8 +104,10 @@ export default class SmartCube {
 		if (this.callbacks.isActive()) this.callbacks.onInitialState(facelets, this.puzzle);
 	};
 
-	alertOrientation = (orientation: SmartCubeOrientation) => {
-		if (this.callbacks.isActive()) this.callbacks.onOrientation(orientation);
+	alertOrientation = (orientation: SmartCubeOrientation, receivedAt = hostNow()) => {
+		if (this.callbacks.isActive()) {
+			this.callbacks.onOrientation(orientation, hostToWallClock(receivedAt));
+		}
 	};
 
 	alertBatteryLevel = (level) => {
@@ -114,13 +117,17 @@ export default class SmartCube {
 		});
 	};
 
-	alertTurnCube = (move: string, completedAt = Date.now()) => {
+	alertTurnCube = (
+		move: string,
+		completedAt = hostToWallClock(hostNow()),
+		timing?: SmartTurnTiming,
+	) => {
 		const store = getStore();
 		if (!this.callbacks.isActive() || store.getState().timer.smartCubeConnecting) {
 			return;
 		}
 
-		store.dispatch(turnSmartCube(move.replace(/\s/g, ''), new Date(completedAt)));
+		store.dispatch(turnSmartCube(move.replace(/\s/g, ''), new Date(completedAt), timing));
 	};
 
 	alertCubeState = (state) => {

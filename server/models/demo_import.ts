@@ -1,4 +1,5 @@
 import type {PrismaClient} from '@/generated/prisma/client';
+import {SmartTimingSource} from '@/generated/prisma/enums';
 import {prepareSmartSolve} from '@/server/util/solve/solve_method';
 import {trainerAlgorithmSchema} from '@/shared/trainer/catalog';
 import {TRPCError} from '@trpc/server';
@@ -26,6 +27,7 @@ export const demoImportInput = z
 					is_smart_cube: z.boolean(),
 					smart_turns: z.string().nullable(),
 					smart_turn_count: z.number().int().nonnegative().nullable(),
+					smart_timing_source: z.enum(SmartTimingSource).nullish(),
 				}),
 			)
 			.min(1)

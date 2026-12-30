@@ -71,7 +71,7 @@ function gyroEvent(message: Uint8Array): SmartCubeEvent {
  */
 export class Moyu32ProtocolDriver implements SmartCubeProtocolDriver {
 	private lastSerial = -1;
-	private lastMoveAt = 0;
+	private cubeTime = 0;
 
 	constructor(private puzzle: SmartPuzzle = '333') {}
 
@@ -96,7 +96,7 @@ export class Moyu32ProtocolDriver implements SmartCubeProtocolDriver {
 		return [...burst, ...burst, commandMessage(20, [OPCODE_GYRO_ENABLE, 0x00, 0x01])];
 	}
 
-	async handleStateEvent(conn: SmartCubeTransport, message: Uint8Array) {
+	async handleStateEvent(conn: SmartCubeTransport, message: Uint8Array, receivedAt?: number) {
 		const events: SmartCubeEvent[] = [];
 		if (message.length !== 20) return events;
 		const msg = new BitReader(message);
@@ -126,21 +126,23 @@ export class Moyu32ProtocolDriver implements SmartCubeProtocolDriver {
 					await conn.disconnect();
 					break;
 				}
-				const gaps = Array.from({length: delta}, (_, i) => msg.bits(8 + 16 * i, 16));
-				const duration = gaps.reduce((sum, gap) => sum + gap, 0);
-				const now = Date.now();
-				let completedAt = this.lastMoveAt;
-				if (Math.abs(now - completedAt - duration) > 2000) {
-					completedAt = Math.max(completedAt, now - duration);
-				}
+				let cubeTime = this.cubeTime;
 				for (let i = delta - 1; i >= 0; i--) {
 					const code = msg.bits(serialOffset + 8 + codeBits * i, codeBits);
 					if (code >= moves.length * 2) return [];
 					const face = FACES.indexOf(moves[code >> 1]);
-					completedAt += gaps[i];
-					events.push({...moveEvent((serial - i) & 0xff, face, code & 1), completedAt});
+					cubeTime += msg.bits(8 + 16 * i, 16);
+					events.push(
+						moveEvent(
+							(serial - i) & 0xff,
+							face,
+							code & 1,
+							cubeTime,
+							i === 0 ? receivedAt : undefined,
+						),
+					);
 				}
-				this.lastMoveAt = completedAt;
+				this.cubeTime = cubeTime;
 				this.lastSerial = serial;
 				break;
 			}

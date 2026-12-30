@@ -1,5 +1,7 @@
 import type {PrismaClient} from '@/generated/prisma/client';
+import {SmartTimingSource} from '@/generated/prisma/enums';
 import {insertPracticeSolve} from '@/server/models/solve';
+import {saveSolveGyro, smartGyroInput} from '@/server/models/solve_gyro';
 import {recordDeletions} from '@/server/models/sync';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
@@ -25,6 +27,8 @@ export const practiceChange = z.object({
 			smart_device_id: z.string().nullish(),
 			smart_turns: z.string().nullish(),
 			smart_turn_count: z.number().int().nullish(),
+			smart_timing_source: z.enum(SmartTimingSource).nullish(),
+			smart_gyro: smartGyroInput,
 		})
 		.optional(),
 	patch: z.object({
@@ -40,7 +44,7 @@ export async function syncPracticeChange(
 	userId: string,
 	{id, deleted, create, patch, skipTrainer}: z.infer<typeof practiceChange>,
 ) {
-	return db.$transaction(async (tx) => {
+	const result = await db.$transaction(async (tx) => {
 		const hash = randomUUID();
 		const {sync_rev: rev} = await tx.userAccount.update({
 			where: {id: userId},
@@ -67,7 +71,7 @@ export async function syncPracticeChange(
 
 		const existing = await tx.solve.findUnique({
 			where,
-			select: {dnf: true, plus_two: true, raw_time: true},
+			select: {dnf: true, plus_two: true, raw_time: true, is_smart_cube: true},
 		});
 		if (existing) {
 			const dnf = patch.dnf ?? existing.dnf;
@@ -79,7 +83,12 @@ export async function syncPracticeChange(
 						: (existing.raw_time ?? 0) + (plusTwo ? 2 : 0)
 					: undefined;
 			await tx.solve.update({where, data: {...patch, time, rev}});
-			return {hash, rev, refresh: !!create};
+			return {
+				hash,
+				rev,
+				refresh: !!create,
+				gyro: existing.is_smart_cube && create?.smart_gyro,
+			};
 		}
 
 		if (
@@ -111,18 +120,21 @@ export async function syncPracticeChange(
 				select: {id: true},
 			}));
 
-		const {recordedCases} = await insertPracticeSolve(
+		const {smart_gyro: gyro, ...solve} = create;
+		const {saved, recordedCases} = await insertPracticeSolve(
 			tx,
 			rev,
 			userId,
 			{
-				...create,
+				...solve,
 				id,
 				session_id: destination.id,
 				smart_device_id: device ? device.id : null,
 			},
 			skipTrainer,
 		);
-		return {hash, rev, refresh: !session || recordedCases};
+		return {hash, rev, refresh: !session || recordedCases, gyro: saved.is_smart_cube && gyro};
 	});
+	if (result.gyro) await saveSolveGyro(db, {id, is_smart_cube: true}, result.gyro);
+	return {hash: result.hash, rev: result.rev, refresh: result.refresh};
 }

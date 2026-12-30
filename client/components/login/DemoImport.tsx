@@ -163,6 +163,7 @@ export function DemoSolveImportDialog({
 				is_smart_cube: solve.is_smart_cube,
 				smart_turns: solve.smart_turns,
 				smart_turn_count: solve.smart_turn_count,
+				smart_timing_source: solve.smart_timing_source,
 			})),
 			destination: !hasTimerSolves
 				? {kind: 'trainer'}

@@ -116,6 +116,7 @@ function gyroEvent(msg: BitReader, start: number): SmartCubeEvent {
  */
 export class GanGen2ProtocolDriver implements SmartCubeProtocolDriver {
 	private lastSerial = -1;
+	private cubeTime = 0;
 
 	createCommandMessage(command: SmartCubeCommand) {
 		const bytes = {
@@ -126,7 +127,7 @@ export class GanGen2ProtocolDriver implements SmartCubeProtocolDriver {
 		return commandMessage(20, bytes[command]);
 	}
 
-	async handleStateEvent(conn: SmartCubeTransport, message: Uint8Array) {
+	async handleStateEvent(conn: SmartCubeTransport, message: Uint8Array, receivedAt?: number) {
 		const msg = new BitReader(message);
 		const events: SmartCubeEvent[] = [];
 
@@ -139,14 +140,29 @@ export class GanGen2ProtocolDriver implements SmartCubeProtocolDriver {
 				if (this.lastSerial === -1) break;
 				const serial = msg.bits(4, 8);
 				// Each move event carries the last 7 moves, so recently missed moves are recovered too
-				const diff = Math.min((serial - this.lastSerial) & 0xff, 7);
-				this.lastSerial = serial;
+				const diff = (serial - this.lastSerial) & 0xff;
+				if (!diff || diff >= 128) break;
+				if (diff > 7) {
+					await conn.disconnect();
+					break;
+				}
+				let cubeTime = this.cubeTime;
 				for (let i = diff - 1; i >= 0; i--) {
 					const face = msg.bits(12 + 5 * i, 4);
-					if (face < FACES.length) {
-						events.push(moveEvent((serial - i) & 0xff, face, msg.bits(16 + 5 * i, 1)));
-					}
+					if (face >= FACES.length || 63 + 16 * i > message.length * 8) return [];
+					cubeTime += msg.bits(47 + 16 * i, 16);
+					events.push(
+						moveEvent(
+							(serial - i) & 0xff,
+							face,
+							msg.bits(16 + 5 * i, 1),
+							cubeTime,
+							i === 0 ? receivedAt : undefined,
+						),
+					);
 				}
+				this.cubeTime = cubeTime;
+				this.lastSerial = serial;
 				break;
 			}
 			case 0x04: {
@@ -177,6 +193,7 @@ abstract class GanBufferedProtocolDriver implements SmartCubeProtocolDriver {
 	private serial = -1;
 	private lastSerial = -1;
 	private lastMoveTime: number | null = null;
+	private lastCubeTime: number | null = null;
 	private moveBuffer: SmartCubeMoveEvent[] = [];
 
 	protected abstract messageLength: number;
@@ -186,23 +203,31 @@ abstract class GanBufferedProtocolDriver implements SmartCubeProtocolDriver {
 	abstract handleStateEvent(
 		conn: SmartCubeTransport,
 		message: Uint8Array,
+		receivedAt?: number,
 	): Promise<SmartCubeEvent[]>;
 
-	protected async handleMove(
-		conn: SmartCubeTransport,
+	protected get acceptsMoves() {
+		// Moves are only accepted after the first facelets event
+		return this.lastSerial !== -1;
+	}
+
+	protected hasMove(serial: number) {
+		const wrapped = serial & 0xff;
+		const delta = (wrapped - this.lastSerial) & 0xff;
+		return !delta || delta >= 128 || this.moveBuffer.some((move) => move.serial === wrapped);
+	}
+
+	protected bufferMove(
 		serial: number,
 		face: number,
 		direction: number,
+		cubeTime: number,
+		receivedAt?: number,
 	) {
-		// Moves are only accepted after the first facelets event
-		if (this.lastSerial === -1) return [];
-
+		if (face < 0 || direction > 1 || this.hasMove(serial)) return;
 		this.lastMoveTime = performance.now();
 		this.serial = serial & 0xff;
-		if (face >= 0) {
-			this.moveBuffer.push(moveEvent(this.serial, face, direction));
-		}
-		return this.evictMoveBuffer(conn);
+		this.moveBuffer.push(moveEvent(this.serial, face, direction, cubeTime, receivedAt));
 	}
 
 	protected handleMoveHistory(
@@ -219,6 +244,12 @@ abstract class GanBufferedProtocolDriver implements SmartCubeProtocolDriver {
 			}
 		}
 		return this.evictMoveBuffer();
+	}
+
+	private estimateCubeTime(untimed: number, next: number) {
+		const latest = next - 50 * untimed;
+		if (this.lastCubeTime === null || this.lastCubeTime > next) return latest;
+		return Math.max(latest, this.lastCubeTime + (next - this.lastCubeTime) / (untimed + 1));
 	}
 
 	protected async handleFacelets(
@@ -260,16 +291,28 @@ abstract class GanBufferedProtocolDriver implements SmartCubeProtocolDriver {
 	}
 
 	/** Emit buffered moves until a gap is found, then request history to fill the gap if conn is given */
-	private async evictMoveBuffer(conn?: SmartCubeTransport) {
+	protected async evictMoveBuffer(conn?: SmartCubeTransport) {
 		const evicted: SmartCubeEvent[] = [];
 		while (this.moveBuffer.length > 0) {
-			const head = this.moveBuffer[0];
+			let head = this.moveBuffer[0];
 			const diff = this.lastSerial === -1 ? 1 : (head.serial - this.lastSerial) & 0xff;
 			if (diff > 1) {
-				if (conn) await this.requestMoveHistory(conn, head.serial, diff);
+				if (conn) void this.requestMoveHistory(conn, head.serial, diff);
 				break;
 			}
 			this.moveBuffer.shift();
+			if (head.cubeTime === undefined) {
+				const timed = this.moveBuffer.findIndex((move) => move.cubeTime !== undefined);
+				const next = this.moveBuffer[timed]?.cubeTime;
+				if (next !== undefined) {
+					head = {
+						...head,
+						cubeTime: this.estimateCubeTime(timed + 1, next),
+						estimated: true,
+					};
+				}
+			}
+			if (head.cubeTime !== undefined) this.lastCubeTime = head.cubeTime;
 			evicted.push(head);
 			this.lastSerial = head.serial;
 		}
@@ -342,6 +385,7 @@ export class GanGen3ProtocolDriver extends GanBufferedProtocolDriver {
 	async handleStateEvent(
 		conn: SmartCubeTransport,
 		message: Uint8Array,
+		receivedAt?: number,
 	): Promise<SmartCubeEvent[]> {
 		const msg = new BitReader(message);
 		const magic = msg.bits(0, 8);
@@ -350,12 +394,15 @@ export class GanGen3ProtocolDriver extends GanBufferedProtocolDriver {
 
 		switch (msg.bits(8, 8)) {
 			case 0x01:
-				return this.handleMove(
-					conn,
+				if (!this.acceptsMoves) return [];
+				this.bufferMove(
 					msg.uintLE(56, 2),
 					MOVE_FACE_MASKS.indexOf(msg.bits(74, 6)),
 					msg.bits(72, 2),
+					msg.uintLE(24, 4),
+					receivedAt,
 				);
+				return this.evictMoveBuffer(conn);
 			case 0x06:
 				return this.handleMoveHistory(msg, 32, msg.bits(24, 8), (dataLength - 1) * 2);
 			case 0x02:
@@ -401,18 +448,44 @@ export class GanGen4ProtocolDriver extends GanBufferedProtocolDriver {
 	async handleStateEvent(
 		conn: SmartCubeTransport,
 		message: Uint8Array,
+		receivedAt?: number,
 	): Promise<SmartCubeEvent[]> {
 		const msg = new BitReader(message);
 		const dataLength = msg.bits(8, 8);
+		const records: {serial: number; face: number; direction: number; cubeTime: number}[] = [];
 
 		switch (msg.bits(0, 8)) {
 			case 0x01:
-				return this.handleMove(
-					conn,
-					msg.uintLE(48, 2),
-					MOVE_FACE_MASKS.indexOf(msg.bits(66, 6)),
-					msg.bits(64, 2),
+				if (!this.acceptsMoves) return [];
+				for (
+					let start = 0;
+					start + 72 <= message.length * 8 && msg.bits(start, 8) === 0x01;
+					start += 72
+				) {
+					const serial = msg.uintLE(start + 48, 2);
+					const face = MOVE_FACE_MASKS.indexOf(msg.bits(start + 66, 6));
+					const direction = msg.bits(start + 64, 2);
+					const previous = records[records.length - 1];
+					const skipped = previous && ((serial - previous.serial) & 0xff) !== 1;
+					if (face < 0 || direction > 1 || skipped || (previous && this.hasMove(serial)))
+						break;
+					records.push({
+						serial,
+						face,
+						direction,
+						cubeTime: msg.uintLE(start + 16, 4),
+					});
+				}
+				records.forEach((record, i) =>
+					this.bufferMove(
+						record.serial,
+						record.face,
+						record.direction,
+						record.cubeTime,
+						i === records.length - 1 ? receivedAt : undefined,
+					),
 				);
+				return this.evictMoveBuffer(conn);
 			case 0xd1:
 				return this.handleMoveHistory(msg, 24, msg.bits(16, 8), (dataLength - 1) * 2);
 			case 0xed:

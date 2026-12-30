@@ -1,4 +1,5 @@
 import Aes128 from '@/util/smart-cube/aes';
+import {hostNow, SmartCubeClock} from '@/util/smart-cube/clock';
 import {CubeConnection, GattQueue} from '@/util/smart-cube/connection';
 import EventStream from '@/util/smart-cube/events';
 import {
@@ -8,6 +9,7 @@ import {
 	moveEvent,
 	SmartCubeCommand,
 	SmartCubeEvent,
+	SmartCubeMoveEvent,
 } from '@/util/smart-cube/protocol';
 
 function uuid(short: string) {
@@ -18,6 +20,7 @@ export const GAN_GEN1_SERVICE = uuid('fff0');
 export const GAN_GEN1_DEVICE_INFO_SERVICE = uuid('180a');
 
 const BATTERY_INTERVAL = 60_000;
+const MOVE_GAP_HISTORY = 9;
 const FIRMWARE_KEYS = [
 	[
 		0xc6, 0xca, 0x15, 0xdf, 0x4f, 0x6e, 0x13, 0xb6, 0x77, 0x0d, 0xe6, 0x59, 0x3a, 0xaf, 0xba,
@@ -77,6 +80,8 @@ export class GanGen1Connection implements CubeConnection {
 	private nextBatteryRead = Date.now() + BATTERY_INTERVAL;
 	private counter?: number;
 	private serial = 0;
+	private cubeTime = 0;
+	private clock = new SmartCubeClock();
 
 	private constructor(
 		private device: BluetoothDevice,
@@ -84,6 +89,7 @@ export class GanGen1Connection implements CubeConnection {
 		private moves: BluetoothRemoteGATTCharacteristic,
 		private facelets: BluetoothRemoteGATTCharacteristic,
 		private battery: BluetoothRemoteGATTCharacteristic,
+		private moveGaps: BluetoothRemoteGATTCharacteristic | null,
 	) {}
 
 	get id() {
@@ -99,6 +105,7 @@ export class GanGen1Connection implements CubeConnection {
 			await service.getCharacteristic(uuid('fff5')),
 			await service.getCharacteristic(uuid('fff2')),
 			await service.getCharacteristic(uuid('fff7')),
+			await service.getCharacteristic(uuid('fff6')).catch(() => null),
 		);
 		if (!gatt.connected) throw new Error('GAN cube disconnected during setup');
 		device.addEventListener('gattserverdisconnected', connection.onDisconnect);
@@ -123,7 +130,21 @@ export class GanGen1Connection implements CubeConnection {
 		});
 	}
 
-	private reportMoves(data: Uint8Array) {
+	private async readMoveGaps(counter: number, count: number) {
+		if (!this.moveGaps) return null;
+		const data = await this.read(this.moveGaps).catch(() => null);
+		if (!data || data.length < 1 + MOVE_GAP_HISTORY * 2) return null;
+
+		const newerMoves = (data[0] - counter) & 0xff;
+		const first = MOVE_GAP_HISTORY - newerMoves - count;
+		if (first < 0) return null;
+		return Array.from({length: count}, (_, i) => {
+			const offset = 1 + (first + i) * 2;
+			return data[offset] | (data[offset + 1] << 8);
+		});
+	}
+
+	private async reportMoves(data: Uint8Array, receivedAt: number) {
 		const previous = this.counter;
 		this.counter = data[12];
 		if (previous === undefined) return;
@@ -131,26 +152,42 @@ export class GanGen1Connection implements CubeConnection {
 		const count = (this.counter - previous) & 0xff;
 		if (!count) return;
 
-		const history = data.subarray(13, 19);
-		for (const code of history.subarray(-count)) {
-			if (code >= 18) continue;
+		const codes = data.subarray(13, 19).subarray(-count);
+		const gaps = await this.readMoveGaps(this.counter, codes.length);
+		if (this.detached) return;
+		if (!gaps || count > codes.length) this.clock.interrupt();
+
+		const moves: SmartCubeMoveEvent[] = [];
+		codes.forEach((code, i) => {
+			if (gaps) this.cubeTime += gaps[i];
+			if (code >= 18) return;
 			const turn = code % 3;
 			const quarters = turn === 1 ? 2 : 1;
-			for (let i = 0; i < quarters; i++) {
-				if (this.detached) return;
+			for (let quarter = 0; quarter < quarters; quarter++) {
 				this.serial = (this.serial + 1) & 0xff;
-				this.events.emit(moveEvent(this.serial, Math.floor(code / 3), turn === 2 ? 1 : 0));
+				moves.push(
+					moveEvent(
+						this.serial,
+						Math.floor(code / 3),
+						turn === 2 ? 1 : 0,
+						gaps ? this.cubeTime : undefined,
+					),
+				);
 			}
-		}
+		});
+		if (!moves.length) return;
+		moves[moves.length - 1].receivedAt = receivedAt;
+		this.clock.stamp(moves).forEach((event) => this.events.emit(event));
 	}
 
 	private poll = async () => {
 		while (!this.detached) {
 			try {
 				const data = await this.read(this.moves);
+				const receivedAt = hostNow();
 				if (!data) return;
 				if (data.length < 19) break;
-				this.reportMoves(data);
+				await this.reportMoves(data, receivedAt);
 				if (Date.now() >= this.nextBatteryRead) {
 					await this.sendCubeCommand('REQUEST_BATTERY');
 				}

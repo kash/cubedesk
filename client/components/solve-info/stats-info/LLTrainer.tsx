@@ -1,4 +1,5 @@
 import AlgoVisual from '@/components/trainer/AlgoVisual';
+import {Separator} from '@/components/ui/separator';
 import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
 import {SolveAnalysis} from '@/types/solve';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
@@ -8,56 +9,31 @@ interface Props {
 	solve: SolveAnalysis;
 }
 
-export default function LLTrainer(props: Props) {
-	const {solve} = props;
+export default function LLTrainer({solve}: Props) {
 	useTrainerDb();
-	const ollPll = getOllAndPllFromSolve(solve);
-
-	if (!ollPll) {
-		return null;
-	}
-
-	const ollAlgo = ollPll.oll ? fetchTrainerAlgorithmById(ollPll.oll) : null;
-	const pllAlgo = ollPll.pll ? fetchTrainerAlgorithmById(ollPll.pll) : null;
-
-	if (!ollAlgo || !pllAlgo) {
-		return null;
-	}
+	const cases = solve.solve_method_steps?.flatMap((step) => {
+		const key = step.oll_case_key ?? step.pll_case_key;
+		const algorithm = key && fetchTrainerAlgorithmById(key);
+		return algorithm ? [{title: step.oll_case_key ? 'OLL' : 'PLL', algorithm}] : [];
+	});
+	if (!cases?.length) return null;
 
 	return (
-		<div className="flex flex-row items-start">
-			<div className="w-1/2">
-				<h3 className="mb-5 mt-0 text-[1.1rem] font-semibold text-text">OLL</h3>
-				<AlgoVisual colors={ollAlgo.colors ?? undefined} rotate={ollAlgo.rotate ?? undefined} eventType={ollAlgo.event_type} />
-				<p className="my-[7px] text-text">{ollAlgo.name}</p>
+		<>
+			<Separator className="my-6" />
+			<div className="flex flex-row items-start">
+				{cases.map(({title, algorithm}) => (
+					<div key={title} className="w-1/2">
+						<h3 className="text-text mt-0 mb-5 text-[1.1rem] font-semibold">{title}</h3>
+						<AlgoVisual
+							colors={algorithm.colors ?? undefined}
+							rotate={algorithm.rotate ?? undefined}
+							eventType={algorithm.event_type}
+						/>
+						<p className="text-text my-[7px]">{algorithm.name}</p>
+					</div>
+				))}
 			</div>
-			<div className="w-1/2">
-				<h3 className="mb-5 mt-0 text-[1.1rem] font-semibold text-text">PLL</h3>
-				<AlgoVisual colors={pllAlgo.colors ?? undefined} rotate={pllAlgo.rotate ?? undefined} eventType={pllAlgo.event_type} />
-				<p className="my-[7px] text-text">{pllAlgo.name}</p>
-			</div>
-		</div>
+		</>
 	);
-}
-
-export function getOllAndPllFromSolve(solve: SolveAnalysis) {
-	let oll: string | null = null;
-	let pll: string | null = null;
-	for (const step of solve.solve_method_steps || []) {
-		if (step.oll_case_key) {
-			oll = step.oll_case_key;
-		}
-		if (step.pll_case_key) {
-			pll = step.pll_case_key;
-		}
-	}
-
-	if (!oll && !pll) {
-		return null;
-	}
-
-	return {
-		oll,
-		pll,
-	};
 }

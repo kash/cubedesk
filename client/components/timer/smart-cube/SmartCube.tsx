@@ -19,13 +19,18 @@ import SolveCheck from '@/components/timer/smart-cube/solve-check/SolveCheck';
 import {RubiksCube} from '@/components/timer/smart-cube/visual/core/RubiksCube';
 import {useTimerContext} from '@/components/timer/Timer';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
+import {appendGyroTail} from '@/db/persist/practice';
 import {getSetting} from '@/db/settings/query';
 import {setEventType, setSetting} from '@/db/settings/update';
+import {generateUUID} from '@/shared/code';
+import {encodeSmartGyro, smartGyroToBase64} from '@/shared/smart_gyro';
 import {encodeSmartTurns} from '@/shared/smart_turns';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
 import {isBluetoothAvailable} from '@/util/smart-cube/bluetooth';
+import {turnTimes} from '@/util/smart-cube/clock';
+import GyroRecorder from '@/util/smart-cube/gyro_recorder';
 import {SMART_PUZZLES, SmartPuzzle} from '@/util/smart-cube/puzzle';
 import {getTimerStore} from '@/util/store/getTimer';
 import {toastError} from '@/util/toast';
@@ -34,6 +39,8 @@ import {DotsThree} from 'phosphor-react';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 
 const SOLVED_STATE = new Cube().asString();
+const GYRO_LEAD_IN_MS = 15_000;
+const SCRAMBLE_TAIL_TURNS = 8;
 
 export default function SmartCube() {
 	const [bluetoothErrorMessageDialog, setBluetoothErrorMessageDialog] = React.useState<{
@@ -61,8 +68,9 @@ export default function SmartCube() {
 	const mountedRef = useRef(true);
 	const [reconnecting, setReconnecting] = useState(false);
 	const [hasGyro, setHasGyro] = useState(false);
-	const scrambleCompletedAt = useRef<number | null>(null);
-	const inspectionTime = useRef(0);
+	const scrambleCompletedAt = useRef<typeof context.smartTurns | null>(null);
+	const inspectedFrom = useRef<typeof context.smartTurns>([]);
+	const [gyro] = useState(() => new GyroRecorder());
 	const [connection] = useState(
 		() =>
 			new Connect({
@@ -74,9 +82,10 @@ export default function SmartCube() {
 						setPendingDevice(device);
 					}),
 				onInitialState: (facelets, puzzleId) => applyCubeState(facelets, puzzleId),
-				onOrientation: (orientation) => {
+				onOrientation: (orientation, receivedAt) => {
 					setHasGyro(true);
 					cube.current?.setOrientation(orientation);
+					gyro.record(orientation, receivedAt);
 				},
 				requestMacAddress: (reason) =>
 					new Promise<MacAddressResponse>((resolve) => {
@@ -98,7 +107,8 @@ export default function SmartCube() {
 					cubejs.current = new Cube();
 					lastAppliedTurn.current = null;
 					scrambleCompletedAt.current = null;
-					inspectionTime.current = 0;
+					inspectedFrom.current = [];
+					gyro.clear();
 					if (
 						getTimerStore('smartCubeConnected') &&
 						getTimerStore('solving') &&
@@ -196,12 +206,15 @@ export default function SmartCube() {
 		lastAppliedTurn.current = smartTurns[smartTurns.length - 1];
 
 		let startedAt = timeStartedAt;
+		if (!startedAt) gyro.release();
 		let needsSolve = smartCubeNeedsSolve;
 		let firstPendingTurn = 0;
 		const canTime =
 			!context.disabled && !useSpaceWithSmartCube && !smartCubeMismatched(context);
 		for (let i = first; i < smartTurns.length; i++) {
-			const {turn, completedAt} = smartTurns[i];
+			const smartTurn = smartTurns[i];
+			const {turn, completedAt} = smartTurn;
+			gyro.stopTail(completedAt.getTime());
 			cubejs.current.move(turn);
 			execTurn(turn);
 
@@ -221,15 +234,22 @@ export default function SmartCube() {
 			const now = completedAt.getTime();
 			if (!startedAt && scramble) {
 				if (scrambleCompletedAt.current !== null) {
-					inspectionTime.current = Math.max(
-						0,
-						Math.floor((now - scrambleCompletedAt.current) / 10) / 100,
+					const scrambled = scrambleCompletedAt.current;
+					inspectedFrom.current = scrambled;
+					gyro.hold(
+						Math.max(
+							scrambled[scrambled.length - 1].completedAt.getTime(),
+							now - GYRO_LEAD_IN_MS,
+						),
 					);
 					scrambleCompletedAt.current = null;
 					startedAt = completedAt;
 					startTimer(startedAt);
 				} else if (preflightChecks(smartTurns.slice(firstPendingTurn, i + 1), scramble)) {
-					scrambleCompletedAt.current = now;
+					scrambleCompletedAt.current = smartTurns.slice(
+						Math.max(firstPendingTurn, i + 1 - SCRAMBLE_TAIL_TURNS),
+						i + 1,
+					);
 					firstPendingTurn = i + 1;
 					continue;
 				}
@@ -237,12 +257,52 @@ export default function SmartCube() {
 			if (!solved) continue;
 			if (startedAt) {
 				const solution = smartTurns.slice(firstPendingTurn, i + 1);
-				endTimer({...context, timeStartedAt: startedAt}, now - startedAt.getTime(), {
-					inspection_time: inspectionTime.current,
+				const scrambled = inspectedFrom.current;
+				const {times, source} = turnTimes([...scrambled, ...solution], scrambled.length);
+				const moved = times.slice(scrambled.length);
+				const offsets = moved.map((time) => time - moved[0]);
+				const duration = Math.round(offsets[offsets.length - 1]);
+				const start = Math.round(moved[0]);
+				const inspectionStart = times[scrambled.length - 1] ?? moved[0];
+				const orientations = gyro.between(
+					Math.max(inspectionStart, moved[0] - GYRO_LEAD_IN_MS),
+					moved[moved.length - 1],
+					moved[0],
+				);
+				gyro.release();
+				inspectedFrom.current = [];
+				const id = generateUUID();
+				if (
+					orientations.length > 1 &&
+					!context.incognito &&
+					!context.demoMode &&
+					!context.onWarmupTime &&
+					!context.onSolve
+				) {
+					gyro.captureTail(moved[0], duration, (tail) => {
+						void appendGyroTail(id, tail).catch((error) =>
+							console.warn('Could not save post-solve gyro data', error),
+						);
+					});
+				}
+				endTimer({...context, timeStartedAt: new Date(start)}, duration, {
+					id,
+					ended_at: start + duration,
+					inspection_time: Math.round(moved[0] - inspectionStart) / 1000,
 					smart_device_id: smartDeviceId,
+					smart_timing_source: source,
 					is_smart_cube: true,
 					smart_turn_count: solution.length,
-					smart_turns: encodeSmartTurns(solution),
+					smart_turns: encodeSmartTurns(
+						solution.map((solved, index) => ({
+							turn: solved.turn,
+							completedAt: offsets[index],
+						})),
+					),
+					smart_gyro:
+						orientations.length > 1
+							? smartGyroToBase64(encodeSmartGyro(orientations))
+							: null,
 				});
 				startedAt = null;
 			}
@@ -258,6 +318,7 @@ export default function SmartCube() {
 		}
 	}, [
 		context,
+		gyro,
 		puzzle,
 		scramble,
 		smartCubeConnected,

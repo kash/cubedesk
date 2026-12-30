@@ -1,11 +1,12 @@
 import {TimerStore} from '@/components/timer/@types/interfaces';
 
-export function turnSmartCube(turn, completedAt) {
+export function turnSmartCube(turn, completedAt, timing?) {
 	return {
 		type: 'TURN_SMART_CUBE',
 		payload: {
 			turn,
 			completedAt,
+			timing,
 		},
 	};
 }

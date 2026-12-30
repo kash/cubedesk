@@ -16,6 +16,13 @@ import {setCurrentSession} from '@/db/settings/update';
 import {applySolveChanges} from '@/db/solves/init';
 import {getLinkedTrainerSolveIds} from '@/db/solves/query';
 import {generateUUID} from '@/shared/code';
+import {
+	appendSmartGyro,
+	encodeSmartGyro,
+	smartGyroFromBase64,
+	SmartGyroSample,
+	smartGyroToBase64,
+} from '@/shared/smart_gyro';
 import {Solve} from '@/types/solve';
 import {isOnline, onReconnect} from '@/util/online';
 import {toastError} from '@/util/toast';
@@ -67,6 +74,7 @@ export function usePracticeSyncing() {
 export async function queuePracticeChange(
 	solve: Solve,
 	change: 'create' | 'delete' | PendingSolve['patch'],
+	gyro?: string | null,
 ) {
 	const userId = getActiveUserId();
 	if (!userId) return;
@@ -97,6 +105,7 @@ export async function queuePracticeChange(
 				create: change === 'create' || !!previous?.create,
 				attempted: !!previous?.attempted,
 				skipTrainer: previous?.skipTrainer ?? skipTrainer,
+				gyro: gyro ?? previous?.gyro,
 				patch,
 			};
 			await db.pendingSolves.put(entry);
@@ -115,13 +124,37 @@ export async function queuePracticeChange(
 			id,
 			skipTrainer,
 			deleted: !snapshot,
-			create: change === 'create' ? solve : undefined,
+			create: change === 'create' ? {...solve, smart_gyro: gyro} : undefined,
 			patch: typeof change === 'string' ? {} : change,
 		});
 		const me = getMe();
 		if (result.refresh && me?.id === userId) await refetchSolvesAndSessions(me);
 	} catch {
 		toastError('Could not save this change on the device or sync it. Keep this tab open.');
+	}
+}
+
+export async function appendGyroTail(id: string, tail: SmartGyroSample[]) {
+	const userId = getActiveUserId();
+	if (!userId) return;
+	const db = getDatabase();
+	if (db) {
+		const saved = await db.transaction('rw', db.pendingSolves, async () => {
+			const entry = await db.pendingSolves.get([userId, id]);
+			if (!entry?.create || entry.attempted || !entry.gyro || entry.solve?.raw_time == null)
+				return false;
+			const data = appendSmartGyro(
+				smartGyroFromBase64(entry.gyro),
+				tail,
+				Math.round(entry.solve.raw_time * 1000),
+			);
+			if (data) await db.pendingSolves.update([userId, id], {gyro: smartGyroToBase64(data)});
+			return true;
+		});
+		if (saved) return;
+	}
+	if (isOnline() && getActiveUserId() === userId) {
+		await trpc.solve.appendGyro.mutate({id, tail: smartGyroToBase64(encodeSmartGyro(tail))});
 	}
 }
 
@@ -140,13 +173,13 @@ async function upload(userId: string) {
 			return change;
 		});
 		if (!entry || !ownsLocalData(userId)) continue;
-		const {id, version, solve, create, patch, skipTrainer} = entry;
+		const {id, version, solve, create, patch, skipTrainer, gyro} = entry;
 		try {
 			const input = {
 				id,
 				skipTrainer,
 				deleted: !solve,
-				create: create && solve ? solve : undefined,
+				create: create && solve ? {...solve, smart_gyro: gyro} : undefined,
 				patch,
 			};
 			const result = await syncRequest((opts) => trpc.solve.sync.mutate(input, opts));

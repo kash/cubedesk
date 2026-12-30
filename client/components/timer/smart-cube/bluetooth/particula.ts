@@ -1,5 +1,6 @@
 import SmartCube, {SmartCubeCallbacks} from '@/components/timer/smart-cube/bluetooth/smart_cube';
 import {readGoCubeReport} from '@/util/gocube/protocol';
+import {eventHostTime, hostToWallClock} from '@/util/smart-cube/clock';
 import {connectGatt} from '@/util/smart-cube/connection';
 
 export const GOCUBE_SERVICE = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
@@ -45,8 +46,13 @@ export default class Particula extends SmartCube {
 
 			reports.addEventListener(
 				'characteristicvaluechanged',
-				() => {
-					if (active() && reports.value) this.handleReport(reports.value);
+				(notification) => {
+					if (active() && reports.value) {
+						this.handleReport(
+							reports.value,
+							hostToWallClock(eventHostTime(notification)),
+						);
+					}
 				},
 				{signal},
 			);
@@ -71,12 +77,12 @@ export default class Particula extends SmartCube {
 		}
 	}
 
-	private handleReport(view: DataView) {
+	private handleReport(view: DataView, receivedAt: number) {
 		const report = readGoCubeReport(view);
 		if (!report) return;
 		switch (report.type) {
 			case 'turns':
-				for (const move of report.moves) this.alertTurnCube(move);
+				for (const move of report.moves) this.alertTurnCube(move, receivedAt);
 				break;
 			case 'battery':
 				this.alertBatteryLevel(report.percent);

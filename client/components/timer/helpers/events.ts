@@ -47,7 +47,7 @@ export function endTimer(context: ITimerContext, finalTimeMilli?: number, overri
 	endLocked = true;
 
 	const now = new Date();
-	const finalTime = finalTimeMilli || now.getTime() - timeStartedAt.getTime();
+	const finalTime = finalTimeMilli ?? now.getTime() - timeStartedAt.getTime();
 
 	setTimerParams({
 		solving: false,

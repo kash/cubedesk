@@ -31,13 +31,14 @@ function processSmartTurnsHelper(smartTurns: (SmartTurn | string)[], skipCompres
 		if (output.length > 0) {
 			const lastTurn = output[movingIndex - 1];
 
-			if (turn === lastTurn) {
-				if (isTwo(turn) && !skipCompress) {
-					output.pop();
-					movingIndex -= 1;
-				} else {
-					output[movingIndex - 1] = removePrime(turn) + '2';
-				}
+			if (turn === lastTurn && !isTwo(turn)) {
+				output[movingIndex - 1] = removePrime(turn) + '2';
+				continue;
+			}
+
+			if (turn === lastTurn && !skipCompress) {
+				output.pop();
+				movingIndex -= 1;
 				continue;
 			}
 
@@ -92,10 +93,6 @@ export function isTwo(turn: string): boolean {
 
 function removePrime(turn: string): string {
 	return turn.replace(/'/g, '');
-}
-
-function removeTwo(turn: string): string {
-	return turn.replace(/2/g, '');
 }
 
 function getRawTurn(turn: string): string {

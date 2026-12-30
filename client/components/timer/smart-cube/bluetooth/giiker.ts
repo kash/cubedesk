@@ -19,9 +19,9 @@ export default class Giiker extends SmartCube {
 	init = async () => {
 		const giiker = new GiikerUtil(this.device);
 		await giiker.connect();
-		giiker.moves.subscribe((move) => {
+		giiker.moves.subscribe(({move, receivedAt}) => {
 			if (this.connected) {
-				this.alertTurnCube(move);
+				this.alertTurnCube(move, receivedAt);
 			}
 		});
 

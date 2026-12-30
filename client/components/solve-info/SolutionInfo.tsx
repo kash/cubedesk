@@ -1,6 +1,5 @@
 import CopyText from '@/components/common/CopyText';
-import {STEP_NAME_MAP} from '@/components/solve-info/util/consts';
-import {getSolveStepsWithChildren} from '@/components/solve-info/util/solution';
+import {getSolveStepsWithChildren, stepLabel} from '@/components/solve-info/util/solution';
 import {Separator} from '@/components/ui/separator';
 import {decodeSmartTurns} from '@/shared/smart_turns';
 import {Solve, SolveAnalysis, SolveStepSummary} from '@/types/solve';
@@ -18,17 +17,19 @@ export default function SolutionInfo(props: Props) {
 	const steps = getSolveStepsWithChildren(solve);
 
 	// Solution info only renders for smart-cube solves, which always carry these
-	const smartTurnCount = solve.smart_turn_count ?? 0;
-	const rawTime = solve.raw_time ?? solve.time;
-
-	function getTps() {
-		return Math.floor((smartTurnCount / rawTime) * 100) / 100;
-	}
+	const smartTurnCount = solve.smart_stats?.turn_count ?? solve.smart_turn_count ?? 0;
+	const rawTime = solve.smart_stats?.duration ?? solve.raw_time ?? solve.time;
+	const tps =
+		solve.smart_stats?.tps ??
+		(rawTime > 0 ? Math.floor((smartTurnCount / rawTime) * 100) / 100 : 0);
 
 	// Accepts the narrow shape this helper reads so both real SolveMethodSteps
 	// and the synthetic "full solve" summary step can be rendered
 	function getStep(
-		step: Pick<SolveStepSummary, 'step_name' | 'tps' | 'turn_count' | 'total_time' | 'turns'>,
+		step: Pick<
+			SolveStepSummary,
+			'step_name' | 'tps' | 'turn_count' | 'total_time' | 'turns' | 'slot' | 'case_name'
+		>,
 		isChild: boolean,
 		children?: ReactNode[],
 	) {
@@ -42,7 +43,7 @@ export default function SolutionInfo(props: Props) {
 				<div className="flex w-full flex-row items-start justify-between">
 					<div className="flex flex-col items-start">
 						<span className="text-text mb-0 w-auto font-bold">
-							{STEP_NAME_MAP[step.step_name] ?? step.step_name}
+							{stepLabel(step, solve.smart_stats?.cross_face)}
 						</span>
 						<div className="mt-1.5 flex flex-row flex-wrap">
 							<span className="border-info text-text mr-3 table border-t-[3px] pt-0.5 text-[0.9rem] font-medium opacity-70">
@@ -100,10 +101,12 @@ export default function SolutionInfo(props: Props) {
 			{getStep(
 				{
 					step_name: 'full',
-					tps: getTps(),
+					tps,
 					turn_count: smartTurnCount,
-					total_time: solve.time,
+					total_time: rawTime,
 					turns: solution,
+					slot: null,
+					case_name: null,
 				},
 				false,
 			)}

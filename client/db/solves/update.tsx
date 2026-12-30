@@ -18,7 +18,7 @@ import {isOnline} from '@/util/online';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 
-export async function createSolveDb(solveInput: Solve) {
+export async function createSolveDb({smart_gyro: gyro, ...solveInput}: Solve) {
 	const solve = sanitizeSolve(solveInput);
 	if (solveInput.from_timer && !solve.session_id) solve.from_timer = true;
 	const stored = getSolveDb().insert({
@@ -34,14 +34,14 @@ export async function createSolveDb(solveInput: Solve) {
 	}
 
 	if (stored.from_timer) {
-		return queuePracticeChange(stored, 'create');
+		return queuePracticeChange(stored, 'create', gyro);
 	}
 
 	const op = beginOp('solve.create', {putSolves: [stored]});
 	await op.durable;
 
 	try {
-		await trpc.solve.create.mutate(solve);
+		await trpc.solve.create.mutate({...solve, smart_gyro: gyro});
 		op.confirm();
 	} catch (e) {
 		op.fail();
