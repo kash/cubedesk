@@ -269,10 +269,17 @@ export default function SmartCube() {
 		useSpaceWithSmartCube,
 	]);
 
+	const practiceEvent = useRef(context.incognito?.setEventType);
+	useEffect(() => {
+		practiceEvent.current = context.incognito?.setEventType;
+	}, [context.incognito]);
+
 	// Time the connected cube's puzzle, and redraw the visual at its size
 	useEffect(() => {
 		if (!smartCubePuzzle) return;
-		if (!smartCubeOnly && smartCubePuzzle !== getSetting('event_type')) {
+		if (practiceEvent.current) {
+			practiceEvent.current(smartCubePuzzle);
+		} else if (!smartCubeOnly && smartCubePuzzle !== getSetting('event_type')) {
 			if (getSetting('locked_scramble')) setSetting('locked_scramble', null);
 			setTimerParams({scrambleLocked: false, scramble: '', previousScramble: undefined});
 			setEventType(smartCubePuzzle);

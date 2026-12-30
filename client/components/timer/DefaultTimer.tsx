@@ -2,6 +2,7 @@ import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/Delet
 import {TimerSwipe} from '@/components/timer/@types/interfaces';
 import {displayTimerAlert} from '@/components/timer/helpers/notification';
 import {resetScramble, restorePreviousScramble} from '@/components/timer/helpers/scramble';
+import {useIncognito} from '@/components/timer/Incognito';
 import StreamOverlay from '@/components/timer/StreamOverlay';
 import Timer, {ITimerContext} from '@/components/timer/Timer';
 import {fetchLastSolve} from '@/db/solves/query';
@@ -27,9 +28,14 @@ function swipeFeedback(text: string, icon: Icon) {
 
 export default function DefaultTimer() {
 	const me = useMe();
-	const eventType = useSettings('event_type');
+	const savedEventType = useSettings('event_type');
+	const {incognito, toggleIncognito} = useIncognito(savedEventType);
+	const eventType = incognito?.eventType ?? savedEventType;
 	const sessionId = useSettings('session_id');
-	const deletion = useSolveDeletion(() => swipeFeedback('Solve deleted', Trash));
+	const deletion = useSolveDeletion(
+		() => swipeFeedback('Solve deleted', Trash),
+		incognito?.deleteSolve,
+	);
 
 	const loggedIn = !!me;
 	const timerSolveData = useMemo(
@@ -52,7 +58,7 @@ export default function DefaultTimer() {
 			return;
 		}
 
-		const solve = fetchLastSolve(timerSolveData);
+		const solve = incognito ? incognito.solves[0] : fetchLastSolve(timerSolveData);
 		if (!solve) return swipeFeedback('No solves yet', Info);
 		if (action === 'delete') {
 			deletion.requestDelete(solve);
@@ -61,7 +67,8 @@ export default function DefaultTimer() {
 
 		const penalty = {dnf: action === 'dnf', plus_two: action === 'plusTwo'};
 		if (solve.dnf !== penalty.dnf || solve.plus_two !== penalty.plus_two) {
-			void updateSolveDb({...solve, ...penalty}, penalty);
+			if (incognito) incognito.setPenalty(solve, penalty);
+			else void updateSolveDb({...solve, ...penalty}, penalty);
 		}
 
 		if (action === 'dnf') {
@@ -75,11 +82,16 @@ export default function DefaultTimer() {
 
 	return (
 		<>
-			{loggedIn && <StreamOverlay />}
+			{loggedIn && !incognito && <StreamOverlay />}
 			<Timer
 				demoMode={!loggedIn}
-				discordPrompt={loggedIn}
-				solvesFilter={timerSolveData}
+				discordPrompt={loggedIn && !incognito}
+				eventType={eventType}
+				onToggleIncognito={toggleIncognito}
+				incognito={incognito}
+				ignorePbEvents={!!incognito}
+				mobileFooter={incognito?.mobileFooter}
+				solvesFilter={incognito ? {event_type: eventType} : timerSolveData}
 				onSwipe={handleSwipe}
 			/>
 			<DeleteSolveDialog {...deletion.dialogProps} />

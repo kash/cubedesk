@@ -1,4 +1,4 @@
-import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
+import DeleteSolveDialog from '@/components/solve-info/DeleteSolveDialog';
 import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import React from 'react';
 import ReactListImport from 'react-list';
@@ -9,10 +9,10 @@ import ReactListImport from 'react-list';
 const ReactList = ((ReactListImport as any).default ?? ReactListImport) as typeof ReactListImport;
 import Empty from '@/components/common/Empty';
 import HistorySolveRow from '@/components/modules/history/HistorySolveRow';
+import {useModuleSolveActions} from '@/components/modules/solve-source';
 import {useAnyDialogOpen} from '@/components/ui/dialog';
 import {isPopupOpen} from '@/components/ui/popup';
-import {setOkSolveDb, toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
-import {fetchLastSolve, fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
+import {fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
 import {Serialized} from '@/types/serialized';
 import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
@@ -38,15 +38,10 @@ export default function History(props: Props) {
 		React.useState<React.ComponentProps<typeof SolveInfoDialog>['solve']>(null);
 	const dialogFallbackRef = React.useRef<HTMLDivElement>(null);
 
-	const deletion = useSolveDeletion();
-	const {
-		solves: parentSolves,
-		reverseOrder,
-		disabled,
-		filterOptions,
-		hotKeysEnabled,
-		listClassName,
-	} = props;
+	const {reverseOrder, disabled, filterOptions, hotKeysEnabled, listClassName} = props;
+	const {temporary, deletion, getLastSolve, toggleDnf, togglePlusTwo, clearPenalty} =
+		useModuleSolveActions(filterOptions);
+	const parentSolves = props.solves ?? temporary?.solves;
 
 	const solveDbRevision = useSolveDb();
 	const dialogOpen = useAnyDialogOpen();
@@ -75,6 +70,8 @@ export default function History(props: Props) {
 			<HistorySolveRow
 				onOpenSolve={setSelectedSolve}
 				onDeleteSolve={deletion.requestDelete}
+				onToggleDnf={toggleDnf}
+				onTogglePlusTwo={togglePlusTwo}
 				disabled={disabled || !!props.publicUser}
 				key={'id' in solve ? solve.id : solveIndex}
 				index={displayIndex}
@@ -85,10 +82,6 @@ export default function History(props: Props) {
 		);
 	}
 
-	function getLastSolve() {
-		return fetchLastSolve(filterOptions);
-	}
-
 	// allow hotkey actions only when explicitly enabled and no any dialogs active
 	function isHotKeysEnabled() {
 		return hotKeysEnabled && !dialogOpen && !isPopupOpen();
@@ -96,17 +89,17 @@ export default function History(props: Props) {
 
 	function okLastSolve() {
 		const lastSolve = getLastSolve();
-		if (isHotKeysEnabled() && lastSolve) setOkSolveDb(lastSolve);
+		if (isHotKeysEnabled() && lastSolve) clearPenalty(lastSolve);
 	}
 
 	function dnfLastSolve() {
 		const lastSolve = getLastSolve();
-		if (isHotKeysEnabled() && lastSolve) toggleDnfSolveDb(lastSolve);
+		if (isHotKeysEnabled() && lastSolve) toggleDnf(lastSolve);
 	}
 
 	function plusTwoLastSolve() {
 		const lastSolve = getLastSolve();
-		if (isHotKeysEnabled() && lastSolve) togglePlusTwoSolveDb(lastSolve);
+		if (isHotKeysEnabled() && lastSolve) togglePlusTwo(lastSolve);
 	}
 
 	function deleteLastSolve() {
@@ -149,6 +142,7 @@ export default function History(props: Props) {
 			<DeleteSolveDialog {...deletion.dialogProps} />
 			<SolveInfoDialog
 				solve={selectedSolve}
+				localOnly={!!temporary}
 				publicUser={props.publicUser}
 				onOpenChange={(open) => {
 					if (!open) setSelectedSolve(null);

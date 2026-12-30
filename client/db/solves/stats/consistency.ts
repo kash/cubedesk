@@ -2,14 +2,17 @@ import {BarGraphData} from '@/components/modules/bar-graph/BarGraph';
 import {fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
 import dayjs from 'dayjs';
 
-export function getSolveCountByDateData(filter: FilterSolvesOptions): BarGraphData[] {
+export function getSolveCountByDateData(
+	filter: FilterSolvesOptions,
+	querySolves = fetchSolves,
+): BarGraphData[] {
 	const start = new Date(filter.started_at as number);
 	const end = new Date(filter.ended_at as number);
 
 	start.setHours(0, 0, 0, 0);
 	end.setHours(23, 59, 59, 999);
 
-	const solves = fetchSolves(
+	const solves = querySolves(
 		{
 			...filter,
 			started_at: {

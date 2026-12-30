@@ -147,6 +147,7 @@ function TimerModule(props: Props) {
 	}
 
 	const needsSolves =
+		!context.incognito &&
 		!customOptions &&
 		moduleType !== TimerModuleType.SCRAMBLE &&
 		moduleType !== TimerModuleType.NONE;

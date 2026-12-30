@@ -9,12 +9,14 @@ import React from 'react';
 export default function SolveInfoDialog({
 	solve,
 	disabled,
+	localOnly,
 	publicUser,
 	onOpenChange,
 	focusFallbackRef,
 }: {
 	solve: Solve | PublishedSolve | MatchSolve | null;
 	disabled?: boolean;
+	localOnly?: boolean;
 	publicUser?: PublicUserAccount;
 	onOpenChange: (open: boolean) => void;
 	focusFallbackRef?: React.RefObject<HTMLElement | null>;
@@ -28,7 +30,7 @@ export default function SolveInfoDialog({
 			<DialogContent focusFallbackRef={focusFallbackRef}>
 				<DialogTitle className="sr-only">Solve details</DialogTitle>
 				{solve &&
-					(publicUser || isOpponent || !('id' in solve) ? (
+					(localOnly || publicUser || isOpponent || !('id' in solve) ? (
 						<SharedSolveInfo solve={solve} user={publicUser} />
 					) : (
 						<SolveInfo

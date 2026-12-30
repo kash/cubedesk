@@ -2,18 +2,20 @@ import HistoryDialog from '@/components/modules/history/HistoryDialog';
 import {
 	getStatsBlockDescription,
 	getStatsBlockValueFromFilter,
+	getStatsBlockValueFromSolves,
 } from '@/components/modules/quick-stats/util';
-import SolveInfo from '@/components/solve-info/SolveInfo';
+import {TemporarySolvesContext} from '@/components/modules/solve-source';
+import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {FilterSolvesOptions} from '@/db/solves/query';
+import {Solve} from '@/types/solve';
 import {StatsModuleBlock} from '@/types/stats-module';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useColor} from '@/util/hooks/useTheme';
-import {stableStringify} from '@/util/stable_stringify';
 import {getTimeString} from '@/util/time';
 import CSS from 'csstype';
-import React, {ReactNode, useMemo} from 'react';
+import React, {ReactNode, useContext} from 'react';
 
 interface Props {
 	filterOptions?: FilterSolvesOptions;
@@ -26,27 +28,22 @@ interface Props {
 export default React.memo(QuickStatsBlock);
 
 function QuickStatsBlock(props: Props) {
-	const [historyDialog, setHistoryDialog] = React.useState<React.ComponentProps<
-		typeof HistoryDialog
-	> | null>(null);
-	const [solveInfoDialog, setSolveInfoDialog] = React.useState<React.ComponentProps<
-		typeof SolveInfo
-	> | null>(null);
+	const [historyOpen, setHistoryOpen] = React.useState(false);
+	const [selectedSolve, setSelectedSolve] = React.useState<Solve | null>(null);
+	const temporary = useContext(TemporarySolvesContext);
 
 	const {filterOptions, statOptions, interactive = true} = props;
 	const ValueElement = interactive ? 'button' : 'span';
 
 	const sessionId = useSettings('session_id');
-	const solveDb = useSolveDb();
+	useSolveDb();
 
-	const [statsBlockSolvesFilter, statsBlockDescription] = useMemo(() => {
-		return [
-			getStatsBlockValueFromFilter(statOptions, filterOptions, sessionId),
-			getStatsBlockDescription(statOptions, filterOptions),
-		];
-	}, [stableStringify(filterOptions), statOptions, sessionId, solveDb]);
-
+	const statsBlockSolvesFilter = temporary
+		? getStatsBlockValueFromSolves(statOptions, temporary.solves)
+		: getStatsBlockValueFromFilter(statOptions, filterOptions, sessionId);
+	const statsBlockDescription = getStatsBlockDescription(statOptions, filterOptions);
 	const solveCount = statsBlockSolvesFilter?.solves?.length;
+	if (historyOpen && !solveCount) setHistoryOpen(false);
 
 	const blockClasses = [
 		'grid',
@@ -92,13 +89,9 @@ function QuickStatsBlock(props: Props) {
 		const singleSolve = statsBlockSolvesFilter?.solve;
 
 		if (solveCount && solveCount > 1) {
-			setHistoryDialog({
-				time: statsBlockSolvesFilter?.time,
-				solves: statsBlockSolvesFilter?.solves ?? [],
-				description: statsBlockDescription,
-			});
+			setHistoryOpen(true);
 		} else if (solveCount && singleSolve) {
-			setSolveInfoDialog({solveId: singleSolve.id});
+			setSelectedSolve(singleSolve);
 		} else {
 			e.preventDefault();
 		}
@@ -108,7 +101,7 @@ function QuickStatsBlock(props: Props) {
 		<>
 			<div className="relative h-full w-full">
 				{/* The grid sizes the outer block; containment only applies to its contents. */}
-				<div className="absolute inset-0 [container-type:size]">
+				<div className="[container-type:size] absolute inset-0">
 					<div className={blockClasses.join(' ')}>
 						<div className="flex flex-row">
 							<StatDescription statOptions={statOptions} />
@@ -125,43 +118,26 @@ function QuickStatsBlock(props: Props) {
 					</div>
 				</div>
 			</div>
-			<Dialog
-				open={historyDialog !== null}
-				onOpenChange={(open) => {
-					if (!open) {
-						setHistoryDialog(null);
-					}
-				}}
-			>
-				{historyDialog && (
+			<Dialog open={historyOpen} onOpenChange={setHistoryOpen}>
+				{historyOpen && statsBlockSolvesFilter?.solves?.length ? (
 					<DialogContent>
 						<DialogTitle className="sr-only">Solve history</DialogTitle>
-						<HistoryDialog {...historyDialog} />
-					</DialogContent>
-				)}
-			</Dialog>
-			<Dialog
-				open={solveInfoDialog !== null}
-				onOpenChange={(open) => {
-					if (!open) {
-						setSolveInfoDialog(null);
-					}
-				}}
-			>
-				{solveInfoDialog && (
-					<DialogContent>
-						<DialogTitle className="sr-only">Solve details</DialogTitle>
-						<SolveInfo
-							{...solveInfoDialog}
-							onComplete={() => {
-								setSolveInfoDialog((current) =>
-									current === solveInfoDialog ? null : current,
-								);
-							}}
+						<HistoryDialog
+							time={statsBlockSolvesFilter.time}
+							solves={statsBlockSolvesFilter.solves}
+							preserveOrder={!!temporary}
+							description={statsBlockDescription}
 						/>
 					</DialogContent>
-				)}
+				) : null}
 			</Dialog>
+			<SolveInfoDialog
+				solve={selectedSolve}
+				localOnly={!!temporary}
+				onOpenChange={(open) => {
+					if (!open) setSelectedSolve(null);
+				}}
+			/>
 		</>
 	);
 }
@@ -198,5 +174,5 @@ function StatDescription(props: DescProps) {
 		text.push('worst');
 	}
 
-	return <span className="px-0.5 text-[0.8rem] text-text/70">{text.join(' ')}</span>;
+	return <span className="text-text/70 px-0.5 text-[0.8rem]">{text.join(' ')}</span>;
 }

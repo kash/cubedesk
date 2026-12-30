@@ -7,11 +7,12 @@ import TopNav from '@/components/layout/TopNav';
 import DemoRestricted from '@/components/layout/wrapper/DemoRestricted';
 import {SolveSyncProvider} from '@/components/layout/wrapper/SolveSyncIndicator';
 import {Toaster} from '@/components/ui/sonner';
+import {RootState} from '@/reducers/reducers';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
 import React, {ReactNode, useEffect} from 'react';
-import {useDispatch} from 'react-redux';
+import {useDispatch, useSelector} from 'react-redux';
 import {useRouteMatch} from 'react-router-dom';
 
 interface Props {
@@ -31,6 +32,9 @@ export default function Wrapper(props: Props) {
 	const navCollapsed = useSettings('nav_collapsed');
 	const forceNavCollapsed = useGeneral('force_nav_collapsed');
 	const focusMode = useSettings('focus_mode');
+	const incognito = useSelector(
+		(state: RootState) => match.path === '/' && !!state.general.incognito_session,
+	);
 	const mobileMode = useGeneral('mobile_mode');
 	const primaryColor = useSettings('primary_color');
 	const secondaryColor = useSettings('secondary_color');
@@ -76,7 +80,7 @@ export default function Wrapper(props: Props) {
 	]);
 
 	let nav: ReactNode = <Nav />;
-	if (hideTopNav || !me) {
+	if (hideTopNav || !me || incognito) {
 		nav = null;
 	}
 
@@ -133,6 +137,7 @@ export default function Wrapper(props: Props) {
 	}
 
 	const contentClasses = ['relative', 'w-full'];
+	if (incognito) contentClasses.push('bg-white');
 	if (!noPadding) {
 		contentClasses.push('box-border', 'p-[30px]');
 	}

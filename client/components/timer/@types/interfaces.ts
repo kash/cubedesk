@@ -1,3 +1,4 @@
+import type {TemporarySolves} from '@/components/modules/solve-source';
 import {TimerModuleDropdownOptions, TimerModuleType} from '@/components/timer/@types/enums';
 import {ITimerContext} from '@/components/timer/Timer';
 import {TimerLayoutPosition} from '@/db/settings/query';
@@ -40,6 +41,11 @@ export interface TimerProps {
 	compact?: boolean;
 	onSwipe?: (action: TimerSwipe, context: ITimerContext) => void;
 	onWarmupTime?: (time: number) => void;
+	onToggleIncognito?: () => void;
+	incognito?: TemporarySolves & {
+		addSolve: (solve: Solve) => void;
+		setEventType: (eventType: string) => void;
+	};
 	discordPrompt?: boolean;
 	demoMode?: boolean;
 	disabled?: boolean; // Disables the timer from starting
