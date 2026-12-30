@@ -74,7 +74,7 @@ export async function pruneEmptyMatches(tx: Prisma.TransactionClient, changes: M
 		await tx.match.deleteMany({
 			where: {
 				id: {in: ids},
-				participants: {none: {}},
+				participants: {none: {user_id: {not: null}}},
 				game_session: {none: {}},
 				solves: {none: {}},
 				elo_log: {none: {}},
@@ -86,7 +86,7 @@ export async function pruneEmptyMatches(tx: Prisma.TransactionClient, changes: M
 			where: {
 				id: {in: ids},
 				matches: {none: {}},
-				chat_messages: {none: {}},
+				chat_messages: {none: {user_id: {not: null}}},
 			},
 		});
 	}

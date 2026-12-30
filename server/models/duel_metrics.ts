@@ -90,9 +90,14 @@ async function addRounds(games: Game[], today: number) {
 		for (let j = 0; j < missing.length; j += 200) {
 			const batch = missing.slice(j, j + 200);
 			const rows = await read<Solve>(Prisma.sql`
-				SELECT match_id, user_id, time, dnf FROM solve
-				WHERE match_id IS NOT NULL AND match_id = ANY(${batch.map((g) => g.id)})
-				ORDER BY created_at, id`);
+				SELECT match_id, user_id, time, dnf FROM (
+					SELECT match_id, user_id, time, dnf, created_at, id FROM solve
+					WHERE match_id IS NOT NULL AND match_id = ANY(${batch.map((g) => g.id)})
+					UNION ALL
+					SELECT p.match_id, p.guest_id, s.time, s.dnf, s.created_at, s.id
+					FROM guest_match_solve s JOIN match_participant p ON p.id = s.participant_id
+					WHERE p.match_id = ANY(${batch.map((g) => g.id)})
+				) AS rounds ORDER BY created_at, id`);
 			const grouped = Map.groupBy(rows, (row) => row.match_id);
 			for (const game of batch) stats[game.id] = summarize(game, grouped.get(game.id) ?? []);
 		}
@@ -109,7 +114,7 @@ async function getGames(today: number, cutoff: Date) {
 	const games = await read<Game>(Prisma.sql`
 		SELECT m.id, m.match_session_id AS session, m.started_at AS started,
 			m.ended_at IS NOT NULL AS ended, ms.rated IS TRUE AS rated,
-			array_agg(p.user_id) AS players, m.end_reason IS NULL AND m.ended_at IS NOT NULL AS legacy,
+			array_agg(COALESCE(p.user_id, p.guest_id)) AS players, m.end_reason IS NULL AND m.ended_at IS NOT NULL AS legacy,
 			COALESCE(m.end_reason::text, CASE
 				WHEN m.ended_at IS NULL THEN NULL WHEN m.aborted THEN 'ABORT'
 				WHEN bool_or(p.resigned) THEN 'RESIGNATION' WHEN bool_or(p.forfeited) THEN 'FORFEIT'

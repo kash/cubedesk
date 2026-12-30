@@ -1,5 +1,5 @@
 import {SocketClient} from '@/server/match/init';
-import {getUserFromClient} from '@/server/match/util';
+import {getMatchPlayerFromClient} from '@/server/match/util';
 import {reportError} from '@/server/services/errors';
 import {logger} from '@/server/services/logger';
 import {ClientToServerEvents} from '@/shared/match/socketio.types';
@@ -55,14 +55,14 @@ export function onSocketEvent<E extends ClientEvent>(
 	socket.on(eventName, listener);
 }
 
-export function onProtectedSocketEvent<E extends ClientEvent>(
+export function onPlayerEvent<E extends ClientEvent>(
 	client: SocketClient,
 	event: E,
 	schema: EventSchema<E>,
 	handler: (user: PublicUserAccount, ...args: EventArgs<E>) => unknown,
 ) {
 	onSocketEvent(client, event, schema, async (...args) => {
-		const user = await getUserFromClient(client);
+		const user = await getMatchPlayerFromClient(client);
 		if (!user) {
 			return;
 		}

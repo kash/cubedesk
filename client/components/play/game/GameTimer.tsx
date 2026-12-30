@@ -9,15 +9,14 @@ import {TimerProps} from '@/components/timer/@types/interfaces';
 import {isMatchType} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
 import {MatchSolve, Solve} from '@/types/solve';
-import {useMe} from '@/util/hooks/useMe';
 import React, {useContext} from 'react';
 
 export default function GameTimer() {
 	const context = useContext(GameContext);
 	const matchContext = useContext(MatchContext);
-	const me = useMe();
 
 	const {
+		playerId,
 		eventType,
 		gameType,
 		visual1,
@@ -44,7 +43,7 @@ export default function GameTimer() {
 	}
 
 	const playerStatus = getPlayerStatusInfo(
-		me.id,
+		playerId,
 		timeIndex,
 		solves,
 		matchContext?.match ?? undefined,

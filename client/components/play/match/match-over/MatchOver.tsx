@@ -1,6 +1,7 @@
 import {getHeadToHeadPlayerStatusInfo} from '@/client/shared/game-logic/head-to-head';
 import {MatchUpdateChat} from '@/client/shared/match/types';
 import Avatar from '@/components/common/avatar/Avatar';
+import {useGamePlayerId} from '@/components/play/game/Game';
 import {PLAY_PATH} from '@/components/play/helpers/links';
 import DuelScore from '@/components/play/match/DuelScore';
 import {Duel} from '@/components/play/match/helpers/rounds';
@@ -9,11 +10,10 @@ import QuickReactions, {LatestMessage} from '@/components/play/match/QuickReacti
 import RoundTable, {RoundResult} from '@/components/play/match/RoundTable';
 import FriendshipRequest from '@/components/profile/FriendshipRequest';
 import {Button} from '@/components/ui/button';
-import {GameType} from '@/shared/match/consts';
+import {GameType, isMatchGuest} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 import {cn} from '@/util/cn';
-import {useMe} from '@/util/hooks/useMe';
 import {socketClient} from '@/util/socket/socketio';
 import {ArrowsClockwise, Lightning, Shuffle, Trophy} from 'phosphor-react';
 import React from 'react';
@@ -66,21 +66,21 @@ export default function MatchOver({
 	rematchPlayers,
 	spectating,
 }: Props) {
-	const me = useMe();
+	const playerId = useGamePlayerId();
 	const participants = match.participants ?? [];
 	const winner = participants.find((player) => player.won);
 	const cancelled = match.aborted || (!winner && !participants.some((player) => player.lost));
 	const played = participants.some((p) => p.solves?.length);
-	const isPlayer = !spectating && participants.some((p) => p.user_id === me.id);
+	const isPlayer = !spectating && participants.some((p) => p.user_id === playerId);
 	const canRematch = isPlayer && participants.length > 1 && !!match.ended_at;
-	const requested = rematchPlayers.some((player) => player.id === me.id);
+	const requested = rematchPlayers.some((player) => player.id === playerId);
 	const allRequested = participants.every(({user_id}) =>
 		rematchPlayers.some(({id}) => id === user_id),
 	);
-	const requestFrom = rematchPlayers.find((player) => player.id !== me.id);
-	const opponent = duel?.players.find(({player}) => player.user_id !== me.id)?.player.user;
+	const requestFrom = rematchPlayers.find((player) => player.id !== playerId);
+	const opponent = duel?.players.find(({player}) => player.user_id !== playerId)?.player.user;
 	const detail = resultDetail(match);
-	const isWinner = isPlayer && winner?.user_id === me.id;
+	const isWinner = isPlayer && winner?.user_id === playerId;
 	const title = cancelled
 		? played
 			? 'No contest'
@@ -133,14 +133,16 @@ export default function MatchOver({
 							{played && <LatestMessage message={latestMessage} />}
 							<div className="flex flex-wrap items-center justify-center gap-2">
 								{played && <QuickReactions matchId={match.id} />}
-								<FriendshipRequest user={opponent} fetchData addOnly />
+								{!isMatchGuest(playerId) && !isMatchGuest(opponent.id) && (
+									<FriendshipRequest user={opponent} fetchData addOnly />
+								)}
 							</div>
 						</div>
 					)}
 				</>
 			) : (
 				<>
-					{!cancelled && <EloChange userId={me.id} eloLogs={match.elo_log ?? []} />}
+					{!cancelled && <EloChange userId={playerId} eloLogs={match.elo_log ?? []} />}
 					<div className="my-6 grid w-full grid-cols-2 gap-3">
 						{participants.map((player) => (
 							<div
@@ -199,7 +201,7 @@ export default function MatchOver({
 						{requested ? 'Cancel request' : requestFrom ? 'Accept rematch' : 'Rematch'}
 					</Button>
 				)}
-				{isPlayer && (
+				{isPlayer && !isMatchGuest(playerId) && (
 					<Button className="h-11 flex-1" variant="secondary" asChild>
 						<a href={`${PLAY_PATH}?lobby=1`} onClick={leaveRematch}>
 							<Shuffle weight="bold" /> Find opponent

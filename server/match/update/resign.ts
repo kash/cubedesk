@@ -23,7 +23,9 @@ export async function resignMatch(matchId: string, userId: string, reason: ExitR
 			const deadline = getDeadline(player, match.participants);
 			if (!deadline || deadline.reason !== reason || deadline.at > Date.now()) return;
 			const clients = await getClientsInRoom(getMatchPlayersRoomName(match));
-			const present = new Set(clients.map((client) => client.data.session?.user_id));
+			const present = new Set(
+				clients.map((client) => client.data.session?.user_id ?? client.data.guest?.id),
+			);
 			if (reason === 'DISCONNECT' && present.has(userId)) return;
 			empty = !match.participants.some((p) => present.has(p.user_id));
 			if (
@@ -72,7 +74,7 @@ export async function resignMatch(matchId: string, userId: string, reason: ExitR
 		}
 
 		await tx.matchParticipant.updateMany({
-			where: {match_id: matchId, ...(!empty && {user_id: userId})},
+			where: {match_id: matchId, ...(!empty && {id: player.id})},
 			data: flags,
 		});
 		return {user: player.user, cancelled, forfeit};

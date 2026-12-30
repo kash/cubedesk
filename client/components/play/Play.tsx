@@ -7,9 +7,11 @@ import GameChallenger from '@/components/play/game/GameChallenger';
 import {PLAY_PATH} from '@/components/play/helpers/links';
 import Elimination from '@/components/play/logic/Elimination';
 import Lobby from '@/components/play/match/match-popup/Lobby';
+import PlayLanding from '@/components/play/PlayLanding';
 import RankedOverview from '@/components/play/RankedOverview';
 import {Button} from '@/components/ui/button';
 import {cn} from '@/util/cn';
+import {useMe} from '@/util/hooks/useMe';
 import {trpc} from '@/util/trpc';
 import {Trophy} from 'phosphor-react';
 import React, {useEffect, useState} from 'react';
@@ -18,6 +20,10 @@ import {Link, useHistory, useLocation} from 'react-router-dom';
 const playCard = 'border-tmo-module/15 bg-tmo-module/[0.08] min-w-0 rounded-2xl border';
 
 export default function Play() {
+	return useMe() ? <PlayerDashboard /> : <PlayLanding />;
+}
+
+function PlayerDashboard() {
 	const history = useHistory();
 	const {search} = useLocation();
 	const autoJoin = new URLSearchParams(search).has('lobby');

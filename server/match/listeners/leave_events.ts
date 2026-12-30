@@ -2,11 +2,7 @@ import {MatchConst} from '@/client/shared/match/consts';
 import {getPrisma} from '@/server/database';
 import {SocketClient} from '@/server/match/init';
 import {getMatchIdFromPlayersRoom, getMatchPlayersRoomName} from '@/server/match/match';
-import {
-	onProtectedSocketEvent,
-	runSocketHandler,
-	socketIdSchema,
-} from '@/server/match/socket_event';
+import {onPlayerEvent, runSocketHandler, socketIdSchema} from '@/server/match/socket_event';
 import {RECONNECT_MS} from '@/server/match/update/player_activity';
 import {resignMatch} from '@/server/match/update/resign';
 import {emitMatchUpdate} from '@/server/match/update/send';
@@ -19,15 +15,15 @@ import {z} from 'zod';
 const matchIdArgs = z.tuple([socketIdSchema]);
 
 export function listenForLeaveEvents(client: SocketClient) {
-	onProtectedSocketEvent(client, 'playerResignedMatch', matchIdArgs, (user, matchId) =>
+	onPlayerEvent(client, 'playerResignedMatch', matchIdArgs, (user, matchId) =>
 		resignMatch(matchId, user.id, 'RESIGNATION'),
 	);
 
-	onProtectedSocketEvent(client, 'playerAbortedMatch', matchIdArgs, (user, matchId) =>
+	onPlayerEvent(client, 'playerAbortedMatch', matchIdArgs, (user, matchId) =>
 		resignMatch(matchId, user.id, 'ABORT'),
 	);
 
-	onProtectedSocketEvent(client, 'playerLeftGame', matchIdArgs, async (user, matchId) => {
+	onPlayerEvent(client, 'playerLeftGame', matchIdArgs, async (user, matchId) => {
 		const room = getMatchPlayersRoomName({id: matchId});
 		if (!client.rooms.has(room)) return;
 		leaveRoom(client, room);
@@ -35,7 +31,7 @@ export function listenForLeaveEvents(client: SocketClient) {
 	});
 
 	client.on('disconnecting', () => {
-		const user = client.data.user;
+		const user = client.data.user ?? client.data.guest;
 		if (!user) return;
 		for (const room of getClientRooms(client)) {
 			const matchId = getMatchIdFromPlayersRoom(room);
@@ -54,9 +50,16 @@ export function listenForLeaveEvents(client: SocketClient) {
 			const match = await lockActiveMatch(tx, matchId, user.id);
 			if (!match) return false;
 			const clients = await getClientsInRoom(getMatchPlayersRoomName(match));
-			if (clients.some((other) => other.data.session?.user_id === user.id)) return false;
+			if (
+				clients.some(
+					(other) => (other.data.session?.user_id ?? other.data.guest?.id) === user.id,
+				)
+			)
+				return false;
+			const player = match.participants.find((p) => p.user_id === user.id);
+			if (!player) return false;
 			const result = await tx.matchParticipant.updateMany({
-				where: {match_id: matchId, user_id: user.id, disconnected_at: null, lost: false},
+				where: {id: player.id, disconnected_at: null, lost: false},
 				data: {disconnected_at: new Date()},
 			});
 			return result.count > 0;

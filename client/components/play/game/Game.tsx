@@ -1,9 +1,8 @@
 import {reactState} from '@/@types/react';
 import {PlayerStatus} from '@/client/shared/match/types';
 import GameCard from '@/components/play/game/GameCard';
-import GameChallenger from '@/components/play/game/GameChallenger';
 import GameTimer from '@/components/play/game/GameTimer';
-import {getExistingMatch} from '@/components/play/helpers/match';
+import {MatchInvite} from '@/components/play/helpers/match';
 import TargetSessions from '@/components/play/target/target-sessions/TargetSessions';
 import {getNewScramble, prepareScramble} from '@/components/timer/helpers/scramble';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
@@ -12,7 +11,7 @@ import {ClientMatch} from '@/types/match';
 import {MatchSolve} from '@/types/solve';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useMe} from '@/util/hooks/useMe';
-import React, {createContext, ReactNode, useEffect, useState} from 'react';
+import React, {createContext, ReactNode, useContext, useEffect, useState} from 'react';
 import {useRouteMatch} from 'react-router-dom';
 
 export interface GameSolveRow {
@@ -48,6 +47,8 @@ export type PlayerStatusFn = (
 ) => PlayerStatusInfo;
 
 interface GameProps {
+	invite?: MatchInvite;
+	onMatchUnavailable?: () => void;
 	gameType: Exclude<GameType, GameType.BLITZ>;
 	defaultEventType: string;
 	loaded: boolean;
@@ -61,6 +62,7 @@ interface GameProps {
 }
 
 export interface IGameContext extends GameProps {
+	playerId: string;
 	// State
 	showTimer: boolean;
 	setShowTimer: reactState<boolean>;
@@ -87,6 +89,10 @@ export interface IGameContext extends GameProps {
 
 export const GameContext = createContext<IGameContext>({} as IGameContext);
 
+export function useGamePlayerId() {
+	return useContext(GameContext).playerId;
+}
+
 export default function Game(props: GameProps) {
 	const [targetSessionsDialog, setTargetSessionsDialog] = React.useState<React.ComponentProps<
 		typeof TargetSessions
@@ -111,7 +117,7 @@ export default function Game(props: GameProps) {
 	const [scramble, setScramble] = useState('');
 	const [solves, setSolves] = useState<MatchSolve[]>([]);
 	const [sessionId, setSessionId] = useState<string | null>(null);
-	const [matchOpen, setMatchOpen] = useState(false);
+	const [matchOpen, setMatchOpen] = useState(!!props.invite);
 
 	const routeMatch = useRouteMatch<MatchParams>();
 	const linkCode = multiplayer ? routeMatch.params.linkCode : undefined;
@@ -127,24 +133,10 @@ export default function Game(props: GameProps) {
 	}
 
 	useEffect(() => {
-		if (!multiplayer) {
-			if (!getScramble) {
-				prepareScramble(
-					getEventTypeInfoById(defaultEventType)?.scramble ?? defaultEventType,
-				);
-			}
-			return;
+		if (!multiplayer && !getScramble) {
+			prepareScramble(getEventTypeInfoById(defaultEventType)?.scramble ?? defaultEventType);
 		}
-
-		getExistingMatch(me.id, linkCode, true).then((existingMatch) => {
-			if (existingMatch) {
-				setEventType(
-					existingMatch.match_session?.game_options?.event_type || defaultEventType,
-				);
-				setMatchOpen(true);
-			}
-		});
-	}, [defaultEventType, getScramble, linkCode, me.id, multiplayer]);
+	}, [defaultEventType, getScramble, multiplayer]);
 
 	function updateScramble() {
 		if (!multiplayer) loadScramble(eventType, timeIndex);
@@ -180,6 +172,7 @@ export default function Game(props: GameProps) {
 
 	const contextValue: IGameContext = {
 		...props,
+		playerId: props.invite?.playerId ?? me.id,
 		eventType,
 		setEventType,
 		showTimer,
@@ -205,11 +198,7 @@ export default function Game(props: GameProps) {
 		<>
 			<GameContext.Provider value={contextValue}>
 				<GameTimer />
-				{multiplayer ? (
-					<GameChallenger />
-				) : (
-					<GameCard gameType={gameType} onClick={startGame} />
-				)}
+				{!multiplayer && <GameCard gameType={gameType} onClick={startGame} />}
 			</GameContext.Provider>
 			<Dialog
 				open={targetSessionsDialog !== null}

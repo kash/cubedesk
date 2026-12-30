@@ -3,11 +3,11 @@ import {MatchClientEvent} from '@/client/shared/match/events';
 import {MatchStanding, PlayerStatus} from '@/client/shared/match/types';
 import Avatar from '@/components/common/avatar/Avatar';
 import Emblem from '@/components/common/Emblem';
+import {useGamePlayerId} from '@/components/play/game/Game';
 import {MatchContext} from '@/components/play/match/Match';
 import {MatchSolve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
 import {addEventListener} from '@/util/event_handler';
-import {useMe} from '@/util/hooks/useMe';
 import {getTimeString} from '@/util/time';
 import {clsx} from 'clsx';
 import {Check, Clock, Placeholder, Trophy, WifiSlash, X} from 'phosphor-react';
@@ -40,7 +40,7 @@ export default function Challenger(props: ChallengerProps) {
 	const [leaveCounter, setLeaveCounter] = useState<number | null>(null);
 	const [time, setTime] = useState(0);
 
-	const me = useMe();
+	const playerId = useGamePlayerId();
 	const timerStopped = useRef(false);
 	const timerCounter = useRef<NodeJS.Timeout>(null);
 	const leaveCountdown = useRef<NodeJS.Timeout>(null);
@@ -193,7 +193,7 @@ export default function Challenger(props: ChallengerProps) {
 				'bg-background relative box-border flex h-full w-full flex-col justify-between rounded-[5px] border-[3px] border-transparent p-2.5',
 				{
 					'cursor-pointer': selectable,
-					'border-primary/90': userId === me.id,
+					'border-primary/90': userId === playerId,
 					'border-info': selectedChallengerId === challenger.id,
 				},
 			)}

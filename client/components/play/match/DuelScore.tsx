@@ -2,6 +2,7 @@ import AvatarImage from '@/components/common/avatar/AvatarImage';
 import {Duel} from '@/components/play/match/helpers/rounds';
 import {useMatchContext} from '@/components/play/match/Match';
 import {Badge} from '@/components/ui/badge';
+import {isMatchGuest} from '@/shared/match/consts';
 import {cn} from '@/util/cn';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 import {getTimeString} from '@/util/time';
@@ -50,6 +51,7 @@ function LiveStatus({player, done, isYou}: Player) {
 	}
 	if (done) return <span className="text-success">{isYou ? 'Waiting' : 'Done'}</span>;
 	if (!rated && started) return getTimeString(Math.max(0, now - started) / 1000, 2);
+	if (!rated) return 'Unranked';
 	return player.user?.elo_rating?.elo_333_rating
 		? `${player.user.elo_rating.elo_333_rating} Elo`
 		: null;
@@ -59,12 +61,7 @@ function Identity({entry, ended}: {entry: Player; ended: boolean}) {
 	const {player, name, elo} = entry;
 	return (
 		<div className="flex min-w-0 flex-col items-center gap-1">
-			<Link
-				to={`/user/${player.user?.username}`}
-				target="_blank"
-				className="flex max-w-full flex-col items-center gap-1 font-semibold hover:underline"
-				title={player.user?.username ?? name}
-			>
+			<div className="flex max-w-full flex-col items-center gap-1 font-semibold">
 				<span
 					className={cn('relative flex rounded-full', {
 						'ring-success ring-offset-module ring-2 ring-offset-2': player.won,
@@ -79,8 +76,19 @@ function Identity({entry, ended}: {entry: Player; ended: boolean}) {
 						/>
 					)}
 				</span>
-				<span className="max-w-full truncate">{name}</span>
-			</Link>
+				{isMatchGuest(player.user_id) ? (
+					<span>{name}</span>
+				) : (
+					<Link
+						to={`/user/${player.user?.username}`}
+						target="_blank"
+						title={player.user?.username ?? name}
+						className="max-w-full truncate hover:underline"
+					>
+						{name}
+					</Link>
+				)}
+			</div>
 			<div className="text-text/60 text-xs tabular-nums">
 				{!ended && <LiveStatus {...entry} />}
 				{ended && elo && (

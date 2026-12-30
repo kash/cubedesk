@@ -29,7 +29,6 @@ import {ClientMatch as MatchSchema} from '@/types/match';
 import {MatchSession} from '@/types/match';
 import {MatchSolve, Solve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
-import {useMe} from '@/util/hooks/useMe';
 import {isSocketConnected, socketClient} from '@/util/socket/socketio';
 import {toastError, toastSuccess} from '@/util/toast';
 import {Copy, LinkSimple} from 'phosphor-react';
@@ -124,20 +123,20 @@ export default function Match(props: MatchProps) {
 	const winnerId = useRef('');
 	const watchingPlayerId = useRef('');
 
-	const me = useMe();
+	const {playerId} = gameContext;
 
 	const exitMatch = useCallback(() => {
 		history.replaceState({}, '', window.location.origin + matchPath);
 		window.location.reload();
 	}, [matchPath]);
 
-	const participant = match?.participants?.find((p) => p.user_id === me.id);
+	const participant = match?.participants?.find((p) => p.user_id === playerId);
 	const canResign =
 		!!participant && !participant.lost && !spectating && !!match?.started_at && !match.ended_at;
 	const activeMatchId = canResign ? match.id : null;
 	const anySolves = match?.participants?.some((p) => p.solves?.length || p.has_pending_solve);
 	const messages = useMatchChat(matchSession);
-	const duel = match && getDuel(match, spectating ? '' : me.id, matchSession);
+	const duel = match && getDuel(match, spectating ? '' : playerId, matchSession);
 
 	useEffect(() => {
 		if (exitAction === 'playerAbortedMatch' && anySolves) {
@@ -166,7 +165,7 @@ export default function Match(props: MatchProps) {
 			props: {
 				disabled: true,
 				solves,
-				publicUser: challenger.id === me.id ? undefined : challenger,
+				publicUser: challenger.id === playerId ? undefined : challenger,
 			},
 			width: 600,
 			title: `${challenger.username}'s Times`,
@@ -207,7 +206,7 @@ export default function Match(props: MatchProps) {
 				clickChallengerActionButton,
 			};
 
-			if (player.user_id === me.id) {
+			if (player.user_id === playerId) {
 				challengers.unshift(challengerProps);
 			} else {
 				challengers.push(challengerProps);
@@ -251,7 +250,7 @@ export default function Match(props: MatchProps) {
 	let timer: React.ReactNode = null;
 
 	const resigning = exitAction === 'playerResignedMatch';
-	const incomingRematch = !spectating && rematchPlayers.some((player) => player.id !== me.id);
+	const incomingRematch = !spectating && rematchPlayers.some((player) => player.id !== playerId);
 
 	const params: TimerProps = {
 		...timerParams,
@@ -357,12 +356,7 @@ export default function Match(props: MatchProps) {
 					}
 				}}
 			>
-				<DialogContent
-					noPadding={!!duel}
-					overflowHidden
-					fullSize
-					hideCloseButton
-				>
+				<DialogContent noPadding={!!duel} overflowHidden fullSize hideCloseButton>
 					<DialogTitle className="sr-only">Match timer</DialogTitle>
 					{timerBody}
 				</DialogContent>
@@ -439,7 +433,7 @@ export default function Match(props: MatchProps) {
 			<Dialog
 				open={showResults}
 				onOpenChange={(open) => {
-					if (!open && match && rematchPlayers.some((player) => player.id === me.id)) {
+					if (!open && match && rematchPlayers.some((player) => player.id === playerId)) {
 						socketClient().emit('playerLeftRematchQueue', match.id);
 					}
 					setShowResults(open);

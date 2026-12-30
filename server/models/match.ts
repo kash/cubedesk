@@ -1,6 +1,7 @@
 import {MatchConst} from '@/client/shared/match/consts';
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
+import {guestPlayer, guestSolveSummary} from '@/server/match/guest';
 import {lockMatchPlayers} from '@/server/models/match_participation';
 import {solveSummarySelect} from '@/server/models/solve';
 import {publicUserInclude} from '@/server/models/user_account';
@@ -15,8 +16,12 @@ function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
 	if (includeChat) {
 		matchSessionInclude = {
 			matches: {
-				where: {aborted: false, ended_at: {not: null}, winner_id: {not: null}},
-				select: {winner_id: true, ended_at: true},
+				where: {
+					aborted: false,
+					ended_at: {not: null},
+					OR: [{winner_id: {not: null}}, {guest_winner_id: {not: null}}],
+				},
+				select: {winner_id: true, guest_winner_id: true, ended_at: true},
 			},
 			chat_messages: {
 				orderBy: {
@@ -43,6 +48,7 @@ function matchInclude(includeChat?: boolean): Prisma.MatchInclude {
 			},
 			include: {
 				user: publicUserInclude,
+				guest_solves: {orderBy: {round: 'asc'}},
 				solves: {
 					select: {
 						...solveSummarySelect,
@@ -67,10 +73,11 @@ export async function lockActiveMatch(
 ) {
 	const players = await tx.matchParticipant.findMany({
 		where: {match_id: matchId},
-		select: {user_id: true},
+		select: {user_id: true, guest_id: true},
 	});
-	const ids = players.map((player) => player.user_id);
-	if (!ids.includes(userId) || !(await lockMatchPlayers(tx, ids))) return null;
+	if (!players.some((player) => (player.user_id ?? player.guest_id) === userId)) return null;
+	const ids = players.flatMap((player) => (player.user_id ? [player.user_id] : []));
+	if (!ids.length || !(await lockMatchPlayers(tx, ids))) return null;
 
 	const active = await tx.$queryRaw<{id: string}[]>`
 		SELECT id FROM "match" WHERE id = ${matchId}
@@ -150,9 +157,30 @@ async function cleanMatch(
 	if (!match || !isMatchType(match.match_session.match_type)) {
 		return null;
 	}
+	match.winner_id ??= match.guest_winner_id;
+	for (const game of match.match_session.matches ?? []) {
+		game.winner_id ??= game.guest_winner_id;
+	}
+	for (const message of match.match_session.chat_messages ?? []) {
+		if (!message.guest_id) continue;
+		message.user_id = message.guest_id;
+		message.user = guestPlayer(message.guest_id, message.created_at);
+	}
 	if (match.participants) {
 		for (let i = 0; i < match.participants.length; i += 1) {
 			const part = match.participants[i];
+			if (part.guest_id) {
+				part.user_id = part.guest_id;
+				part.user = guestPlayer(part.guest_id, part.created_at);
+				part.solves = part.guest_solves.map((solve) =>
+					guestSolveSummary(
+						solve,
+						part.guest_id,
+						match.match_session.game_options.event_type,
+					),
+				);
+			}
+			delete part.guest_solves;
 			part.solves = part.solves.filter((solve) => solve.user_id === part.user_id);
 
 			for (let k = 0; k < part.solves.length; k += 1) {

@@ -1,4 +1,5 @@
 import {getPrisma} from '@/server/database';
+import {playerFields} from '@/server/match/guest';
 import {Match} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 
@@ -17,7 +18,7 @@ export async function createChatMessage(input: CreateChatMessageInput) {
 	return getPrisma().chatMessage.create({
 		data: {
 			id,
-			user_id: user.id,
+			...playerFields(user.id),
 			raw_message: rawMessage,
 			bad_words: badWords,
 			message,
