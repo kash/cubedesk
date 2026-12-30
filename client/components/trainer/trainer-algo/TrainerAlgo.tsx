@@ -67,17 +67,24 @@ export default function TrainerAlgo(props: Props) {
 			<Card
 				className={cn('group hover:border-text/30 relative transition-colors', {
 					'py-3': isList,
-					'border-cyan-500/30 bg-[color-mix(in_srgb,rgb(var(--module-color)),#22d3ee_8%)] hover:border-cyan-500/50':
-						props.solveCount > 0,
 				})}
 			>
 				<button
 					type="button"
 					className="focus-visible:outline-primary absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
 					onClick={openTrainer}
-					title={props.solveCount > 0 ? getBasicPlural(props.solveCount, 'solve') : undefined}
+					title={
+						props.solveCount > 0 ? getBasicPlural(props.solveCount, 'solve') : undefined
+					}
 					aria-label={`Train ${algo.name}`}
-				/>
+				>
+					{props.solveCount > 0 && (
+						<span
+							aria-hidden
+							className="absolute top-2 left-2 size-2 rounded-full bg-cyan-400/70"
+						/>
+					)}
+				</button>
 				<TrainerFavButton
 					algoExt={algoExt}
 					variant="ghost"
