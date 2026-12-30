@@ -72,53 +72,15 @@ struct PlayScreen: View {
 			if model.account.isGuest {
 				guestLobby
 			} else {
-				playOnline
+				Button("Play online", action: join)
+					.buttonStyle(.primary)
+					.accessibilityHint("Join a ranked 3×3 match")
 			}
 		}
 		.frame(maxWidth: 600)
 		.padding(.horizontal, Spacing.margin)
 		.padding(.vertical, Spacing.s)
 		.frame(maxWidth: .infinity)
-	}
-
-	private var playOnline: some View {
-		let compact = height == .compact
-		return Button(action: join) {
-			HStack(spacing: Spacing.m) {
-				VStack(alignment: .leading, spacing: 5) {
-					Text("Play online")
-						.font(.title.weight(.heavy))
-						.tracking(-0.7)
-						.foregroundStyle(Color(hex: 0x14100A))
-					Text("Same scramble. First to 3 wins.")
-						.font(.subheadline.weight(.medium))
-						.foregroundStyle(Color(hex: 0x4C3909))
-				}
-				.fixedSize(horizontal: false, vertical: true)
-				.frame(maxWidth: .infinity, alignment: .leading)
-				Image(systemName: "arrow.right")
-					.font(.system(size: 22, weight: .bold))
-					.foregroundStyle(Color(hex: 0xFFDA65))
-					.frame(width: 54, height: 54)
-					.background(Color(hex: 0x15130D), in: .circle)
-					.accessibilityHidden(true)
-			}
-			.multilineTextAlignment(.leading)
-			.padding(.leading, Spacing.margin)
-			.padding(.trailing, 18)
-			.padding(.vertical, compact ? Spacing.m : Spacing.l)
-			.frame(minHeight: compact ? 80 : 112)
-			.background(alignment: .trailing) {
-				Image(decorative: "RankedFlag")
-					.resizable()
-					.frame(width: 140)
-			}
-			.background(Palette.yellow)
-			.clipShape(.rect(cornerRadius: 20))
-			.contentShape(.rect(cornerRadius: 20))
-		}
-		.buttonStyle(.plain)
-		.accessibilityHint("Join a ranked 3×3 match")
 	}
 
 	private var guestLobby: some View {
