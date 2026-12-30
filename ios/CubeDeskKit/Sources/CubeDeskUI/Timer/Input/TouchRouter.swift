@@ -71,7 +71,7 @@ final class TouchRouter {
 		let drag = contact.distance(to: point)
 		let distance = hypot(drag.width, drag.height)
 		if swipe == nil {
-			guard distance > TimerSwipe.tolerance else { return }
+			guard distance > TimerSwipe.tolerance, engine.grip != .ready else { return }
 			cancelPress()
 			guard contact.canSwipe, !engine.isActive else {
 				self.contact = nil
