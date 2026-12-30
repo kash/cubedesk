@@ -49,7 +49,7 @@ const SMART_CUBES: DeviceFamily[] = [
 			{name: 'MoYu AI 2023', variants: ['WeiLong WRM V10 AI']},
 			{name: 'MoYu AI', variants: ['Original']},
 			{name: 'Super AoLong AI 3x3', variants: ['MagLev (WCU_MY3)']},
-			{name: 'WeiPo AI 2x2', variants: ['V5'], comingSoon: true},
+			{name: 'WeiPo V5 AI 2x2', variants: ['WCU_MY22']},
 		],
 	},
 	{
