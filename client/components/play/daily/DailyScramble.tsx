@@ -9,7 +9,7 @@ import {Button} from '@/components/ui/button';
 import {api} from '@/util/api';
 import {getTimeString} from '@/util/time';
 import {toastError} from '@/util/toast';
-import {ArrowLeft, Clock, Play} from 'phosphor-react';
+import {ArrowLeft, Bluetooth, Clock} from 'phosphor-react';
 import React, {useState} from 'react';
 import {flushSync} from 'react-dom';
 import {Link} from 'react-router-dom';
@@ -70,8 +70,8 @@ function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 	const reveal = api.dailyScramble.reveal.useMutation({
 		onSuccess: async (data) => {
 			await update(data);
-			if (data.attempt && !data.attempt.started && data.attempt.startBy > data.now)
-				setOpen(true);
+			if (!data.attempt || data.attempt.started || data.attempt.startBy <= data.now)
+				setOpen(false);
 		},
 		onError: refresh,
 	});
@@ -106,8 +106,13 @@ function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 				{finish.isPending ? (
 					<p role="status">Saving your time…</p>
 				) : attempt?.timeMs != null ? (
-					attempt.submitted ? (
-						<Result timeMs={attempt.timeMs} plusTwo={attempt.plusTwo} date={date} />
+					attempt.submitted || !attempt.hasTurns ? (
+						<Result
+							timeMs={attempt.timeMs}
+							plusTwo={attempt.plusTwo}
+							date={date}
+							ranked={attempt.hasTurns && attempt.timeMs > 0}
+						/>
 					) : (
 						<Review
 							timeMs={attempt.timeMs}
@@ -125,20 +130,17 @@ function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 						Your timer already started. Finish in the original tab to record your time.
 					</p>
 				) : (
-					<Ready
-						attempt={attempt}
-						offset={offset}
-						pending={reveal.isPending}
-						onReveal={() => reveal.mutate({day})}
-					/>
+					<Ready attempt={attempt} offset={offset} onOpen={() => setOpen(true)} />
 				)}
 			</section>
 			<DailyBoard key={attempt?.submitted ? 'posted' : 'unposted'} today={day} />
-			{open && attempt && (
+			{open && (
 				<DailyTimer
 					day={day}
 					attempt={attempt}
 					offset={offset}
+					pending={reveal.isPending}
+					onReveal={(deviceId) => reveal.mutate({day, deviceId})}
 					onClose={() => refresh()}
 					onFinish={(result) => {
 						finish.mutate(result);
@@ -153,13 +155,11 @@ function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 function Ready({
 	attempt,
 	offset,
-	pending,
-	onReveal,
+	onOpen,
 }: {
 	attempt: Attempt | null;
 	offset: number;
-	pending: boolean;
-	onReveal: () => void;
+	onOpen: () => void;
 }) {
 	const remaining = useRemaining((attempt?.startBy ?? 0) + offset);
 	if (attempt && !remaining) {
@@ -174,22 +174,19 @@ function Ready({
 		<>
 			<p className="text-text/70 max-w-sm leading-relaxed">
 				{attempt
-					? 'Your scramble is ready. Start the timer before the countdown ends.'
-					: 'Everyone gets the same scramble and one attempt. Once you reveal it, you have two minutes to start the timer.'}
+					? 'Reconnect your 3×3 smart cube and start before the countdown ends.'
+					: 'Everyone gets the same scramble and one attempt. Connect a 3×3 smart cube to play.'}
 			</p>
-			<Button
-				size="lg"
-				className="h-12 rounded-xl text-base"
-				onClick={onReveal}
-				disabled={pending}
-			>
-				<Play weight="fill" />
-				{pending
-					? 'Preparing…'
-					: attempt
-						? `Continue · ${clock(remaining).slice(3)}`
-						: 'Reveal scramble'}
+			<Button size="lg" className="h-12 rounded-xl text-base" onClick={onOpen}>
+				<Bluetooth weight="bold" />
+				{attempt ? `Continue · ${clock(remaining).slice(3)}` : 'Set up smart cube'}
 			</Button>
+			<Link
+				to="/supported-devices"
+				className="text-text/65 hover:text-text text-sm underline underline-offset-4"
+			>
+				Supported devices
+			</Link>
 		</>
 	);
 }
@@ -236,7 +233,17 @@ function Review({
 	);
 }
 
-function Result({timeMs, plusTwo, date}: {timeMs: number; plusTwo: boolean; date: string}) {
+function Result({
+	timeMs,
+	plusTwo,
+	date,
+	ranked,
+}: {
+	timeMs: number;
+	plusTwo: boolean;
+	date: string;
+	ranked: boolean;
+}) {
 	const time = getTimeString(timeMs / 1000, 3);
 	return (
 		<>
@@ -246,7 +253,7 @@ function Result({timeMs, plusTwo, date}: {timeMs: number; plusTwo: boolean; date
 					{plusTwo && <span className="ml-2 text-xl">+2</span>}
 				</div>
 				<p className="text-text/65 mt-3 text-sm">
-					{timeMs === -1
+					{!ranked
 						? 'No ranked time today. Try again tomorrow.'
 						: 'Your time is on today’s leaderboard.'}
 				</p>

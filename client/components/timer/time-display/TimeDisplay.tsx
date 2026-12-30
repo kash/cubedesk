@@ -1,7 +1,6 @@
 import {
 	smartCubeMismatched,
 	smartCubeSelected,
-	smartTimerSelected,
 	timesOnDevice,
 } from '@/components/timer/helpers/util';
 import FirstSolveHint from '@/components/timer/time-display/FirstSolveHint';
@@ -47,7 +46,7 @@ export default function TimeDisplay() {
 	const hideTimeWhenSolving = useSettings('hide_time_when_solving');
 	const wholeSecondsWhenSolving = useSettings('whole_seconds_when_solving');
 	const timerFontFamily = useSettings('timer_font_family');
-	const timerType = useSettings('timer_type');
+	const {timerType} = context;
 	const stackMatOn = timerType === 'stackmat';
 	const zeroOutTimeAfterSolve = useSettings('zero_out_time_after_solve');
 	const stackMatStatus = useStackMat(stackMatOn && !manualEntry && !hideTime);
@@ -163,7 +162,14 @@ export default function TimeDisplay() {
 	if (stackMatOn) {
 		bottomInfo = <StackMat status={stackMatStatus} />;
 	} else if (smartCubeSelected(context)) {
-		if (context.smartCubePuzzle && smartCubeMismatched(context)) {
+		if (
+			context.smartCubeOnly &&
+			(!context.smartCubeConnected || smartCubeMismatched(context))
+		) {
+			bottomInfo = (
+				<StartInstructions>Connect a 3×3 smart cube to continue</StartInstructions>
+			);
+		} else if (context.smartCubePuzzle && smartCubeMismatched(context)) {
 			bottomInfo = (
 				<StartInstructions>
 					Switch to <span>{getEventTypeName(context.smartCubePuzzle)}</span> to start
@@ -191,8 +197,8 @@ export default function TimeDisplay() {
 	}
 
 	// The smart timer visual is centered on the time, so what's under the time can't count toward its height
-	const hangBottomInfo = smartTimerSelected();
-	const besideSmartDevice = smartCubeSelected(context) || smartTimerSelected();
+	const hangBottomInfo = timerType === 'smarttimer';
+	const besideSmartDevice = smartCubeSelected(context) || hangBottomInfo;
 
 	let body: ReactNode = (
 		<>
@@ -244,7 +250,7 @@ export default function TimeDisplay() {
 		<div
 			className={clsx(
 				'relative z-[1] flex w-full flex-col items-center justify-center p-0',
-				(smartCubeSelected(context) || smartTimerSelected()) && !mobileMode && 'w-1/2',
+				besideSmartDevice && !mobileMode && 'w-1/2',
 				mobileMode && 'select-none',
 				context.focusMode && !mobileMode && !context.inDialog && 'h-screen !pt-0',
 			)}

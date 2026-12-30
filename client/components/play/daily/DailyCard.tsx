@@ -32,10 +32,10 @@ export default function DailyCard() {
 	const attempt = data?.attempt;
 	const preparing = attempt && !attempt.started;
 	const left = useRemaining((preparing ? attempt.startBy : (data?.resetsAt ?? 0)) + offset);
-	let description = 'One 3×3 scramble for everyone. One attempt.';
+	let description = 'One attempt per day with a 3×3 smart cube.';
 	if (attempt?.timeMs != null) {
 		description =
-			(attempt.submitted ? 'Your result · ' : 'Review your time · ') +
+			(attempt.submitted || !attempt.hasTurns ? 'Your result · ' : 'Review your time · ') +
 			getTimeString(attempt.timeMs / 1000, 3);
 	} else if (attempt?.started) {
 		description = 'Attempt started';

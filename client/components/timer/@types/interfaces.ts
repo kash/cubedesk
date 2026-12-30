@@ -36,6 +36,7 @@ export interface TimerCustomModuleOptions {
 
 export interface TimerProps {
 	customLayout?: ComponentType<{children: ReactNode}>;
+	smartCubeOnly?: boolean;
 	compact?: boolean;
 	onSwipe?: (action: TimerSwipe, context: ITimerContext) => void;
 	onWarmupTime?: (time: number) => void;

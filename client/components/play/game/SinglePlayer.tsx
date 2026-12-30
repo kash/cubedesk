@@ -12,19 +12,30 @@ export function SinglePlayerTitle({children}: {children: ReactNode}) {
 export function SinglePlayerRound({
 	children,
 	className,
+	setup = false,
+	hideScramble = false,
 }: {
 	children: ReactNode;
 	className?: string;
+	setup?: boolean;
+	hideScramble?: boolean;
 }) {
 	return (
 		<>
-			<div className="short:min-h-14 relative min-h-[4.75rem] shrink-0">
-				<HeaderControl />
-			</div>
-			<div data-timer-main className={cn('single-player-round select-none', className)}>
-				<div className="single-player-scramble">
-					<TimerScramble />
+			{!setup && (
+				<div className="short:min-h-14 relative min-h-[4.75rem] shrink-0">
+					<HeaderControl />
 				</div>
+			)}
+			<div
+				data-timer-main
+				className={cn('select-none', {'single-player-round': !setup}, className)}
+			>
+				{!setup && !hideScramble && (
+					<div className="single-player-scramble">
+						<TimerScramble />
+					</div>
+				)}
 				{children}
 			</div>
 		</>
