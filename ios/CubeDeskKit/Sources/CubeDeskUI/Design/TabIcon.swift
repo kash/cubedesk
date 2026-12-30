@@ -38,18 +38,10 @@ struct TabIcon {
 		context.setLineJoin(.round)
 		context.setLineWidth(2)
 		let outline = CGMutablePath()
-		switch tab {
-		case .timer:
+		if tab == .timer {
 			line(.init(x: 10, y: 2.15), .init(x: 16, y: 2.15))
 			outline.addRoundedRect(in: CGRect(x: 3.4, y: 5.65, width: 19.2, height: 17.1), cornerWidth: 5.3, cornerHeight: 5.3)
-		case .trainer:
-			context.move(to: CGPoint(x: 3, y: 17))
-			context.addLine(to: CGPoint(x: 3, y: 8.2))
-			context.addQuadCurve(to: CGPoint(x: 8.2, y: 3), control: CGPoint(x: 3, y: 3))
-			context.addLine(to: CGPoint(x: 17, y: 3))
-			context.strokePath()
-			outline.addRoundedRect(in: CGRect(x: 6.8, y: 6.8, width: 16.2, height: 16.2), cornerWidth: 4.6, cornerHeight: 4.6)
-		default:
+		} else {
 			outline.addRoundedRect(in: CGRect(x: 3.1, y: 3.25, width: 19.8, height: 19.5), cornerWidth: 6, cornerHeight: 6)
 		}
 		context.addPath(outline)
@@ -69,12 +61,15 @@ struct TabIcon {
 				line(.init(x: x, y: 17.7), .init(x: x, y: top))
 			}
 		case .trainer:
-			context.translateBy(x: 14.9, y: 14.9)
-			context.move(to: CGPoint(x: 0, y: -5.1))
-			for _ in 0..<4 {
-				context.addQuadCurve(to: CGPoint(x: 5.1, y: 0), control: CGPoint(x: 1, y: -1))
-				context.rotate(by: .pi / 2)
+			let tiles = CGMutablePath()
+			for (x, y) in [
+				(11.51, 6.99),
+				(6.99, 11.51), (11.51, 11.51), (16.03, 11.51),
+				(6.99, 16.03), (11.51, 16.03),
+			] {
+				tiles.addRoundedRect(in: CGRect(x: x, y: y, width: 2.98, height: 2.98), cornerWidth: 0.83, cornerHeight: 0.83)
 			}
+			context.addPath(tiles)
 			context.fillPath()
 		case .settings:
 			context.setLineWidth(1.65)
