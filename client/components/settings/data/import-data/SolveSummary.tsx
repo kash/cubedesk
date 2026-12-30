@@ -18,8 +18,10 @@ export default function SolveSummary({
 	let dnfs = 0;
 	let plusTwos = 0;
 	let splits = 0;
+	let recordings = 0;
 	for (const solve of solves) {
 		if (solve.phase_splits_ms?.length) splits++;
+		if (solve.smart_turns) recordings++;
 		if (solve.dnf) {
 			dnfs++;
 			continue;
@@ -39,6 +41,7 @@ export default function SolveSummary({
 				</>
 			)}
 			{splits > 0 && <span>{splits.toLocaleString()} with splits</span>}
+			{recordings > 0 && <span>{recordings.toLocaleString()} with smart cube moves</span>}
 			{skipped > 0 && <span>{skipped.toLocaleString()} skipped</span>}
 		</div>
 	);

@@ -1,10 +1,6 @@
 import Checkbox from '@/components/common/Checkbox';
 import EventPicker from '@/components/common/EventPicker';
-import {
-	ImportableData,
-	ImportDataContext,
-	ImportDataType,
-} from '@/components/settings/data/import-data/ImportData';
+import {ImportableData, ImportDataContext} from '@/components/settings/data/import-data/ImportData';
 import SolveSummary, {countLabel} from '@/components/settings/data/import-data/SolveSummary';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -85,8 +81,7 @@ export default function ReviewImport({data}: {data: ImportableData}) {
 					JSON.stringify({
 						attemptId: generateUUID(),
 						skipDuplicates,
-						source:
-							context.importType === ImportDataType.CS_TIMER ? 'cstimer' : 'cubedesk',
+						source: context.importType,
 						sessions: sessionsToImport,
 						solves,
 					}),
@@ -201,7 +196,9 @@ export default function ReviewImport({data}: {data: ImportableData}) {
 						{visible.map((session) => {
 							const id = session.id!;
 							const event = data.sessionIdEventTypeMap?.[id] ?? '';
-							const source = data.sourceTypes?.[id] || 'Missing scramble type';
+							const source =
+								data.sourceTypes &&
+								(data.sourceTypes[id] || 'Missing scramble type');
 							const rows = grouped.get(id) ?? [];
 							const total = original.get(id)?.length ?? 0;
 							return (
@@ -223,7 +220,7 @@ export default function ReviewImport({data}: {data: ImportableData}) {
 											className="text-text/65 mb-1 truncate text-xs"
 											title={source}
 										>
-											Event · {source}
+											Event{source && ` · ${source}`}
 										</div>
 										{total ? (
 											<EventPicker

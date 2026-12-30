@@ -1,6 +1,7 @@
 import {reactState} from '@/@types/react';
 import CsTimerInstructions from '@/components/settings/data/import-data/instructions/CsTimerInstructions';
 import CubeDeskInstructions from '@/components/settings/data/import-data/instructions/CubeDeskInstructions';
+import {parseAcubemyData} from '@/components/settings/data/import-data/parse-data/acubemy';
 import {parseCsTimerData} from '@/components/settings/data/import-data/parse-data/cstimer';
 import {parseCubeDeskData} from '@/components/settings/data/import-data/parse-data/cubedesk';
 import ProcessData from '@/components/settings/data/import-data/ProcessData';
@@ -11,8 +12,9 @@ import {SolveInput} from '@/types/solve';
 import React, {createContext, ReactNode, useState} from 'react';
 
 export enum ImportDataType {
-	CS_TIMER,
-	CUBEDESK,
+	CS_TIMER = 'cstimer',
+	ACUBEMY = 'acubemy',
+	CUBEDESK = 'cubedesk',
 }
 
 export interface ImportableData {
@@ -71,6 +73,19 @@ export default function ImportData(props: Props) {
 				getImportableData: parseCsTimerData,
 				acceptedFileTypes: ['.txt', '.json'],
 				instructions: <CsTimerInstructions />,
+			};
+			break;
+		case ImportDataType.ACUBEMY:
+			timerImportData = {
+				name: 'Acubemy',
+				getImportableData: parseAcubemyData,
+				acceptedFileTypes: ['.json', '.csv'],
+				instructions: (
+					<p className="text-text/85">
+						Choose a JSON or CSV export from Acubemy. Sessions default to 3×3. You can
+						change the event for each session before importing.
+					</p>
+				),
 			};
 			break;
 		case ImportDataType.CUBEDESK:
