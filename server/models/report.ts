@@ -80,11 +80,11 @@ export async function createReport(
 	return result.report;
 }
 
-export function resolveReportsOfUserId(userId: string) {
+export function resolveReportsOfUserId(userId: string, reportId?: string) {
 	return getPrisma().$transaction(async (tx) => {
 		await lockReportedUser(tx, userId);
 		return tx.report.updateMany({
-			where: {reported_user_id: userId, resolved_at: null},
+			where: {id: reportId, reported_user_id: userId, resolved_at: null},
 			data: {resolved_at: new Date()},
 		});
 	});

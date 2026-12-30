@@ -43,6 +43,7 @@ async function consume(scope: string, identity: string, max: number, seconds: nu
 }
 
 const limits = {
+	moderation: {ip: 120, seconds: 60},
 	api: {ip: 1800, account: 600, seconds: 60},
 	login: {ip: 10, email: 10, seconds: 60},
 	signup: {ip: 5, seconds: 900},

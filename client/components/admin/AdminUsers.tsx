@@ -1,4 +1,5 @@
 import ManageUser from '@/components/admin/manage-user/ManageUser';
+import ModerationAccess from '@/components/admin/ModerationAccess';
 import Avatar from '@/components/common/avatar/Avatar';
 import PageControls from '@/components/common/PageControls';
 import {Badge} from '@/components/ui/badge';
@@ -68,6 +69,7 @@ export default function AdminUsers() {
 						Find an account, review its status, and manage access.
 					</p>
 				</div>
+				<ModerationAccess />
 			</div>
 
 			<section

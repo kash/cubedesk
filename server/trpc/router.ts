@@ -15,6 +15,7 @@ import {importsRouter} from '@/server/trpc/routers/imports';
 import {integrationRouter} from '@/server/trpc/routers/integration';
 import {leaderboardsRouter} from '@/server/trpc/routers/leaderboards';
 import {matchRouter} from '@/server/trpc/routers/match';
+import {moderationAccessRouter} from '@/server/trpc/routers/moderation_access';
 import {notificationRouter} from '@/server/trpc/routers/notification';
 import {notificationPrefRouter} from '@/server/trpc/routers/notification_pref';
 import {profileRouter} from '@/server/trpc/routers/profile';
@@ -55,6 +56,7 @@ export const appRouter = router({
 	challenge: challengeRouter,
 	match: matchRouter,
 	admin: adminRouter,
+	moderationAccess: moderationAccessRouter,
 	report: reportRouter,
 	notification: notificationRouter,
 	forgotPassword: forgotPasswordRouter,
