@@ -60,6 +60,7 @@ function gyroEvent(message: Uint8Array): SmartCubeEvent {
  */
 export class Moyu32ProtocolDriver implements SmartCubeProtocolDriver {
 	private lastSerial = -1;
+	private lastMoveAt = 0;
 
 	createCommandMessage(command: SmartCubeCommand) {
 		// There's no known command to reset the cube's state to solved
@@ -107,13 +108,20 @@ export class Moyu32ProtocolDriver implements SmartCubeProtocolDriver {
 				const delta = (serial - this.lastSerial) & 0xff;
 				if (!delta || delta >= 128) break;
 				const diff = Math.min(delta, MOVE_HISTORY_LENGTH);
+				const gaps = Array.from({length: diff}, (_, i) => msg.bits(8 + 16 * i, 16));
+				const duration = gaps.reduce((sum, gap) => sum + gap, 0);
+				const now = Date.now();
+				let completedAt = this.lastMoveAt;
+				if (Math.abs(now - completedAt - duration) > 2000) completedAt = now - duration;
 				for (let i = diff - 1; i >= 0; i--) {
 					// Each code is a face index into MOYU_FACES times 2, plus 1 if counterclockwise
 					const code = msg.bits(96 + 5 * i, 5);
 					if (code >= 12) return [];
 					const face = FACES.indexOf(MOYU_FACES[code >> 1]);
-					events.push(moveEvent((serial - i) & 0xff, face, code & 1));
+					completedAt += gaps[i];
+					events.push({...moveEvent((serial - i) & 0xff, face, code & 1), completedAt});
 				}
+				this.lastMoveAt = completedAt;
 				this.lastSerial = serial;
 				break;
 			}

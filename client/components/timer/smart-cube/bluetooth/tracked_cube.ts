@@ -3,7 +3,7 @@ import SmartCube, {
 	SmartCubeConnectionError,
 } from '@/components/timer/smart-cube/bluetooth/smart_cube';
 import {CubeConnection} from '@/util/smart-cube/connection';
-import {SmartCubeEvent} from '@/util/smart-cube/protocol';
+import {SmartCubeEvent, SmartCubeMoveEvent} from '@/util/smart-cube/protocol';
 import Cube from 'cubejs';
 
 const SOLVED_STATE = new Cube().asString();
@@ -14,6 +14,7 @@ export type VerifiedConnection = {conn: CubeConnection; facelets: string};
 /** Cubes that track their own state and report it on connect, so there's no need to ask if they're solved */
 export default abstract class TrackedSmartCube extends SmartCube {
 	private conn: CubeConnection | null = null;
+	private pendingMoves: SmartCubeMoveEvent[] | null = [];
 	private batteryTimer: ReturnType<typeof setInterval> | null = null;
 
 	/** How often to ask for the battery level, for cubes that don't report changes on their own */
@@ -73,6 +74,9 @@ export default abstract class TrackedSmartCube extends SmartCube {
 			},
 			{skipConfirmation: true},
 		);
+		const moves = this.pendingMoves;
+		this.pendingMoves = null;
+		for (const event of moves ?? []) this.alertTurnCube(event.move, event.completedAt);
 	};
 
 	resetToSolved = async () => {
@@ -136,7 +140,8 @@ export default abstract class TrackedSmartCube extends SmartCube {
 	private handleCubeEvent = (event: SmartCubeEvent) => {
 		switch (event.type) {
 			case 'MOVE':
-				this.alertTurnCube(event.move);
+				if (this.pendingMoves) this.pendingMoves.push(event);
+				else this.alertTurnCube(event.move, event.completedAt);
 				break;
 			case 'BATTERY':
 				this.alertBatteryLevel(event.batteryLevel);

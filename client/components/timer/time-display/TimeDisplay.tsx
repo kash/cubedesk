@@ -4,7 +4,6 @@ import {
 	smartTimerSelected,
 	timesOnDevice,
 } from '@/components/timer/helpers/util';
-import {preflightChecks} from '@/components/timer/smart-cube/preflight';
 import FirstSolveHint from '@/components/timer/time-display/FirstSolveHint';
 import Manual from '@/components/timer/time-display/Manual';
 import StackMat from '@/components/timer/time-display/stackmat/StackMat';
@@ -31,9 +30,8 @@ export default function TimeDisplay() {
 		disabled,
 		hideTime,
 		canStart,
-		smartTurns,
+		smartCanStart,
 		smartCubeNeedsSolve,
-		scramble,
 		dnfTime,
 		subTimerActions,
 		solving,
@@ -102,14 +100,14 @@ export default function TimeDisplay() {
 				return;
 			}
 
-			const runningTime = (Date.now() - timeStartedAt.getTime()) / 1000;
+			const runningTime = Math.max(0, Date.now() - timeStartedAt.getTime()) / 1000;
 			setTime(runningTime);
 		};
 		timerCounter.current = requestAnimationFrame(tick);
 	}, [solving, finalTime, timeStartedAt]);
 
 	useEffect(() => {
-		if (timerCounter.current && !solving && finalTime) {
+		if (!solving && finalTime) {
 			stopInterval();
 		} else if (!timerCounter.current && timeStartedAt) {
 			startInterval();
@@ -177,7 +175,7 @@ export default function TimeDisplay() {
 					Solve <span>smart cube</span> to start
 				</StartInstructions>
 			);
-		} else if (preflightChecks(smartTurns, scramble ?? '')) {
+		} else if (smartCanStart) {
 			bottomInfo = (
 				<StartInstructions>
 					Turn <span>smart cube</span> to start

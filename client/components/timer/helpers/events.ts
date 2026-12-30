@@ -18,8 +18,7 @@ import {getTimerStore} from '@/util/store/getTimer';
 
 let endLocked = false;
 
-export function startTimer() {
-	const timeStartedAt = new Date();
+export function startTimer(timeStartedAt = new Date()) {
 
 	clearInspectionTimers(false, true);
 	setTimerParams({
