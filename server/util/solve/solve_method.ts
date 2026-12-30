@@ -210,7 +210,7 @@ export function getSolveSteps(turns: RecordedSmartTurn[]) {
 		let recognitionTime = 0;
 
 		const firstTurnIndex = turnsIndex - (moves.length - 1);
-		if (firstTurnIndex > 0) {
+		if (moves.length > 0 && firstTurnIndex > 0) {
 			const lastTime = turns[firstTurnIndex - 1].completedAt;
 			const firstTime = turns[firstTurnIndex].completedAt;
 			recognitionTime = (firstTime - lastTime) / 1000;

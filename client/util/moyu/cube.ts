@@ -47,7 +47,7 @@ export function readMoyuMacAddress(device: BluetoothDevice) {
  * by hardware (02 on a V11 AI), so each guess has to be verified by connecting.
  */
 export function guessMoyuMacAddresses(device: BluetoothDevice) {
-	const match = /^WCU_MY3(\d)_([0-9A-F]{2})([0-9A-F]{2})$/.exec(device.name?.trim() ?? '');
+	const match = /^WCU_MY3(\d)_([0-9A-F]{2})([0-9A-F]{2})$/.exec(device.name?.trim().toUpperCase() ?? '');
 	if (!match) return [];
 	const [, model, a, b] = match;
 	// Most likely first, as seen on real cubes
