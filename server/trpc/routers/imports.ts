@@ -1,3 +1,4 @@
+import {ImportSource} from '@/generated/prisma/enums';
 import {runImport} from '@/server/models/import_attempt';
 import {sessionInputSchema} from '@/server/trpc/routers/session';
 import {solveInputSchema} from '@/server/trpc/routers/solve';
@@ -8,7 +9,7 @@ import {z} from 'zod';
 export const importInputSchema = z
 	.object({
 		attemptId: z.uuid(),
-		source: z.enum(['cstimer', 'cubedesk']),
+		source: z.enum(ImportSource),
 		skipDuplicates: z.boolean().optional(),
 		sessions: z
 			.array(sessionInputSchema)
@@ -52,8 +53,8 @@ export const importInputSchema = z
 	.refine((input) => input.sessions.length > 0 || input.solves.length > 0, 'No data to import')
 	.refine(
 		(input) =>
-			input.source !== 'cstimer' || input.solves.every((solve) => solve.event_type?.trim()),
-		'Choose an event for each csTimer session.',
+			input.source === 'cubedesk' || input.solves.every((solve) => solve.event_type?.trim()),
+		'Choose an event for each imported session.',
 	);
 
 export const importsRouter = router({
