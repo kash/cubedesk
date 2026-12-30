@@ -12,7 +12,7 @@ interface Props extends NavLinkProps {
 }
 
 export default function NavLink(props: Props) {
-	const {name, icon, newTag, loginRequired, collapsed, selected, link} = props;
+	const {name, icon: Icon, newTag, loginRequired, collapsed, selected, link} = props;
 
 	const me = useMe();
 
@@ -60,8 +60,13 @@ export default function NavLink(props: Props) {
 	}
 
 	const linkContent = (
-		<Link to={link} className={linkClasses.join(' ')} aria-label={collapsed ? name : undefined}>
-			<span className="text-xl">{icon}</span>
+		<Link
+			to={link}
+			className={linkClasses.join(' ')}
+			aria-label={collapsed ? name : undefined}
+			aria-current={selected ? 'page' : undefined}
+		>
+			<Icon selected={selected} />
 			{navLabel}
 		</Link>
 	);
