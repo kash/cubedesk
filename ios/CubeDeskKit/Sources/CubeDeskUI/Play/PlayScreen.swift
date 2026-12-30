@@ -5,6 +5,7 @@ struct PlayScreen: View {
 	let timer: TimerModel
 	@Environment(AppModel.self) private var model
 	@Environment(\.verticalSizeClass) private var height
+	@ScaledMetric(relativeTo: .subheadline) private var captionSize: CGFloat = 14
 	@State private var session: RankedSession?
 	@State private var overview: RankedOverview?
 	@State private var error: String?
@@ -54,10 +55,10 @@ struct PlayScreen: View {
 				lobby.background {
 					VStack(spacing: 0) {
 						LinearGradient(colors: [.clear, Palette.canvas], startPoint: .top, endPoint: .bottom)
-							.frame(height: Spacing.xl)
+							.frame(height: 32)
 						Palette.canvas
 					}
-					.padding(.top, -Spacing.l)
+					.padding(.top, -36)
 					.ignoresSafeArea(edges: .bottom)
 					.allowsHitTesting(false)
 				}
@@ -72,15 +73,51 @@ struct PlayScreen: View {
 			if model.account.isGuest {
 				guestLobby
 			} else {
-				Button("Play online", action: join)
-					.buttonStyle(.primary)
-					.accessibilityHint("Join a ranked 3×3 match")
+				rankedLobby
 			}
 		}
 		.frame(maxWidth: 600)
 		.padding(.horizontal, Spacing.margin)
 		.padding(.vertical, Spacing.s)
 		.frame(maxWidth: .infinity)
+	}
+
+	private var rankedLobby: some View {
+		VStack(spacing: Spacing.m) {
+			Button(action: join) {
+				HStack(spacing: 9) {
+					Image(systemName: "play.fill")
+						.resizable()
+						.scaledToFit()
+						.frame(width: 16, height: 16)
+						.accessibilityHidden(true)
+					Text("Play online")
+						.font(.system(.title3, weight: .bold))
+						.tracking(-0.4)
+				}
+				.foregroundStyle(Color(hex: 0x101011))
+				.padding(.horizontal, Spacing.margin)
+				.padding(.vertical, Spacing.m)
+				.frame(maxWidth: .infinity, minHeight: 60)
+				.background(Color(hex: 0xF7F7F8), in: Capsule())
+				.contentShape(Capsule())
+			}
+			.buttonStyle(PressFadeStyle())
+			.accessibilityHint("Join a ranked 3×3 match")
+
+			HStack(spacing: Spacing.s) {
+				Text("Ranked 3×3")
+					.fontWeight(.semibold)
+					.foregroundStyle(Color(hex: 0xDADADD))
+				Circle().fill(Color(hex: 0x838388)).frame(width: 3, height: 3)
+				Text("First to 3 wins")
+					.foregroundStyle(Color(hex: 0xADADB3))
+			}
+			.font(.system(size: captionSize))
+			.accessibilityElement(children: .combine)
+		}
+		.multilineTextAlignment(.center)
+		.padding(.bottom, Spacing.xs)
 	}
 
 	private var guestLobby: some View {
