@@ -15,12 +15,14 @@ import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {deleteCustomTrainer} from '@/db/trainer/custom';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {cn} from '@/util/cn';
-import {Stack, Trash} from 'phosphor-react';
+import {getBasicPlural} from '@/util/strings/plural';
+import {Stack, Timer, Trash} from 'phosphor-react';
 import React, {useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 
 interface Props {
 	algoExt: TrainerAlgorithmExtended;
+	solveCount: number;
 }
 
 export default function TrainerAlgo(props: Props) {
@@ -130,11 +132,24 @@ export default function TrainerAlgo(props: Props) {
 							>
 								<div className={cn({'sm:w-44 sm:shrink-0': isList})}>
 									<h2
-										className={cn('mb-[5px] text-[1.2rem] leading-none', {
-											'mb-0': isList,
-										})}
+										className={cn(
+											'mb-[5px] flex flex-wrap items-center gap-2 text-[1.2rem] leading-none',
+											{
+												'mb-0': isList,
+											},
+										)}
 									>
 										{algo.name}
+										{props.solveCount > 0 && (
+											<span className="inline-flex items-center gap-1 text-xs font-medium tabular-nums text-text/65">
+												<Timer
+													weight="bold"
+													className="size-3.5"
+													aria-hidden
+												/>
+												{getBasicPlural(props.solveCount, 'solve')}
+											</span>
+										)}
 									</h2>
 									{originalBy}
 								</div>

@@ -3,7 +3,7 @@ import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {getFullFormattedDate} from '@/util/dates';
 import {getTimeString} from '@/util/time';
-import {Bluetooth, X} from 'phosphor-react';
+import {Bluetooth, Cube, X} from 'phosphor-react';
 import React, {ReactNode} from 'react';
 
 interface Props {
@@ -39,9 +39,16 @@ export default function HistorySolveRow(props: Props) {
 
 	const time = getTimeString(solveTime);
 
-	let bluetoothIcon: ReactNode = null;
-	if (isSmartCube) {
-		bluetoothIcon = (
+	let sourceIcon: ReactNode = null;
+	if ('source_solve_id' in solve && solve.source_solve_id) {
+		sourceIcon = (
+			<span title="From a smart cube solve" className="text-info ml-2">
+				<Cube weight="duotone" className="size-4" aria-hidden />
+				<span className="sr-only">From a smart cube solve</span>
+			</span>
+		);
+	} else if (isSmartCube) {
+		sourceIcon = (
 			<Bluetooth className="text-text relative top-px ml-2 text-[0.9rem] opacity-60" />
 		);
 	}
@@ -127,7 +134,7 @@ export default function HistorySolveRow(props: Props) {
 				onClick={openSolve}
 			>
 				{time}
-				{bluetoothIcon}
+				{sourceIcon}
 			</button>
 
 			{showDetails && (

@@ -46,7 +46,7 @@ export async function preparePublicDeletion(tx: Prisma.TransactionClient, userId
 		? await tx.$queryRaw<RemovedSolves[]>`
 			SELECT count(*) FILTER (WHERE NOT bulk) AS registered,
 				count(*) FILTER (WHERE bulk) AS imported
-			FROM solve WHERE user_id = ${userId} AND created_at < ${cutoff}`
+			FROM solve WHERE user_id = ${userId} AND source_solve_id IS NULL AND created_at < ${cutoff}`
 		: [{registered: BigInt(0), imported: BigInt(0)}];
 	await reconcileTrainerLikes(tx, userId);
 	return {cutoff, ...removed};

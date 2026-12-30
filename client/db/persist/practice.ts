@@ -13,6 +13,8 @@ import {enqueueWrite} from '@/db/persist/writes';
 import {fetchSessionById, fetchSessions} from '@/db/sessions/query';
 import {getSetting} from '@/db/settings/query';
 import {setCurrentSession} from '@/db/settings/update';
+import {applySolveChanges} from '@/db/solves/init';
+import {getLinkedTrainerSolveIds} from '@/db/solves/query';
 import {generateUUID} from '@/shared/code';
 import {Solve} from '@/types/solve';
 import {isOnline, onReconnect} from '@/util/online';
@@ -69,11 +71,17 @@ export async function queuePracticeChange(
 	const userId = getActiveUserId();
 	if (!userId) return;
 	const {id} = solve;
+	const linkedIds =
+		change === 'delete' && solve.is_smart_cube ? getLinkedTrainerSolveIds(new Set([id])) : [];
+	if (linkedIds.length) applySolveChanges([], linkedIds);
+	const skipTrainer =
+		change === 'create' && solve.is_smart_cube && !getSetting('record_smart_cube_cases');
 	const snapshot = change === 'delete' ? null : {...solve};
 	let saved = false;
 	await enqueueWrite(
 		'practice',
 		async (db) => {
+			if (linkedIds.length) await db.solves.bulkDelete(linkedIds);
 			const previous = await db.pendingSolves.get([userId, id]);
 			if (!snapshot && previous?.create && !previous.attempted) {
 				await db.pendingSolves.delete([userId, id]);
@@ -88,6 +96,7 @@ export async function queuePracticeChange(
 				solve: snapshot,
 				create: change === 'create' || !!previous?.create,
 				attempted: !!previous?.attempted,
+				skipTrainer: previous?.skipTrainer ?? skipTrainer,
 				patch,
 			};
 			await db.pendingSolves.put(entry);
@@ -96,18 +105,21 @@ export async function queuePracticeChange(
 		},
 		() => {
 			saved = true;
-			postChanges([id], []);
+			postChanges([id, ...linkedIds], []);
 		},
 	);
 	if (saved) return;
 	if (getActiveUserId() !== userId) return;
 	try {
-		await trpc.solve.sync.mutate({
+		const result = await trpc.solve.sync.mutate({
 			id,
+			skipTrainer,
 			deleted: !snapshot,
 			create: change === 'create' ? solve : undefined,
 			patch: typeof change === 'string' ? {} : change,
 		});
+		const me = getMe();
+		if (result.refresh && me?.id === userId) await refetchSolvesAndSessions(me);
 	} catch {
 		toastError('Could not save this change on the device or sync it. Keep this tab open.');
 	}
@@ -128,9 +140,15 @@ async function upload(userId: string) {
 			return change;
 		});
 		if (!entry || !ownsLocalData(userId)) continue;
-		const {id, version, solve, create, patch} = entry;
+		const {id, version, solve, create, patch, skipTrainer} = entry;
 		try {
-			const input = {id, deleted: !solve, create: create && solve ? solve : undefined, patch};
+			const input = {
+				id,
+				skipTrainer,
+				deleted: !solve,
+				create: create && solve ? solve : undefined,
+				patch,
+			};
 			const result = await syncRequest((opts) => trpc.solve.sync.mutate(input, opts));
 			if (!ownsLocalData(userId)) return;
 			await db.transaction('rw', [db.pendingSolves, db.meta], async () => {

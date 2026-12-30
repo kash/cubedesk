@@ -125,7 +125,7 @@ export async function importDemoSolves(
 		}
 		await tx.solve.createMany({
 			data: input.solves.map((solve) => ({
-				...prepareSmartSolve(solve),
+				...prepareSmartSolve(solve).solve,
 				user_id: userId,
 				session_id: solve.trainer_name ? null : sessionId,
 				time: solve.dnf ? -1 : solve.raw_time + (solve.plus_two ? 2 : 0),

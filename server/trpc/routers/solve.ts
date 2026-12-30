@@ -105,7 +105,7 @@ export const solveRouter = router({
 				input.match_id ? {smart_device_id: input.smart_device_id} : input,
 			);
 
-			const solve = prepareSmartSolve({...input, match_participant_id: null, bulk: false});
+			const solve = {...input, match_participant_id: null, bulk: false};
 			if (input.match_id) {
 				if (round === undefined) {
 					throw new TRPCError({
@@ -115,7 +115,7 @@ export const solveRouter = router({
 				}
 				const saved = await writeMatchSolve(input.match_id, user.id, {
 					kind: 'create',
-					solve,
+					solve: prepareSmartSolve(solve).solve,
 					round,
 					receivedAt,
 					refreshLastSolveAt,

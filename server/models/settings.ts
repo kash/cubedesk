@@ -75,6 +75,7 @@ const defaultSettings = {
 	timer_decimal_points: 2,
 	beta_tester: false,
 	use_space_with_smart_cube: false,
+	record_smart_cube_cases: true,
 	inspection_auto_start: false,
 	stats_module_json: null,
 } satisfies Prisma.SettingUpdateInput;

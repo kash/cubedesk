@@ -272,6 +272,11 @@ export default function SolveInfo(props: Props) {
 					>
 						{time}
 					</h2>
+					{solve.source_solve_id && (
+						<p className="text-text/70 text-center text-sm">
+							Recorded during a 3×3 smart cube solve
+						</p>
+					)}
 					{solve.phase_splits_ms?.length && solve.raw_time != null ? (
 						<div className="text-text/75 text-center text-sm tabular-nums">
 							Phases{' '}

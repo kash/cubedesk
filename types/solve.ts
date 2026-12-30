@@ -51,6 +51,7 @@ export interface Solve {
 	plus_two: boolean;
 	notes: string | null;
 	trainer_name: string | null;
+	source_solve_id?: string | null;
 	// Deleted by sanitizeSolve before solves are sent to the server
 	created_at?: Date;
 	is_smart_cube: boolean;

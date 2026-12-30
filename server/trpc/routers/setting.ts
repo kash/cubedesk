@@ -21,6 +21,7 @@ const settingInputSchema = z
 		confirm_delete_solve: z.boolean(),
 		require_period_in_manual_time_entry: z.boolean(),
 		use_space_with_smart_cube: z.boolean(),
+		record_smart_cube_cases: z.boolean(),
 		timer_decimal_points: z.number().int(),
 		event_type: z.string(),
 		session_id: z.string(),

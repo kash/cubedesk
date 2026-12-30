@@ -139,6 +139,13 @@ export default function TimerSettings() {
 					isSwitch
 				/>
 				<SettingRow
+					loggedInOnly
+					title="Save smart cube cases to Trainer"
+					description="Time each OLL and PLL detected during a 3×3 solve from the first move to the last. Recognition time is excluded."
+					settingName="record_smart_cube_cases"
+					isSwitch
+				/>
+				<SettingRow
 					title="Hide time when solving"
 					settingName="hide_time_when_solving"
 					isSwitch

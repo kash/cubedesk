@@ -19,6 +19,7 @@ import {Card, CardContent} from '@/components/ui/card';
 import {Dialog, DialogClose, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {Skeleton} from '@/components/ui/skeleton';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
+import {fetchTrainerSolveCounts} from '@/db/solves/query';
 import {createDemoTrainerDb, getTrainerDb, TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {
 	fetchTrainerAlgorithmById,
@@ -39,6 +40,7 @@ import {TrainerAlgorithm} from '@/types/trainer';
 import {EventType} from '@/util/cubes/event_types';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useMe} from '@/util/hooks/useMe';
+import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useSsr} from '@/util/hooks/useSsr';
 import {useToggle} from '@/util/hooks/useToggle';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
@@ -153,6 +155,7 @@ export default function Trainer() {
 	const [view, setView] = useState<TrainerView>(() => (catalog ? 'grid' : getSavedView()));
 
 	useTrainerDb();
+	useSolveDb();
 
 	useEffect(() => {
 		let cancelled = false;
@@ -392,7 +395,10 @@ export default function Trainer() {
 
 	let body: ReactNode;
 	if (algos && algos.length) {
-		body = algos.map((algo) => <TrainerAlgo key={algo.id} algoExt={algo} />);
+		const counts = fetchTrainerSolveCounts(eventType);
+		body = algos.map((algo) => (
+			<TrainerAlgo key={algo.id} algoExt={algo} solveCount={counts?.get(algo.id) ?? 0} />
+		));
 	} else {
 		body = (
 			<Empty
