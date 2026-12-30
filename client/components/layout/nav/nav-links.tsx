@@ -1,19 +1,20 @@
+import type {ComponentType} from 'react';
 import {PLAY_PATH} from '@/components/play/helpers/links';
 import {
-	ChartPie,
-	LadderSimple,
-	ListBullets,
-	Rows,
-	Sword,
-	Timer,
-	Users,
-	Wrench,
-} from 'phosphor-react';
-import React, {ReactElement} from 'react';
+	CommunityIcon,
+	type NavIconProps,
+	PlayIcon,
+	SessionsIcon,
+	SettingsIcon,
+	SolvesIcon,
+	StatsIcon,
+	TimerIcon,
+	TrainerIcon,
+} from './NavIcons';
 
 export interface NavLinkProps {
 	name: string;
-	icon: ReactElement;
+	icon: ComponentType<NavIconProps>;
 	match: RegExp;
 	link: string;
 	newTag?: boolean;
@@ -23,50 +24,50 @@ export interface NavLinkProps {
 export const NAV_LINKS: NavLinkProps[] = [
 	{
 		name: 'Timer',
-		icon: <Timer weight="bold" />,
+		icon: TimerIcon,
 		match: /^\/$|^$/,
 		link: '/',
 	},
 	{
 		name: 'Play',
-		icon: <Sword weight="bold" />,
+		icon: PlayIcon,
 		match: /^\/play/,
 		link: PLAY_PATH,
 	},
 	{
 		name: 'Stats',
-		icon: <ChartPie weight="bold" />,
+		icon: StatsIcon,
 		match: /^\/stats/,
 		link: '/stats',
 	},
 	{
 		name: 'Community',
-		icon: <Users weight="bold" />,
+		icon: CommunityIcon,
 		match: /^\/community|\/user\//,
 		link: '/community/leaderboards',
 	},
 	{
 		name: 'Trainer',
-		icon: <LadderSimple weight="bold" />,
+		icon: TrainerIcon,
 		match: /^\/trainer/,
 		link: '/trainer/333/OLL',
 	},
 	{
 		name: 'Solves',
-		icon: <ListBullets weight="bold" />,
+		icon: SolvesIcon,
 		match: /^\/solves/,
 		link: '/solves',
 	},
 	{
 		name: 'Sessions',
-		icon: <Rows weight="bold" />,
+		icon: SessionsIcon,
 		match: /^\/sessions/,
 		link: '/sessions',
 		loginRequired: true,
 	},
 	{
 		name: 'Settings',
-		icon: <Wrench weight="bold" />,
+		icon: SettingsIcon,
 		match: /^\/settings/,
 		link: '/settings/timer',
 	},
