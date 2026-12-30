@@ -204,7 +204,7 @@ function DeviceGrid(props: {families: DeviceFamily[]}) {
 export default function SupportedDevices() {
 	return (
 		<>
-			<DocTitle lead="CubeDesk connects to smart cubes and timers straight from your browser. We checked the MoYu models marked WCU using recorded Bluetooth data. When pairing, look for a device name that starts with the listed prefix.">
+			<DocTitle lead="CubeDesk connects to smart cubes and timers straight from your browser. The WCU prefixes below identify MoYu protocols we tested with recorded Bluetooth data. When pairing, look for a device name that starts with the listed prefix.">
 				Supported smart cubes and timers
 			</DocTitle>
 
