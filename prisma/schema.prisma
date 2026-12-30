@@ -462,18 +462,22 @@ model DailyScramble {
 }
 
 model DailyAttempt {
-  day         DateTime      @db.Date
-  user_id     String
-  revealed_at DateTime      @default(now())
-  started_at  DateTime?
-  time_ms     Int?
-  plus_two    Boolean       @default(false)
-  submitted   Boolean       @default(false)
-  daily       DailyScramble @relation(fields: [day], references: [day], onDelete: Cascade)
-  user        UserAccount   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  day             DateTime      @db.Date
+  user_id         String
+  revealed_at     DateTime      @default(now())
+  started_at      DateTime?
+  smart_device_id String?
+  smart_turns     String?
+  time_ms         Int?
+  plus_two        Boolean       @default(false)
+  submitted       Boolean       @default(false)
+  daily           DailyScramble @relation(fields: [day], references: [day], onDelete: Cascade)
+  user            UserAccount   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  smart_device    SmartDevice?  @relation(fields: [smart_device_id], references: [id], onDelete: SetNull)
 
   @@id([user_id, day])
   @@index([day, submitted, time_ms])
+  @@index([smart_device_id])
   @@map("daily_attempt")
 }
 
@@ -665,14 +669,15 @@ model ChatMessage {
 }
 
 model SmartDevice {
-  id            String      @id @default(uuid())
-  name          String
-  internal_name String
-  created_at    DateTime    @default(now())
-  device_id     String
-  user_id       String
-  user          UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  solves        Solve[]
+  id             String         @id @default(uuid())
+  name           String
+  internal_name  String
+  created_at     DateTime       @default(now())
+  device_id      String
+  user_id        String
+  user           UserAccount    @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  solves         Solve[]
+  daily_attempts DailyAttempt[]
 
   @@index([user_id])
   @@map("smart_device")

@@ -7,6 +7,12 @@
 
 export type SmartPuzzle = '333' | '222';
 
+export const WEIPO_PREFIX = 'WCU_MY22_';
+
+export function smartCubePuzzleFromName(name = ''): SmartPuzzle {
+	return /^gan(251ui|ic251)/i.test(name) || name.startsWith(WEIPO_PREFIX) ? '222' : '333';
+}
+
 type SmartPuzzleInfo = {
 	/** Layers per side, for the visual */
 	size: number;

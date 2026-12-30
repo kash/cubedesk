@@ -77,7 +77,7 @@ export default function KeyWatcher(props: Props) {
 			clearInspectionTimers(true, true);
 		},
 	});
-	const timerType = useSettings('timer_type');
+	const {timerType} = context;
 	const stackMatOn = timerType === 'stackmat';
 	const smartTimerOn = timerType === 'smarttimer';
 	const inspection = useSettings('inspection');

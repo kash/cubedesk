@@ -11,17 +11,13 @@ import {initTimer} from '@/components/timer/helpers/init';
 import {listenForPbEvents} from '@/components/timer/helpers/pb';
 import {stopAllTimers} from '@/components/timer/helpers/timers';
 import {useBottomLayoutFits} from '@/components/timer/helpers/useBottomLayoutFits';
-import {
-	smartCubeSelected,
-	smartTimerSelected,
-	timesOnDevice,
-} from '@/components/timer/helpers/util';
+import {smartCubeSelected, timesOnDevice} from '@/components/timer/helpers/util';
 import KeyWatcher from '@/components/timer/key-watcher/KeyWatcher';
 import SignupPrompt from '@/components/timer/SignupPrompt';
 import SmartTimer from '@/components/timer/smart-timer/SmartTimer';
 import TimeDisplay from '@/components/timer/time-display/TimeDisplay';
 import TimerScramble from '@/components/timer/time-display/timer-scramble/TimerScramble';
-import {TimerLayoutPosition} from '@/db/settings/query';
+import {AllSettings, TimerLayoutPosition} from '@/db/settings/query';
 import {RootState} from '@/reducers/reducers';
 import {Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
@@ -45,6 +41,7 @@ import {shallowEqual, useDispatch, useSelector} from 'react-redux';
 const SmartCube = lazy(() => import('@/components/timer/smart-cube/SmartCube'));
 
 export interface ITimerContext extends TimerProps, TimerStore {
+	timerType: AllSettings['timer_type'];
 	manualEntry: boolean;
 	// Where the mobile manual entry numpad is rendered, below the scramble and time
 	mobileNumpadSlot?: HTMLDivElement | null;
@@ -89,9 +86,13 @@ export default function Timer(props: TimerProps) {
 	const eventType = useSettings('event_type');
 	const savedFooterHidden = useSettings('hide_mobile_timer_footer');
 	const hideMobileTimerFooter = props.mobileFooter?.hidden ?? savedFooterHidden;
-	const timerType = useSettings('timer_type');
+	const preferredTimer = useSettings('timer_type');
+	const timerType = props.smartCubeOnly ? 'smart' : preferredTimer;
 	const focusMode = useSettings('focus_mode');
-	const manualEntry = useSettings('manual_entry') && !props.headerOptions?.hideManualEntry;
+	const manualEntry =
+		useSettings('manual_entry') &&
+		!props.smartCubeOnly &&
+		!props.headerOptions?.hideManualEntry;
 	const onSwipe =
 		(mobileMode || shortLandscape) && timerType === 'keyboard' && !manualEntry
 			? props.onSwipe
@@ -132,6 +133,7 @@ export default function Timer(props: TimerProps) {
 			focusMode,
 			...timerStore,
 			...props,
+			timerType,
 			onSwipe,
 			manualEntry,
 			timerLayout,
@@ -142,6 +144,7 @@ export default function Timer(props: TimerProps) {
 			focusMode,
 			timerStore,
 			props,
+			timerType,
 			onSwipe,
 			manualEntry,
 			timerLayout,
@@ -200,7 +203,7 @@ export default function Timer(props: TimerProps) {
 	}
 
 	const isSmart = smartCubeSelected(context);
-	const isSmartTimer = smartTimerSelected();
+	const isSmartTimer = timerType === 'smarttimer';
 	let smartDevicePanel: ReactNode = null;
 	if (isSmart) {
 		smartDevicePanel = (
@@ -259,6 +262,7 @@ export default function Timer(props: TimerProps) {
 		'-mt-[10vh]': context.focusMode && !mobileMode,
 		'[view-transition-name:timer-main]': mobileMode,
 	});
+	const deviceOnly = props.smartCubeOnly && props.hideTime;
 	const mainTimeClass = clsx({
 		'w-full': props.customLayout && manualEntry && !isSmart && !isSmartTimer,
 		'@container flex w-[95%] max-w-[580px] flex-row items-center justify-between':
@@ -267,8 +271,8 @@ export default function Timer(props: TimerProps) {
 	});
 
 	const display = (
-		<div className={mainTimeClass}>
-			<TimeDisplay />
+		<div className={deviceOnly ? 'flex w-full justify-center' : mainTimeClass}>
+			{!deviceOnly && <TimeDisplay />}
 			{smartDevicePanel}
 		</div>
 	);

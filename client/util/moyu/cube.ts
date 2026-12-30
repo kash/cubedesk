@@ -7,9 +7,8 @@ import {
 	SmartCubeProtocol,
 } from '@/util/smart-cube/connection';
 import {readMacAddress} from '@/util/smart-cube/mac';
-import {SmartPuzzle} from '@/util/smart-cube/puzzle';
+import {smartCubePuzzleFromName, SmartPuzzle, WEIPO_PREFIX} from '@/util/smart-cube/puzzle';
 
-const WEIPO_PREFIX = 'WCU_MY22_';
 export const MOYU_NAME_PREFIXES = ['WCU_MY3', WEIPO_PREFIX];
 export const MOYU32_SERVICE = '0783b03e-7735-b5a0-1760-a305d2795cb0';
 
@@ -32,7 +31,7 @@ const MOYU32_ENCRYPTION_KEY: EncryptionKey = {
 };
 
 export function moyuPuzzle(device: BluetoothDevice): SmartPuzzle {
-	return device.name?.startsWith(WEIPO_PREFIX) ? '222' : '333';
+	return smartCubePuzzleFromName(device.name);
 }
 
 const MOYU32_PROTOCOL: SmartCubeProtocol = {

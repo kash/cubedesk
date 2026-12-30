@@ -3,7 +3,6 @@ import ScrambledCube from '@/components/play/game/ScrambledCube';
 import {useTimerContext} from '@/components/timer/Timer';
 import {Dialog, DialogContent, DialogTitle, DialogTrigger} from '@/components/ui/dialog';
 import {cn} from '@/util/cn';
-import {useSettings} from '@/util/hooks/useSettings';
 import React, {CSSProperties} from 'react';
 
 export default function ScramblePreview({
@@ -13,8 +12,8 @@ export default function ScramblePreview({
 	className: string;
 	style?: CSSProperties;
 }) {
-	const {scramble, timeStartedAt, inInspection, smartCubeNeedsSolve} = useTimerContext();
-	const timerType = useSettings('timer_type');
+	const {scramble, timeStartedAt, inInspection, smartCubeNeedsSolve, timerType} =
+		useTimerContext();
 	const preview = scramble?.trim();
 	if (!preview || (timerType === 'smart' && smartCubeNeedsSolve)) return null;
 

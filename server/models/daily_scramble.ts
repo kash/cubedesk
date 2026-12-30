@@ -1,7 +1,10 @@
 import type {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {getChallengeScramble} from '@/server/services/demo-scrambles';
+import {decodeSmartTurns} from '@/shared/smart_turns';
+import {smartCubePuzzleFromName} from '@/util/smart-cube/puzzle';
 import {TRPCError} from '@trpc/server';
+import Cube from 'cubejs';
 
 const DAY_MS = 86_400_000;
 const PREP_MS = 120_000;
@@ -22,6 +25,16 @@ function unavailable(): never {
 	throw new TRPCError({code: 'CONFLICT', message: 'This attempt is no longer available.'});
 }
 
+async function requireDailyCube(userId: string, deviceId: string) {
+	const device = await getPrisma().smartDevice.findUnique({
+		where: {id: deviceId, user_id: userId},
+		select: {internal_name: true},
+	});
+	if (!device || smartCubePuzzleFromName(device.internal_name) !== '333') {
+		throw new TRPCError({code: 'BAD_REQUEST', message: 'Connect a 3×3 smart cube to play.'});
+	}
+}
+
 export async function getDaily(userId: string) {
 	const day = today();
 	const attempt = await getPrisma().dailyAttempt.findUnique({
@@ -38,14 +51,16 @@ export async function getDaily(userId: string) {
 			startBy: Math.min(attempt.revealed_at.getTime() + PREP_MS, resetsAt),
 			started: !!attempt.started_at,
 			timeMs: attempt.time_ms,
+			hasTurns: !!attempt.smart_turns,
 			plusTwo: attempt.plus_two,
 			submitted: attempt.submitted,
 		},
 	};
 }
 
-export async function revealDaily(userId: string, date: number) {
+export async function revealDaily(userId: string, date: number, deviceId: string) {
 	const day = currentDay(date);
+	await requireDailyCube(userId, deviceId);
 	const db = getPrisma();
 	if (!(await db.dailyScramble.findUnique({where: {day}}))) {
 		const scramble = await getChallengeScramble('333');
@@ -64,9 +79,10 @@ export async function revealDaily(userId: string, date: number) {
 	return getDaily(userId);
 }
 
-export async function startDaily(userId: string, date: number) {
+export async function startDaily(userId: string, date: number, deviceId: string) {
 	const day = currentDay(date);
 	const started = new Date();
+	await requireDailyCube(userId, deviceId);
 	const result = await getPrisma().dailyAttempt.updateMany({
 		where: {
 			user_id: userId,
@@ -74,25 +90,46 @@ export async function startDaily(userId: string, date: number) {
 			started_at: null,
 			revealed_at: {gte: new Date(started.getTime() - PREP_MS)},
 		},
-		data: {started_at: started},
+		data: {started_at: started, smart_device_id: deviceId},
 	});
 	if (!result.count) unavailable();
 }
 
-export async function finishDaily(userId: string, date: number, ms: number, plusTwo: boolean) {
+function replayDaily(scramble: string, encoded: string) {
+	const turns = decodeSmartTurns(encoded);
+	const cube = new Cube().move(scramble);
+	for (const [index, {turn, completedAt}] of turns.entries()) {
+		cube.move(turn);
+		if (cube.isSolved()) return index === turns.length - 1 ? completedAt : 0;
+	}
+	return 0;
+}
+
+export async function finishDaily(
+	userId: string,
+	date: number,
+	solution: {deviceId: string; turns: string} | null,
+) {
 	const day = currentDay(date);
 	const now = Date.now();
 	const attempts = getPrisma().dailyAttempt;
-	const attempt = await attempts.findUnique({where: {user_id_day: {user_id: userId, day}}});
+	const attempt = await attempts.findUnique({
+		where: {user_id_day: {user_id: userId, day}},
+		include: {daily: true},
+	});
 	if (!attempt?.started_at || attempt.time_ms !== null) unavailable();
 
 	const elapsed = now - attempt.started_at.getTime();
+	const ms =
+		solution && solution.deviceId === attempt.smart_device_id
+			? replayDaily(attempt.daily.scramble, solution.turns)
+			: 0;
 	const dnf = ms < 1000 || Math.abs(elapsed - ms) > DELIVERY_TOLERANCE_MS;
 	const result = await attempts.updateMany({
 		where: {user_id: userId, day, time_ms: null},
 		data: {
-			time_ms: dnf ? -1 : ms + (plusTwo ? 2000 : 0),
-			plus_two: !dnf && plusTwo,
+			time_ms: dnf ? -1 : ms,
+			smart_turns: dnf ? null : solution?.turns,
 			submitted: dnf,
 		},
 	});
@@ -107,6 +144,7 @@ export async function submitDaily(userId: string, date: number, penalty: '+2' | 
 			user_id: userId,
 			day,
 			time_ms: {gt: 0},
+			smart_turns: {not: null},
 			submitted: false,
 			plus_two: penalty === '+2' ? false : undefined,
 		},
@@ -131,6 +169,7 @@ export async function getDailyBoard(userId: string, date: number) {
 		day,
 		submitted: true,
 		time_ms: {gt: 0},
+		smart_turns: {not: null},
 		user: {
 			banned_forever: false,
 			OR: [{banned_until: null}, {banned_until: {lt: new Date()}}],
