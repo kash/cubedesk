@@ -25,8 +25,31 @@ import {generateUUID} from '@/shared/code';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
 import {UserAccount} from '@/types/user';
+import {checkConnection, isOnline} from '@/util/online';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
+import {onlineManager} from '@tanstack/react-query';
+import {TRPCClientError} from '@trpc/client';
+
+export async function syncRequest<T>(request: (options: {signal: AbortSignal}) => Promise<T>) {
+	if (!isOnline()) throw new Error('Offline');
+	const controller = new AbortController();
+	const unsubscribe = onlineManager.subscribe((online) => {
+		if (!online) controller.abort();
+	});
+	const timer = setTimeout(checkConnection, 500);
+	try {
+		return await request({signal: controller.signal});
+	} catch (error) {
+		if (isOnline() && error instanceof TRPCClientError && !error.data) {
+			await checkConnection();
+		}
+		throw error;
+	} finally {
+		clearTimeout(timer);
+		unsubscribe();
+	}
+}
 
 type SyncUser = Pick<UserAccount, 'id' | 'offline_hash'>;
 
@@ -113,6 +136,7 @@ export async function refetchSolvesAndSessions(
 	user: SyncUser,
 	options: {forceNewHash?: boolean; hasLocalData?: boolean} = {},
 ) {
+	if (!isOnline()) return;
 	const finishSync = beginSolveSync(options.hasLocalData ?? true);
 	const solveChanges = trackChanges(getSolveDb());
 	const sessionChanges = trackChanges(getSessionDb());
@@ -165,10 +189,14 @@ async function downloadSolvesAndSessions(
 			// A change may have reached the server without its hash update (e.g. its tab closed in between), so other
 			// devices may not know about it. Set a new hash before fetching to make them resync too.
 			if (pending.any || options.forceNewHash) {
-				hash = generateUUID();
-				await trpc.user.updateOfflineHash.mutate({hash});
+				const nextHash = generateUUID();
+				await syncRequest((opts) =>
+					trpc.user.updateOfflineHash.mutate({hash: nextHash}, opts),
+				);
+				hash = nextHash;
 			}
 		} catch (error) {
+			if (!isOnline()) return;
 			console.error('Could not prepare local data resync', error);
 			persist = false;
 		}
@@ -201,10 +229,10 @@ async function downloadSolvesAndSessions(
 	let sessions: Session[];
 	try {
 		// Read first, so changes made during the download are fetched again by the next sync rather than missed
-		rev = await trpc.sync.rev.query();
+		rev = await syncRequest((opts) => trpc.sync.rev.query(undefined, opts));
 		const [listedSolves, listedSessions] = await Promise.all([
-			trpc.solve.list.query(),
-			trpc.session.list.query(),
+			syncRequest((opts) => trpc.solve.list.query(undefined, opts)),
+			syncRequest((opts) => trpc.session.list.query(undefined, opts)),
 		]);
 		// The list is a lean subset of solve fields, which the local store has always held as Solve
 		solves = listedSolves as unknown as Solve[];
@@ -228,10 +256,11 @@ async function downloadSolvesAndSessions(
 }
 
 function handleFetchFailure(error: unknown, hasLocalData: boolean | undefined) {
-	console.error('Could not fetch solves and sessions', error);
 	enqueueWrite('invalidate', (db) =>
 		db.meta.update('sync', {valid: false}).then(() => undefined),
 	);
+	if (!isOnline()) return;
+	console.error('Could not fetch solves and sessions', error);
 	toastError(
 		hasLocalData === false
 			? 'Could not load your solves. Please check your connection and refresh.'
@@ -276,7 +305,7 @@ async function syncChanges(
 	solveChanges: ChangeTracker<Solve>,
 	sessionChanges: ChangeTracker<Session>,
 ): Promise<boolean> {
-	const changes = await trpc.sync.changes.query({since});
+	const changes = await syncRequest((opts) => trpc.sync.changes.query({since}, opts));
 	if (getActiveUserId() !== userId) return true;
 	if (changes.rev < since) {
 		return false;

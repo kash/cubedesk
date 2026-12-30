@@ -8,13 +8,14 @@ import {
 	pendingSolvesFor,
 } from '@/db/persist/database';
 import {SOLVE_SYNC_LOCK, withLock} from '@/db/persist/locks';
-import {refetchSolvesAndSessions} from '@/db/persist/sync';
+import {refetchSolvesAndSessions, syncRequest} from '@/db/persist/sync';
 import {enqueueWrite} from '@/db/persist/writes';
 import {fetchSessionById, fetchSessions} from '@/db/sessions/query';
 import {getSetting} from '@/db/settings/query';
 import {setCurrentSession} from '@/db/settings/update';
 import {generateUUID} from '@/shared/code';
 import {Solve} from '@/types/solve';
+import {isOnline, onReconnect} from '@/util/online';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 import {TRPCClientError} from '@trpc/client';
@@ -118,7 +119,7 @@ async function upload(userId: string) {
 	const keys = await pendingSolvesFor(db, userId).primaryKeys();
 	let failed = false;
 	for (const key of keys) {
-		if (!navigator.onLine || !ownsLocalData(userId)) return;
+		if (!isOnline() || !ownsLocalData(userId)) return;
 		const entry = await db.transaction('rw', db.pendingSolves, async () => {
 			const change = await db.pendingSolves.get(key);
 			if (change?.create && !change.attempted) {
@@ -129,12 +130,8 @@ async function upload(userId: string) {
 		if (!entry || !ownsLocalData(userId)) continue;
 		const {id, version, solve, create, patch} = entry;
 		try {
-			const result = await trpc.solve.sync.mutate({
-				id,
-				deleted: !solve,
-				create: create && solve ? solve : undefined,
-				patch,
-			});
+			const input = {id, deleted: !solve, create: create && solve ? solve : undefined, patch};
+			const result = await syncRequest((opts) => trpc.solve.sync.mutate(input, opts));
 			if (!ownsLocalData(userId)) return;
 			await db.transaction('rw', [db.pendingSolves, db.meta], async () => {
 				if (!ownsLocalData(userId)) return;
@@ -170,14 +167,14 @@ async function upload(userId: string) {
 
 async function sync(userId: string) {
 	const db = getDatabase();
-	if (!db || syncing || !navigator.onLine || !ownsLocalData(userId)) return;
+	if (!db || syncing || !isOnline() || !ownsLocalData(userId)) return;
 	syncing = true;
 	notify();
 	try {
 		do {
 			await withLock(SOLVE_SYNC_LOCK, () => upload(userId));
-			if (refresh && ownsLocalData(userId)) {
-				const me = await trpc.user.me.query();
+			if (refresh && isOnline() && ownsLocalData(userId)) {
+				const me = await syncRequest((opts) => trpc.user.me.query(undefined, opts));
 				if (!me || me.id !== userId || !ownsLocalData(userId)) return;
 				if (!getMe()?.email) getStore().dispatch({type: 'SET_ME', payload: {me}});
 				refresh = false;
@@ -191,13 +188,13 @@ async function sync(userId: string) {
 			}
 			retryDelay = 2000;
 		} while (
-			navigator.onLine &&
+			isOnline() &&
 			ownsLocalData(userId) &&
 			(await pendingSolvesFor(db, userId).count())
 		);
 	} catch (error) {
-		console.warn('Will retry solve sync', error);
-		if (navigator.onLine && ownsLocalData(userId)) {
+		if (isOnline() && ownsLocalData(userId)) {
+			console.warn('Will retry solve sync', error);
 			retry = setTimeout(() => {
 				retry = undefined;
 				void sync(userId);
@@ -210,7 +207,7 @@ async function sync(userId: string) {
 	}
 }
 
-export function startPracticeSync(userId: string) {
+export function startPracticeSync(userId: string, refreshAccount: boolean) {
 	const db = getDatabase();
 	if (!db) return;
 	liveQuery(() => pendingSolvesFor(db, userId).primaryKeys()).subscribe({
@@ -223,12 +220,14 @@ export function startPracticeSync(userId: string) {
 			console.error('Could not read pending solves', error);
 		},
 	});
-	window.addEventListener('online', () => {
+	function reconnect() {
 		clearTimeout(retry);
 		retry = undefined;
 		refresh = true;
 		void sync(userId);
-	});
+	}
+	onReconnect(reconnect);
+	if (refreshAccount && isOnline()) reconnect();
 	document.addEventListener('visibilitychange', () => {
 		if (pendingIds.size && !document.hidden && !retry) void sync(userId);
 	});

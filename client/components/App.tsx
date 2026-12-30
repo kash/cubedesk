@@ -5,10 +5,10 @@ import {getPracticeState} from '@/db/persist/offline';
 import reducers from '@/reducers/reducers';
 import {TRPCProvider} from '@/util/api';
 import {initAccountSession} from '@/util/auth/session';
+import {initOnlineStatus, onReconnect} from '@/util/online';
 import {hasFrameFromBundle, initSentry} from '@/util/sentry';
 import {initThemeFromLocalStorage} from '@/util/themes/theme_init';
 import {checkSession} from '@/util/trpc';
-import {onlineManager} from '@tanstack/react-query';
 import {createRoot, hydrateRoot} from 'react-dom/client';
 import {Provider} from 'react-redux';
 import {BrowserRouter} from 'react-router-dom';
@@ -16,7 +16,7 @@ import {applyMiddleware, createStore} from 'redux';
 import '@/styles/index.css';
 import {thunk} from 'redux-thunk';
 
-onlineManager.setOnline(navigator.onLine);
+initOnlineStatus(!!window.__STORE__);
 const preloadedState = window.__STORE__ ? JSON.parse(window.__STORE__) : getPracticeState();
 if (process.env.ENV !== 'development' && 'serviceWorker' in navigator && window.__STORE__) {
 	void navigator.serviceWorker.register('/sw.js').catch((error) => {
@@ -28,7 +28,7 @@ const store = createStore(reducers, preloadedState, applyMiddleware(thunk));
 
 setStore(store);
 initAccountSession(preloadedState?.account?.me?.id);
-window.addEventListener('online', checkSession);
+onReconnect(checkSession);
 window.addEventListener('pageshow', (event) => {
 	if (event.persisted) checkSession();
 });

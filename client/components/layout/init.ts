@@ -18,6 +18,7 @@ import {clearAllSolveStatCache} from '@/db/solves/stats/solves/caching';
 import {generateId} from '@/shared/code';
 import {AppBootstrap} from '@/types/bootstrap';
 import {UserAccount} from '@/types/user';
+import {isOnline} from '@/util/online';
 import {trpc} from '@/util/trpc';
 import {Dispatch} from 'redux';
 
@@ -79,7 +80,7 @@ export async function initAppData(
 	];
 
 	// Not needed to show the app, so loaded in the background. Trainer data loads when something first needs it.
-	if (navigator.onLine) {
+	if (isOnline()) {
 		getAllFriends(dispatch).catch((error) => {
 			console.error('Could not load friends', error);
 		});
@@ -105,10 +106,11 @@ async function initSolvesAndSessions(me: UserAccount) {
 		initSessionDb(local.sessions);
 	}
 
-	if (navigator.onLine && !local?.current) {
+	const fromCache = !!getStore().getState().ssr?.fromCache;
+	if (!fromCache && !local?.current) {
 		void refetchSolvesAndSessions(me, {hasLocalData: !!local});
 	}
-	startPracticeSync(me.id);
+	startPracticeSync(me.id, fromCache);
 }
 
 /**
