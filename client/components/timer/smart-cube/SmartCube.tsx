@@ -46,6 +46,7 @@ export default function SmartCube() {
 	} | null>(null);
 
 	const context = useTimerContext();
+	const {smartCubeOnly} = context;
 
 	const canvasRef = useRef<HTMLCanvasElement | null>(null);
 	const cube = useRef<RubiksCube | null>(null);
@@ -102,7 +103,7 @@ export default function SmartCube() {
 					if (
 						getTimerStore('smartCubeConnected') &&
 						getTimerStore('solving') &&
-						!getSetting('use_space_with_smart_cube')
+						(smartCubeOnly || !getSetting('use_space_with_smart_cube'))
 					) {
 						setTimerParams({solving: false, timeStartedAt: null, finalTime: -1});
 					}
@@ -122,7 +123,7 @@ export default function SmartCube() {
 			}),
 	);
 
-	const useSpaceWithSmartCube = useSettings('use_space_with_smart_cube');
+	const useSpaceWithSmartCube = useSettings('use_space_with_smart_cube') && !smartCubeOnly;
 	const mobileMode = useGeneral('mobile_mode');
 	const {
 		scramble,
@@ -278,13 +279,13 @@ export default function SmartCube() {
 		if (!smartCubePuzzle) return;
 		if (practiceEvent.current) {
 			practiceEvent.current(smartCubePuzzle);
-		} else if (smartCubePuzzle !== getSetting('event_type')) {
+		} else if (!smartCubeOnly && smartCubePuzzle !== getSetting('event_type')) {
 			if (getSetting('locked_scramble')) setSetting('locked_scramble', null);
 			setTimerParams({scrambleLocked: false, scramble: '', previousScramble: undefined});
 			setEventType(smartCubePuzzle);
 		}
 		initVisualCube(cubejs.current.asString(), puzzle.size);
-	}, [smartCubePuzzle, puzzle.size, initVisualCube]);
+	}, [smartCubeOnly, smartCubePuzzle, puzzle.size, initVisualCube]);
 
 	// The cube's reported state replaces the assumed solved one, so tracking starts from reality
 	function applyCubeState(facelets: string, puzzleId: SmartPuzzle) {
@@ -404,7 +405,7 @@ export default function SmartCube() {
 			options={[
 				{
 					text: 'Mark as solved',
-					hidden: !smartCubeConnected,
+					hidden: !smartCubeConnected || smartCubeOnly,
 					disabled: !!timeStartedAt,
 					onClick: markSolved,
 				},

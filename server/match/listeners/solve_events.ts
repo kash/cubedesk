@@ -2,14 +2,14 @@ import {getPrisma} from '@/server/database';
 import {getParticipantMatchRef, MatchPhase} from '@/server/match/authorization';
 import {SocketClient} from '@/server/match/init';
 import {getMatchPlayersRoomName} from '@/server/match/match';
-import {onProtectedSocketEvent, socketIdSchema} from '@/server/match/socket_event';
+import {onPlayerEvent, socketIdSchema} from '@/server/match/socket_event';
 import {getDeadline, isCurrentRound} from '@/server/match/update/player_activity';
 import {emitMatchUpdate} from '@/server/match/update/send';
 import {lockActiveMatch} from '@/server/models/match';
 import {z} from 'zod';
 
 export function listenForSolveEvents(client: SocketClient) {
-	onProtectedSocketEvent(
+	onPlayerEvent(
 		client,
 		'playerStartedSolve',
 		z.tuple([socketIdSchema, z.number(), z.int().nonnegative()]),
@@ -42,7 +42,7 @@ export function listenForSolveEvents(client: SocketClient) {
 		},
 	);
 
-	onProtectedSocketEvent(
+	onPlayerEvent(
 		client,
 		'playerEndedSolve',
 		z.tuple([socketIdSchema, z.number(), z.number()]),

@@ -4,9 +4,9 @@ import {MatchContext} from '@/components/play/match/Match';
 import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import {Button} from '@/components/ui/button';
 import {updateSoloGameSolve} from '@/db/solves/update';
+import {isMatchGuest} from '@/shared/match/consts';
 import {MatchSolve} from '@/types/solve';
 import {cn} from '@/util/cn';
-import {useMe} from '@/util/hooks/useMe';
 import {getTimeString} from '@/util/time';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
@@ -26,14 +26,14 @@ export default function TargetTimes(props: Props) {
 
 	const gameContext = useContext(GameContext);
 	const matchContext = useContext(MatchContext);
-	const me = useMe();
+	const {playerId} = gameContext;
 
 	const {reverse} = props;
 	const match = matchContext?.match ?? undefined;
 	const {timeIndex, getSolveRowInfo, solves} = gameContext;
 
 	const opponent = match?.participants?.find(
-		(player) => player.user_id === selectedSolve?.user_id && player.user_id !== me.id,
+		(player) => player.user_id === selectedSolve?.user_id && player.user_id !== playerId,
 	)?.user;
 
 	const targetTimeCount = timeIndex + 1;
@@ -41,7 +41,7 @@ export default function TargetTimes(props: Props) {
 
 	for (let i = 0; i < targetTimeCount; i += 1) {
 		const {id, indexText, solveDescription, targetTime, solve, solveStatus} = getSolveRowInfo(
-			me.id,
+			playerId,
 			i,
 			solves,
 			match,
@@ -140,16 +140,15 @@ export default function TargetTimes(props: Props) {
 }
 
 export function PenaltyButtons({solve}: {solve: MatchSolve}) {
-	const {setSolves} = useContext(GameContext);
+	const {setSolves, playerId} = useContext(GameContext);
 	const context = useContext(MatchContext);
 	const match = context?.match;
-	const me = useMe();
 	const [saving, setSaving] = React.useState(false);
 	if (
 		match?.match_session?.rated ||
 		match?.ended_at ||
 		context?.spectating ||
-		solve.user_id !== me.id ||
+		solve.user_id !== playerId ||
 		solve.plus_two ||
 		solve.dnf
 	)
@@ -158,7 +157,13 @@ export function PenaltyButtons({solve}: {solve: MatchSolve}) {
 	async function apply(penalty: 'dnf' | 'plus_two') {
 		setSaving(true);
 		try {
-			if (match) {
+			if (match && isMatchGuest(playerId)) {
+				await trpc.match.guestSolve.mutate({
+					matchId: match.id,
+					sessionId: match.match_session_id,
+					change: {kind: 'penalty', solveId: solve.id, penalty},
+				});
+			} else if (match) {
 				await trpc.solve.applyMatchPenalty.mutate({
 					matchId: match.id,
 					solveId: solve.id,

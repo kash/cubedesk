@@ -9,6 +9,7 @@ import {getSafeRedirect} from '@/util/auth/login';
 import {getEventTypeName} from '@/util/cubes/util';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
+import {useOnline} from '@/util/hooks/useOnline';
 import {trpc} from '@/util/trpc';
 import {TRPCClientError} from '@trpc/client';
 import React, {createContext, useContext, useEffect, useRef, useState} from 'react';
@@ -30,13 +31,14 @@ export function DemoImportProvider({children}: {children: React.ReactNode}) {
 	const [pending, setPending] = useState<Pending | null>(null);
 	const me = useMe();
 	const appLoaded = useGeneral('app_loaded');
+	const online = useOnline();
 	const checkedLeftovers = useRef(false);
 
 	useEffect(() => {
 		if (
 			!me ||
 			!appLoaded ||
-			!navigator.onLine ||
+			!online ||
 			checkedLeftovers.current ||
 			window.location.pathname === '/account/danger-zone'
 		)
@@ -46,7 +48,7 @@ export function DemoImportProvider({children}: {children: React.ReactNode}) {
 			if (solves.length)
 				setPending((current) => current ?? {mode: 'login', redirect: null, solves});
 		});
-	}, [me, appLoaded]);
+	}, [me, appLoaded, online]);
 
 	async function complete(completion: Completion) {
 		const solves = await getDemoSolves();

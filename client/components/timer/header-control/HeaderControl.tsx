@@ -5,7 +5,7 @@ import GuestHeader from '@/components/layout/GuestHeader';
 import CreateNewSession from '@/components/sessions/CreateNewSession';
 import SessionSwitcher from '@/components/sessions/SessionPicker';
 import StackMatPicker from '@/components/settings/stackmat-picker/StackMatPicker';
-import {smartCubeSelected, smartTimerSelected} from '@/components/timer/helpers/util';
+import {smartCubeSelected} from '@/components/timer/helpers/util';
 import {useTimerContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
@@ -84,7 +84,7 @@ export default function HeaderControl() {
 	const compactInput = mobileMode || (!me && shortLandscape);
 	const {manualEntry} = context;
 	const inspection = useSettings('inspection');
-	const timerType = useSettings('timer_type');
+	const {timerType} = context;
 
 	const fullscreen = useFullscreen();
 
@@ -119,7 +119,7 @@ export default function HeaderControl() {
 	});
 
 	let manualDisabled = false;
-	if (smartCubeSelected(context) || smartTimerSelected()) {
+	if (smartCubeSelected(context) || timerType === 'smarttimer') {
 		manualDisabled = true;
 	}
 
@@ -291,7 +291,7 @@ export default function HeaderControl() {
 		/>
 	);
 
-	const showGuestHeader = !me && !focusMode && !incognito;
+	const showGuestHeader = !me && !focusMode && !isGame && !incognito;
 	const timerControls = (
 		<TooltipProvider>
 			<div className="flex items-center">

@@ -14,6 +14,7 @@ import {checkForWorst} from '@/db/solves/stats/solves/worst';
 import {sanitizeSolve} from '@/shared/solve';
 import {MatchSolve, Solve} from '@/types/solve';
 import {emitEvent} from '@/util/event_handler';
+import {isOnline} from '@/util/online';
 import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 
@@ -28,7 +29,7 @@ export async function createSolveDb(solveInput: Solve) {
 
 	if (solve.demo_mode) {
 		saveDemoSolve(stored);
-		if (navigator.onLine) await createDemoSolve();
+		if (isOnline()) await createDemoSolve();
 		return;
 	}
 

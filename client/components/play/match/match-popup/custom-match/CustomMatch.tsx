@@ -37,6 +37,12 @@ export default function CustomMatch({match, event, target, players}: Props) {
 					</Button>
 				</div>
 			</div>
+			{players === 2 && (
+				<p className="text-text/70 text-sm">
+					Your friend can open the player link as a guest. Join the match to start racing
+					together.
+				</p>
+			)}
 			<div className="grid gap-2">
 				<CopyText text={link} buttonProps={{children: 'Copy player link', size: 'lg'}} />
 				{match.spectate_code && (

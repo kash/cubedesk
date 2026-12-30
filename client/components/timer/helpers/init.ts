@@ -5,6 +5,7 @@ import {createSessionDb} from '@/db/sessions/update';
 import {getSetting} from '@/db/settings/query';
 import {setSetting} from '@/db/settings/update';
 import {getEventTypeInfoById} from '@/util/cubes/util';
+import {isOnline} from '@/util/online';
 
 // Creates session if none exist already
 export async function initTimer({inDialog, demoMode}: Pick<TimerProps, 'inDialog' | 'demoMode'>) {
@@ -31,7 +32,7 @@ export async function initTimer({inDialog, demoMode}: Pick<TimerProps, 'inDialog
 		await waitForSolveSync();
 		const currentSessionId = getSetting('session_id');
 		if (!currentSessionId || !fetchSessionById(currentSessionId)) {
-			if (!navigator.onLine) {
+			if (!isOnline()) {
 				const existing = fetchSessions()[0];
 				if (existing) setSetting('session_id', existing.id);
 				return;

@@ -13,7 +13,7 @@ import {
 	SmartCubeProtocol,
 } from '@/util/smart-cube/connection';
 import {readMacAddress} from '@/util/smart-cube/mac';
-import {SmartPuzzle} from '@/util/smart-cube/puzzle';
+import {smartCubePuzzleFromName, SmartPuzzle} from '@/util/smart-cube/puzzle';
 
 /** Company Identifier Codes GAN cubes may advertise with, every value from 0x0001 to 0xFF01 */
 export const GAN_CIC_LIST = Array.from({length: 256}, (_, i) => (i << 8) | 0x01);
@@ -55,11 +55,11 @@ const GAN_251_ENCRYPTION_KEY: EncryptionKey = {
 
 /** GAN 2x2 cubes can only be told apart by name, e.g. gan251ui_ or ganic251_ */
 function isGan2x2(device: BluetoothDevice) {
-	return /^gan(251ui|ic251)/i.test(device.name ?? '');
+	return ganPuzzle(device) === '222';
 }
 
 export function ganPuzzle(device: BluetoothDevice): SmartPuzzle {
-	return isGan2x2(device) ? '222' : '333';
+	return smartCubePuzzleFromName(device.name);
 }
 
 const GAN_PROTOCOLS: SmartCubeProtocol[] = [

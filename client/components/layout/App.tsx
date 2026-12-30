@@ -14,6 +14,7 @@ import {loadTimerFont} from '@/util/fonts/timer_font';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
+import {isOnline, onReconnect} from '@/util/online';
 import {initPageTitleBlink} from '@/util/page_title_blink';
 import {initSocketIO} from '@/util/socket/socketio';
 import {whenIdle} from '@/util/when_idle';
@@ -40,8 +41,8 @@ function startAppData(me: UserAccount, dispatch: Dispatch<any>, callback: () => 
 	}
 	appDataStarted = true;
 
-	if (navigator.onLine) initSocketIO();
-	else window.addEventListener('online', initSocketIO, {once: true});
+	if (isOnline()) initSocketIO();
+	else onReconnect(initSocketIO);
 	initAppData(me, dispatch, callback);
 }
 

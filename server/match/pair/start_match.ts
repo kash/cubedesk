@@ -1,5 +1,6 @@
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
+import {allowsGuests, playerFields} from '@/server/match/guest';
 import {getSocketIO} from '@/server/match/init';
 import {getMatchPlayersRoomName} from '@/server/match/match';
 import {finishSearch} from '@/server/match/pair/search';
@@ -9,7 +10,7 @@ import {
 	DetailedClientInfo,
 	differentScramblers,
 	getClientsInRoom,
-	getUserFromClient,
+	getMatchPlayerFromClient,
 	joinRoom,
 	leaveAllMatchRooms,
 	leaveRoom,
@@ -18,7 +19,7 @@ import {
 import {createMatch, startMatch} from '@/server/models/match';
 import {lockMatchPlayers} from '@/server/models/match_participation';
 import {logger} from '@/server/services/logger';
-import {GameType} from '@/shared/match/consts';
+import {GameType, isMatchGuest} from '@/shared/match/consts';
 import {GameOptionsInput, Match, MatchSession} from '@/types/match';
 
 export async function pairPlayersInRoom(
@@ -50,9 +51,19 @@ export async function pairPlayersInRoom(
 	}
 
 	const playerIds = clientsToAddToMatch.map(({user}) => user.id);
+	const accountIds = playerIds.filter((id) => !isMatchGuest(id));
+	if (
+		accountIds.length !== playerIds.length &&
+		(!existingSession ||
+			!allowsGuests(existingSession) ||
+			accountIds.length !== 1 ||
+			accountIds[0] !== existingSession.created_by_id)
+	)
+		return false;
+
 	const match = await getPrisma()
 		.$transaction(async (tx) => {
-			if (!(await lockMatchPlayers(tx, playerIds))) {
+			if (!(await lockMatchPlayers(tx, accountIds))) {
 				return null;
 			}
 
@@ -92,7 +103,7 @@ export async function pairPlayersInRoom(
 				await finishSearch(tx, Prisma.sql`id = ANY(${lobbyIds})`, 'started', matchId);
 			}
 			await tx.matchParticipant.createMany({
-				data: playerIds.map((userId) => ({match_id: matchId, user_id: userId})),
+				data: playerIds.map((userId) => ({match_id: matchId, ...playerFields(userId)})),
 				skipDuplicates: true,
 			});
 			return pairedMatch;
@@ -137,9 +148,10 @@ async function joinMatchRoom(match: Match, clientsToAddToMatch: DetailedClientIn
 	}
 
 	for (const client of await getClientsInRoom(matchRoomName)) {
-		const user = await getUserFromClient(client);
+		const user = await getMatchPlayerFromClient(client);
 		if (!user || !playerIds.has(user.id)) {
 			leaveRoom(client, matchRoomName);
+			if (client.data.guest) getSocketIO().to(client.id).emit('matchUnavailable');
 		}
 	}
 }
@@ -164,7 +176,7 @@ async function getClientsToAddToMatchFromRoom(
 			break;
 		}
 
-		const user = await getUserFromClient(client);
+		const user = await getMatchPlayerFromClient(client);
 		if (!user || clientsToAddToMatch.some((added) => added.user.id === user.id)) {
 			continue;
 		}

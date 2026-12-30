@@ -1,5 +1,6 @@
-import {DocParagraph as Paragraph} from '@/components/docs/prose';
+import {DocLink, DocParagraph as Paragraph} from '@/components/docs/prose';
 import SocialIcon from '@/components/layout/nav/SocialIcon';
+import {PLAY_PATH} from '@/components/play/helpers/links';
 import {resourceUri} from '@/util/storage';
 import React from 'react';
 
@@ -91,13 +92,18 @@ export default function About() {
 				internet. Thank you for being here, and I hope you enjoy using this free timer.
 			</Paragraph>
 
+			<Paragraph>
+				Want to race a friend? <DocLink to={PLAY_PATH}>Play 1v1</DocLink> on the same
+				scrambles, live. Your friend can join with just a link.
+			</Paragraph>
+
 			<div className="flex flex-col gap-3">
 				<Paragraph>
 					<a
 						href="/user/kash"
 						target="_blank"
 						rel="noopener noreferrer"
-						className="hover:text-text decoration-text/30 font-mono font-normal text-inherit underline underline-offset-4 transition-colors"
+						className="hover:text-text decoration-text/30 font-sans font-normal text-inherit underline underline-offset-4 transition-colors"
 					>
 						@kash
 					</a>
