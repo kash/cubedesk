@@ -1,4 +1,5 @@
 import {getPrisma} from '@/server/database';
+import {playerFields} from '@/server/match/guest';
 import {userExistsInMatch} from '@/server/match/match';
 import {getMatchById} from '@/server/models/match';
 import {MATCH_TYPES} from '@/shared/match/consts';
@@ -38,12 +39,10 @@ export async function getParticipantMatchRef(
 		return null;
 	}
 
-	const participant = await getPrisma().matchParticipant.findUnique({
+	const participant = await getPrisma().matchParticipant.findFirst({
 		where: {
-			match_id_user_id: {
-				match_id: matchId,
-				user_id: user.id,
-			},
+			match_id: matchId,
+			...playerFields(user.id),
 			match: {
 				match_session: {
 					match_type: {in: [...MATCH_TYPES]},

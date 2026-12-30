@@ -58,12 +58,15 @@ export default function MobileNav() {
 					<ActionMenu
 						icon={<List />}
 						openLeft
-						options={NAV_LINKS.map((link) => ({
-							link: link.link,
-							text: link.name,
-							icon: link.icon,
-							disabled: link.match.test(match.path),
-						}))}
+						options={NAV_LINKS.map(({link, name, icon: Icon, match: pattern}) => {
+							const selected = pattern.test(match.path);
+							return {
+								link,
+								text: name,
+								icon: <Icon selected={selected} />,
+								disabled: selected,
+							};
+						})}
 					/>
 					<RecapNavCard collapsed />
 				</div>

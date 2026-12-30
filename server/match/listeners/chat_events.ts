@@ -1,7 +1,7 @@
 import {MatchConst} from '@/client/shared/match/consts';
 import {getParticipantMatchRef} from '@/server/match/authorization';
 import {SocketClient} from '@/server/match/init';
-import {onProtectedSocketEvent, socketIdSchema} from '@/server/match/socket_event';
+import {onPlayerEvent, socketIdSchema} from '@/server/match/socket_event';
 import {emitMatchUpdate} from '@/server/match/update/send';
 import {createChatMessage} from '@/server/models/chat_message';
 import {allowRequest} from '@/server/services/rate_limit';
@@ -16,7 +16,7 @@ const chatMessageSchema = z.object({
 });
 
 export function listenForChatEvents(client: SocketClient) {
-	onProtectedSocketEvent(
+	onPlayerEvent(
 		client,
 		'playerSentChatMessage',
 		z.tuple([chatMessageSchema]),

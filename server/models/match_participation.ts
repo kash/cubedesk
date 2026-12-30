@@ -8,7 +8,7 @@ export const completedMatchResult = {
 	match: {
 		ended_at: {not: null},
 		aborted: false,
-		OR: [{winner_id: {not: null}}, {winner_deleted: true}],
+		OR: [{winner_id: {not: null}}, {guest_winner_id: {not: null}}, {winner_deleted: true}],
 	},
 } satisfies Prisma.MatchParticipantWhereInput;
 

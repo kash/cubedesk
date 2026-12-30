@@ -27,6 +27,7 @@ export type LobbyUpdate =
 	  ));
 
 export interface ServerToClientEvents extends OverlayServerEvents {
+	matchUnavailable: () => void;
 	lobbyUpdate: (update: LobbyUpdate) => void;
 	opponentStartedSolve: (opponent: PublicUserAccount, startedAtUnix: number) => void;
 	opponentEndedSolve: (

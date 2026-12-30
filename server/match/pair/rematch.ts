@@ -3,7 +3,7 @@ import {getPrisma} from '@/server/database';
 import {getMatchTypeByMatch} from '@/server/match/init';
 import {getRematchRoomName} from '@/server/match/match';
 import {pairPlayersInRoom} from '@/server/match/pair/start_match';
-import {getClientsInRoom, getUserFromClient, SocketType} from '@/server/match/util';
+import {getClientsInRoom, getMatchPlayerFromClient, SocketType} from '@/server/match/util';
 import {logger} from '@/server/services/logger';
 import {acquireRedisLock, createRedisKey, RedisNamespace} from '@/server/services/redis';
 import {FullMatch} from '@/types/match';
@@ -14,7 +14,7 @@ export async function rematchPlayers(match: FullMatch) {
 
 	const clientsByUserId = new Map<string, SocketType>();
 	for (const client of clientsInRoom) {
-		const user = await getUserFromClient(client);
+		const user = await getMatchPlayerFromClient(client);
 		if (user && playerIds.has(user.id) && !clientsByUserId.has(user.id)) {
 			clientsByUserId.set(user.id, client);
 		}

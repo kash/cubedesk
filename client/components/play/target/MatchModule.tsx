@@ -3,54 +3,27 @@ import {GameContext} from '@/components/play/game/Game';
 import {MatchContext} from '@/components/play/match/Match';
 import Challengers from '@/components/play/target/challengers/Challengers';
 import {Button} from '@/components/ui/button';
-import {useMe} from '@/util/hooks/useMe';
-import React, {ReactNode, useContext} from 'react';
+import React, {useContext} from 'react';
 
 // Center module that shows game/match status
 export default function MatchModule() {
 	const gameContext = useContext(GameContext);
 	const matchContext = useContext(MatchContext);
-	const me = useMe();
+	const {playerId} = gameContext;
 
 	const {matchOpen, retrySolve, solves, getPlayerStatusInfo, timeIndex} = gameContext;
 	const playerStatus = getPlayerStatusInfo(
-		me.id,
+		playerId,
 		timeIndex,
 		solves,
 		matchContext?.match ?? undefined,
 	);
-	const status = playerStatus.status;
-
-	let timeAlert: ReactNode;
-	let retryAlert: ReactNode = null;
-
-	switch (status) {
-		case PlayerStatus.Lost: {
-			timeAlert = (
-				<span className="bg-error mt-2.5 rounded-[15px] px-3.5 py-1 text-[0.9rem] font-medium text-white">
-					You completed {solves.length} solve{solves.length === 1 ? '' : 's'}
-				</span>
-			);
-
-			// Can't retry solves in multiplayer
-			if (!matchOpen) {
-				retryAlert = (
-					<Button variant="secondary" onClick={retrySolve}>
-						{'Retry failed solve'}
-					</Button>
-				);
-			}
-			break;
-		}
-		case PlayerStatus.Won: {
-			timeAlert = (
-				<span className="bg-success mt-2.5 rounded-[15px] px-3.5 py-1 text-[0.9rem] font-medium text-white">
-					Congrats! You won!
-				</span>
-			);
-			break;
-		}
-	}
+	const retryAlert =
+		playerStatus.status === PlayerStatus.Lost && !matchOpen ? (
+			<Button variant="secondary" onClick={retrySolve}>
+				Retry failed solve
+			</Button>
+		) : null;
 
 	return (
 		<div className="relative box-border grid h-full grid-rows-[40px_1fr] items-center">

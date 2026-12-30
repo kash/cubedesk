@@ -1,5 +1,7 @@
 import {MatchConst} from '@/client/shared/match/consts';
 import {getPrisma} from '@/server/database';
+import {canJoinAsGuest, guestCookie, guestPlayerId} from '@/server/match/guest';
+import {writeGuestSolve} from '@/server/match/update/solve';
 import {createGameOptions} from '@/server/models/game_options';
 import {
 	createMatch,
@@ -9,10 +11,11 @@ import {
 } from '@/server/models/match';
 import {getRankedOverview} from '@/server/models/match_participation';
 import {createMatchSession} from '@/server/models/match_session';
-import {protectedProcedure, router} from '@/server/trpc/trpc';
+import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {MATCH_TYPES} from '@/shared/match/consts';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {TRPCError} from '@trpc/server';
+import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 
 export const matchRouter = router({
@@ -26,6 +29,58 @@ export const matchRouter = router({
 	}),
 
 	rankedOverview: protectedProcedure.query(({ctx}) => getRankedOverview(ctx.user.id)),
+
+	guestInvite: publicProcedure
+		.input(z.object({code: z.string().min(1).max(100)}))
+		.mutation(async ({ctx, input}) => {
+			if (ctx.user) throw new TRPCError({code: 'FORBIDDEN'});
+			const match = await getMatchByLinkCode(input.code, true);
+			if (!match) return null;
+			const cookie = z.uuid().safeParse(ctx.req.cookies[guestCookie]);
+			const token = cookie.success ? cookie.data : randomUUID();
+			const playerId = guestPlayerId(token, match.match_session_id);
+			if (!playerId || !canJoinAsGuest(match, playerId)) return null;
+
+			ctx.res.cookie(guestCookie, token, {
+				httpOnly: true,
+				secure: ctx.req.secure || process.env.NODE_ENV === 'production',
+				sameSite: 'lax',
+				path: '/',
+				maxAge: 86400 * 1000,
+			});
+			return {playerId, match: getVisibleMatch(match, playerId)};
+		}),
+
+	guestSolve: publicProcedure
+		.input(
+			z.object({
+				matchId: z.string().min(1).max(100),
+				sessionId: z.string().min(1).max(100),
+				change: z.discriminatedUnion('kind', [
+					z.object({
+						kind: z.literal('create'),
+						round: z.int().nonnegative(),
+						solve: z.object({
+							time: z.number(),
+							raw_time: z.number(),
+							scramble: z.string().max(10000),
+							dnf: z.boolean(),
+							plus_two: z.boolean(),
+						}),
+					}),
+					z.object({
+						kind: z.literal('penalty'),
+						solveId: z.uuid(),
+						penalty: z.enum(['dnf', 'plus_two']),
+					}),
+				]),
+			}),
+		)
+		.mutation(({ctx, input}) => {
+			const id = guestPlayerId(ctx.req.cookies[guestCookie], input.sessionId);
+			if (ctx.user || !id) throw new TRPCError({code: 'FORBIDDEN'});
+			return writeGuestSolve(input.matchId, id, input.change);
+		}),
 
 	byLinkCode: protectedProcedure
 		.input(

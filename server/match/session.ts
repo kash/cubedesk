@@ -9,6 +9,7 @@ export type LobbyPace = {seconds: number; games: number};
 export type SocketData = {
 	session?: SessionClaims | null;
 	user?: PublicUserAccount;
+	guest?: PublicUserAccount;
 	lobbyPace?: LobbyPace;
 };
 

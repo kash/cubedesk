@@ -273,7 +273,7 @@ export default function HeaderControl() {
 		);
 	}
 
-	const showGuestHeader = !me && !focusMode;
+	const showGuestHeader = !me && !focusMode && !isGame;
 	const timerControls = (
 		<>
 			{compactInput && !isGame && (

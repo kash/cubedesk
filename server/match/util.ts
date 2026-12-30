@@ -66,7 +66,7 @@ export async function getClientById(id: string): Promise<SocketType | null> {
 }
 
 export async function getDetailedClientInfo(client: SocketType): Promise<DetailedClientInfo> {
-	const user = await getUserFromClient(client);
+	const user = await getMatchPlayerFromClient(client);
 	if (!user) {
 		throw new Error(`No user found for client ${client.id}`);
 	}
@@ -89,6 +89,10 @@ export function joinRoom(client: SocketType, room: string) {
 export function leaveRoom(client: SocketType, room: string) {
 	getSocketIO().in(client.id).socketsLeave(room);
 	client.leave(room);
+}
+
+export async function getMatchPlayerFromClient(client: SocketType) {
+	return client.data.guest ?? getUserFromClient(client);
 }
 
 export async function getUserFromClient(client: SocketType): Promise<PublicUserAccount | null> {

@@ -6,6 +6,7 @@ import {pairPlayersInRoom} from '@/server/match/pair/start_match';
 import {sendMatchUpdateById} from '@/server/match/update/standings';
 import {getClientsInRoom, getUsersInRoom, isClientInRoom, joinRoom} from '@/server/match/util';
 import {lockActiveMatch} from '@/server/models/match';
+import {isMatchGuest} from '@/shared/match/consts';
 import {FullMatch} from '@/types/match';
 import {PublicUserAccount} from '@/types/user';
 import {Socket} from 'socket.io';
@@ -47,13 +48,27 @@ export async function matchPlayersInCustomMatch(
 	const waitingUserIds = new Set(
 		(await getUsersInRoom(matchRoomName)).map((waiting) => waiting.id),
 	);
-	if (!waitingUserIds.has(user.id) && waitingUserIds.size >= match.match_session.max_players) {
+	const host = match.match_session.created_by_id;
+	const guestWaiting = [...waitingUserIds].some(isMatchGuest);
+	const full = waitingUserIds.size >= match.match_session.max_players;
+	const otherInvitee = [...waitingUserIds].some((id) => id !== host && id !== user.id);
+	if (
+		!waitingUserIds.has(user.id) &&
+		(guestWaiting ? user.id !== host : full || (isMatchGuest(user.id) && otherInvitee))
+	) {
+		client.emit('matchUnavailable');
 		return;
 	}
 
 	joinRoom(client, matchRoomName);
 
 	const clients = await getClientsInRoom(matchRoomName);
+	if (clients.length > match.match_session.max_players && clients.some((c) => c.data.guest)) {
+		clients.sort(
+			(a, b) =>
+				Number(b.data.session?.user_id === host) - Number(a.data.session?.user_id === host),
+		);
+	}
 	const matchType = getMatchTypeByMatch(match);
 
 	const paired = await pairPlayersInRoom(matchType.params().eventName, clients, null, {

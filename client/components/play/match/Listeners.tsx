@@ -9,8 +9,6 @@ import {listenForMatchWarnings} from '@/components/play/match/events/warnings';
 import {useMatchContext} from '@/components/play/match/Match';
 import {getMatchScramble} from '@/components/timer/helpers/scramble';
 import {getEventTypeInfoById} from '@/util/cubes/util';
-import {useMe} from '@/util/hooks/useMe';
-import {toastError} from '@/util/toast';
 import React, {ReactNode, useContext, useEffect} from 'react';
 
 interface Props {
@@ -18,10 +16,9 @@ interface Props {
 }
 
 export default function Listeners(props: Props) {
-	const me = useMe();
 	const gameContext = useContext(GameContext);
 	const matchContext = useMatchContext();
-	const {solveIndex, matchLoaded, setScramble, match, eventType} = matchContext;
+	const {solveIndex, setScramble, match, eventType} = matchContext;
 	const matchId = match?.id;
 
 	useEffect(() => {
@@ -52,11 +49,9 @@ export default function Listeners(props: Props) {
 	listenForConnectEvent();
 	listenForJoinEvents();
 
-	setExistingMatchData(me, gameContext, matchContext).catch(() =>
-		toastError('Invalid match link'),
-	);
-
-	matchLoaded.current = true;
+	useEffect(() => {
+		setExistingMatchData(gameContext, matchContext);
+	}, [gameContext, matchContext]);
 
 	return <>{props.children}</>;
 }

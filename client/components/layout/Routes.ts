@@ -302,14 +302,14 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route('/community/friends/sent', App, Community, Friends),
 
 	// Play
-	route(PLAY_PATH, null, App, Play),
+	route(PLAY_PATH, null, App, Play, false),
 	route(DAILY_PATH, null, App, DailyScramble),
 	noIndex(route(getChallengeLink(':id'), null, App, Challenge, false)),
 	route(ELIMINATION_PATH, App, PlayWrapper, Elimination),
 	routeRedirect(`${ELIMINATION_PATH}/:linkCode`, ELIMINATION_PATH, 301),
 	routeRedirect('/play/head-to-head', PLAY_PATH, 301),
 	routeRedirect('/play/head-to-head/:linkCode', playMatchPath, 301),
-	route(playMatchPath, App, PlayWrapper, HeadToHead),
+	noIndex(route(playMatchPath, App, PlayWrapper, HeadToHead, false)),
 
 	// Admin
 	route('/admin/1v1', App, Admin, AdminDuels, true, false, true),

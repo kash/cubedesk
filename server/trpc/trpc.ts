@@ -18,6 +18,8 @@ const limits: Record<string, RateLimit> = {
 	'challenge.create': 'challengeCreate',
 	'challenge.start': 'challengeRound',
 	'challenge.join': 'matchLookup',
+	'match.guestInvite': 'matchLookup',
+	'match.guestSolve': 'challengeRound',
 	'match.byLinkCode': 'matchLookup',
 	'match.bySpectateCode': 'matchLookup',
 	'report.reportProfile': 'reports',

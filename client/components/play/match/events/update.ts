@@ -11,7 +11,6 @@ import {
 } from '@/components/timer/helpers/notification';
 import {triggerConfetti} from '@/components/timer/helpers/pb';
 import {emitEvent} from '@/util/event_handler';
-import {useMe} from '@/util/hooks/useMe';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 import {FlagCheckered, Hourglass, Trophy, Warning} from 'phosphor-react';
 import {useContext} from 'react';
@@ -19,7 +18,7 @@ import {useContext} from 'react';
 export function listenForMatchUpdates() {
 	const gameContext = useContext(GameContext);
 	const matchContext = useMatchContext();
-	const me = useMe();
+	const {playerId} = gameContext;
 	const {
 		watchingPlayerId,
 		spectating,
@@ -63,7 +62,7 @@ export function listenForMatchUpdates() {
 		let minSolves = Infinity;
 		let solveCount = Infinity;
 
-		let myId = me.id;
+		let myId = playerId;
 		if (watchingPlayerId.current) {
 			myId = watchingPlayerId.current;
 		} else if (spectating) {
@@ -123,7 +122,7 @@ export function listenForMatchUpdates() {
 
 		winnerId.current = stand.userId;
 
-		const isMe = stand.userId === me.id;
+		const isMe = stand.userId === playerId;
 		if (isMe) triggerConfetti();
 		displayTimerAlert({text: isMe ? 'You won!' : `${stand.username} won`, icon: Trophy});
 	}
