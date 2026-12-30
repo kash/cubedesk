@@ -1,6 +1,7 @@
 import {SocketConst} from '@/client/shared/socket_costs';
 import {SCRAMBLE_VERSION} from '@/shared/match/consts';
 import {ClientToServerEvents, ServerToClientEvents} from '@/shared/match/socketio.types';
+import {checkConnection, isOnline} from '@/util/online';
 import {toastError} from '@/util/toast';
 import {checkSession} from '@/util/trpc';
 import {io, Socket} from 'socket.io-client';
@@ -35,10 +36,11 @@ function onDisconnect(reason: Socket.DisconnectReason) {
 	if (isSocketConnected()) {
 		return;
 	}
+	if (isOnline()) void checkConnection();
 
 	setTimeout(() => {
 		// TODO FUTURE investigate this
-		if (navigator.onLine && socket && !socket.connected) {
+		if (isOnline() && socket && !socket.connected) {
 			toastError('Lost connection to server. Please check your connection to the Internet.');
 		}
 	}, SocketConst.CLIENT_RECONNECT_BEFORE_ALERT_TIMEOUT_MS);

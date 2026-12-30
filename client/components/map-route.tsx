@@ -8,6 +8,7 @@ import {
 } from '@/components/layout/Routes';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
+import {useOnline} from '@/util/hooks/useOnline';
 import {toastError} from '@/util/toast';
 import {whenIdle} from '@/util/when_idle';
 import React, {useEffect, useState} from 'react';
@@ -45,10 +46,11 @@ function renderPage(page: PageContext, routeProps: RouteComponentProps) {
 function usePreloadPages(page: PageContext | undefined) {
 	const me = useMe();
 	const appLoaded = useGeneral('app_loaded');
+	const online = useOnline();
 	const inApp = !!page && !page.standalone && (!!me || !page.renderBeforeAppLoad);
 
 	useEffect(() => {
-		if (pagesPreloaded || !appLoaded || !inApp || !navigator.onLine) {
+		if (pagesPreloaded || !appLoaded || !inApp || !online) {
 			return;
 		}
 		pagesPreloaded = true;
@@ -62,7 +64,7 @@ function usePreloadPages(page: PageContext | undefined) {
 		);
 
 		whenIdle(() => preloadPages(pages), 5000);
-	}, [appLoaded, inApp, me]);
+	}, [appLoaded, inApp, me, online]);
 }
 
 export function PageRoutes() {

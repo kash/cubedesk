@@ -2,6 +2,7 @@ import {getSettingsDb, SettingValue} from '@/db/settings/init';
 import {setLocalSettingValue} from '@/db/settings/local';
 import {AllSettings, getSetting} from '@/db/settings/query';
 import {emitEvent} from '@/util/event_handler';
+import {isOnline} from '@/util/online';
 import {snakeCase} from '@/util/strings/snakify';
 import {trpc} from '@/util/trpc';
 
@@ -39,7 +40,9 @@ export async function refreshSettings() {
 	}
 }
 
-type BoolSettingKeys = {[k in keyof AllSettings]: AllSettings[k] extends boolean ? k : never}[keyof AllSettings];
+type BoolSettingKeys = {
+	[k in keyof AllSettings]: AllSettings[k] extends boolean ? k : never;
+}[keyof AllSettings];
 type BoolSettingKey = {[k in BoolSettingKeys]: boolean};
 export function toggleSetting(key: keyof BoolSettingKey) {
 	const val = getSetting(key);
@@ -87,7 +90,7 @@ async function updatePartialSettings(payload: Partial<AllSettings>) {
 	emitSettingUpdateEvent(localSettingUpdates);
 
 	emitSettingUpdateEvent(apiSettingUpdates);
-	if (navigator.onLine) {
+	if (isOnline()) {
 		void setSettingApi(apiSettingUpdates).catch((error) => {
 			console.warn('Setting saved on this device only', error);
 		});

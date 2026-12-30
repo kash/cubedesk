@@ -45,7 +45,7 @@ export function getPracticeState() {
 		const settings = Object.fromEntries(account.keys.map((key: string) => [key, local[key]]));
 		return {
 			account: {me: {id: account.id, username: account.username}, friends: {}},
-			ssr: {app_bootstrap: {settings, statsModule: null}},
+			ssr: {fromCache: true, app_bootstrap: {settings, statsModule: null}},
 		};
 	} catch {
 		return {};
