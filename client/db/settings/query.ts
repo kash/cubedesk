@@ -23,6 +23,7 @@ export interface AllSettings {
 	zero_out_time_after_solve: boolean;
 	confirm_delete_solve: boolean;
 	use_space_with_smart_cube: boolean;
+	record_smart_cube_cases: boolean;
 	require_period_in_manual_time_entry: boolean;
 	beta_tester: boolean;
 	event_type: string;
@@ -76,6 +77,7 @@ const defaultSettings: AllSettings = {
 	zero_out_time_after_solve: false,
 	confirm_delete_solve: false,
 	use_space_with_smart_cube: false,
+	record_smart_cube_cases: true,
 	require_period_in_manual_time_entry: false,
 	beta_tester: false,
 	event_type: '333',

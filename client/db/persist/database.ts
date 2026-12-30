@@ -16,6 +16,7 @@ export interface PendingSolve {
 	solve: Solve | null;
 	create: boolean;
 	attempted: boolean;
+	skipTrainer?: boolean;
 	patch: Partial<Pick<Solve, 'dnf' | 'plus_two' | 'notes' | 'scramble'>>;
 }
 

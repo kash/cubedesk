@@ -2,6 +2,7 @@ import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {BULK_SYNC_TX, recordDeletions, withSyncRev} from '@/server/models/sync';
 import {publicUserInclude} from '@/server/models/user_account';
+import {prepareSmartSolve} from '@/server/util/solve/solve_method';
 import {generateId, generateUUID} from '@/shared/code';
 import {sanitizeSolve} from '@/shared/solve';
 import {Solve, SolveInput} from '@/types/solve';
@@ -27,6 +28,7 @@ export const miniSolveSelect = {
 	event_type: true,
 	session_id: true,
 	trainer_name: true,
+	source_solve_id: true,
 	bulk: true,
 	scramble: true,
 	from_timer: true,
@@ -76,6 +78,7 @@ export function getSolveByShareCode(shareCode: string) {
 		where: {share_code: shareCode},
 		select: {
 			...solveSummarySelect,
+			source_solve_id: true,
 			id: true,
 			user_id: true,
 			is_smart_cube: true,
@@ -198,8 +201,48 @@ export function insertSolve(
 	});
 }
 
+export async function insertPracticeSolve(
+	tx: Prisma.TransactionClient,
+	rev: number,
+	userId: string,
+	input: SolveInput,
+	skipTrainer = false,
+) {
+	const {solve, trainerCases} = prepareSmartSolve(input);
+	const saved = await insertSolve(tx, rev, userId, solve);
+	if (!saved.from_timer || saved.dnf || skipTrainer || !trainerCases.length) {
+		return {saved, recordedCases: false};
+	}
+
+	const settings = await tx.setting.findUnique({
+		where: {user_id: userId},
+		select: {record_smart_cube_cases: true},
+	});
+	if (settings?.record_smart_cube_cases === false) return {saved, recordedCases: false};
+
+	const end = Number(saved.ended_at) || saved.created_at.getTime();
+	await tx.solve.createMany({
+		data: trainerCases.map(({endOffsetMs, ...entry}) => ({
+			...entry,
+			user_id: userId,
+			source_solve_id: saved.id,
+			event_type: saved.event_type,
+			from_timer: false,
+			is_smart_cube: true,
+			smart_device_id: saved.smart_device_id,
+			started_at: end - endOffsetMs - Math.round(entry.time * 1000),
+			ended_at: end - endOffsetMs,
+			rev,
+		})),
+	});
+	return {saved, recordedCases: true};
+}
+
 export function createSolve(userId: string, input: SolveInput) {
-	return withSyncRev(userId, (tx, rev) => insertSolve(tx, rev, userId, input));
+	return withSyncRev(userId, async (tx, rev) => {
+		const {saved} = await insertPracticeSolve(tx, rev, userId, input);
+		return saved;
+	});
 }
 
 export function deleteSolve(solve: Pick<Solve, 'id' | 'user_id'>) {

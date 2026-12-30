@@ -32,6 +32,36 @@ export function fetchSingleSolve(
 	return solves[0];
 }
 
+export function getLinkedTrainerSolveIds(sourceIds: ReadonlySet<string>) {
+	const ids: string[] = [];
+	if (!sourceIds.size) return ids;
+	for (const solve of getSolveDb().all()) {
+		if (solve.source_solve_id && sourceIds.has(solve.source_solve_id)) ids.push(solve.id);
+	}
+	return ids;
+}
+
+let trainerCountsRevision = -1;
+let trainerCounts = new Map<string, Map<string, number>>();
+
+export function fetchTrainerSolveCounts(eventType: string) {
+	const db = getSolveDb();
+	if (trainerCountsRevision !== db.revision) {
+		trainerCounts = new Map();
+		for (const solve of db.all()) {
+			if (!solve.trainer_name) continue;
+			let counts = trainerCounts.get(solve.event_type);
+			if (!counts) {
+				counts = new Map();
+				trainerCounts.set(solve.event_type, counts);
+			}
+			counts.set(solve.trainer_name, (counts.get(solve.trainer_name) ?? 0) + 1);
+		}
+		trainerCountsRevision = db.revision;
+	}
+	return trainerCounts.get(eventType);
+}
+
 type EventTypeCount = {
 	event_type: string;
 	count: number;

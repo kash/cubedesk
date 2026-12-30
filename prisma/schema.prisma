@@ -386,6 +386,9 @@ model Solve {
   from_timer           Boolean           @default(true)
   game_session_id      String?
   training_session_id  String?
+  source_solve_id      String?
+  source_solve         Solve?            @relation("smart_trainer_solves", fields: [source_solve_id], references: [id], onDelete: Cascade)
+  trainer_solves       Solve[]           @relation("smart_trainer_solves")
   rev                  Int               @default(0)
   game_session         GameSession?      @relation(fields: [game_session_id], references: [id], onDelete: Cascade)
   match                Match?            @relation(fields: [match_id], references: [id], onDelete: Cascade)
@@ -401,6 +404,7 @@ model Solve {
   top_average_5        TopAverage[]      @relation("solve_5")
   top_solve            TopSolve[]
 
+  @@unique([source_solve_id, trainer_name], map: "solve_smart_trainer_case_key", where: raw("source_solve_id IS NOT NULL"))
   @@index([created_at])
   // These are empty on almost every solve, so only rows that have one are indexed
   @@index([match_id], map: "solve_match_id_present_idx", where: raw("match_id IS NOT NULL"))
@@ -1070,6 +1074,7 @@ model Setting {
   timer_decimal_points                Int               @default(2)
   beta_tester                         Boolean           @default(false)
   use_space_with_smart_cube           Boolean           @default(false)
+  record_smart_cube_cases             Boolean           @default(true)
   inspection_auto_start               Boolean           @default(false)
   stats_module_json                   String?
   custom_event_types                  CustomEventType[] @relation("custom_event_type_setting")

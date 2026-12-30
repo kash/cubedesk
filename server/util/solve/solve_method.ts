@@ -4,7 +4,7 @@ import {logger} from '@/server/services/logger';
 import {getMatchingOLLState, getMatchingPLLState} from '@/server/util/solve/ll_states';
 import {getLLState, reverseTurns} from '@/server/util/solve/turns';
 import {decodeSmartTurns, encodeSmartTurns, RecordedSmartTurn} from '@/shared/smart_turns';
-import {processSmartTurns, SmartTurn} from '@/util/smart_scramble';
+import {processSmartTurns, reverseScramble, SmartTurn} from '@/util/smart_scramble';
 import Cube from 'cubejs';
 
 export interface SolveStepData {
@@ -16,6 +16,7 @@ export interface SolveStepData {
 	tps: number;
 	turnsString: string;
 	turnCount: number;
+	endTurnIndex: number;
 	time: number;
 	ollCaseKey?: string;
 	pllCaseKey?: string;
@@ -232,6 +233,7 @@ export function getSolveSteps(turns: RecordedSmartTurn[]) {
 			tps,
 			turnsString: processSmartTurns(moves, true).join(' '),
 			turnCount: moves.length,
+			endTurnIndex: turnsIndex,
 			time,
 			...(options || {}),
 		};
@@ -560,13 +562,23 @@ function stepSummary(name: string, step: SolveStepData): SolveStepSummary {
 }
 
 export function getSharedSolveAnalysis(
-	solve: Pick<Solve, 'event_type' | 'is_smart_cube' | 'smart_turns' | 'smart_turn_count' | 'raw_time' | 'inspection_time'>,
+	solve: Pick<
+		Solve,
+		| 'event_type'
+		| 'is_smart_cube'
+		| 'smart_turns'
+		| 'smart_turn_count'
+		| 'raw_time'
+		| 'inspection_time'
+		| 'source_solve_id'
+	>,
 ) {
 	if (!solve.is_smart_cube || !solve.smart_turns) return null;
 
 	try {
 		const turns = decodeSmartTurns(solve.smart_turns);
-		const steps = hasSolveSteps(solve.event_type) ? getSolveSteps(turns) : {};
+		const steps =
+			!solve.source_solve_id && hasSolveSteps(solve.event_type) ? getSolveSteps(turns) : {};
 		return {
 			solution: processSmartTurns(turns, true).join(' '),
 			smart_turns: encodeSmartTurns(turns),
@@ -589,8 +601,15 @@ export function getSolveMethodSteps(solve: {
 	event_type: string | null;
 	is_smart_cube: boolean;
 	smart_turns: string | null;
+	source_solve_id: string | null;
 }): SolveMethodStep[] {
-	if (!solve.is_smart_cube || !solve.smart_turns || !hasSolveSteps(solve.event_type)) return [];
+	if (
+		solve.source_solve_id ||
+		!solve.is_smart_cube ||
+		!solve.smart_turns ||
+		!hasSolveSteps(solve.event_type)
+	)
+		return [];
 
 	let steps: Record<string, SolveStepData | null>;
 	try {
@@ -620,16 +639,46 @@ export function getSolveMethodSteps(solve: {
 // Re-encodes turns compactly (older clients still send JSON) and flags the solve as a regular one if its turns or
 // 3x3 steps can't be reconstructed, so solve pages never show a broken smart solve
 export function prepareSmartSolve<
-	T extends {event_type?: string | null; is_smart_cube?: boolean | null; smart_turns?: string | null},
->(solve: T): T {
-	if (!solve.is_smart_cube) return solve;
+	T extends {
+		event_type?: string | null;
+		is_smart_cube?: boolean | null;
+		smart_turns?: string | null;
+	},
+>(solve: T): {solve: T; trainerCases: ReturnType<typeof getTrainerCases>} {
+	if (!solve.is_smart_cube) return {solve, trainerCases: []};
 
 	try {
 		const turns = decodeSmartTurns(solve.smart_turns ?? '');
-		if (hasSolveSteps(solve.event_type)) getSolveSteps(turns);
-		return {...solve, smart_turns: encodeSmartTurns(turns)};
+		const trainerCases = hasSolveSteps(solve.event_type) ? getTrainerCases(turns) : [];
+		return {solve: {...solve, smart_turns: encodeSmartTurns(turns)}, trainerCases};
 	} catch (e) {
 		logger.warn('Failed to reconstruct smart cube solve steps', {error: e});
-		return {...solve, is_smart_cube: false};
+		return {solve: {...solve, is_smart_cube: false}, trainerCases: []};
 	}
+}
+
+function getTrainerCases(turns: RecordedSmartTurn[]) {
+	const {oll, pll} = getSolveSteps(turns);
+	return [oll, pll].flatMap((step) => {
+		const key = step?.ollCaseKey ?? step?.pllCaseKey;
+		if (!step || !key || step.skipped) return [];
+
+		const end = step.endTurnIndex + 1;
+		const moves = turns.slice(end - step.turnCount, end);
+		const completedAt = turns[step.endTurnIndex].completedAt;
+		const executionTime = (completedAt - moves[0].completedAt) / 1000;
+		if (executionTime <= 0) return [];
+
+		return [
+			{
+				endOffsetMs: turns.at(-1)!.completedAt - completedAt,
+				trainer_name: key,
+				time: executionTime,
+				raw_time: executionTime,
+				scramble: reverseScramble(moves.map(({turn}) => turn)).join(' '),
+				smart_turns: encodeSmartTurns(moves),
+				smart_turn_count: step.turnCount,
+			},
+		];
+	});
 }

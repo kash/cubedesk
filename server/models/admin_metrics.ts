@@ -42,7 +42,7 @@ export function adminMetricsRangeQueries(start: Date, end: Date) {
 	return {
 		solveTotals: Prisma.sql`SELECT count(*) FILTER (WHERE NOT bulk) AS registered,
 			count(*) FILTER (WHERE bulk) AS imported FROM solve
-			WHERE created_at >= ${start} AND created_at < ${end}`,
+			WHERE source_solve_id IS NULL AND created_at >= ${start} AND created_at < ${end}`,
 		demoTotal: Prisma.sql`SELECT count(*) AS count FROM demo_solve
 			WHERE created_at >= ${start} AND created_at < ${end}`,
 		accountTotal: Prisma.sql`SELECT count(*) AS count FROM user_account
@@ -61,7 +61,7 @@ export function adminMetricsRangeQueries(start: Date, end: Date) {
 					WHEN NULLIF(trainer_name, '') IS NOT NULL
 						OR NULLIF(training_session_id, '') IS NOT NULL THEN 'trainer'
 					WHEN from_timer THEN 'timer' ELSE 'other' END AS category
-				FROM solve WHERE created_at >= ${start} AND created_at < ${end}) AS grouped
+				FROM solve WHERE source_solve_id IS NULL AND created_at >= ${start} AND created_at < ${end}) AS grouped
 			GROUP BY 1, 2, 3, 4`,
 		demos: Prisma.sql`SELECT NULLIF(demo_session_id, '') AS session, count(*) AS solves
 			FROM demo_solve WHERE created_at >= ${start} AND created_at < ${end}
@@ -224,7 +224,7 @@ export async function buildAdminMetrics(
 				'solveTotals',
 				Prisma.sql`SELECT count(*) FILTER (WHERE NOT bulk) AS registered,
 					count(*) FILTER (WHERE bulk) AS imported
-					FROM solve WHERE created_at < ${until}`,
+					FROM solve WHERE source_solve_id IS NULL AND created_at < ${until}`,
 				{timeoutMs: SOLVE_TOTAL_TIMEOUT_MS},
 			);
 			return result ?? noTotals();

@@ -1,13 +1,13 @@
 import type {PrismaClient} from '@/generated/prisma/client';
-import {insertSolve} from '@/server/models/solve';
+import {insertPracticeSolve} from '@/server/models/solve';
 import {recordDeletions} from '@/server/models/sync';
-import {prepareSmartSolve} from '@/server/util/solve/solve_method';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 
 export const practiceChange = z.object({
 	id: z.string().min(1),
 	deleted: z.boolean(),
+	skipTrainer: z.boolean().optional(),
 	create: z
 		.object({
 			session_id: z.string().nullish(),
@@ -38,7 +38,7 @@ export const practiceChange = z.object({
 export async function syncPracticeChange(
 	db: PrismaClient,
 	userId: string,
-	{id, deleted, create, patch}: z.infer<typeof practiceChange>,
+	{id, deleted, create, patch, skipTrainer}: z.infer<typeof practiceChange>,
 ) {
 	return db.$transaction(async (tx) => {
 		const hash = randomUUID();
@@ -111,17 +111,18 @@ export async function syncPracticeChange(
 				select: {id: true},
 			}));
 
-		await insertSolve(
+		const {recordedCases} = await insertPracticeSolve(
 			tx,
 			rev,
 			userId,
-			prepareSmartSolve({
+			{
 				...create,
 				id,
 				session_id: destination.id,
 				smart_device_id: device ? device.id : null,
-			}),
+			},
+			skipTrainer,
 		);
-		return {hash, rev, refresh: !session};
+		return {hash, rev, refresh: !session || recordedCases};
 	});
 }

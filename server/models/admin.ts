@@ -40,7 +40,7 @@ async function getUserForAdminSummary(userId: string): Promise<UserAccountSummar
 		include: {
 			_count: {
 				select: {
-					solves: true,
+					solves: {where: {source_solve_id: null}},
 					reports_created: true,
 					reports_for: true,
 					profile_views: true,
@@ -96,6 +96,7 @@ async function getUserForAdminSolvesSummary(
 		where: {
 			user_id: userId,
 			dnf: false,
+			source_solve_id: null,
 			...where,
 		},
 	});

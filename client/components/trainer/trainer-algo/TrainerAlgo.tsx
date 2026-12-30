@@ -15,12 +15,14 @@ import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {deleteCustomTrainer} from '@/db/trainer/custom';
 import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {cn} from '@/util/cn';
+import {getBasicPlural} from '@/util/strings/plural';
 import {Stack, Trash} from 'phosphor-react';
 import React, {useMemo, useState} from 'react';
 import {Link} from 'react-router-dom';
 
 interface Props {
 	algoExt: TrainerAlgorithmExtended;
+	solveCount: number;
 }
 
 export default function TrainerAlgo(props: Props) {
@@ -71,8 +73,18 @@ export default function TrainerAlgo(props: Props) {
 					type="button"
 					className="focus-visible:outline-primary absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
 					onClick={openTrainer}
+					title={
+						props.solveCount > 0 ? getBasicPlural(props.solveCount, 'solve') : undefined
+					}
 					aria-label={`Train ${algo.name}`}
-				/>
+				>
+					{props.solveCount > 0 && (
+						<span
+							aria-hidden
+							className="absolute top-4 right-9 size-2 rounded-full bg-cyan-400/70"
+						/>
+					)}
+				</button>
 				<TrainerFavButton
 					algoExt={algoExt}
 					variant="ghost"
@@ -93,6 +105,7 @@ export default function TrainerAlgo(props: Props) {
 					<div
 						className={cn('flex w-full gap-4 pr-3', {
 							'items-start': !isList,
+							'pr-6': !isList && props.solveCount > 0,
 							'items-center pr-8': isList,
 						})}
 					>
