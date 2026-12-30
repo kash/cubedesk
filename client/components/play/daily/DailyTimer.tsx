@@ -13,6 +13,7 @@ import {toastError} from '@/util/toast';
 import {trpc} from '@/util/trpc';
 import {Clock} from 'phosphor-react';
 import React, {useEffect, useRef} from 'react';
+import './daily-timer.css';
 
 interface Props {
 	day: number;
@@ -53,7 +54,7 @@ export default function DailyTimer({day, attempt, offset, onClose, onFinish}: Pr
 				noPadding
 				hideCloseButton
 				aria-describedby={undefined}
-				className="overflow-y-auto border-0"
+				className="overflow-y-auto border-0 [view-transition-name:daily-timer]"
 			>
 				<SinglePlayerTitle>
 					<DailyScrambleIcon className="size-7" /> Daily 3×3
@@ -94,13 +95,13 @@ export default function DailyTimer({day, attempt, offset, onClose, onFinish}: Pr
 }
 
 function DailyExit() {
-	const {timeStartedAt} = useTimerContext();
-	return timeStartedAt ? null : <GameExitButton />;
+	const {timeStartedAt, finalTime} = useTimerContext();
+	return timeStartedAt || (finalTime ?? 0) > 0 ? null : <GameExitButton />;
 }
 
 function Hint() {
-	const {timeStartedAt} = useTimerContext();
-	return timeStartedAt ? null : <FirstSolveHint />;
+	const {timeStartedAt, finalTime} = useTimerContext();
+	return timeStartedAt || (finalTime ?? 0) > 0 ? null : <FirstSolveHint />;
 }
 
 function Preparation({
@@ -122,7 +123,11 @@ function Preparation({
 	}, [solving, finalTime, remaining, onExpire, onCancel]);
 
 	return (
-		<div className={cn('flex flex-col items-center gap-4', {invisible: solving})}>
+		<div
+			className={cn('flex flex-col items-center gap-4', {
+				invisible: solving || (finalTime ?? 0) > 0,
+			})}
+		>
 			<ScramblePreview className="size-[min(19dvh,10rem)]" />
 			<div
 				className={cn(

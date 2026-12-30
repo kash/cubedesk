@@ -1,0 +1,15 @@
+::view-transition-old(daily-timer) {
+	animation: daily-timer-out 450ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes daily-timer-out {
+	35% {
+		opacity: 1;
+		transform: scale(1);
+	}
+
+	to {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+}

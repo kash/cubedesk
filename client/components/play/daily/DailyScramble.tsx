@@ -11,6 +11,7 @@ import {getTimeString} from '@/util/time';
 import {toastError} from '@/util/toast';
 import {ArrowLeft, Clock, Play} from 'phosphor-react';
 import React, {useState} from 'react';
+import {flushSync} from 'react-dom';
 import {Link} from 'react-router-dom';
 
 export default function DailyScramble() {
@@ -83,6 +84,17 @@ function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 		onError: refresh,
 	});
 
+	function closeAfterSolve() {
+		if (
+			typeof document.startViewTransition !== 'function' ||
+			window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		) {
+			setOpen(false);
+			return;
+		}
+		document.startViewTransition(() => flushSync(() => setOpen(false)));
+	}
+
 	return (
 		<>
 			<section className="border-tmo-module/15 bg-tmo-module/[0.025] flex flex-col items-center gap-5 rounded-2xl border bg-linear-to-b from-sky-500/10 to-transparent px-5 py-8 text-center">
@@ -129,8 +141,8 @@ function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 					offset={offset}
 					onClose={() => refresh()}
 					onFinish={(result) => {
-						setOpen(false);
 						finish.mutate(result);
+						closeAfterSolve();
 					}}
 				/>
 			)}
