@@ -1,5 +1,9 @@
 // RFC 4180 records, including quoted newlines. Row numbers are logical CSV records.
-export function parseCsvRecords(text: string, maxRecords: number): string[][] {
+export function parseCsvRecords(
+	text: string,
+	maxRecords: number,
+	{delimiter = ',', literalQuotes = false} = {},
+): string[][] {
 	text = text.replace(/^\uFEFF/, '');
 	const records: string[][] = [];
 	let row: string[] = [],
@@ -19,7 +23,10 @@ export function parseCsvRecords(text: string, maxRecords: number): string[][] {
 		const char = text[i];
 		if (quoted) {
 			if (char === '"') {
-				if (text[i + 1] === '"') {
+				const next = text[i + 1];
+				if (literalQuotes && next && next !== delimiter && next !== '\r' && next !== '\n') {
+					field += char;
+				} else if (next === '"') {
 					field += '"';
 					i++;
 				} else {
@@ -29,7 +36,7 @@ export function parseCsvRecords(text: string, maxRecords: number): string[][] {
 			} else {
 				field += char;
 			}
-		} else if (char === ',') {
+		} else if (char === delimiter) {
 			row.push(field);
 			field = '';
 			closed = false;
