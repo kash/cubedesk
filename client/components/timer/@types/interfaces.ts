@@ -39,6 +39,12 @@ export interface TimerProps {
 	compact?: boolean;
 	onSwipe?: (action: TimerSwipe, context: ITimerContext) => void;
 	onWarmupTime?: (time: number) => void;
+	onToggleIncognito?: () => void;
+	incognito?: {
+		solves: Solve[];
+		addSolve: (solve: Solve) => void;
+		setEventType: (eventType: string) => void;
+	};
 	discordPrompt?: boolean;
 	demoMode?: boolean;
 	disabled?: boolean; // Disables the timer from starting

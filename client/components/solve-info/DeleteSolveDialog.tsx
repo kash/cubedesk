@@ -4,13 +4,13 @@ import {deleteSolveDb} from '@/db/solves/update';
 import {Solve} from '@/types/solve';
 import React, {useState} from 'react';
 
-export function useSolveDeletion(onDeleted?: () => void) {
+export function useSolveDeletion(onDeleted?: () => void, deleteSolve = deleteSolveDb) {
 	const [solve, setSolve] = useState<Solve | null>(null);
 	function requestDelete(target: Solve) {
 		if (getSetting('confirm_delete_solve')) {
 			setSolve(target);
 		} else {
-			deleteSolveDb(target);
+			deleteSolve(target);
 			onDeleted?.();
 		}
 	}
@@ -18,6 +18,7 @@ export function useSolveDeletion(onDeleted?: () => void) {
 		requestDelete,
 		dialogProps: {
 			solve,
+			deleteSolve,
 			onOpenChange: (open: boolean) => {
 				if (!open) setSolve(null);
 			},
@@ -28,10 +29,12 @@ export function useSolveDeletion(onDeleted?: () => void) {
 
 export default function DeleteSolveDialog({
 	solve,
+	deleteSolve = deleteSolveDb,
 	onOpenChange,
 	onDeleted,
 }: {
 	solve: Solve | null;
+	deleteSolve?: (solve: Solve) => void;
 	onOpenChange: (open: boolean) => void;
 	onDeleted?: () => void;
 }) {
@@ -44,7 +47,7 @@ export default function DeleteSolveDialog({
 			description="Are you sure you want to delete this solve?"
 			buttonText="Delete solve"
 			hideInput
-			triggerAction={async () => deleteSolveDb(solve)}
+			triggerAction={async () => deleteSolve(solve)}
 			onComplete={onDeleted}
 		/>
 	);

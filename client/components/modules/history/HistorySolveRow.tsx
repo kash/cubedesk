@@ -1,5 +1,4 @@
 import {useSolvePending} from '@/db/persist/practice';
-import {toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
 import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {getFullFormattedDate} from '@/util/dates';
@@ -10,6 +9,8 @@ import React, {ReactNode} from 'react';
 interface Props {
 	onOpenSolve: (solve: Solve | MatchSolve | PublishedSolve) => void;
 	onDeleteSolve: (solve: Solve) => void;
+	onToggleDnf: (solve: Solve) => void;
+	onTogglePlusTwo: (solve: Solve) => void;
 	index: number;
 	disabled?: boolean;
 	showDetails?: boolean;
@@ -56,7 +57,7 @@ export default function HistorySolveRow(props: Props) {
 				<button
 					type="button"
 					title="Plus two solve"
-					onClick={() => togglePlusTwoSolveDb(solve)}
+					onClick={() => props.onTogglePlusTwo(solve)}
 					aria-pressed={plusTwo}
 					className={cn(actionClass, {
 						[dimmedActionClass]: !plusTwo,
@@ -68,7 +69,7 @@ export default function HistorySolveRow(props: Props) {
 				<button
 					type="button"
 					title="DNF solve"
-					onClick={() => toggleDnfSolveDb(solve)}
+					onClick={() => props.onToggleDnf(solve)}
 					aria-pressed={dnf}
 					className={cn(actionClass, {
 						[dimmedActionClass]: !dnf,

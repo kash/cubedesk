@@ -29,6 +29,7 @@ export default function TimerScramble() {
 	const selection = useRef<{
 		eventType?: string;
 		sessionId: typeof sessionId;
+		incognito: boolean;
 		empty: boolean;
 	} | null>(null);
 	const eventType = context.eventType;
@@ -53,16 +54,20 @@ export default function TimerScramble() {
 
 	useEffect(() => {
 		const previous = selection.current;
+		const incognito = !!context.incognito;
 		const changed =
-			!previous || previous.eventType !== eventType || previous.sessionId !== sessionId;
+			!previous ||
+			previous.eventType !== eventType ||
+			previous.sessionId !== sessionId ||
+			(previous.incognito && !incognito);
 		const empty = !context.scramble && !editScramble && !timeStartedAt && !scrambleLocked;
-		if (!changed && previous.empty === empty) return;
-		selection.current = {eventType, sessionId, empty};
+		if (!changed && previous.empty === empty && previous.incognito === incognito) return;
+		selection.current = {eventType, sessionId, incognito, empty};
 		if (!changed && !empty) return;
 
 		if (context.customScrambleFunc) {
 			resetScramble(context);
-		} else if (lockedScramble && !timeStartedAt) {
+		} else if (lockedScramble && !incognito && !timeStartedAt) {
 			cancelScrambleReset();
 			setTimerParams({
 				scramble: lockedScramble,
@@ -101,7 +106,7 @@ export default function TimerScramble() {
 
 		const lockedScramble = scrambleLocked ? null : (scramble ?? null);
 
-		setSetting('locked_scramble', lockedScramble);
+		if (!context.incognito) setSetting('locked_scramble', lockedScramble);
 	}
 
 	function toggleEditScramble() {
@@ -164,7 +169,9 @@ export default function TimerScramble() {
 				<Button
 					variant="link"
 					className="h-auto p-0 [font-size:inherit]"
-					onClick={() => setEventType(smartCubePuzzle)}
+					onClick={() =>
+						(context.incognito?.setEventType ?? setEventType)(smartCubePuzzle)
+					}
 				>
 					Switch to {puzzleName}
 				</Button>

@@ -73,6 +73,11 @@ export function saveSolve(
 		...overrides,
 	};
 
+	if (context.incognito) {
+		context.incognito.addSolve(solveObject);
+		return;
+	}
+
 	if (onSolve) {
 		Promise.resolve(onSolve(solveObject)).catch(() => {
 			toastError('Could not save solve. Please check your connection.');

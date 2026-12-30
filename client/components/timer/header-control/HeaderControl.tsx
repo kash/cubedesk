@@ -7,6 +7,7 @@ import SessionSwitcher from '@/components/sessions/SessionPicker';
 import StackMatPicker from '@/components/settings/stackmat-picker/StackMatPicker';
 import {smartCubeSelected, smartTimerSelected} from '@/components/timer/helpers/util';
 import {useTimerContext} from '@/components/timer/Timer';
+import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {
@@ -29,6 +30,7 @@ import {
 	Bluetooth,
 	CrosshairSimple,
 	Cube,
+	Detective,
 	FrameCorners,
 	GearSix,
 	HandPointing,
@@ -51,7 +53,7 @@ export default function HeaderControl() {
 
 	const me = useMe();
 	const context = useTimerContext();
-	const {focusMode, eventType} = context;
+	const {focusMode, eventType, incognito, onToggleIncognito} = context;
 	const headerOptions = context.headerOptions || {};
 	const isGame = !!headerOptions.exitButton;
 
@@ -68,9 +70,7 @@ export default function HeaderControl() {
 		setCreateNewSessionDialog({});
 	}
 
-	function changeEventType(eventTypeId: string) {
-		setEventType(eventTypeId);
-	}
+	const changeEventType = incognito?.setEventType ?? setEventType;
 
 	function selectTimerType(timerType: AllSettings['timer_type']) {
 		setSetting('timer_type', timerType);
@@ -193,9 +193,10 @@ export default function HeaderControl() {
 		</div>
 	);
 
-	const sessionSwitcher = me && !focusMode && !headerOptions.hideSessionSelector && (
-		<SessionSwitcher searchable={!mobileMode} />
-	);
+	const sessionSwitcher = me &&
+		!incognito &&
+		!focusMode &&
+		!headerOptions.hideSessionSelector && <SessionSwitcher searchable={!mobileMode} />;
 
 	let timerMenu = (
 		<ActionMenu
@@ -217,6 +218,19 @@ export default function HeaderControl() {
 					icon: <CrosshairSimple />,
 				},
 				{
+					text: 'Incognito',
+					description:
+						'Practice without changing your stats. Solves disappear when you exit or refresh.',
+					on: !!incognito,
+					hidden: !onToggleIncognito,
+					disabled:
+						!!context.timeStartedAt ||
+						context.inInspection ||
+						!!context.spaceTimerStarted,
+					onClick: onToggleIncognito,
+					icon: <Detective />,
+				},
+				{
 					text: 'Inspection',
 					on: inspection,
 					hidden: headerOptions.hideInspection,
@@ -233,7 +247,7 @@ export default function HeaderControl() {
 				},
 				{
 					text: 'New Session',
-					hidden: headerOptions.hideNewSession || !me,
+					hidden: headerOptions.hideNewSession || !me || !!incognito,
 					onClick: toggleCreateNewSession,
 					icon: <Plus />,
 				},
@@ -288,11 +302,17 @@ export default function HeaderControl() {
 		<>
 			{isGame && timerControls}
 			{headerOptions.customHeadersLeft}
+			{incognito && (
+				<Badge variant="info" size="button" role="status" className="max-[360px]:px-2">
+					<Detective weight="fill" aria-hidden />
+					Incognito
+				</Badge>
+			)}
 			{sessionSwitcher}
 			{cubePicker}
 		</>
 	);
-	const aboutLink = showGuestHeader && (
+	const aboutLink = showGuestHeader && !incognito && (
 		<Link
 			to="/about"
 			className="text-text/60 hover:text-text focus-visible:outline-primary rounded-sm px-2 py-1 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -332,7 +352,8 @@ export default function HeaderControl() {
 						{
 							'!grid-cols-[auto_minmax(0,1fr)_auto]': !me && mobileMode,
 							'!grid-cols-[minmax(0,1fr)_auto_auto]': isGame,
-							'px-3': !!headerOptions.customHeadersLeft && mobileMode,
+							'px-3':
+								(!!headerOptions.customHeadersLeft || !!incognito) && mobileMode,
 							'short:p-2.5': !mobileMode,
 						},
 					)}

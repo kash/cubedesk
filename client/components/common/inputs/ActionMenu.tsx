@@ -18,6 +18,7 @@ import GenericInput, {GenericInputProps, InputProps} from './generic_input/Gener
 
 export interface ActionMenuOption {
 	text: string;
+	description?: string;
 	checkbox?: boolean;
 	radio?: boolean;
 	heading?: boolean;
@@ -140,7 +141,14 @@ export default function ActionMenu(props: ActionMenuProps) {
 										const body = (
 											<>
 												{option.icon}
-												<span className="flex-1">{option.text}</span>
+												<span className="flex-1">
+													{option.text}
+													{option.description && (
+														<span className="text-text/60 mt-0.5 block w-48 text-xs">
+															{option.description}
+														</span>
+													)}
+												</span>
 												{option.on && !option.checkbox && !option.radio && (
 													<Check className="size-4" />
 												)}

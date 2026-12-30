@@ -8,7 +8,7 @@ import React, {createContext, ReactNode, useCallback, useContext, useEffect, use
 
 const InlineNoticeContext = createContext<((delta: number) => void) | null>(null);
 
-function useSyncMessage() {
+function useSyncMessage(incognito = false) {
 	const state = useSolveSyncState();
 	const online = useOnline();
 	const pending = usePendingSolves();
@@ -19,9 +19,11 @@ function useSyncMessage() {
 		return (
 			<>
 				<WifiSlash className="size-4 shrink-0" aria-hidden />
-				{pending
-					? `Offline · ${count} waiting to sync`
-					: 'Offline · Solves saved on this device'}
+				{incognito
+					? 'Offline · Incognito solves are temporary'
+					: pending
+						? `Offline · ${count} waiting to sync`
+						: 'Offline · Solves saved on this device'}
 			</>
 		);
 	}
@@ -81,8 +83,8 @@ function SolveSyncPill() {
 	);
 }
 
-export function SolveSyncNotice() {
-	const message = useSyncMessage();
+export function SolveSyncNotice({incognito = false}: {incognito?: boolean}) {
+	const message = useSyncMessage(incognito);
 	const register = useContext(InlineNoticeContext);
 
 	useEffect(() => {

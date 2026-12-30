@@ -21,6 +21,11 @@ import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useTimerHotkeys} from '@/util/timer/hotkeys';
 
 interface Props {
+	temporary?: {
+		solves: Solve[];
+		setPenalty: (solve: Solve, penalty: Pick<Solve, 'dnf' | 'plus_two'>) => void;
+		deleteSolve: (solve: Solve) => void;
+	};
 	// Serialized rows come from tRPC payloads (Dates arrive as ISO strings)
 	solves?: Solve[] | Serialized<Solve>[] | PublishedSolve[] | MatchSolve[];
 	publicUser?: PublicUserAccount;
@@ -38,15 +43,16 @@ export default function History(props: Props) {
 		React.useState<React.ComponentProps<typeof SolveInfoDialog>['solve']>(null);
 	const dialogFallbackRef = React.useRef<HTMLDivElement>(null);
 
-	const deletion = useSolveDeletion();
-	const {
-		solves: parentSolves,
-		reverseOrder,
-		disabled,
-		filterOptions,
-		hotKeysEnabled,
-		listClassName,
-	} = props;
+	const {temporary} = props;
+	const deletion = useSolveDeletion(undefined, temporary?.deleteSolve);
+	const {reverseOrder, disabled, filterOptions, hotKeysEnabled, listClassName} = props;
+	const parentSolves = temporary?.solves ?? props.solves;
+	const toggleDnf = temporary
+		? (solve: Solve) => temporary.setPenalty(solve, {dnf: !solve.dnf, plus_two: false})
+		: toggleDnfSolveDb;
+	const togglePlusTwo = temporary
+		? (solve: Solve) => temporary.setPenalty(solve, {dnf: false, plus_two: !solve.plus_two})
+		: togglePlusTwoSolveDb;
 
 	const solveDbRevision = useSolveDb();
 	const dialogOpen = useAnyDialogOpen();
@@ -75,6 +81,8 @@ export default function History(props: Props) {
 			<HistorySolveRow
 				onOpenSolve={setSelectedSolve}
 				onDeleteSolve={deletion.requestDelete}
+				onToggleDnf={toggleDnf}
+				onTogglePlusTwo={togglePlusTwo}
 				disabled={disabled || !!props.publicUser}
 				key={'id' in solve ? solve.id : solveIndex}
 				index={displayIndex}
@@ -86,7 +94,7 @@ export default function History(props: Props) {
 	}
 
 	function getLastSolve() {
-		return fetchLastSolve(filterOptions);
+		return temporary ? temporary.solves[0] : fetchLastSolve(filterOptions);
 	}
 
 	// allow hotkey actions only when explicitly enabled and no any dialogs active
@@ -96,17 +104,19 @@ export default function History(props: Props) {
 
 	function okLastSolve() {
 		const lastSolve = getLastSolve();
-		if (isHotKeysEnabled() && lastSolve) setOkSolveDb(lastSolve);
+		if (!isHotKeysEnabled() || !lastSolve) return;
+		if (temporary) temporary.setPenalty(lastSolve, {dnf: false, plus_two: false});
+		else setOkSolveDb(lastSolve);
 	}
 
 	function dnfLastSolve() {
 		const lastSolve = getLastSolve();
-		if (isHotKeysEnabled() && lastSolve) toggleDnfSolveDb(lastSolve);
+		if (isHotKeysEnabled() && lastSolve) toggleDnf(lastSolve);
 	}
 
 	function plusTwoLastSolve() {
 		const lastSolve = getLastSolve();
-		if (isHotKeysEnabled() && lastSolve) togglePlusTwoSolveDb(lastSolve);
+		if (isHotKeysEnabled() && lastSolve) togglePlusTwo(lastSolve);
 	}
 
 	function deleteLastSolve() {
@@ -149,6 +159,7 @@ export default function History(props: Props) {
 			<DeleteSolveDialog {...deletion.dialogProps} />
 			<SolveInfoDialog
 				solve={selectedSolve}
+				localOnly={!!temporary}
 				publicUser={props.publicUser}
 				onOpenChange={(open) => {
 					if (!open) setSelectedSolve(null);

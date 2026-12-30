@@ -58,9 +58,11 @@ export default function TimeDisplay() {
 
 	useEffect(() => {
 		setShowFirstSolveHint(
-			!!context.demoMode && fetchDemoSolveCount(context.solvesFilter) === 0,
+			!!context.demoMode &&
+				!context.incognito &&
+				fetchDemoSolveCount(context.solvesFilter) === 0,
 		);
-	}, [context.demoMode, context.solvesFilter, solveDbVersion]);
+	}, [context.demoMode, context.incognito, context.solvesFilter, solveDbVersion]);
 
 	const mobileMode = useGeneral('mobile_mode');
 	const shortLandscape = useGeneral('short_landscape');
@@ -125,7 +127,7 @@ export default function TimeDisplay() {
 	}, []);
 
 	if (manualEntry && !timesOnDevice(timerType)) {
-		return <Manual />;
+		return <Manual key={context.incognito ? 'incognito' : 'regular'} />;
 	}
 
 	let timeStr;
@@ -144,6 +146,14 @@ export default function TimeDisplay() {
 		timeStr = '--:--';
 	} else if (solving && wholeSecondsWhenSolving) {
 		timeStr = getTimeString(Math.floor(time), 0);
+	} else if (
+		context.incognito &&
+		timerType === 'keyboard' &&
+		!solving &&
+		!zeroOutTimeAfterSolve
+	) {
+		const last = context.incognito.solves[0];
+		timeStr = getTimeString(last ?? 0) + (last?.plus_two && !last.dnf ? '+' : '');
 	} else {
 		timeStr = getTimeString(time);
 	}

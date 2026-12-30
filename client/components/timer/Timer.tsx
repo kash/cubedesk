@@ -61,6 +61,7 @@ export function useTimerContext(): ITimerContext {
 }
 
 export interface ITimerFooterContext {
+	incognito: boolean;
 	discordPrompt?: boolean;
 	timerLayout?: TimerLayoutPosition;
 	timerCustomFooterModules?: TimerCustomModuleOptions[];
@@ -150,8 +151,10 @@ export default function Timer(props: TimerProps) {
 	);
 
 	const timerStarted = !!context.timeStartedAt;
+	const incognito = !!context.incognito;
 	const footerContext = useMemo<ITimerFooterContext>(
 		() => ({
+			incognito,
 			discordPrompt: context.discordPrompt,
 			timerLayout: context.timerLayout,
 			timerCustomFooterModules: context.timerCustomFooterModules,
@@ -160,6 +163,7 @@ export default function Timer(props: TimerProps) {
 			solvesFilter: context.solvesFilter,
 		}),
 		[
+			incognito,
 			context.discordPrompt,
 			context.timerLayout,
 			context.timerCustomFooterModules,
@@ -317,7 +321,8 @@ export default function Timer(props: TimerProps) {
 			<>
 				{timeBar}
 				<div>
-					<SignupPrompt solvesFilter={context.solvesFilter} />
+					{!incognito && <SignupPrompt solvesFilter={context.solvesFilter} />}
+					{incognito && !context.focusMode && <SolveSyncNotice incognito />}
 					<div ref={setMobileNumpadSlot} />
 				</div>
 			</>
@@ -389,8 +394,10 @@ export default function Timer(props: TimerProps) {
 			{background}
 			{(sideLayout || context.focusMode) && (
 				<div className="absolute bottom-[calc(4px_+_env(safe-area-inset-bottom))] left-0 z-20 w-full">
-					{!mobileManualEntry && <SignupPrompt solvesFilter={context.solvesFilter} />}
-					<SolveSyncNotice />
+					{!mobileManualEntry && !incognito && (
+						<SignupPrompt solvesFilter={context.solvesFilter} />
+					)}
+					<SolveSyncNotice incognito={incognito} />
 					{context.discordPrompt && sideLayout && (
 						<div
 							className={cn({
