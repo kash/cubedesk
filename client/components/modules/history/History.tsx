@@ -16,6 +16,7 @@ import {fetchLastSolve, fetchSolves, FilterSolvesOptions} from '@/db/solves/quer
 import {Serialized} from '@/types/serialized';
 import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
+import {cn} from '@/util/cn';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useTimerHotkeys} from '@/util/timer/hotkeys';
 
@@ -28,6 +29,7 @@ interface Props {
 	reverseOrder?: boolean;
 	hotKeysEnabled?: boolean;
 	listClassName?: string;
+	showDetails?: boolean;
 }
 
 // TODO NOW hotkeys for History
@@ -76,6 +78,8 @@ export default function History(props: Props) {
 				disabled={disabled || !!props.publicUser}
 				key={'id' in solve ? solve.id : solveIndex}
 				index={displayIndex}
+				showDetails={props.showDetails}
+				showScramble={props.showDetails && solves.length > 1}
 				solve={solve}
 			/>
 		);
@@ -126,13 +130,9 @@ export default function History(props: Props) {
 			>
 				<div className="h-full w-full">
 					<div
-						className={[
-							'max-h-full overflow-auto',
-							listClassName,
-							!solves.length ? 'h-full' : '',
-						]
-							.filter(Boolean)
-							.join(' ')}
+						className={cn('max-h-full overflow-auto', listClassName, {
+							'h-full': !solves.length,
+						})}
 					>
 						{!solves.length ? (
 							<Empty text="No solves yet" centered />

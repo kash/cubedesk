@@ -6,17 +6,22 @@ import './scrambled-cube.css';
 
 export default React.memo(function ScrambledCube({
 	scramble,
+	size = 3,
 	className,
 }: {
 	scramble: string;
+	size?: number;
 	className: string;
 }) {
-	const faces = layoutCube(scramble, 3);
+	const faces = layoutCube(scramble, size);
 	if (!faces?.U || !faces.R) return null;
 
 	function face(stickers: string[], side: string) {
 		return (
-			<span className={cn('scramble-face', side)}>
+			<span
+				className={cn('scramble-face', side)}
+				style={{gridTemplateColumns: `repeat(${size}, 1fr)`}}
+			>
 				{stickers.map((color, index) => (
 					<span key={index} style={{backgroundColor: COLOR_MAP[color]}} />
 				))}

@@ -1,219 +1,158 @@
-import {reactState} from '@/@types/react';
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import {Button} from '@/components/ui/button';
 import {fetchSessionById} from '@/db/sessions/query';
-import {createSessionDb, deleteSessionDb, mergeSessionsDb} from '@/db/sessions/update';
+import {deleteSessionDb, mergeSessionsDb} from '@/db/sessions/update';
 import {setCurrentSession, setEventType} from '@/db/settings/update';
-import {fetchLastEventTypeForSession} from '@/db/solves/query';
-import {generateUUID} from '@/shared/code';
+import {fetchLastSolve} from '@/db/solves/query';
 import {Session as SessionSchema} from '@/types/session';
 import {cn} from '@/util/cn';
 import {getDateFromNow} from '@/util/dates';
-import {useSettings} from '@/util/hooks/useSettings';
 import {toastSuccess} from '@/util/toast';
-import {DotsSixVertical, DotsThree} from 'phosphor-react';
-import React, {CSSProperties, ReactNode} from 'react';
+import {useSortable} from '@dnd-kit/sortable';
+import {CSS} from '@dnd-kit/utilities';
+import {CheckCircle, DotsSixVertical, DotsThree, GitMerge, Trash} from 'phosphor-react';
+import React, {useState} from 'react';
 
 interface Props {
-	setSelectedSessionId: reactState<string>;
-	selectedSessionId: string;
 	session: SessionSchema;
-	selectSession: (e, id) => void;
-	style?: CSSProperties;
-	className?: string;
-	isDragging?: boolean;
-	refCallback?: (node: HTMLElement | null) => void;
-	dragHandleProps?: {
-		attributes: any;
-		listeners: any;
-		setActivatorNodeRef: (node: HTMLElement | null) => void;
-	};
+	count: number;
+	currentId: string;
+	selected: boolean;
+	onSelect: (id: string) => void;
+	sortable: boolean;
 }
 
-export default function Session(props: Props) {
-	const [confirmDialog, setConfirmDialog] = React.useState<React.ComponentProps<
-		typeof ConfirmDialog
-	> | null>(null);
-	const [confirmDialog2, setConfirmDialog2] = React.useState<React.ComponentProps<
-		typeof ConfirmDialog
-	> | null>(null);
-
-	const currentSessionId = useSettings('session_id');
-
+export default function Session({session, count, currentId, selected, onSelect, sortable}: Props) {
+	const [action, setAction] = useState<'merge' | 'delete' | null>(null);
 	const {
-		session,
-		selectedSessionId,
-		selectSession,
-		dragHandleProps,
-		refCallback,
-		style,
-		className,
+		attributes,
+		listeners,
+		setActivatorNodeRef,
+		setNodeRef,
+		transform,
+		transition,
 		isDragging,
-	} = props;
-
-	const currentSession = fetchSessionById(currentSessionId);
-	const sessionIsSelected = selectedSessionId === session.id;
-	const isCurrentSession = session.id === currentSessionId;
-
-	const lastEventType = fetchLastEventTypeForSession(session.id) || '333';
+	} = useSortable({id: session.id, disabled: !sortable});
+	const current = fetchSessionById(currentId);
+	const isCurrent = currentId === session.id;
+	const name = session.name || 'Untitled session';
+	const lastSolve = fetchLastSolve({session_id: session.id});
+	const merging = action === 'merge';
 
 	function makeCurrent() {
 		setCurrentSession(session.id);
-		setEventType(lastEventType);
+		setEventType(lastSolve?.event_type || '333');
 	}
 
-	async function mergeSessions() {
-		if (!currentSession) {
-			return;
-		}
-
-		setConfirmDialog({
-			title: 'Merge sessions',
-			description: `Be careful here. You are about to merge "${session.name}" into "${currentSession.name}". "${session.name}" will be deleted after the merge.`,
-			triggerAction: async () => {
-				await mergeSessionsDb(session.id, currentSessionId);
-				props.setSelectedSessionId(currentSessionId);
-			},
-			buttonText: 'Merge sessions',
-			buttonProps: {
-				variant: 'destructive',
-			},
-		});
-	}
-
-	async function deleteSession() {
-		async function triggerAction() {
-			const id = session.id;
-			const name = session.name;
-			let updatedSessionId = currentSessionId;
-			if (currentSessionId === id) {
-				const newId = generateUUID();
-
-				await createSessionDb({
-					name: 'New Session',
-					id: newId,
-				});
-
-				setCurrentSession(newId);
-				setEventType('333');
-
-				updatedSessionId = newId;
-			}
-
-			props.setSelectedSessionId(updatedSessionId);
+	async function confirmAction() {
+		if (isCurrent) return;
+		if (merging) {
+			if (!current) return;
+			await mergeSessionsDb(session.id, currentId);
+		} else {
 			await deleteSessionDb(session);
-			toastSuccess(`Successfully deleted session "${name}"`);
+			toastSuccess(`Deleted session "${name}"`);
 		}
-
-		setConfirmDialog2({
-			title: 'Delete session',
-			description: `Be careful here. You are about to delete "${session.name}." This action is irreversible.`,
-			triggerAction: triggerAction,
-			buttonText: 'Delete session',
-		});
-	}
-
-	let dropdown: ReactNode = null;
-
-	if (!isCurrentSession) {
-		dropdown = (
-			<ActionMenu
-				icon={<DotsThree size={18} />}
-				triggerProps={{
-					variant: 'ghost',
-					size: 'icon-sm',
-					'aria-label': `Actions for ${session.name}`,
-				}}
-				options={[
-					{
-						text: 'Make current',
-						onClick: makeCurrent,
-					},
-					{
-						text: 'Merge session',
-						onClick: mergeSessions,
-					},
-					{
-						text: 'Delete session',
-						onClick: deleteSession,
-					},
-				]}
-			/>
-		);
+		onSelect(currentId);
 	}
 
 	return (
-		<>
-			<div
-				ref={refCallback}
-				key={session.id}
-				style={style}
-				onClick={(e) => selectSession(e, session.id)}
-				className={cn(
-					'sessions-item',
-					{
-						'sessions-item-selected': sessionIsSelected,
-						'sessions-item-dragging': isDragging,
-					},
-					className,
-				)}
+		<div
+			ref={setNodeRef}
+			style={{transform: CSS.Transform.toString(transform), transition}}
+			className={cn(
+				'group/session relative flex items-center gap-1 rounded-xl px-1.5 transition-colors',
+				{
+					'bg-tmo-module/[0.09]': selected,
+					'hover:bg-tmo-module/5': !selected,
+					'bg-module z-10 shadow-lg': isDragging,
+					'pl-3': !sortable,
+				},
+			)}
+		>
+			{sortable && (
+				<Button
+					variant="ghost"
+					ref={setActivatorNodeRef}
+					className={cn(
+						'text-text/50 hover:text-text mr-1.5 h-11 w-5 cursor-grab touch-none self-start p-0 transition group-hover/session:opacity-100 hover:bg-transparent focus-visible:opacity-100 active:cursor-grabbing',
+						{'[@media(hover:hover)]:opacity-0': !isDragging},
+					)}
+					{...attributes}
+					{...listeners}
+					aria-label={`Reorder ${name}`}
+				>
+					<DotsSixVertical weight="bold" />
+				</Button>
+			)}
+			<button
+				type="button"
+				className="text-text focus-visible:ring-primary/50 min-w-0 flex-1 rounded-md py-3 text-left focus-visible:ring-2"
+				aria-pressed={selected}
+				onClick={() => onSelect(session.id)}
+				title={name}
 			>
-				<Button
-					variant="ghost"
-					ref={dragHandleProps?.setActivatorNodeRef}
-					type="button"
-					className="sessions-drag-handle h-auto p-0 font-normal whitespace-normal hover:bg-transparent"
-					{...dragHandleProps?.attributes}
-					{...dragHandleProps?.listeners}
-					aria-label={`Reorder ${session.name}`}
+				<span className="block truncate text-[14px] leading-5 font-medium">{name}</span>
+				<span className="text-text/60 mt-1 block truncate text-[12px]">
+					{count
+						? `${count.toLocaleString()} ${count === 1 ? 'solve' : 'solves'}`
+						: 'No solves'}
+					{' · '}
+					{lastSolve?.started_at
+						? getDateFromNow(lastSolve.started_at)
+						: `Created ${getDateFromNow(session.created_at)}`}
+				</span>
+			</button>
+			{isCurrent ? (
+				<span
+					className="flex size-8 shrink-0 items-center justify-center"
+					title="Current session"
 				>
-					<DotsSixVertical size={18} />
-				</Button>
-				<Button
-					variant="ghost"
-					type="button"
-					className="sessions-select h-auto flex-col items-start justify-start gap-1 p-0 font-normal whitespace-normal hover:bg-transparent"
-					aria-pressed={sessionIsSelected}
-				>
-					<span className="sessions-item-name">{session.name || 'Untitled session'}</span>
-					<span className="sessions-item-date">
-						Created {getDateFromNow(session.created_at)}
-					</span>
-					{isCurrentSession && <span className="sessions-current">Current</span>}
-				</Button>
-				{dropdown}
-			</div>
-			{confirmDialog && (
-				<ConfirmDialog
-					open={confirmDialog !== null}
-					onOpenChange={(open) => {
-						if (!open) {
-							setConfirmDialog(null);
-						}
+					<span className="size-2 rounded-full bg-emerald-500" />
+					<span className="sr-only">Current session</span>
+				</span>
+			) : (
+				<ActionMenu
+					icon={<DotsThree className="size-5" weight="bold" />}
+					triggerProps={{
+						variant: 'ghost',
+						size: 'icon-sm',
+						className: 'text-text/50 hover:text-text',
+						'aria-label': `Actions for ${name}`,
 					}}
-					{...confirmDialog}
-					onComplete={() => {
-						setConfirmDialog((current) => (current === confirmDialog ? null : current));
-					}}
+					options={[
+						{text: 'Make current', icon: <CheckCircle />, onClick: makeCurrent},
+						{
+							text: 'Merge session',
+							icon: <GitMerge />,
+							onClick: () => setAction('merge'),
+							disabled: !current,
+						},
+						{
+							text: 'Delete session',
+							icon: <Trash />,
+							onClick: () => setAction('delete'),
+						},
+					]}
 				/>
 			)}
-			{confirmDialog2 && (
+			{action && (
 				<ConfirmDialog
-					open={confirmDialog2 !== null}
+					open
 					onOpenChange={(open) => {
-						if (!open) {
-							setConfirmDialog2(null);
-						}
+						if (!open) setAction(null);
 					}}
-					{...confirmDialog2}
-					onComplete={() => {
-						setConfirmDialog2((current) =>
-							current === confirmDialog2 ? null : current,
-						);
-					}}
+					title={merging ? 'Merge sessions' : 'Delete session'}
+					buttonText={merging ? 'Merge sessions' : 'Delete session'}
+					description={
+						merging
+							? `Move all solves from "${name}" into "${current?.name}" and delete "${name}"? This can’t be undone.`
+							: `Delete "${name}" and all its solves? This can’t be undone.`
+					}
+					triggerAction={confirmAction}
 				/>
 			)}
-		</>
+		</div>
 	);
 }
