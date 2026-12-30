@@ -33,6 +33,8 @@ model UserAccount {
   badge_type                    BadgeType[]
   bans                          BanLog[]                @relation("ban_log_banned_user")
   created_bans                  BanLog[]                @relation("ban_log_created_by")
+  warnings                      WarningLog[]            @relation("warning_log_user")
+  created_warnings              WarningLog[]            @relation("warning_log_created_by")
   chat_messages                 ChatMessage[]
   custom_trainer                CustomTrainer[]
   custom_trainer_downloads      CustomTrainerDownload[] @relation("custom_trainer_download_creator")
@@ -578,6 +580,7 @@ model Match {
   match_session        MatchSession       @relation(fields: [match_session_id], references: [id], onDelete: Cascade)
   winner               UserAccount?       @relation("winner", fields: [winner_id], references: [id], onDelete: SetDefault)
   participants         MatchParticipant[]
+  reports              Report[]
   solves               Solve[]
 
   @@index([link_code])
@@ -728,11 +731,35 @@ model Report {
   reason           String?
   created_by_id    String
   reported_user_id String
+  match_id         String?
   resolved_at      DateTime?
   created_by       UserAccount @relation("report_created_by", fields: [created_by_id], references: [id], onDelete: Cascade)
   reported_user    UserAccount @relation("report_for", fields: [reported_user_id], references: [id], onDelete: Cascade)
+  match            Match?      @relation(fields: [match_id], references: [id], onDelete: SetNull)
 
+  @@unique([match_id, created_by_id])
   @@map("report")
+}
+
+enum WarningEmailStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model WarningLog {
+  id            String             @id @default(uuid())
+  user_id       String
+  created_by_id String?
+  reason        String
+  created_at    DateTime           @default(now())
+  email_status  WarningEmailStatus @default(PENDING)
+  user          UserAccount        @relation("warning_log_user", fields: [user_id], references: [id], onDelete: Cascade)
+  created_by    UserAccount?       @relation("warning_log_created_by", fields: [created_by_id], references: [id], onDelete: SetNull)
+
+  @@index([user_id, created_at])
+  @@index([created_by_id])
+  @@map("warning_log")
 }
 
 model BanLog {

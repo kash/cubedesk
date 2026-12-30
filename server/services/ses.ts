@@ -1,3 +1,4 @@
+import AccountWarningEmail, {AccountWarningEmailProps} from '@/server/emails/AccountWarningEmail';
 import ForgotPasswordEmail, {ForgotPasswordEmailProps} from '@/server/emails/ForgotPasswordEmail';
 import NotificationEmail, {NotificationEmailProps} from '@/server/emails/NotificationEmail';
 import {createEmailLog} from '@/server/models/email_log';
@@ -11,6 +12,7 @@ const ses = new SES({region: 'us-west-2'});
 // Maps a template name to the vars its React component expects (minus `user`,
 // which is always injected from the recipient).
 type TemplateVars = {
+	account_warning: Omit<AccountWarningEmailProps, 'user'>;
 	notification: Omit<NotificationEmailProps, 'user'>;
 	forgot_password: Omit<ForgotPasswordEmailProps, 'user'>;
 };
@@ -20,6 +22,7 @@ type TemplateName = keyof TemplateVars;
 const templates: {
 	[K in TemplateName]: React.ComponentType<TemplateVars[K] & {user: EmailableUser}>;
 } = {
+	account_warning: AccountWarningEmail,
 	notification: NotificationEmail,
 	forgot_password: ForgotPasswordEmail,
 };

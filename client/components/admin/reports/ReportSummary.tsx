@@ -1,4 +1,5 @@
 import {useRefreshReports} from '@/components/admin/reports/reportList';
+import ReportReason from '@/components/admin/reports/ReportReason';
 import Avatar from '@/components/common/avatar/Avatar';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
@@ -53,7 +54,7 @@ export default function ReportSummary(props: Props) {
 					<Avatar showOptions user={reportSummary.user} />
 				</div>
 				<div className="mt-2.5">{rows}</div>
-				<div className="absolute right-0 bottom-0">
+				<div className="mt-2 flex justify-end">
 					<Button
 						variant="default"
 						onClick={() => resolve.mutate({userId: reportSummary.user.id})}
@@ -85,7 +86,9 @@ function SingleReport(props: SingleReportProps) {
 				showBorder ? 'border-tmo-module/10 border-b-2' : ''
 			}`}
 		>
-			<p className="m-0 p-0">{report.reason}</p>
+			<p className="m-0 max-w-full p-0 break-words">
+				<ReportReason reason={report.reason} match={report.match} />
+			</p>
 			<a
 				href={`/user/${byUsername}`}
 				target="_blank"

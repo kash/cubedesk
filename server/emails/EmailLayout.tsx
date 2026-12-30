@@ -3,6 +3,14 @@ import React from 'react';
 
 const LOGO_SRC = 'https://cdn.cubedesk.io/static/images/branding/cubedesk-lockup-black.png';
 
+export function EmailLogo({width = 200}: {width?: number}) {
+	return (
+		<a href="https://www.cubedesk.io">
+			<Img src={LOGO_SRC} width={width} alt="CubeDesk" />
+		</a>
+	);
+}
+
 const main: React.CSSProperties = {
 	backgroundColor: '#ffffff',
 	fontFamily: 'helvetica, Arial, sans-serif',
@@ -39,9 +47,7 @@ export default function EmailLayout({previewText, username, children}: EmailLayo
 			<Body style={main}>
 				<Container style={container}>
 					<Section>
-						<a href="https://www.cubedesk.io">
-							<Img src={LOGO_SRC} width="200" alt="CubeDesk" />
-						</a>
+						<EmailLogo />
 					</Section>
 
 					<Hr style={divider} />

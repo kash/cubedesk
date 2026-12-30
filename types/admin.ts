@@ -1,4 +1,5 @@
 import type {Prisma} from '@/generated/prisma/client';
+import {reportSelect} from '@/types/report';
 import {publicUserSelect} from '@/types/user';
 
 // Admin view of a user. Extends the public-safe shape with contact/moderation
@@ -14,9 +15,20 @@ export const adminUserSelect = {
 		},
 	},
 	reports_for: {
+		include: {match: reportSelect.match},
 		orderBy: {
 			created_at: 'desc' as const,
 		},
+	},
+	warnings: {
+		select: {
+			id: true,
+			reason: true,
+			created_at: true,
+			created_by: {select: {username: true}},
+			email_status: true,
+		},
+		orderBy: {created_at: 'desc'},
 	},
 	bans: {
 		orderBy: {

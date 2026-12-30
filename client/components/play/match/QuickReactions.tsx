@@ -22,7 +22,7 @@ export function LatestMessage({message}: {message?: MatchUpdateChat}) {
 	);
 }
 
-export default function QuickReactions({matchId}: {matchId: string}) {
+export function useQuickReactions(matchId: string) {
 	const [sending, setSending] = useState(false);
 	useEffect(() => {
 		if (!sending) return;
@@ -30,18 +30,30 @@ export default function QuickReactions({matchId}: {matchId: string}) {
 		return () => clearTimeout(timeout);
 	}, [sending]);
 
+	return reactions.map(({message, Icon}) => ({
+		message,
+		Icon,
+		disabled: sending,
+		send() {
+			sendMatchChat(matchId, message);
+			setSending(true);
+		},
+	}));
+}
+
+export default function QuickReactions({matchId}: {matchId: string}) {
+	const options = useQuickReactions(matchId);
 	return (
 		<div className="flex items-center justify-center gap-2">
-			{reactions.map(({message, Icon}) => (
+			{options.map(({message, Icon, disabled, send}) => (
 				<Button
 					key={message}
 					size="sm"
 					variant="secondary"
-					disabled={sending}
+					disabled={disabled}
 					onClick={(event) => {
 						event.currentTarget.blur();
-						sendMatchChat(matchId, message);
-						setSending(true);
+						send();
 					}}
 				>
 					<Icon weight="bold" /> {message}

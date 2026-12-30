@@ -11,12 +11,14 @@ import {
 	unbanUserAccount,
 	updateUserAccountWithParams,
 } from '@/server/models/user_account';
+import {createWarning, retryWarningEmail} from '@/server/models/warning_log';
 import {deleteUserAccount} from '@/server/resources/delete_account';
 import {getAdminMetrics} from '@/server/services/admin_metrics';
 import {getDuelMetrics} from '@/server/services/duel_metrics';
 import {adminProcedure, router} from '@/server/trpc/trpc';
 import {clearExpiredBan} from '@/server/util/auth';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
+import {generateUUID} from '@/shared/code';
 import {PublicUser, publicUserSelect} from '@/types/user';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
@@ -82,6 +84,22 @@ export const adminRouter = router({
 
 		return userForAdmin;
 	}),
+
+	warnUser: adminProcedure
+		.input(
+			userIdInput.extend({
+				warningId: z.uuid().default(generateUUID),
+				reason: z.string().trim().min(1).max(1000),
+			}),
+		)
+		.mutation(async ({ctx, input}) => {
+			const user = await getUserOrThrow(input.userId);
+			return createWarning(user, ctx.user.id, input.warningId, input.reason);
+		}),
+
+	retryWarningEmail: adminProcedure
+		.input(z.object({warningId: z.uuid()}))
+		.mutation(({input}) => retryWarningEmail(input.warningId)),
 
 	banUser: adminProcedure
 		.input(

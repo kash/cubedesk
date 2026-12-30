@@ -1,90 +1,67 @@
-import ButtonError from '@/components/common/inputs/Error';
 import {Button} from '@/components/ui/button';
-import {DialogHeader} from '@/components/ui/dialog';
-import {Field, FieldLabel} from '@/components/ui/field';
+import {DialogClose, DialogHeader} from '@/components/ui/dialog';
+import {Field, FieldError, FieldLabel} from '@/components/ui/field';
 import {Spinner} from '@/components/ui/spinner';
 import {Textarea} from '@/components/ui/textarea';
-import {Serialized} from '@/types/serialized';
-import {PublicUserAccount, UserAccount, UserAccountForAdmin} from '@/types/user';
-import {PublicUser} from '@/types/user';
-import {useInput} from '@/util/hooks/useInput';
+import {PublicUserAccount} from '@/types/user';
+import {api} from '@/util/api';
 import {toastSuccess} from '@/util/toast';
-import {trpc} from '@/util/trpc';
-import React, {useState} from 'react';
+import React, {useId, useState} from 'react';
 
 interface Props {
 	onComplete?: () => void;
-	user?: UserAccountForAdmin | PublicUserAccount | UserAccount | Serialized<PublicUser>;
+	user: Pick<PublicUserAccount, 'id' | 'username'>;
+	matchId?: string;
 }
 
-export default function ReportUser(props: Props) {
-	const fieldId = React.useId();
-
-	const {user} = props;
-
-	const [reason, setReason] = useInput('');
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | undefined>(undefined);
-
-	async function reportProfile() {
-		if (loading) {
-			return;
-		}
-
-		setLoading(true);
-		try {
-			await trpc.report.reportProfile.mutate({
-				userId: user!.id,
-				reason,
-			});
-		} catch (e) {
-			setError(e instanceof Error ? e.message : 'Failed to report user');
-			return;
-		} finally {
-			setLoading(false);
-		}
-
-		toastSuccess(`Successfully reported ${user!.username}. We will take care of the rest`);
-
-		if (props.onComplete) {
-			props.onComplete();
-		}
-	}
-
-	const disabled = !reason.trim();
-
-	if (!user) {
-		return null;
-	}
+export default function ReportUser({user, matchId, onComplete}: Props) {
+	const fieldId = useId();
+	const [reason, setReason] = useState('');
+	const report = api.report.reportProfile.useMutation({
+		onSuccess: () => {
+			toastSuccess(`Your report about ${user.username} was sent for review.`);
+			onComplete?.();
+		},
+	});
 
 	return (
 		<div>
 			<DialogHeader
 				title={`Report ${user.username}`}
-				description="If you believe that this user has done something report-worthy, please provide a brief reason below and submit the report. We will look into all reports in a fair manner and will take action if needed."
+				description={
+					matchId
+						? 'Tell us what happened. We’ll include this 1v1 match with your report.'
+						: 'Tell us why you’re reporting this user. We’ll review your report and take action if needed.'
+				}
+				className="[&_p]:text-text/65 mb-5 [&_p]:mt-2 [&_p]:mb-0 [&_p]:text-sm"
 			/>
 			<Field>
-				<FieldLabel htmlFor={`${fieldId}-1`}>{'Reason'}</FieldLabel>
+				<FieldLabel htmlFor={fieldId}>Reason</FieldLabel>
 				<Textarea
-					value={reason}
+					id={fieldId}
 					name="reason"
+					value={reason}
 					maxLength={1000}
-					onChange={setReason}
-					id={`${fieldId}-1`}
+					placeholder={
+						matchId ? 'Mention any relevant rounds or chat messages' : undefined
+					}
+					onChange={(event) => setReason(event.target.value)}
 				/>
+				<FieldError>{report.error?.message}</FieldError>
 			</Field>
-			<div className="flex flex-col items-start">
+			<div className="mt-5 flex justify-end gap-2">
+				<DialogClose asChild>
+					<Button variant="ghost">Cancel</Button>
+				</DialogClose>
 				<Button
 					variant="destructive"
-					onClick={reportProfile}
-					size="lg"
-					disabled={disabled || loading}
-					aria-busy={loading}
+					onClick={() => report.mutate({userId: user.id, reason, matchId})}
+					disabled={!reason.trim() || report.isPending}
+					aria-busy={report.isPending}
 				>
-					{'Report profile'}
-					{loading ? <Spinner aria-hidden="true" /> : null}
+					{report.isPending && <Spinner aria-hidden="true" />}
+					{matchId ? 'Send report' : 'Report profile'}
 				</Button>
-				<ButtonError text={error} />
 			</div>
 		</div>
 	);

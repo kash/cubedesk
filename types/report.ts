@@ -5,6 +5,7 @@ export const reportSelect = {
 	id: true,
 	created_at: true,
 	reason: true,
+	match: {select: {spectate_code: true}},
 	created_by: {select: {username: true}},
 } satisfies Prisma.ReportSelect;
 

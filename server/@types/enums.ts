@@ -1,4 +1,5 @@
 export enum NotificationType {
+	ACCOUNT_WARNING = 'account_warning',
 	ELO_REFUND = 'elo_refund',
 	FRIEND_REQUEST = 'friend_request',
 	FRIEND_REQUEST_ACCEPT = 'friend_request_accept',

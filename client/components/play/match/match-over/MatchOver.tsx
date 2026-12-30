@@ -6,9 +6,9 @@ import {PLAY_PATH} from '@/components/play/helpers/links';
 import DuelScore from '@/components/play/match/DuelScore';
 import {Duel} from '@/components/play/match/helpers/rounds';
 import EloChange from '@/components/play/match/match-over/EloChange';
-import QuickReactions, {LatestMessage} from '@/components/play/match/QuickReactions';
+import MatchActions from '@/components/play/match/match-over/MatchActions';
+import {LatestMessage} from '@/components/play/match/QuickReactions';
 import RoundTable, {RoundResult} from '@/components/play/match/RoundTable';
-import FriendshipRequest from '@/components/profile/FriendshipRequest';
 import {Button} from '@/components/ui/button';
 import {GameType, isMatchGuest} from '@/shared/match/consts';
 import {ClientMatch} from '@/types/match';
@@ -128,15 +128,9 @@ export default function MatchOver({
 							)}
 						</div>
 					)}
-					{isPlayer && opponent && (
-						<div className="mb-3 flex w-full flex-col items-center gap-2">
-							{played && <LatestMessage message={latestMessage} />}
-							<div className="flex flex-wrap items-center justify-center gap-2">
-								{played && <QuickReactions matchId={match.id} />}
-								{!isMatchGuest(playerId) && !isMatchGuest(opponent.id) && (
-									<FriendshipRequest user={opponent} fetchData addOnly />
-								)}
-							</div>
+					{isPlayer && opponent && played && latestMessage && (
+						<div className="mb-3 w-full">
+							<LatestMessage message={latestMessage} />
 						</div>
 					)}
 				</>
@@ -188,29 +182,40 @@ export default function MatchOver({
 						: `${requestFrom?.username} wants a rematch`}
 				</div>
 			)}
-			<div className="flex w-full flex-wrap gap-2">
+			<div className="@container flex w-full flex-wrap gap-2">
 				{canRematch && (
 					<Button
-						className="h-11 flex-1"
+						className="h-11 flex-1 rounded-lg px-1.5"
 						onClick={() => {
 							if (requested) leaveRematch();
 							else socketClient().emit('playerJoinedRematchQueue', match.id);
 						}}
 					>
-						<ArrowsClockwise weight="bold" />
+						<ArrowsClockwise weight="bold" className="hidden @min-[330px]:block" />
 						{requested ? 'Cancel request' : requestFrom ? 'Accept rematch' : 'Rematch'}
 					</Button>
 				)}
 				{isPlayer && !isMatchGuest(playerId) && (
-					<Button className="h-11 flex-1" variant="secondary" asChild>
+					<Button className="h-11 flex-1 rounded-lg px-1.5" variant="secondary" asChild>
 						<a href={`${PLAY_PATH}?lobby=1`} onClick={leaveRematch}>
-							<Shuffle weight="bold" /> Find opponent
+							<Shuffle weight="bold" className="hidden @min-[330px]:block" /> Find
+							opponent
 						</a>
 					</Button>
 				)}
-				<Button className="h-11" variant="ghost" onClick={exitMatch}>
-					Exit
-				</Button>
+				{isPlayer && opponent ? (
+					<MatchActions
+						key={match.id}
+						matchId={match.id}
+						opponent={opponent}
+						played={played}
+						exitMatch={exitMatch}
+					/>
+				) : (
+					<Button className="h-11" variant="ghost" onClick={exitMatch}>
+						Exit
+					</Button>
+				)}
 			</div>
 		</div>
 	);

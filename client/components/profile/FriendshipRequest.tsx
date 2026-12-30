@@ -13,12 +13,11 @@ import {useDispatch, useSelector} from 'react-redux';
 interface Props {
 	user: PublicUserAccount;
 	fetchData?: boolean;
-	addOnly?: boolean;
 	friendRequestSent?: FriendshipRequestSchema;
 	friendRequestReceived?: FriendshipRequestSchema;
 }
 
-export default function FriendshipRequest(props: Props) {
+export function useFriendshipRequest(props: Props, enabled = true) {
 	const dispatch = useDispatch();
 	const queryClient = useQueryClient();
 
@@ -34,9 +33,7 @@ export default function FriendshipRequest(props: Props) {
 	const [friendRequestReceived, setFriendRequestReceived] =
 		useState<FriendshipRequestSchema | null>(props.friendRequestReceived ?? null);
 	const [busy, setBusy] = useState(false);
-	const [overFriendButton, setOverFriendButton] = useState(false);
-
-	const myId = me?.id;
+	const myId = enabled ? me?.id : undefined;
 
 	useEffect(() => {
 		// Anonymous visitors can't have friendship requests (and the button doesn't
@@ -64,7 +61,7 @@ export default function FriendshipRequest(props: Props) {
 		setFriendRequestReceived(receivedRequest);
 	}
 
-	async function friendshipButton() {
+	async function updateFriendship() {
 		if (friends[user.id]) {
 			await trpc.friendship.unfriend.mutate({
 				targetUserId: user.id,
@@ -112,6 +109,34 @@ export default function FriendshipRequest(props: Props) {
 		});
 	}
 
+	async function submit() {
+		setBusy(true);
+		try {
+			await updateFriendship();
+		} catch (error) {
+			toastError(error);
+			await getFriendshipRequests(user.id).catch(toastError);
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	return {
+		isFriend: !!friends[user.id],
+		sent: !!friendRequestSent,
+		received: !!friendRequestReceived,
+		loading: loading || !myId || user.id === myId,
+		busy,
+		submit,
+	};
+}
+
+export default function FriendshipRequest(props: Props) {
+	const {isFriend, sent, received, loading, busy, submit} = useFriendshipRequest(props);
+	const [overFriendButton, setOverFriendButton] = useState(false);
+
+	if (loading) return null;
+
 	function getFriendButtonParams(): ButtonProps {
 		let friendButtonParams: ButtonProps = {
 			children: (
@@ -122,7 +147,7 @@ export default function FriendshipRequest(props: Props) {
 			variant: 'secondary',
 		};
 
-		if (friends[user.id]) {
+		if (isFriend) {
 			friendButtonParams = {
 				children: (
 					<>
@@ -132,7 +157,7 @@ export default function FriendshipRequest(props: Props) {
 				variant: 'secondary',
 			};
 
-			if (overFriendButton && !props.addOnly) {
+			if (overFriendButton) {
 				friendButtonParams = {
 					children: (
 						<>
@@ -142,7 +167,7 @@ export default function FriendshipRequest(props: Props) {
 					variant: 'destructive',
 				};
 			}
-		} else if (friendRequestReceived) {
+		} else if (received) {
 			friendButtonParams = {
 				children: (
 					<>
@@ -151,7 +176,7 @@ export default function FriendshipRequest(props: Props) {
 				),
 				variant: 'default',
 			};
-		} else if (friendRequestSent) {
+		} else if (sent) {
 			friendButtonParams = {
 				children: (
 					<>
@@ -161,7 +186,7 @@ export default function FriendshipRequest(props: Props) {
 				variant: 'secondary',
 			};
 
-			if (overFriendButton && !props.addOnly) {
+			if (overFriendButton) {
 				friendButtonParams = {
 					children: (
 						<>
@@ -176,33 +201,13 @@ export default function FriendshipRequest(props: Props) {
 		return friendButtonParams;
 	}
 
-	const friendButtonParams = getFriendButtonParams();
-
-	let friendButton: React.ReactNode = (
+	return (
 		<Button
-			variant="secondary"
-			{...friendButtonParams}
-			size={props.addOnly ? 'sm' : 'default'}
-			disabled={busy || (props.addOnly && !!(friends[user.id] || friendRequestSent))}
-			onClick={async () => {
-				setBusy(true);
-				try {
-					await friendshipButton();
-				} catch (error) {
-					toastError(error);
-					await getFriendshipRequests(user.id).catch(toastError);
-				} finally {
-					setBusy(false);
-				}
-			}}
+			{...getFriendButtonParams()}
+			disabled={busy}
+			onClick={submit}
 			onMouseOver={() => setOverFriendButton(true)}
 			onMouseOut={() => setOverFriendButton(false)}
 		/>
 	);
-
-	if (loading || !user || !me || user.id === me.id) {
-		friendButton = null;
-	}
-
-	return friendButton;
 }

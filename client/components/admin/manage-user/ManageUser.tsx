@@ -1,5 +1,7 @@
 import UserActions from '@/components/admin/manage-user/UserActions';
 import UserSummary from '@/components/admin/manage-user/UserSummary';
+import {WarningDelivery} from '@/components/admin/manage-user/WarnUser';
+import ReportReason from '@/components/admin/reports/ReportReason';
 import Avatar from '@/components/common/avatar/Avatar';
 import Loading from '@/components/common/Loading';
 import {Badge} from '@/components/ui/badge';
@@ -20,7 +22,7 @@ function RecordCard({
 }: {
 	title: string;
 	empty: string;
-	items: {id: string; text: string; created_at: string; detail?: string}[];
+	items: {id: string; text: React.ReactNode; created_at: string; detail?: React.ReactNode}[];
 }) {
 	return (
 		<section className="border-tmo-module/10 min-w-0 overflow-hidden rounded-xl border">
@@ -68,6 +70,7 @@ export default function ManageUser({userId}: Props) {
 			</div>
 		);
 	const user = result.data;
+	const updateUser = () => void result.refetch();
 	const banned =
 		user.banned_forever ||
 		Boolean(user.banned_until && new Date(user.banned_until).getTime() > Date.now());
@@ -94,7 +97,7 @@ export default function ManageUser({userId}: Props) {
 							</Badge>
 						</div>
 					</div>
-					<UserActions updateUser={() => void result.refetch()} user={user} />
+					<UserActions updateUser={updateUser} user={user} />
 				</div>
 				<dl className="border-tmo-module/10 m-0 mt-5 grid grid-cols-1 gap-4 border-t pt-4 sm:grid-cols-3">
 					{[
@@ -119,6 +122,16 @@ export default function ManageUser({userId}: Props) {
 			<UserSummary summary={user.summary} />
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<RecordCard
+					title="Warning history"
+					empty="No warnings on record."
+					items={user.warnings.map((warning) => ({
+						id: warning.id,
+						text: <span className="whitespace-pre-wrap">{warning.reason}</span>,
+						created_at: warning.created_at,
+						detail: <WarningDelivery warning={warning} updateUser={updateUser} />,
+					}))}
+				/>
+				<RecordCard
 					title="Ban history"
 					empty="No bans on record."
 					items={user.bans.map((ban) => ({
@@ -135,20 +148,20 @@ export default function ManageUser({userId}: Props) {
 					empty="No reports received."
 					items={user.reports_for.map((report) => ({
 						id: report.id,
-						text: report.reason || 'No reason provided',
+						text: <ReportReason reason={report.reason} match={report.match} />,
 						created_at: report.created_at,
 					}))}
 				/>
+				<RecordCard
+					title="Chat messages"
+					empty="No chat messages recorded."
+					items={user.chat_messages.map((message) => ({
+						id: message.id,
+						text: message.message,
+						created_at: message.created_at,
+					}))}
+				/>
 			</div>
-			<RecordCard
-				title="Chat messages"
-				empty="No chat messages recorded."
-				items={user.chat_messages.map((message) => ({
-					id: message.id,
-					text: message.message,
-					created_at: message.created_at,
-				}))}
-			/>
 			<details className="group border-tmo-module/10 rounded-xl border">
 				<summary className="text-text focus-visible:outline-primary flex cursor-pointer list-none items-center justify-between rounded-xl p-4 text-sm font-medium focus-visible:outline-2 [&::-webkit-details-marker]:hidden">
 					Account settings
