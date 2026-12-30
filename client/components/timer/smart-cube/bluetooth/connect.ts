@@ -9,7 +9,7 @@ import SmartCube, {
 	SmartCubeConnectionError,
 } from '@/components/timer/smart-cube/bluetooth/smart_cube';
 import {GAN_CIC_LIST} from '@/util/gan/cube';
-import {MOYU_CIC_LIST, MOYU32_NAME_PREFIX, MOYU32_SERVICE} from '@/util/moyu/cube';
+import {MOYU_CIC_LIST, MOYU_NAME_PREFIXES, MOYU32_SERVICE} from '@/util/moyu/cube';
 import {MHC_NAME_PREFIX, MHC_SERVICE} from '@/util/moyu/mhc';
 import {isQiyiCube, QIYI_NAME_PREFIXES, QIYI_SERVICE} from '@/util/qiyi/cube';
 import {QIYI_CIC_LIST} from '@/util/qiyi/shared';
@@ -30,7 +30,7 @@ const REQUEST_DEVICE_OPTIONS: RequestDeviceOptions = {
 		{namePrefix: 'AiCube'},
 		{namePrefix: 'GoCube'},
 		{namePrefix: 'Rubiks'},
-		{namePrefix: MOYU32_NAME_PREFIX},
+		...MOYU_NAME_PREFIXES.map((namePrefix) => ({namePrefix})),
 		{namePrefix: MHC_NAME_PREFIX},
 		...QIYI_NAME_PREFIXES.map((namePrefix) => ({namePrefix})),
 
@@ -96,7 +96,7 @@ function createCube(device: BluetoothDevice, callbacks: SmartCubeCallbacks) {
 	if (name.startsWith('GoCube') || name.startsWith('Rubiks')) {
 		return new Particula(device, callbacks);
 	}
-	if (name.startsWith(MOYU32_NAME_PREFIX)) {
+	if (MOYU_NAME_PREFIXES.some((prefix) => name.startsWith(prefix))) {
 		return new MoYu(device, callbacks);
 	}
 	if (name.startsWith(MHC_NAME_PREFIX)) {

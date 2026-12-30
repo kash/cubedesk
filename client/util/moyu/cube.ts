@@ -7,9 +7,10 @@ import {
 	SmartCubeProtocol,
 } from '@/util/smart-cube/connection';
 import {readMacAddress} from '@/util/smart-cube/mac';
+import {SmartPuzzle} from '@/util/smart-cube/puzzle';
 
-/** Bluetooth name prefix of WeiLong V10 AI cubes, WCU_MY32_XXXX or WCU_MY33_XXXX for the standard version */
-export const MOYU32_NAME_PREFIX = 'WCU_MY3';
+const WEIPO_PREFIX = 'WCU_MY22_';
+export const MOYU_NAME_PREFIXES = ['WCU_MY3', WEIPO_PREFIX];
 export const MOYU32_SERVICE = '0783b03e-7735-b5a0-1760-a305d2795cb0';
 
 /**
@@ -30,12 +31,16 @@ const MOYU32_ENCRYPTION_KEY: EncryptionKey = {
 	],
 };
 
+export function moyuPuzzle(device: BluetoothDevice): SmartPuzzle {
+	return device.name?.startsWith(WEIPO_PREFIX) ? '222' : '333';
+}
+
 const MOYU32_PROTOCOL: SmartCubeProtocol = {
 	service: MOYU32_SERVICE,
 	commandCharacteristic: '0783b03e-7735-b5a0-1760-a305d2795cb2',
 	stateCharacteristic: '0783b03e-7735-b5a0-1760-a305d2795cb1',
 	createEncrypter: (_device, mac) => new SaltedCubeEncrypter(MOYU32_ENCRYPTION_KEY, mac),
-	createDriver: () => new Moyu32ProtocolDriver(),
+	createDriver: (device) => new Moyu32ProtocolDriver(moyuPuzzle(device)),
 };
 
 export function readMoyuMacAddress(device: BluetoothDevice) {
@@ -47,11 +52,14 @@ export function readMoyuMacAddress(device: BluetoothDevice) {
  * by hardware (02 on a V11 AI), so each guess has to be verified by connecting.
  */
 export function guessMoyuMacAddresses(device: BluetoothDevice) {
-	const match = /^WCU_MY3(\d)_([0-9A-F]{2})([0-9A-F]{2})$/.exec(device.name?.trim().toUpperCase() ?? '');
+	const match = /^WCU_MY(3\d|22)_([0-9A-F]{2})([0-9A-F]{2})$/.exec(
+		device.name?.trim().toUpperCase() ?? '',
+	);
 	if (!match) return [];
 	const [, model, a, b] = match;
 	// Most likely first, as seen on real cubes
-	const variants = model === '3' ? ['02', '01', '00'] : ['02', '00', '01'];
+	if (model === '22') return [`CF:30:16:01:${a}:${b}`];
+	const variants = model === '33' ? ['02', '01', '00'] : ['02', '00', '01'];
 	return variants.map((variant) => `CF:30:16:${variant}:${a}:${b}`);
 }
 

@@ -21,7 +21,7 @@ import {useTimerContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {getSetting} from '@/db/settings/query';
-import {setEventType} from '@/db/settings/update';
+import {setEventType, setSetting} from '@/db/settings/update';
 import {encodeSmartTurns} from '@/shared/smart_turns';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
@@ -271,7 +271,11 @@ export default function SmartCube() {
 	// Time the connected cube's puzzle, and redraw the visual at its size
 	useEffect(() => {
 		if (!smartCubePuzzle) return;
-		if (smartCubePuzzle !== getSetting('event_type')) setEventType(smartCubePuzzle);
+		if (smartCubePuzzle !== getSetting('event_type')) {
+			if (getSetting('locked_scramble')) setSetting('locked_scramble', null);
+			setTimerParams({scrambleLocked: false, scramble: '', previousScramble: undefined});
+			setEventType(smartCubePuzzle);
+		}
 		initVisualCube(cubejs.current.asString(), puzzle.size);
 	}, [smartCubePuzzle, puzzle.size, initVisualCube]);
 
@@ -353,9 +357,9 @@ export default function SmartCube() {
 
 	async function markSolved() {
 		// Cubes that track their own state are recalibrated too, so they agree with the app from now on
-		if (await connection.resetCubeState())
+		if ((await connection.resetCubeState()) || smartCubePuzzle === '222') {
 			applyCubeState(SOLVED_STATE, smartCubePuzzle ?? '333');
-		else {
+		} else {
 			scrambleCompletedAt.current = null;
 			setTimerParams({
 				smartSolvedState: cubejs.current.asString(),
