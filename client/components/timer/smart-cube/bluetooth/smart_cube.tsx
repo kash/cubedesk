@@ -108,6 +108,7 @@ export default class SmartCube {
 	};
 
 	alertBatteryLevel = (level) => {
+		if (!this.callbacks.isActive()) return;
 		setTimerParams({
 			smartCubeBatteryLevel: level,
 		});
@@ -115,7 +116,7 @@ export default class SmartCube {
 
 	alertTurnCube = (move) => {
 		const store = getStore();
-		if (store.getState().timer.smartCubeConnecting) {
+		if (!this.callbacks.isActive() || store.getState().timer.smartCubeConnecting) {
 			return;
 		}
 
@@ -124,7 +125,7 @@ export default class SmartCube {
 
 	alertCubeState = (state) => {
 		const store = getStore();
-		if (store.getState().timer.smartCubeConnecting) {
+		if (!this.callbacks.isActive() || store.getState().timer.smartCubeConnecting) {
 			return;
 		}
 

@@ -83,8 +83,9 @@ export class Moyu32ProtocolDriver implements SmartCubeProtocolDriver {
 	}
 
 	async handleStateEvent(_conn: SmartCubeTransport, message: Uint8Array) {
-		const msg = new BitReader(message);
 		const events: SmartCubeEvent[] = [];
+		if (message.length !== 20) return events;
+		const msg = new BitReader(message);
 
 		switch (msg.bits(0, 8)) {
 			case OPCODE_FACELETS: {
@@ -103,15 +104,17 @@ export class Moyu32ProtocolDriver implements SmartCubeProtocolDriver {
 				if (this.lastSerial === -1) break;
 				const serial = msg.bits(88, 8);
 				// Moves are listed newest first, so recently missed moves are recovered too
-				const diff = Math.min((serial - this.lastSerial) & 0xff, MOVE_HISTORY_LENGTH);
-				this.lastSerial = serial;
+				const delta = (serial - this.lastSerial) & 0xff;
+				if (!delta || delta >= 128) break;
+				const diff = Math.min(delta, MOVE_HISTORY_LENGTH);
 				for (let i = diff - 1; i >= 0; i--) {
 					// Each code is a face index into MOYU_FACES times 2, plus 1 if counterclockwise
 					const code = msg.bits(96 + 5 * i, 5);
-					if (code >= 12) continue;
+					if (code >= 12) return [];
 					const face = FACES.indexOf(MOYU_FACES[code >> 1]);
 					events.push(moveEvent((serial - i) & 0xff, face, code & 1));
 				}
+				this.lastSerial = serial;
 				break;
 			}
 			case OPCODE_GYRO:

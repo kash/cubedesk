@@ -45,6 +45,7 @@ const SMART_CUBES: DeviceFamily[] = [
 		connection: 'bluetooth',
 		models: [
 			{name: 'WeiLong AI', variants: ['V10', 'V11']},
+			{name: 'Super WeiLong V2 AI', variants: ['18th Anniversary Edition (WCU_MY32)']},
 			{name: 'MoYu AI 2023', variants: ['WeiLong WRM V10 AI']},
 			{name: 'MoYu AI', variants: ['Original']},
 			{name: 'Super AoLong AI', comingSoon: true},
@@ -203,7 +204,7 @@ function DeviceGrid(props: {families: DeviceFamily[]}) {
 export default function SupportedDevices() {
 	return (
 		<>
-			<DocTitle lead="CubeDesk connects to smart cubes and timers straight from your browser. Each card is a family of devices that talk to CubeDesk the same way. Special editions, UV coated and MagLev versions of a listed model use the same electronics, so they work too.">
+			<DocTitle lead="CubeDesk connects to smart cubes and timers straight from your browser. The WCU prefixes below identify MoYu protocols we tested with recorded Bluetooth data. When pairing, look for a device name that starts with the listed prefix.">
 				Supported smart cubes and timers
 			</DocTitle>
 
