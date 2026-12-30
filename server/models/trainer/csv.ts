@@ -1,3 +1,4 @@
+import {parseCsvRecords} from '@/shared/csv';
 import {
 	algorithmWarnings,
 	CatalogAlgorithm,
@@ -12,57 +13,10 @@ export interface ImportIssue {
 	message: string;
 }
 
-// RFC 4180 records, including quoted newlines. Row numbers are logical CSV records.
 export function parseCsv(text: string): string[][] {
 	if (Buffer.byteLength(text, 'utf8') > MAX_CSV_BYTES)
 		throw new Error('CSV must be 5 MiB or smaller');
-	text = text.replace(/^\uFEFF/, '');
-	const records: string[][] = [];
-	let row: string[] = [],
-		field = '',
-		quoted = false,
-		closed = false;
-	function endRow() {
-		row.push(field);
-		if (row.length > 1 || row[0] !== '') records.push(row);
-		if (records.length > MAX_CSV_RECORDS + 1)
-			throw new Error('CSV has more than 10,000 records');
-		row = [];
-		field = '';
-		closed = false;
-	}
-	for (let i = 0; i < text.length; i++) {
-		const char = text[i];
-		if (quoted) {
-			if (char === '"') {
-				if (text[i + 1] === '"') {
-					field += '"';
-					i++;
-				} else {
-					quoted = false;
-					closed = true;
-				}
-			} else {
-				field += char;
-			}
-		} else if (char === ',') {
-			row.push(field);
-			field = '';
-			closed = false;
-		} else if (char === '\r' || char === '\n') {
-			if (char === '\r' && text[i + 1] === '\n') i++;
-			endRow();
-		} else if (char === '"' && !field && !closed) {
-			quoted = true;
-		} else {
-			if (closed || char === '"')
-				throw new Error(`Malformed quoting in CSV record ${records.length + 1}`);
-			field += char;
-		}
-	}
-	if (quoted) throw new Error('Unterminated quoted CSV field');
-	if (field || row.length || closed) endRow();
-	return records;
+	return parseCsvRecords(text, MAX_CSV_RECORDS);
 }
 
 export function parseTrainerCsv(text: string) {

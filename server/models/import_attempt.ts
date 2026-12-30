@@ -1,4 +1,4 @@
-import type {ImportAttempt, Prisma} from '@/generated/prisma/client';
+import type {ImportAttempt, ImportSource, Prisma} from '@/generated/prisma/client';
 import type {SessionInput} from '@/types/session';
 import type {SolveInput} from '@/types/solve';
 import {getPrisma} from '@/server/database';
@@ -17,7 +17,7 @@ const ATTEMPT_TIMEOUT_MS = TRANSACTION_TIMEOUT_MS + TRANSACTION_WAIT_MS + 30_000
 
 export interface ImportInput {
 	attemptId: string;
-	source: 'cstimer' | 'cubedesk';
+	source: ImportSource;
 	skipDuplicates?: boolean;
 	sessions: SessionInput[];
 	solves: SolveInput[];

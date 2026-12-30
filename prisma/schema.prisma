@@ -1084,6 +1084,7 @@ enum TrainerLearningState {
 enum ImportSource {
   cstimer
   cubedesk
+  acubemy
 }
 
 enum ImportStatus {
