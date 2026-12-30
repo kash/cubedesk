@@ -64,6 +64,7 @@
 		"@dnd-kit/modifiers": "^9.0.0",
 		"@dnd-kit/sortable": "^10.0.0",
 		"@dnd-kit/utilities": "^3.2.2",
+		"@modelcontextprotocol/sdk": "^1.32.3",
 		"@prettier/plugin-xml": "^3.4.2",
 		"@prisma/adapter-pg": "^7.0.1",
 		"@prisma/client": "^7.0.1",

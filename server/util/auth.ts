@@ -54,6 +54,7 @@ export function verifySessionToken(token: unknown): SessionClaims | null {
 			typeof payload === 'string' ||
 			typeof payload.sub !== 'string' ||
 			typeof payload.jti !== 'string' ||
+			payload.jti.startsWith('mcp:') ||
 			typeof payload.exp !== 'number'
 		) {
 			return null;

@@ -43,10 +43,11 @@ export const reportRouter = router({
 		.input(
 			z.object({
 				userId: z.string(),
+				reportId: z.string().min(1).optional(),
 			}),
 		)
 		.mutation(async ({input}) => {
-			const res = await resolveReportsOfUserId(input.userId);
+			const res = await resolveReportsOfUserId(input.userId, input.reportId);
 			return res.count;
 		}),
 });

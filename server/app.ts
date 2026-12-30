@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import {initSocket} from '@/server/match/init';
+import {moderationRoute} from '@/server/mcp/route';
 import {parseRequestBody} from '@/server/middlewares/request_body';
 import {exposeResourcesForSearchEngines} from '@/server/middlewares/search_engines';
 import {mapPathToPage} from '@/server/router';
@@ -85,6 +86,7 @@ initLogger();
 // Pages and tRPC responses (solve lists of heavy users can be tens of megabytes of repetitive JSON)
 app.use(compression());
 app.use(cookieParser());
+app.use('/mcp/moderation', moderationRoute);
 app.use(parseRequestBody);
 
 exposeResourcesForSearchEngines();

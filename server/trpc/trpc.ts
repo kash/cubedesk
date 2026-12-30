@@ -10,6 +10,7 @@ const limits: Record<string, RateLimit> = {
 	'auth.logIn': 'login',
 	'user.create': 'signup',
 	'user.updatePassword': 'password',
+	'moderationAccess.issue': 'password',
 	'forgotPassword.sendCode': 'resetEmail',
 	'forgotPassword.checkCode': 'resetCode',
 	'forgotPassword.updatePassword': 'resetCode',
