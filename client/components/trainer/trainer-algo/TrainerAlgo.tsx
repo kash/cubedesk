@@ -81,7 +81,7 @@ export default function TrainerAlgo(props: Props) {
 					{props.solveCount > 0 && (
 						<span
 							aria-hidden
-							className="absolute top-2 left-2 size-2 rounded-full bg-cyan-400/70"
+							className="absolute top-4 right-9 size-2 rounded-full bg-cyan-400/70"
 						/>
 					)}
 				</button>
@@ -105,6 +105,7 @@ export default function TrainerAlgo(props: Props) {
 					<div
 						className={cn('flex w-full gap-4 pr-3', {
 							'items-start': !isList,
+							'pr-6': !isList && props.solveCount > 0,
 							'items-center pr-8': isList,
 						})}
 					>
