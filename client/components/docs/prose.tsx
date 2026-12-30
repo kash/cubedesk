@@ -4,10 +4,11 @@ import React, {ReactNode} from 'react';
 import {Link} from 'react-router-dom';
 
 // The global reset gives inline elements like a, strong and li their own font and weight, so text blocks set them
-const INLINE_STYLES = '[&_*]:font-mono [&_strong]:text-text [&_strong]:font-semibold';
+const BODY_STYLES =
+	'text-text/80 font-sans text-[16px] leading-7 font-normal text-pretty [&_strong]:text-text [&_strong]:font-sans [&_strong]:font-semibold';
 
 const LINK_CLASS =
-	'hover:text-text font-mono text-inherit underline decoration-text/30 underline-offset-4 transition-colors';
+	'hover:text-text font-sans text-inherit underline decoration-text/30 underline-offset-4 transition-colors';
 
 export function DocTitle(props: {children: ReactNode; lead?: ReactNode}) {
 	return (
@@ -24,7 +25,7 @@ export function DocHeading(props: {id: string; children: ReactNode}) {
 	return (
 		<h2
 			id={props.id}
-			className="text-text m-0 mt-8 scroll-mt-20 font-sans text-lg leading-7 font-semibold tracking-tight"
+			className="text-text m-0 mt-8 scroll-mt-20 font-sans text-xl leading-7 font-semibold tracking-tight"
 		>
 			{props.children}
 		</h2>
@@ -33,18 +34,14 @@ export function DocHeading(props: {id: string; children: ReactNode}) {
 
 export function DocSubheading(props: {children: ReactNode}) {
 	return (
-		<h3 className="text-text m-0 mt-2 font-sans text-base leading-6 font-semibold tracking-tight">
+		<h3 className="text-text m-0 mt-2 font-sans text-lg leading-6 font-semibold tracking-tight">
 			{props.children}
 		</h3>
 	);
 }
 
 export function DocParagraph(props: {children: ReactNode}) {
-	return (
-		<p className={cn('text-text/80 m-0 font-mono text-sm leading-6.5', INLINE_STYLES)}>
-			{props.children}
-		</p>
-	);
+	return <p className={cn(BODY_STYLES, 'm-0')}>{props.children}</p>;
 }
 
 export function DocList(props: {ordered?: boolean; children: ReactNode}) {
@@ -53,8 +50,8 @@ export function DocList(props: {ordered?: boolean; children: ReactNode}) {
 	return (
 		<List
 			className={cn(
-				'text-text/80 marker:text-text/40 m-0 flex flex-col gap-1.5 pl-6 font-mono text-sm leading-6.5',
-				INLINE_STYLES,
+				BODY_STYLES,
+				'marker:text-text/40 m-0 flex flex-col gap-1.5 pl-6 *:font-sans *:font-normal',
 				{
 					'list-decimal': props.ordered,
 					'list-disc': !props.ordered,
@@ -69,12 +66,7 @@ export function DocList(props: {ordered?: boolean; children: ReactNode}) {
 export function DocTable(props: {headers: ReactNode[]; rows: ReactNode[][]}) {
 	return (
 		<div className="border-text/15 overflow-x-auto rounded-lg border contain-inline-size">
-			<table
-				className={cn(
-					'text-text/80 w-full border-collapse text-left font-mono text-sm leading-6',
-					INLINE_STYLES,
-				)}
-			>
+			<table className="text-text/80 w-full border-collapse text-left text-base leading-6 [&_td]:font-sans [&_td]:font-normal [&_th]:font-sans">
 				<thead>
 					<tr className="bg-text/5">
 						{props.headers.map((header, index) => (
@@ -166,9 +158,7 @@ export function DocCallout(props: {variant?: 'info' | 'warning'; children: React
 					'text-text/60': !warning,
 				})}
 			/>
-			<div className={cn('text-text/80 font-mono text-sm leading-6.5', INLINE_STYLES)}>
-				{props.children}
-			</div>
+			<div className={BODY_STYLES}>{props.children}</div>
 		</aside>
 	);
 }
