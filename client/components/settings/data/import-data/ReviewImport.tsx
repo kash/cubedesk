@@ -1,6 +1,10 @@
 import Checkbox from '@/components/common/Checkbox';
 import EventPicker from '@/components/common/EventPicker';
-import {ImportableData, ImportDataContext} from '@/components/settings/data/import-data/ImportData';
+import {
+	ImportableData,
+	ImportDataContext,
+	ImportResult,
+} from '@/components/settings/data/import-data/ImportData';
 import SolveSummary, {countLabel} from '@/components/settings/data/import-data/SolveSummary';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -29,7 +33,13 @@ function bySession(solves: SolveInput[]) {
 	return grouped;
 }
 
-export default function ReviewImport({data}: {data: ImportableData}) {
+export default function ReviewImport({
+	data,
+	onImported,
+}: {
+	data: ImportableData;
+	onImported?: (result: ImportResult) => void;
+}) {
 	const context = useContext(ImportDataContext);
 	const submitted = useRef<Parameters<typeof trpc.imports.run.mutate>[0] | null>(null);
 	const running = useRef(false);
@@ -99,6 +109,10 @@ export default function ReviewImport({data}: {data: ImportableData}) {
 				throw new Error(
 					'This import has not reported a result yet. Check its status again shortly.',
 				);
+			}
+			if (onImported) {
+				onImported(result);
+				return;
 			}
 			await clearLocalData();
 			window.location.href = '/sessions';

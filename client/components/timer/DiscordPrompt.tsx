@@ -1,12 +1,12 @@
 import TimerPill, {timerPillActionClass} from '@/components/timer/TimerPill';
 import {fetchSolveCount} from '@/db/solves/query';
 import {RootState} from '@/reducers/reducers';
+import {LINKED_SERVICES} from '@/shared/integration';
 import {api} from '@/util/api';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
-import {resourceUri} from '@/util/storage';
 import {toastError} from '@/util/toast';
 import React, {useEffect, useState} from 'react';
 import {useSelector} from 'react-redux';
@@ -86,11 +86,7 @@ export default function DiscordPrompt() {
 					onClick={() => dismiss.mutate()}
 					className={timerPillActionClass}
 				>
-					<img
-						src={resourceUri('/images/logos/discord_logo.svg')}
-						alt=""
-						className="w-4 shrink-0"
-					/>
+					<img src={LINKED_SERVICES.discord.logoSrc} alt="" className="w-4 shrink-0" />
 					Join 2,500+ cubers on Discord!
 				</a>
 			</TimerPill>

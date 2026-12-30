@@ -18,6 +18,7 @@ import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
 import {clsx} from 'clsx';
 import React, {ReactNode, useCallback, useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
 
 export default function TimeDisplay() {
 	const context = useTimerContext();
@@ -266,6 +267,16 @@ export default function TimeDisplay() {
 			)}
 		>
 			{body}
+			{stackMatOn &&
+				context.deviceSetup?.input === 'stackmat' &&
+				createPortal(
+					stackMatConnected(stackMatStatus) ? (
+						<span className="text-emerald-300">Connected</span>
+					) : (
+						<StackMat status={stackMatStatus} />
+					),
+					context.deviceSetup.slot,
+				)}
 		</div>
 	);
 }

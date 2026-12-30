@@ -1,29 +1,52 @@
+import {LINKED_SERVICES} from '@/shared/integration';
+import {cn} from '@/util/cn';
 import {useTheme} from '@/util/hooks/useTheme';
+import {resourceUri} from '@/util/storage';
 import React from 'react';
 
-interface SocialIconInterface {
-	name: string;
-	href: string;
-	darkPath: string;
-	lightPath: string;
-}
+const links = {
+	Discord: 'https://discord.gg/wdVbhDnsQV',
+	Reddit: 'https://www.reddit.com/r/cubedesk',
+	GitHub: 'https://github.com/kash/cubedesk',
+};
 
-export default function SocialIcon(props: SocialIconInterface) {
-	const {darkPath, name, href, lightPath} = props;
-	const moduleColor = useTheme('module_color');
-
-	let path = darkPath;
-	if (!moduleColor.isDark) {
-		path = lightPath;
-	}
+export default function SocialIcon({
+	name,
+	circle = false,
+}: {
+	name: keyof typeof links;
+	circle?: boolean;
+}) {
+	const {isDark} = useTheme('module_color');
+	const color = isDark ? 'white' : 'black';
+	const src =
+		name === 'Discord'
+			? LINKED_SERVICES.discord.logoSrc
+			: resourceUri(`/images/logos/${name.toLowerCase()}_logo_${color}.svg`);
 
 	return (
 		<a
-			className="hover:bg-tmo-module/10 box-border flex flex-col items-center justify-center rounded-[5px] bg-transparent p-2 font-semibold opacity-70 transition-all duration-100 ease-in-out hover:opacity-100"
-			href={href}
+			className={cn(
+				'hover:bg-tmo-module/10 flex items-center justify-center rounded-[5px] p-2 transition-colors',
+				{
+					'opacity-70 hover:opacity-100': circle || name !== 'Discord',
+				},
+			)}
+			href={links[name]}
 			target="_blank"
+			rel="noreferrer"
 		>
-			<img className="size-5 shrink-0 object-contain" src={path} alt={`${name} logo`} />
+			{circle ? (
+				<span
+					className={cn('grid size-5 shrink-0 place-items-center rounded-full bg-white', {
+						invert: !isDark,
+					})}
+				>
+					<img className="w-2/3 brightness-0" src={src} alt={name} />
+				</span>
+			) : (
+				<img className="size-5 shrink-0 object-contain" src={src} alt={name} />
+			)}
 		</a>
 	);
 }

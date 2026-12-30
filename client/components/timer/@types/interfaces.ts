@@ -35,6 +35,16 @@ export interface TimerCustomModuleOptions {
 	additionalDropdownTypes?: Partial<Record<TimerModuleType, FooterModuleData>>;
 }
 
+export interface PairingControls {
+	connected: boolean;
+	connecting: boolean;
+	onConnect: () => Promise<void>;
+}
+
+export type DeviceSetup =
+	| {input: 'stackmat'; slot: HTMLDivElement}
+	| {input: 'smart' | 'smarttimer'; renderControls: (controls: PairingControls) => ReactNode};
+
 export interface TimerProps {
 	customLayout?: ComponentType<{children: ReactNode}>;
 	smartCubeOnly?: boolean;
@@ -47,6 +57,7 @@ export interface TimerProps {
 		setEventType: (eventType: string) => void;
 	};
 	discordPrompt?: boolean;
+	deviceSetup?: DeviceSetup | null;
 	demoMode?: boolean;
 	disabled?: boolean; // Disables the timer from starting
 	focusMode?: boolean;

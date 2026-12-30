@@ -15,7 +15,6 @@ import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useTheme} from '@/util/hooks/useTheme';
-import {resourceUri} from '@/util/storage';
 import {ArrowLeft, ArrowRight, Info} from 'phosphor-react';
 import React, {ReactNode} from 'react';
 import {Link, useRouteMatch} from 'react-router-dom';
@@ -146,24 +145,9 @@ export default function Nav() {
 							className={navClosed ? 'mb-3' : 'mb-5'}
 						/>
 						<div className={cn(socialClasses, {hidden: navClosed})}>
-							<SocialIcon
-								href="https://discord.gg/wdVbhDnsQV"
-								darkPath={resourceUri('/images/logos/discord_logo_white.svg')}
-								lightPath={resourceUri('/images/logos/discord_logo_black.svg')}
-								name="Discord"
-							/>
-							<SocialIcon
-								href="https://www.reddit.com/r/cubedesk"
-								darkPath={resourceUri('/images/logos/reddit_logo_white.svg')}
-								lightPath={resourceUri('/images/logos/reddit_logo_black.svg')}
-								name="Reddit"
-							/>
-							<SocialIcon
-								href="https://github.com/kash/cubedesk"
-								darkPath={resourceUri('/images/logos/github_logo_white.svg')}
-								lightPath={resourceUri('/images/logos/github_logo_black.svg')}
-								name="GitHub"
-							/>
+							<SocialIcon name="Discord" circle />
+							<SocialIcon name="Reddit" />
+							<SocialIcon name="GitHub" />
 							<Link
 								to="/about"
 								aria-label="About CubeDesk"

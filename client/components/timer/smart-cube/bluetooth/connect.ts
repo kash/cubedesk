@@ -159,7 +159,7 @@ export default class Connect extends SmartCube {
 		}
 
 		const attempt = this.beginAttempt();
-		window.navigator.bluetooth
+		return window.navigator.bluetooth
 			.requestDevice(REQUEST_DEVICE_OPTIONS)
 			.then((device) => this.startCube(device, attempt))
 			.catch((error) => this.handleFailure(error, attempt));

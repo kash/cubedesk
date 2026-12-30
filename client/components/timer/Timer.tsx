@@ -207,8 +207,10 @@ export default function Timer(props: TimerProps) {
 		}
 	}
 
-	const isSmart = smartCubeSelected(context);
-	const isSmartTimer = timerType === 'smarttimer';
+	const isSmart = props.deviceSetup
+		? props.deviceSetup.input === 'smart'
+		: smartCubeSelected(context);
+	const isSmartTimer = (props.deviceSetup?.input ?? timerType) === 'smarttimer';
 	let smartDevicePanel: ReactNode = null;
 	if (isSmart) {
 		smartDevicePanel = (

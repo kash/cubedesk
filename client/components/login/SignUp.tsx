@@ -1,7 +1,7 @@
-import {useDemoImport} from '@/components/login/DemoImport';
 import ButtonError from '@/components/common/inputs/Error';
 import PasswordStrength from '@/components/common/PasswordStrength';
 import {AuthFormLink, useAuthForm} from '@/components/login/AuthFormContext';
+import {useDemoImport} from '@/components/login/DemoImport';
 import {Button} from '@/components/ui/button';
 import {Field, FieldLabel} from '@/components/ui/field';
 import {Input} from '@/components/ui/input';
@@ -46,7 +46,14 @@ export default function SignUp() {
 				username: username.trim(),
 				password,
 			});
-			complete({mode: 'signup', redirect: auth?.redirectTo ?? getRedirectLink()});
+			const destination = auth?.redirectTo ?? getRedirectLink();
+			complete({
+				mode: 'signup',
+				redirect:
+					destination === '/'
+						? '/?welcome'
+						: `/?welcome&redirect=${encodeURIComponent(destination)}`,
+			});
 		} catch (e) {
 			setError(e instanceof Error ? e.message : 'Failed to sign up');
 		}

@@ -14,7 +14,6 @@ import MacAddressPrompt from '@/components/timer/smart-cube/mac-address/MacAddre
 import {smartTimer} from '@/components/timer/smart-timer/connect';
 import SmartTimerVisual, {SmartTimerPhase} from '@/components/timer/smart-timer/SmartTimerVisual';
 import {ITimerContext, useTimerContext} from '@/components/timer/Timer';
-import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {getSetting} from '@/db/settings/query';
 import {isBluetoothAvailable} from '@/util/smart-cube/bluetooth';
@@ -23,7 +22,7 @@ import {SMART_TIMER_DRIVERS} from '@/util/smart-timer/drivers';
 import {SmartTimerEvent} from '@/util/smart-timer/protocol';
 import {getTimerStore} from '@/util/store/getTimer';
 import {DotsThree} from 'phosphor-react';
-import React, {ReactNode, useEffect, useRef, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 
 /** Drop the solve in progress without saving it, keeping the scramble since the cube is still scrambled */
 function cancelSolve() {
@@ -92,6 +91,7 @@ export default function SmartTimer() {
 	}, [connected]);
 
 	function handleTimerEvent(event: SmartTimerEvent) {
+		if (contextRef.current.disabled) return;
 		const solving = getTimerStore('solving');
 
 		switch (event.type) {
@@ -146,7 +146,7 @@ export default function SmartTimer() {
 
 	async function connect() {
 		if (await isBluetoothAvailable()) {
-			smartTimer.connect();
+			await smartTimer.connect();
 		} else {
 			setBluetoothUnavailable(true);
 		}
@@ -161,28 +161,6 @@ export default function SmartTimer() {
 	}
 
 	const solving = !!context.timeStartedAt;
-
-	let action: ReactNode = null;
-	if (status === 'connecting') {
-		action = (
-			<Button variant="secondary" disabled>
-				Connecting...
-			</Button>
-		);
-	} else if (!connected) {
-		action = (
-			<div className="flex flex-col items-center gap-1.5">
-				<Button variant="secondary" onClick={connect}>
-					Connect
-				</Button>
-				{status === 'reconnecting' && (
-					<span className="text-text/60 text-xs whitespace-nowrap">
-						Turn on your timer to reconnect
-					</span>
-				)}
-			</div>
-		);
-	}
 
 	const controls = (
 		<>
@@ -220,7 +198,12 @@ export default function SmartTimer() {
 			<SmartDevicePanel
 				visual={<SmartTimerVisual connected={connected} phase={phase} />}
 				controls={controls}
-				action={action}
+				connected={connected}
+				connecting={status === 'connecting'}
+				onConnect={connect}
+				reconnectHint={
+					status === 'reconnecting' ? 'Turn on your timer to reconnect' : undefined
+				}
 				wide
 			/>
 			<Dialog

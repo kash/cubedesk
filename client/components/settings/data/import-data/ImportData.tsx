@@ -7,7 +7,7 @@ import {parseCubeDeskData} from '@/components/settings/data/import-data/parse-da
 import {parseTwistyTimerData} from '@/components/settings/data/import-data/parse-data/twistytimer';
 import ProcessData from '@/components/settings/data/import-data/ProcessData';
 import ReviewImport from '@/components/settings/data/import-data/ReviewImport';
-import {DialogHeader} from '@/components/ui/dialog';
+import {DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {SessionInput} from '@/types/session';
 import {SolveInput} from '@/types/solve';
 import React, {createContext, ReactNode, useState} from 'react';
@@ -54,8 +54,14 @@ export interface TimerImportData {
 
 export const ImportDataContext = createContext<IImportDataContext>(null as any);
 
+export interface ImportResult {
+	savedSolves: number;
+	savedSessions: number;
+}
+
 interface Props {
 	importType: ImportDataType;
+	onImported?: (result: ImportResult) => void;
 }
 
 export default function ImportData(props: Props) {
@@ -139,7 +145,11 @@ export default function ImportData(props: Props) {
 
 	return (
 		<ImportDataContext.Provider value={context}>
-			<div>
+			<DialogContent
+				hideCloseButton={importing}
+				closeOnEscape={!importing}
+				aria-describedby={undefined}
+			>
 				<DialogHeader
 					title={
 						<>
@@ -149,14 +159,14 @@ export default function ImportData(props: Props) {
 					}
 				/>
 				{importableData ? (
-					<ReviewImport data={importableData} />
+					<ReviewImport data={importableData} onImported={props.onImported} />
 				) : (
 					<>
 						{timerImportData.instructions}
 						<ProcessData />
 					</>
 				)}
-			</div>
+			</DialogContent>
 		</ImportDataContext.Provider>
 	);
 }

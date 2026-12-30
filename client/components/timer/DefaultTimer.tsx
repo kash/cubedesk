@@ -1,5 +1,5 @@
 import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
-import {TimerSwipe} from '@/components/timer/@types/interfaces';
+import {DeviceSetup, TimerSwipe} from '@/components/timer/@types/interfaces';
 import {displayTimerAlert} from '@/components/timer/helpers/notification';
 import {resetScramble, restorePreviousScramble} from '@/components/timer/helpers/scramble';
 import {useIncognito} from '@/components/timer/Incognito';
@@ -20,7 +20,10 @@ import {
 	Lock,
 	Trash,
 } from 'phosphor-react';
-import React, {useMemo} from 'react';
+import React, {lazy, Suspense, useMemo, useState} from 'react';
+import {useLocation} from 'react-router-dom';
+
+const Welcome = lazy(() => import('@/components/welcome/Welcome'));
 
 function swipeFeedback(text: string, icon: Icon) {
 	displayTimerAlert({text, icon, duration: 1800});
@@ -38,6 +41,9 @@ export default function DefaultTimer() {
 	);
 
 	const loggedIn = !!me;
+	const location = useLocation();
+	const welcome = loggedIn && new URLSearchParams(location.search).has('welcome');
+	const [deviceSetup, setDeviceSetup] = useState<DeviceSetup | null>(null);
 	const timerSolveData = useMemo(
 		() => ({
 			session_id: loggedIn ? sessionId : 'demo',
@@ -85,7 +91,9 @@ export default function DefaultTimer() {
 			{loggedIn && !incognito && <StreamOverlay />}
 			<Timer
 				demoMode={!loggedIn}
-				discordPrompt={loggedIn && !incognito}
+				discordPrompt={loggedIn && !incognito && !welcome}
+				disabled={welcome}
+				deviceSetup={deviceSetup}
 				eventType={eventType}
 				onToggleIncognito={toggleIncognito}
 				incognito={incognito}
@@ -95,6 +103,11 @@ export default function DefaultTimer() {
 				onSwipe={handleSwipe}
 			/>
 			<DeleteSolveDialog {...deletion.dialogProps} />
+			{welcome && (
+				<Suspense fallback={<div className="fixed inset-0 z-[1000000] bg-black/80" />}>
+					<Welcome setDeviceSetup={setDeviceSetup} />
+				</Suspense>
+			)}
 		</>
 	);
 }

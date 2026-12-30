@@ -11,9 +11,10 @@ const resources = new URL(${JSON.stringify(process.env.RESOURCES_BASE_URI || '/p
 const images = ['white', 'black'].flatMap(color => [
 	'branding/cubedesk-lockup-' + color + '.svg',
 	'branding/cubedesk-logomark-' + color + '.svg',
-	...['discord', 'github', 'reddit'].map(site => 'logos/' + site + '_logo_' + color + '.svg'),
+	...['github', 'reddit'].map(site => 'logos/' + site + '_logo_' + color + '.svg'),
 ].map(file => new URL('images/' + file, resources).href));
 
+images.push(new URL('images/logos/discord_logo.svg', resources).href);
 images.push(new URL('images/community/default_avatar.png', resources).href);
 
 self.addEventListener('install', event => {

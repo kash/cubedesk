@@ -1,0 +1,116 @@
+.welcome {
+	--gutter: clamp(16px, 4vw, 26px);
+	color-scheme: dark;
+}
+
+.welcome :is(a, button):focus-visible {
+	box-shadow: 0 0 0 3px #101014, 0 0 0 5px #d4d9e5;
+}
+
+.welcome > header,
+.welcome > footer {
+	min-height: 60px;
+	padding-inline: var(--gutter);
+}
+
+.welcome-quiet {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 40px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 500;
+	color: #ffffffad;
+}
+
+.welcome-quiet:hover {
+	color: white;
+}
+
+.welcome-title {
+	margin: 0;
+	color: #fafafa;
+	text-wrap: balance;
+}
+
+.welcome-copy {
+	margin: 10px 0 0;
+	color: #c4c4cc;
+	font-size: clamp(15px, 2.1vw, 17px);
+	line-height: 1.5;
+	text-wrap: balance;
+}
+
+.welcome-primary {
+	display: inline-flex;
+	justify-content: center;
+	align-items: center;
+	gap: 16px;
+	min-height: 46px;
+	min-width: 160px;
+	padding: 10px 24px;
+	margin-top: 24px;
+	color: #121214;
+	font-weight: 600;
+	font-size: 16px;
+	background: linear-gradient(175deg, #fff 26%, #e3e4e9);
+	border-radius: 99px;
+	box-shadow: 0 0 32px #c4d0ff1f, 0 4px 10px #0007, inset 0 0 0 1px #fff9;
+	transition: transform .2s, box-shadow .2s;
+}
+
+.welcome-primary:disabled {
+	opacity: .65;
+	cursor: wait;
+}
+
+.welcome-primary:hover {
+	box-shadow: 0 0 46px #c4d0ff38, 0 4px 10px #0007;
+}
+
+.welcome-option {
+	border: 1px solid #ffffff2b;
+	background: #ffffff08;
+	border-radius: 16px;
+	font-size: 16px;
+	color: #f5f5f6;
+}
+
+.welcome-option:hover {
+	background: #ffffff12;
+}
+
+.welcome-option:is([aria-pressed=true], [data-selected=true]) {
+	border-color: #ced4e2;
+	background: linear-gradient(120deg, #c4cfeb26, #bfc8e014);
+	box-shadow: inset 0 0 0 1px #e2e8f040, 0 4px 24px #b8c7ff0d;
+}
+
+.welcome-icon {
+	display: grid;
+	place-items: center;
+	margin-bottom: 28px;
+	width: 86px;
+	height: 86px;
+	border-radius: 28px;
+	background: linear-gradient(150deg, #d1dbf22b, #aabadd0f);
+	color: #e5e8f1;
+	border: 1px solid #ffffff3d;
+	box-shadow: inset 0 0 22px #e5edff0f, 0 0 60px #b0bfff17;
+	font-size: 46px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.welcome-step {
+		animation: welcome-in .48s cubic-bezier(.2, .7, .2, 1) backwards;
+	}
+
+	.welcome-primary:hover {
+		transform: translateY(-2px);
+	}
+}
+
+@keyframes welcome-in {
+	from { opacity: 0; transform: translateY(15px); }
+}
