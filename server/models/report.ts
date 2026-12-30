@@ -2,9 +2,11 @@ import type {Prisma, UserAccount} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {notifyAdminsOfReport} from '@/server/models/notification';
 import {reportError} from '@/server/services/errors';
+import {GameType} from '@/shared/match/consts';
 import {PaginationOutput} from '@/types/pagination';
 import {reportSelect, ReportSummary} from '@/types/report';
 import {publicUserSelect} from '@/types/user';
+import {TRPCError} from '@trpc/server';
 
 const REPORTER_THRESHOLD = 3;
 
@@ -15,10 +17,42 @@ async function lockReportedUser(tx: Prisma.TransactionClient, userId: string) {
 	return user;
 }
 
-export async function createReport(userId: string, reporterId: string, reason: string) {
+async function validateMatchReport(
+	tx: Prisma.TransactionClient,
+	matchId: string,
+	reporterId: string,
+	userId: string,
+) {
+	const match = await tx.match.findUnique({
+		where: {
+			id: matchId,
+			ended_at: {not: null},
+			match_session: {match_type: GameType.HEAD_TO_HEAD},
+		},
+		select: {
+			participants: {select: {user_id: true}},
+			reports: {where: {created_by_id: reporterId}, select: {id: true}},
+		},
+	});
+	const players = match?.participants.map((player) => player.user_id);
+	if (players?.length !== 2 || !players.includes(reporterId) || !players.includes(userId)) {
+		throw new TRPCError({code: 'FORBIDDEN', message: 'You can only report your 1v1 opponent.'});
+	}
+	if (match?.reports.length) {
+		throw new TRPCError({code: 'CONFLICT', message: 'You already reported this match.'});
+	}
+}
+
+export async function createReport(
+	userId: string,
+	reporterId: string,
+	reason: string,
+	matchId?: string,
+) {
 	const result = await getPrisma().$transaction(async (tx) => {
 		const user = await lockReportedUser(tx, userId);
 		if (!user) return null;
+		if (matchId) await validateMatchReport(tx, matchId, reporterId, userId);
 
 		const reporters = await tx.report.groupBy({
 			by: ['created_by_id'],
@@ -31,7 +65,7 @@ export async function createReport(userId: string, reporterId: string, reason: s
 			!reporters.some((reporter) => reporter.created_by_id === reporterId);
 
 		const report = await tx.report.create({
-			data: {reported_user_id: userId, created_by_id: reporterId, reason},
+			data: {reported_user_id: userId, created_by_id: reporterId, reason, match_id: matchId},
 			select: {id: true},
 		});
 		return {report, user, shouldNotify};

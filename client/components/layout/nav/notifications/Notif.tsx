@@ -4,7 +4,7 @@ import {api} from '@/util/api';
 import {cn} from '@/util/cn';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import {Check, Sword, Trash, User} from 'phosphor-react';
+import {Check, Sword, Trash, User, Warning} from 'phosphor-react';
 import {ReactNode, useState} from 'react';
 
 dayjs.extend(relativeTime);
@@ -49,6 +49,10 @@ export default function Notif({notif, index, mobile, onRead, deleteNotification}
 
 	let iconBody: ReactNode = null;
 	switch (notif.notification_type) {
+		case 'account_warning': {
+			iconBody = <Warning weight="fill" className="text-warning size-5" aria-hidden />;
+			break;
+		}
 		case 'elo_refund': {
 			iconBody = <Sword weight="bold" />;
 			break;
@@ -127,7 +131,7 @@ export default function Notif({notif, index, mobile, onRead, deleteNotification}
 				<h5 className="text-text mb-1.5 text-xs font-medium tracking-[0.08em] uppercase opacity-50">
 					{notif.notification_category_name}
 				</h5>
-				<p className="mb-[5px] break-words">{notif.in_app_message}</p>
+				<p className="mb-[5px] break-words whitespace-pre-wrap">{notif.in_app_message}</p>
 				<Button
 					variant="link"
 					size="sm"

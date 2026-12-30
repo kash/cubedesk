@@ -18,14 +18,20 @@ export const reportRouter = router({
 			z.object({
 				userId: z.string(),
 				reason: z.string().trim().min(1).max(1000),
-			})
+				matchId: z.string().min(1).max(100).optional(),
+			}),
 		)
 		.mutation(async ({ctx, input}) => {
 			if (input.userId === ctx.user.id) {
 				throw new TRPCError({code: 'FORBIDDEN', message: 'You cannot report yourself'});
 			}
 
-			const report = await createReport(input.userId, ctx.user.id, input.reason);
+			const report = await createReport(
+				input.userId,
+				ctx.user.id,
+				input.reason,
+				input.matchId,
+			);
 			if (!report) {
 				throw new TRPCError({code: 'NOT_FOUND', message: 'User not found'});
 			}
@@ -37,7 +43,7 @@ export const reportRouter = router({
 		.input(
 			z.object({
 				userId: z.string(),
-			})
+			}),
 		)
 		.mutation(async ({input}) => {
 			const res = await resolveReportsOfUserId(input.userId);

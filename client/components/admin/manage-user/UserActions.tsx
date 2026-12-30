@@ -1,4 +1,5 @@
 import BanUser from '@/components/admin/manage-user/BanUser';
+import WarnUser from '@/components/admin/manage-user/WarnUser';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {AdminUser} from '@/types/admin';
@@ -57,6 +58,7 @@ export default function UserActions(props: Props) {
 	return (
 		<>
 			<div className="flex shrink-0 flex-wrap items-center gap-2">
+				<WarnUser user={user} updateUser={updateUser} />
 				<Button variant="destructive" onClick={toggleBan}>
 					{banned ? 'Unban user' : 'Ban user'}
 				</Button>
