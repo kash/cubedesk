@@ -28,12 +28,13 @@ export function sanitizeSolve<T extends SanitizableSolve>(s: T): T {
 	}
 
 	// Unset rather than 0, which costs nothing to store
-	if (!solve.inspection_time) {
+	if (!solve.inspection_time && !solve.is_smart_cube) {
 		solve.inspection_time = null;
 	}
 
 	if (!solve.is_smart_cube) {
 		solve.is_smart_cube = false;
+		delete solve.smart_timing_source;
 	}
 
 	solve.from_timer = true;

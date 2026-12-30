@@ -230,6 +230,7 @@ export async function insertPracticeSolve(
 			from_timer: false,
 			is_smart_cube: true,
 			smart_device_id: saved.smart_device_id,
+			smart_timing_source: saved.smart_timing_source,
 			started_at: end - endOffsetMs - Math.round(entry.time * 1000),
 			ended_at: end - endOffsetMs,
 			rev,

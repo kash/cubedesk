@@ -10,13 +10,6 @@ import {
 	SmartCubeTransport,
 } from '@/util/smart-cube/protocol';
 
-// TODO: remove before merging
-const debug = (...args: unknown[]) => console.info('[QiYi debug]', ...args);
-const hex = (bytes: Uint8Array) =>
-	Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join(' ');
-let gyroBasis: number[] | null = null;
-let lastGyroLog = 0;
-
 // Face order QiYi uses for both facelet colors and move codes
 const QIYI_FACES = 'LRDUFB';
 const SOLVED_FACELETS = [...FACES].map((face) => face.repeat(9)).join('');
@@ -26,6 +19,7 @@ const OPCODE_SYNC = 0x04;
 const OPCODE_STATE = 0x05;
 // State changes carry this many of the most recent moves
 const MOVE_HISTORY_LENGTH = 10;
+const CUBE_TICKS_PER_MS = 1.6;
 
 /** Messages start with 0xFE and their length, and end with a little endian CRC-16/MODBUS checksum */
 function createMessage(content: number[]) {
@@ -64,33 +58,10 @@ function gyroEvent(message: Uint8Array): SmartCubeEvent[] {
 
 	const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
 	const [x, y, z, w] = [6, 8, 10, 12].map((offset) => view.getInt16(offset) / 1000);
-	logGyro(x, y, z, w);
 	const length = Math.hypot(w, x, y, z) || 1;
 	return [
 		{type: 'GYRO', orientation: {w: w / length, x: x / length, y: y / length, z: z / length}},
 	];
-}
-
-/** Rotation since the first reading as an axis in the cube's raw axes, the same way the 3D cube applies it */
-function logGyro(x: number, y: number, z: number, w: number) {
-	if (!gyroBasis) gyroBasis = [x, y, z, w];
-	const now = Date.now();
-	if (now - lastGyroLog < 1000) return;
-	lastGyroLog = now;
-
-	// conj(basis) * q
-	const [bx, by, bz, bw] = [-gyroBasis[0], -gyroBasis[1], -gyroBasis[2], gyroBasis[3]];
-	let rw = bw * w - bx * x - by * y - bz * z;
-	let rx = bw * x + bx * w + by * z - bz * y;
-	let ry = bw * y - bx * z + by * w + bz * x;
-	let rz = bw * z + bx * y - by * x + bz * w;
-	if (rw < 0) [rw, rx, ry, rz] = [-rw, -rx, -ry, -rz];
-	const angle = (2 * Math.acos(Math.min(1, rw)) * 180) / Math.PI;
-	const s = Math.hypot(rx, ry, rz) || 1;
-	const f = (n: number) => n.toFixed(2);
-	debug(
-		`gyro raw x=${f(x)} y=${f(y)} z=${f(z)} w=${f(w)} | since connect: ${angle.toFixed(0)}° around raw axis (${f(rx / s)}, ${f(ry / s)}, ${f(rz / s)})`,
-	);
 }
 
 /**
@@ -102,9 +73,7 @@ export class QiyiProtocolDriver implements SmartCubeProtocolDriver {
 	private lastTimestamp: number | null = null;
 	private serial = 0;
 
-	constructor(private mac: string) {
-		gyroBasis = null;
-	}
+	constructor(private mac: string) {}
 
 	createStartupMessages() {
 		// The MAC address goes in reverse byte order, the bytes before it don't seem to matter
@@ -112,7 +81,6 @@ export class QiyiProtocolDriver implements SmartCubeProtocolDriver {
 			.split(':')
 			.map((byte) => parseInt(byte, 16))
 			.reverse();
-		debug('sending hello for MAC', this.mac);
 		return [
 			createMessage([
 				0x00,
@@ -132,7 +100,6 @@ export class QiyiProtocolDriver implements SmartCubeProtocolDriver {
 	}
 
 	createCommandMessage(command: SmartCubeCommand) {
-		debug('command', command);
 		switch (command) {
 			// The battery level is sent along with the state
 			case 'REQUEST_FACELETS':
@@ -152,23 +119,16 @@ export class QiyiProtocolDriver implements SmartCubeProtocolDriver {
 		}
 	}
 
-	async handleStateEvent(conn: SmartCubeTransport, message: Uint8Array) {
+	async handleStateEvent(conn: SmartCubeTransport, message: Uint8Array, receivedAt?: number) {
 		if (message[0] === 0xcc && message[1] === 0x10) return gyroEvent(message);
 
 		const length = message[1];
-		if (message[0] !== 0xfe || length < 9 || length > message.length) {
-			debug('ignored message', hex(message));
-			return [];
-		}
+		if (message[0] !== 0xfe || length < 38 || length > message.length) return [];
 		const msg = message.subarray(0, length);
-		if (crc16modbus(msg) !== 0) {
-			debug('bad checksum', hex(message));
-			return [];
-		}
+		if (crc16modbus(msg) !== 0) return [];
 
 		const opcode = msg[2];
 		const timestamp = new DataView(msg.buffer, msg.byteOffset, msg.byteLength).getUint32(3);
-		debug(`opcode 0x${opcode.toString(16)}`, hex(msg));
 		// Messages are acknowledged by sending back their opcode and timestamp
 		const acknowledge = () => {
 			conn.sendCommandMessage(createMessage([...msg.subarray(2, 7)])).catch(() => {});
@@ -183,7 +143,7 @@ export class QiyiProtocolDriver implements SmartCubeProtocolDriver {
 			case OPCODE_STATE_CHANGE:
 				// Only state changes into a solved state ask to be acknowledged
 				if (msg[91] === 1) acknowledge();
-				events.push(...this.readMoves(msg, timestamp));
+				events.push(...this.readMoves(msg, timestamp, receivedAt));
 				break;
 			case OPCODE_SYNC:
 			case OPCODE_STATE:
@@ -198,36 +158,46 @@ export class QiyiProtocolDriver implements SmartCubeProtocolDriver {
 			events.push({type: 'FACELETS', serial: this.serial, facelets});
 		}
 		events.push(batteryEvent(msg[35]));
-		debug('events', JSON.stringify(events));
 		return events;
 	}
 
 	/** Moves since the last state change, oldest first, from the newest move and the ones before it */
-	private readMoves(msg: Uint8Array, timestamp: number) {
+	private readMoves(msg: Uint8Array, timestamp: number, receivedAt?: number) {
 		const lastTimestamp = this.lastTimestamp;
 		// Moves are only accepted after the cube's hello
 		if (lastTimestamp === null) return [];
+		const elapsed = (timestamp - lastTimestamp) >>> 0;
+		if (!elapsed || elapsed >= 0x80000000) return [];
 
 		const view = new DataView(msg.buffer, msg.byteOffset, msg.byteLength);
 		const moves: {code: number; timestamp: number}[] = [{code: msg[34], timestamp}];
 		// Earlier moves are listed newest first before the acknowledgement byte, unused slots are filled with 0xFF
 		for (let i = 1; i < MOVE_HISTORY_LENGTH; i++) {
 			const offset = 91 - 5 * i;
+			if (offset + 5 > msg.length - 2) break;
 			moves.push({code: msg[offset + 4], timestamp: view.getUint32(offset)});
 		}
 
-		const newCodes: number[] = [];
+		const newMoves: typeof moves = [];
 		for (const move of moves) {
-			if (move.code < 1 || move.code > 12 || move.timestamp <= lastTimestamp) break;
-			newCodes.unshift(move.code);
+			const delta = (move.timestamp - lastTimestamp) >>> 0;
+			if (move.code < 1 || move.code > 12 || !delta || delta > elapsed) break;
+			newMoves.unshift(move);
 		}
+		if (!newMoves.length) return [];
 		this.lastTimestamp = timestamp;
 
-		return newCodes.map((code) => {
+		return newMoves.map((move, i) => {
 			this.serial = (this.serial + 1) & 0xff;
 			// Each code is 1 plus a face index into QIYI_FACES times 2, plus 1 if counterclockwise
-			const face = FACES.indexOf(QIYI_FACES[(code - 1) >> 1]);
-			return moveEvent(this.serial, face, code & 1);
+			const face = FACES.indexOf(QIYI_FACES[(move.code - 1) >> 1]);
+			return moveEvent(
+				this.serial,
+				face,
+				move.code & 1,
+				move.timestamp / CUBE_TICKS_PER_MS,
+				i === newMoves.length - 1 ? receivedAt : undefined,
+			);
 		});
 	}
 }

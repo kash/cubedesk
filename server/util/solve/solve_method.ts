@@ -1,545 +1,234 @@
 import type {Solve} from '@/generated/prisma/client';
-import type {SolveMethodStep, SolveStepSummary} from '@/types/solve';
+import type {SmartSolveStats, SolveMethodStep, SolveStepSummary} from '@/types/solve';
 import {logger} from '@/server/services/logger';
-import {getMatchingOLLState, getMatchingPLLState} from '@/server/util/solve/ll_states';
-import {getLLState, reverseTurns} from '@/server/util/solve/turns';
-import {decodeSmartTurns, encodeSmartTurns, RecordedSmartTurn} from '@/shared/smart_turns';
-import {processSmartTurns, reverseScramble, SmartTurn} from '@/util/smart_scramble';
-import Cube from 'cubejs';
+import {getLastLayerCaseName, getOllCaseKey, getPllCaseKey} from '@/server/util/solve/ll_states';
+import {
+	applyFaceTurn,
+	BASE_LAYOUTS,
+	BaseLayout,
+	FACES,
+	FaceTurn,
+	isSolved,
+	parseFaceTurn,
+	SOLVED_STATE,
+} from '@/server/util/solve/turns';
+import {
+	decodeSmartTurns,
+	encodeSmartTurns,
+	RecordedSmartTurn,
+	SMART_PAUSE_MS,
+} from '@/shared/smart_turns';
+import {isTwo, processSmartTurns, reverseScramble} from '@/util/smart_scramble';
+
+const SLOT_STEPS = ['f2l_1', 'f2l_2', 'f2l_3', 'f2l_4'] as const;
+const LEAF_STEPS = ['cross', ...SLOT_STEPS, 'oll', 'pll'] as const;
+
+export type SolveStepName = 'cross' | 'f2l' | 'oll' | 'pll' | (typeof SLOT_STEPS)[number];
 
 export interface SolveStepData {
 	index: number;
 	parentName: string | null;
 	skipped: boolean;
-	turns: (SmartTurn | string)[];
+	turns: string[];
 	recognitionTime: number;
+	executionTime: number;
 	tps: number;
 	turnsString: string;
 	turnCount: number;
+	quarterTurnCount: number;
+	startTurnIndex: number;
 	endTurnIndex: number;
 	time: number;
+	slot: string | null;
 	ollCaseKey?: string;
 	pllCaseKey?: string;
 }
 
-export function getSolveSteps(turns: RecordedSmartTurn[]) {
-	const SOLVED_STATE = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB';
+export interface SolveStepAnalysis {
+	crossFace: string;
+	steps: Record<SolveStepName, SolveStepData>;
+}
 
-	const cubejs = new Cube();
+interface StepExtras {
+	skipped?: boolean;
+	slot?: string;
+	ollCaseKey?: string;
+	pllCaseKey?: string;
+}
 
-	// Going backwards to get the cube in the right state
-	reverseTurns(cubejs, turns);
+function countQuarterTurns(turns: string[]) {
+	return turns.reduce((count, turn) => count + (isTwo(turn) ? 2 : 1), 0);
+}
 
-	// Per side, we need the cross, which is static
-	// Depending on what side we're on, we also need the sides filled in
+function parseFaceTurns(turns: string[]) {
+	const output: FaceTurn[] = [];
+	for (const turn of turns) {
+		const faceTurn = parseFaceTurn(turn);
+		if (!faceTurn) return null;
+		output.push(faceTurn);
+	}
+	return output;
+}
 
-	const sideIndex = {
-		U: 0,
-		R: 1,
-		F: 2,
-		D: 3,
-		L: 4,
-		B: 5,
-	};
-	const sideOpposites = {
-		U: 'D',
-		L: 'R',
-		R: 'L',
-		D: 'U',
-		F: 'B',
-		B: 'F',
-	};
-	const cornerAdjSide = {
-		U: {
-			0: ['L:0', 'B:2'],
-			2: ['B:0', 'R:2'],
-			6: ['L:2', 'F:0'],
-			8: ['F:2', 'R:0'],
-		},
-		R: {
-			0: ['F:2', 'U:8'],
-			2: ['U:2', 'B:0'],
-			6: ['F:8', 'D:2'],
-			8: ['D:8', 'B:6'],
-		},
-		L: {
-			0: ['U:6', 'B:2'],
-			2: ['U:8', 'F:0'],
-			6: ['B:8', 'D:0'],
-			8: ['F:6', 'D:2'],
-		},
-		F: {
-			0: ['L:2', 'U:6'],
-			2: ['U:8', 'R:0'],
-			6: ['L:8', 'D:0'],
-			8: ['D:2', 'R:6'],
-		},
-		D: {
-			0: ['L:8', 'F:6'],
-			2: ['F:8', 'R:6'],
-			6: ['L:6', 'B:8'],
-			8: ['R:8', 'B:6'],
-		},
-		B: {
-			0: ['R:2', 'U:2'],
-			2: ['U:0', 'L:0'],
-			6: ['R:8', 'D:8'],
-			8: ['L:6', 'D:6'],
-		},
-	};
-	const edgeAdj = {
-		U: {
-			R: 1,
-			F: 1,
-			L: 1,
-			B: 1,
-		},
-		R: {
-			U: 5,
-			F: 5,
-			B: 3,
-			D: 5,
-		},
-		L: {
-			U: 3,
-			F: 3,
-			D: 3,
-			B: 5,
-		},
-		F: {
-			U: 7,
-			R: 3,
-			D: 1,
-			L: 5,
-		},
-		D: {
-			R: 7,
-			F: 7,
-			L: 7,
-			B: 7,
-		},
-		B: {
-			U: 1,
-			R: 5,
-			D: 7,
-			L: 3,
-		},
-	};
+function getStartState(solution: FaceTurn[]) {
+	return solution.reduceRight(
+		(state, turn) => applyFaceTurn(state, turn, true),
+		[...SOLVED_STATE],
+	);
+}
 
-	let stepTurns: string[] = [];
-	const steps: Record<string, SolveStepData | null> = {
-		cross: null,
-		f2l: null,
-		oll: null,
-		pll: null,
-	};
-	const cornerIndices = [0, 2, 6, 8];
-	const edgeIndices = [1, 3, 5, 7];
-	let sides = ['U', 'R', 'F', 'L', 'D', 'B'];
-	let lastStepCompletedAt = turns[0].completedAt;
+function findBase(states: number[][], faceTurns: FaceTurn[]) {
+	const lastFace = faceTurns[faceTurns.length - 1].face;
+	let finalRun = faceTurns.length - 1;
+	while (finalRun > 0 && faceTurns[finalRun - 1].face === lastFace) finalRun -= 1;
 
-	for (const [index, turn] of turns.entries()) {
-		const move = turn.turn;
-		const completedAt = turn.completedAt;
+	let best: {layout: BaseLayout; cross: number; f2l: number; rank: number} | null = null;
 
-		stepTurns.push(move);
-		cubejs.move(move);
-
-		const state = cubejs.asString();
-
-		for (const side of sides) {
-			if (!steps.cross && areEdgesSolved(side, state)) {
-				setStep(completedAt, side, 'cross', 0, null, stepTurns, index);
-			}
-
-			if (steps.cross && !steps.f2l && areFirstTwoLayersSolved(side, state)) {
-				setStep(completedAt, side, 'f2l', 1, null, stepTurns, index);
-				populateF2lStages(index, side);
-			}
-
-			if (steps.f2l && !steps.oll && isFaceOriented(getOppositeSide(side), state)) {
-				const opposite = getOppositeSide(side);
-				let ollState = getCubejsWithUOnTop(side, getLLState(stepTurns));
-
-				if (opposite !== 'U') {
-					ollState = ollState.replace(/U/g, 'X');
-					ollState = ollState.replace(new RegExp(opposite, 'g'), 'U');
-				}
-
-				const matchingOll = getMatchingOLLState(ollState);
-
-				setStep(completedAt, side, 'oll', 2, null, stepTurns, index, {
-					ollCaseKey: matchingOll?.key,
-				});
-				break;
-			}
-
-			if (steps.oll && !steps.pll && isSolved(state)) {
-				const opposite = getOppositeSide(side);
-				let pllState = getCubejsWithUOnTop(side, getLLState(stepTurns));
-
-				pllState = pllState.replace(new RegExp(side, 'g'), 'X');
-				pllState = pllState.replace(new RegExp(opposite, 'g'), 'X');
-
-				const uSides = Object.keys(edgeAdj['U']);
-				const baseSides = Object.keys(edgeAdj[opposite]);
-
-				for (const [index, bs] of baseSides.entries()) {
-					pllState = pllState.replace(new RegExp(bs, 'g'), index);
-				}
-
-				for (const [index, us] of uSides.entries()) {
-					pllState = pllState.replace(new RegExp(String(index), 'g'), us);
-				}
-
-				const matchingPll = getMatchingPLLState(pllState);
-
-				setStep(completedAt, side, 'pll', 3, null, stepTurns, index, {
-					pllCaseKey: matchingPll?.key,
-				});
-			}
+	for (const layout of BASE_LAYOUTS) {
+		const cross = states.findIndex((state) => isSolved(state, layout.cross));
+		const f2l = states.findIndex((state) => isSolved(state, layout.firstTwoLayers));
+		const rank = Math.min(f2l, finalRun);
+		if (!best || rank < best.rank || (rank === best.rank && cross < best.cross)) {
+			best = {layout, cross, f2l, rank};
 		}
 	}
 
-	function setStep(completedAt: number, side: string, name: string, index: number, parent: string | null, moves: SmartTurn[] | string[], turnsIndex: number, options?: {
-		ollCaseKey?: string
-		pllCaseKey?: string
-	}) {
-		sides = [side];
-		const time = (completedAt - lastStepCompletedAt) / 1000;
+	return best!;
+}
 
-		let recognitionTime = 0;
+function getSlotEnds(states: number[][], layout: BaseLayout, cross: number, f2l: number) {
+	const slots = layout.slots
+		.map((slot) => {
+			let end = cross;
+			while (
+				end < f2l &&
+				!(isSolved(states[end], layout.cross) && isSolved(states[end], slot.stickers))
+			) {
+				end += 1;
+			}
+			return {name: slot.name, end};
+		})
+		.sort((a, b) => a.end - b.end);
+	slots[slots.length - 1].end = f2l;
+	return slots;
+}
 
-		const firstTurnIndex = turnsIndex - (moves.length - 1);
-		if (moves.length > 0 && firstTurnIndex > 0) {
-			const lastTime = turns[firstTurnIndex - 1].completedAt;
-			const firstTime = turns[firstTurnIndex].completedAt;
-			recognitionTime = (firstTime - lastTime) / 1000;
-		}
+export function analyzeSolveSteps(turns: RecordedSmartTurn[]): SolveStepAnalysis | null {
+	const faceTurns = parseFaceTurns(turns.map(({turn}) => turn));
+	if (!faceTurns?.length) return null;
 
-		const skipped = moves.length <= 2;
+	const states = [getStartState(faceTurns)];
+	for (const turn of faceTurns) {
+		states.push(applyFaceTurn(states[states.length - 1], turn));
+	}
 
-		let tps = 0.0;
-		if (moves.length && time) {
-			tps = Math.floor((moves.length / time) * 100) / 100;
-		}
+	const {layout, cross, f2l} = findBase(states, faceTurns);
+	const slots = getSlotEnds(states, layout, cross, f2l);
+	const oll = states.findIndex(
+		(state, i) =>
+			i >= f2l && isSolved(state, layout.firstTwoLayers) && isSolved(state, layout.topFace),
+	);
 
-		steps[name] = {
+	function step(
+		index: number,
+		parentName: string | null,
+		from: number,
+		to: number,
+		extras: StepExtras = {},
+	): SolveStepData {
+		const moves = turns.slice(from, to).map(({turn}) => turn);
+		const displayed = processSmartTurns(moves, true);
+		const startedAt = turns[Math.max(from - 1, 0)].completedAt;
+		const timeMs = moves.length ? turns[to - 1].completedAt - startedAt : 0;
+		const recognitionMs = moves.length ? turns[from].completedAt - startedAt : 0;
+		const time = timeMs / 1000;
+
+		return {
 			index,
-			parentName: parent,
-			skipped,
-			turns: [...moves],
-			recognitionTime,
-			tps,
-			turnsString: processSmartTurns(moves, true).join(' '),
-			turnCount: moves.length,
-			endTurnIndex: turnsIndex,
+			parentName,
+			skipped: extras.skipped ?? !moves.length,
+			turns: moves,
+			recognitionTime: recognitionMs / 1000,
+			executionTime: (timeMs - recognitionMs) / 1000,
+			tps: time > 0 ? Math.floor((displayed.length / time) * 100) / 100 : 0,
+			turnsString: displayed.join(' '),
+			turnCount: displayed.length,
+			quarterTurnCount: countQuarterTurns(moves),
+			startTurnIndex: from,
+			endTurnIndex: to - 1,
 			time,
-			...(options || {}),
+			slot: extras.slot ?? null,
+			ollCaseKey: extras.ollCaseKey,
+			pllCaseKey: extras.pllCaseKey,
 		};
-
-		if (!parent) {
-			stepTurns = [];
-		}
-
-		lastStepCompletedAt = completedAt;
 	}
 
-	function populateF2lStages(turnIndex, base) {
-		if (!steps.f2l || !steps.cross) {
-			return;
-		}
+	const pllSkipped = faceTurns.slice(oll).every(({face}) => face === layout.top);
+	const slotStep = (i: number) =>
+		step(i, 'f2l', i ? slots[i - 1].end : cross, slots[i].end, {slot: slots[i].name});
 
-		const moves = steps.f2l.turns;
+	return {
+		crossFace: FACES[layout.base],
+		steps: {
+			cross: step(0, null, 0, cross),
+			f2l: step(1, null, cross, f2l),
+			oll: step(2, null, f2l, oll, {
+				ollCaseKey: oll > f2l ? getOllCaseKey(states[f2l], layout) : undefined,
+			}),
+			pll: step(3, null, oll, turns.length, {
+				skipped: pllSkipped,
+				pllCaseKey: pllSkipped ? undefined : getPllCaseKey(states[oll], layout),
+			}),
+			f2l_1: slotStep(0),
+			f2l_2: slotStep(1),
+			f2l_3: slotStep(2),
+			f2l_4: slotStep(3),
+		},
+	};
+}
 
-		turnIndex = steps.cross.turns.length;
+export function getSmartTurnStats(
+	turns: RecordedSmartTurn[],
+	analysis: SolveStepAnalysis | null = null,
+): SmartSolveStats {
+	const moves = turns.map(({turn}) => turn);
+	const turnCount = processSmartTurns(moves, true).length;
+	const durationMs = turns.length
+		? turns[turns.length - 1].completedAt - turns[0].completedAt
+		: 0;
 
-		reverseTurns(cubejs, moves);
+	let pauseCount = 0;
+	let pauseMs = 0;
+	let longestPauseMs = 0;
+	for (let i = 1; i < turns.length; i += 1) {
+		const gap = turns[i].completedAt - turns[i - 1].completedAt;
+		if (gap < SMART_PAUSE_MS) continue;
 
-		let tempTurns: string[] = [];
-		const cornerMem = {};
-		let slotCounter = 1;
-
-		for (const [index, turn] of moves.entries()) {
-			const realTurn = turns[turnIndex + index];
-			const completedAt = realTurn.completedAt;
-
-			if (index === 0) {
-				lastStepCompletedAt = completedAt;
-			}
-
-			const turnStr = typeof turn === 'string' ? turn : turn.turn;
-			cubejs.move(turnStr);
-			tempTurns.push(turnStr);
-
-			const state = cubejs.asString();
-
-			for (const corner of cornerIndices) {
-				const stepName = `f2l_${slotCounter}`;
-				const cornerAbsIndex = getAbsoluteIndexByLocalIndex(base, corner);
-
-				if (cornerMem[corner] || !cornerBlockCompleted(cornerAbsIndex, state)) {
-					continue;
-				}
-
-				setStep(completedAt, base, stepName, slotCounter - 1, 'f2l', [...tempTurns], turnIndex + index);
-				tempTurns = [];
-				cornerMem[corner] = true;
-				slotCounter += 1;
-				break;
-			}
-		}
+		pauseCount += 1;
+		pauseMs += gap;
+		longestPauseMs = Math.max(longestPauseMs, gap);
 	}
 
-	function isSolved(state) {
-		return state === SOLVED_STATE;
-	}
+	const leafSteps = analysis ? LEAF_STEPS.map((name) => analysis.steps[name]) : null;
+	const sumSeconds = (pick: (step: SolveStepData) => number) =>
+		leafSteps
+			? Math.round(leafSteps.reduce((sum, step) => sum + pick(step), 0) * 1000) / 1000
+			: null;
 
-	function getOppositeSide(side) {
-		return sideOpposites[side];
-	}
-
-	function areOpposites(side1, side2) {
-		return sideOpposites[side1] === side2;
-	}
-
-	function getAbsoluteIndexByLocalIndex(side, localIndex) {
-		if (typeof localIndex === 'string') {
-			localIndex = parseInt(localIndex);
-		}
-
-		return sideIndex[side] * 9 + localIndex;
-	}
-
-	function getLocalIndexByAbsoluteIndex(absoluteIndex) {
-		return absoluteIndex % 9;
-	}
-
-	// Given a piece index anywhere, it will find the side, the center of that side, and return true
-	// if they are both the same color
-	function pieceSameAsCenter(absoluteIndex, state) {
-		const centerIndex = getCenterIndexGivenAnyIndex(absoluteIndex);
-		return state[absoluteIndex] === state[centerIndex];
-	}
-
-	function getCubejsWithUOnTop(base, state) {
-		const cj = Cube.fromString(state);
-
-		if (base === 'U') {
-			cj.move('x2');
-		} else if (base === 'R') {
-			cj.move('z');
-		} else if (base === 'L') {
-			cj.move("z'");
-		} else if (base === 'F') {
-			cj.move("x'");
-		} else if (base === 'B') {
-			cj.move('x');
-		}
-
-		return cj.asString();
-	}
-
-	function getCenterFromSide(side, state) {
-		const first = getFirstIndexFromSide(side);
-		return getCenterGivenAnyIndex(first, state);
-	}
-
-	function getCenterGivenAnyIndex(absoluteIndex, state) {
-		return state[getCenterIndexGivenAnyIndex(absoluteIndex)];
-	}
-
-	// Given a piece index, it will find the face and return the index of that center piece
-	function getCenterIndexGivenAnyIndex(absoluteIndex) {
-		const firstPieceOfFaceIndex = 9 * Math.floor(absoluteIndex / 9);
-		return firstPieceOfFaceIndex + 4;
-	}
-
-	function isFaceOriented(side, state) {
-		return areCornersOriented(side, state) && areEdgesOriented(side, state);
-	}
-
-	function areFirstTwoLayersSolved(base, state) {
-		const adjs = Object.keys(edgeAdj[base]);
-
-		// Checking if edges between second layer are solved
-		for (const side of adjs) {
-			for (const side2 of adjs) {
-				if (side === side2 || areOpposites(side, side2)) {
-					continue;
-				}
-
-				const sideCenter = getCenterFromSide(side, state);
-				const side2Center = getCenterFromSide(side2, state);
-
-				if (!edgeBetweenCentersSolved(sideCenter, side2Center, state)) {
-					return false;
-				}
-			}
-		}
-
-		return isFaceSolved(base, state);
-	}
-
-	function isFaceSolved(side, state) {
-		return areCornersSolved(side, state) && areEdgesSolved(side, state);
-	}
-
-	function getFirstIndexFromSide(side) {
-		return sideIndex[side] * 9;
-	}
-
-	// Checks if the corner pieces are the same as the center
-	function areCornersOriented(side, state) {
-		const firstIndex = getFirstIndexFromSide(side);
-
-		for (const cornerIndex of cornerIndices) {
-			const sameAsCenter = pieceSameAsCenter(firstIndex + cornerIndex, state);
-			if (!sameAsCenter) {
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	// Checks if the corner pieces are the same as the center AND that
-	function areCornersSolved(side, state) {
-		for (const cornerIndex of cornerIndices) {
-			const cornerAbsoluteIndex = getAbsoluteIndexByLocalIndex(side, cornerIndex);
-			const center = getCenterIndexGivenAnyIndex(cornerAbsoluteIndex);
-
-			if (state[center] !== state[cornerAbsoluteIndex]) {
-				return false;
-			}
-
-			const adjFaces = Object.keys(edgeAdj[side]);
-
-			for (const adjFace of adjFaces) {
-				const adjEdgeIndex = edgeAdj[side][adjFace];
-				const adjLocalIndex = getAbsoluteIndexByLocalIndex(adjFace, adjEdgeIndex);
-				const corners = getEdgeAdjacentOffset(adjEdgeIndex);
-				if (!corners) {
-					continue;
-				}
-
-				const leftIndex = adjLocalIndex + corners[0];
-				const rightIndex = adjLocalIndex + corners[1];
-
-				const leftPiece = state[leftIndex];
-				const rightPiece = state[rightIndex];
-
-				if (leftPiece !== rightPiece) {
-					return false;
-				}
-			}
-		}
-
-		return true;
-	}
-
-	function cornerBlockCompleted(absoluteIndex, state) {
-		const side = getSideFromAbsoluteIndex(absoluteIndex);
-		const localIndex = getLocalIndexByAbsoluteIndex(absoluteIndex);
-
-		const edgeLocalIndices = getCornerAdjacentOffset(localIndex);
-		if (!edgeLocalIndices) {
-			return false;
-		}
-
-		const side1Index = absoluteIndex + edgeLocalIndices[0];
-		const side2Index = absoluteIndex + edgeLocalIndices[1];
-
-		// Check for one square
-		if (
-			!pieceSameAsCenter(absoluteIndex, state) ||
-			!pieceSameAsCenter(side1Index, state) ||
-			!pieceSameAsCenter(side2Index, state)
-		) {
-			return false;
-		}
-
-		const cornerAdjacents = cornerAdjSide[side][localIndex];
-
-		for (const sides of cornerAdjacents) {
-			const [side, connectingIndex] = sides.split(':');
-			const abs = getAbsoluteIndexByLocalIndex(side, connectingIndex);
-
-			if (!pieceSameAsCenter(abs, state)) {
-				return false;
-			}
-		}
-
-		const adjSideToCorners = cornerAdjSide[side][localIndex].map((s) => s.split(':')[0]);
-		return edgeBetweenCentersSolved(adjSideToCorners[0], adjSideToCorners[1], state);
-	}
-
-	// center1 and center2 should be side names
-	function edgeBetweenCentersSolved(center1, center2, state) {
-		const center1Edge = edgeAdj[center1][center2];
-		const center1Abs = getAbsoluteIndexByLocalIndex(center2, center1Edge);
-
-		const center2Edge = edgeAdj[center2][center1];
-		const center2Abs = getAbsoluteIndexByLocalIndex(center1, center2Edge);
-
-		return pieceSameAsCenter(center1Abs, state) && pieceSameAsCenter(center2Abs, state);
-	}
-
-	function getSideFromAbsoluteIndex(absoluteIndex) {
-		const centerIndex = getCenterIndexGivenAnyIndex(absoluteIndex);
-		return SOLVED_STATE[centerIndex];
-	}
-
-	function areEdgesOriented(side, state) {
-		for (const edgeIndex of edgeIndices) {
-			const index = getAbsoluteIndexByLocalIndex(side, edgeIndex);
-			if (!pieceSameAsCenter(index, state)) {
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	function areEdgesSolved(side, state) {
-		if (!areEdgesOriented(side, state)) {
-			return false;
-		}
-
-		const keys = Object.keys(edgeAdj[side]);
-		for (const key of keys) {
-			const index = getAbsoluteIndexByLocalIndex(key, edgeAdj[side][key]);
-
-			if (!pieceSameAsCenter(index, state)) {
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	function getCornerAdjacentOffset(localIndex) {
-		if (localIndex === 0) {
-			return [1, 3];
-		} else if (localIndex === 2) {
-			return [-1, 3];
-		} else if (localIndex === 6) {
-			return [-3, 1];
-		} else if (localIndex === 8) {
-			return [-1, -3];
-		}
-	}
-
-	// Given a *local* index, it will find the two piece that are side by side to that piece
-	function getEdgeAdjacentOffset(localIndex) {
-		if (localIndex === 1 || localIndex === 7) {
-			return [-1, 1];
-		} else if (localIndex === 3 || localIndex === 5) {
-			return [-3, 3];
-		}
-	}
-
-	return steps;
+	return {
+		turn_count: turnCount,
+		quarter_turn_count: countQuarterTurns(moves),
+		duration: durationMs / 1000,
+		tps: durationMs > 0 ? Math.floor((turnCount / (durationMs / 1000)) * 100) / 100 : 0,
+		cross_face: analysis?.crossFace ?? null,
+		recognition_time: sumSeconds((step) => step.recognitionTime),
+		execution_time: sumSeconds((step) => step.executionTime),
+		pause_count: pauseCount,
+		pause_time: pauseMs / 1000,
+		longest_pause: longestPauseMs / 1000,
+		fluency:
+			durationMs > 0 ? Math.round(((durationMs - pauseMs) / durationMs) * 10000) / 10000 : 0,
+	};
 }
 
 // Step detection is CFOP, so other smart cube puzzles only get their full solution
@@ -549,95 +238,80 @@ function hasSolveSteps(eventType: string | null | undefined) {
 
 function stepSummary(name: string, step: SolveStepData): SolveStepSummary {
 	return {
-		turn_count: step.turnCount || 0,
+		turn_count: step.turnCount,
+		quarter_turn_count: step.quarterTurnCount,
 		turns: step.turnsString,
 		total_time: step.time,
+		execution_time: step.executionTime,
 		parent_name: step.parentName,
 		tps: step.tps,
 		recognition_time: step.recognitionTime,
 		oll_case_key: step.ollCaseKey || null,
 		pll_case_key: step.pllCaseKey || null,
+		case_name: getLastLayerCaseName(step.ollCaseKey ?? step.pllCaseKey),
+		slot: step.slot,
+		skipped: step.skipped,
 		step_name: name,
 	};
 }
 
-export function getSharedSolveAnalysis(
-	solve: Pick<
-		Solve,
-		| 'event_type'
-		| 'is_smart_cube'
-		| 'smart_turns'
-		| 'smart_turn_count'
-		| 'raw_time'
-		| 'inspection_time'
-		| 'source_solve_id'
-	>,
-) {
+type SmartRecording = Pick<
+	Solve,
+	'event_type' | 'is_smart_cube' | 'smart_turns' | 'source_solve_id'
+>;
+
+function analyzeRecording(solve: SmartRecording) {
 	if (!solve.is_smart_cube || !solve.smart_turns) return null;
 
 	try {
 		const turns = decodeSmartTurns(solve.smart_turns);
-		const steps =
-			!solve.source_solve_id && hasSolveSteps(solve.event_type) ? getSolveSteps(turns) : {};
+		const analysis =
+			!solve.source_solve_id && hasSolveSteps(solve.event_type)
+				? analyzeSolveSteps(turns)
+				: null;
 		return {
-			solution: processSmartTurns(turns, true).join(' '),
-			smart_turns: encodeSmartTurns(turns),
-			smart_turn_count: solve.smart_turn_count,
-			raw_time: solve.raw_time,
-			inspection_time: solve.inspection_time,
-			solve_method_steps: Object.entries(steps).flatMap(([name, step]) =>
-				step ? [stepSummary(name, step)] : [],
-			),
+			turns,
+			steps: Object.entries(analysis?.steps ?? {}),
+			stats: getSmartTurnStats(turns, analysis),
 		};
 	} catch {
 		return null;
 	}
 }
 
-// Steps are derived on read rather than stored, since they're fully determined by the recorded turns
-export function getSolveMethodSteps(solve: {
-	id: string;
-	created_at: Date;
-	event_type: string | null;
-	is_smart_cube: boolean;
-	smart_turns: string | null;
-	source_solve_id: string | null;
-}): SolveMethodStep[] {
-	if (
-		solve.source_solve_id ||
-		!solve.is_smart_cube ||
-		!solve.smart_turns ||
-		!hasSolveSteps(solve.event_type)
-	)
-		return [];
-
-	let steps: Record<string, SolveStepData | null>;
-	try {
-		steps = getSolveSteps(decodeSmartTurns(solve.smart_turns));
-	} catch {
-		return [];
-	}
-
-	const output: SolveMethodStep[] = [];
-	for (const [name, step] of Object.entries(steps)) {
-		if (!step) continue;
-
-		output.push({
-			id: `${solve.id}:${name}`,
-			solve_id: solve.id,
-			...stepSummary(name, step),
-			skipped: step.skipped,
-			method_name: 'cfop',
-			step_index: step.index,
-			created_at: solve.created_at,
-		});
-	}
-
-	return output;
+export function getSharedSolveAnalysis(
+	solve: SmartRecording & Pick<Solve, 'smart_turn_count' | 'raw_time' | 'inspection_time'>,
+) {
+	const recording = analyzeRecording(solve);
+	if (!recording) return null;
+	const {turns, steps, stats} = recording;
+	return {
+		solution: processSmartTurns(turns, true).join(' '),
+		smart_turns: encodeSmartTurns(turns),
+		smart_turn_count: solve.smart_turn_count,
+		raw_time: solve.raw_time,
+		inspection_time: solve.inspection_time,
+		solve_method_steps: steps.map(([name, step]) => stepSummary(name, step)),
+		smart_stats: stats,
+	};
 }
 
-// Re-encodes turns compactly (older clients still send JSON) and flags the solve as a regular one if its turns or
-// 3x3 steps can't be reconstructed, so solve pages never show a broken smart solve
+// Steps are derived on read rather than stored, since they're fully determined by the recorded turns
+export function getOwnedSolveAnalysis(solve: SmartRecording & Pick<Solve, 'id' | 'created_at'>) {
+	const recording = analyzeRecording(solve);
+	const steps: SolveMethodStep[] = (recording?.steps ?? []).map(([name, step]) => ({
+		id: `${solve.id}:${name}`,
+		solve_id: solve.id,
+		...stepSummary(name, step),
+		method_name: 'cfop',
+		step_index: step.index,
+		created_at: solve.created_at,
+	}));
+	return {solve_method_steps: steps, smart_stats: recording?.stats ?? null};
+}
+
+// Re-encodes turns compactly (older clients still send JSON) and flags the solve as a regular one if its turns
+// can't be decoded, so solve pages never show a broken smart solve
 export function prepareSmartSolve<
 	T extends {
 		event_type?: string | null;
@@ -658,15 +332,16 @@ export function prepareSmartSolve<
 }
 
 function getTrainerCases(turns: RecordedSmartTurn[]) {
-	const {oll, pll} = getSolveSteps(turns);
-	return [oll, pll].flatMap((step) => {
-		const key = step?.ollCaseKey ?? step?.pllCaseKey;
-		if (!step || !key || step.skipped) return [];
+	const analysis = analyzeSolveSteps(turns);
+	if (!analysis) throw new Error('Smart cube turns do not form a solve');
 
-		const end = step.endTurnIndex + 1;
-		const moves = turns.slice(end - step.turnCount, end);
+	return [analysis.steps.oll, analysis.steps.pll].flatMap((step) => {
+		const key = step.ollCaseKey ?? step.pllCaseKey;
+		if (!key || step.skipped) return [];
+
+		const moves = turns.slice(step.startTurnIndex, step.endTurnIndex + 1);
 		const completedAt = turns[step.endTurnIndex].completedAt;
-		const executionTime = (completedAt - moves[0].completedAt) / 1000;
+		const executionTime = step.executionTime;
 		if (executionTime <= 0) return [];
 
 		return [
@@ -677,7 +352,7 @@ function getTrainerCases(turns: RecordedSmartTurn[]) {
 				raw_time: executionTime,
 				scramble: reverseScramble(moves.map(({turn}) => turn)).join(' '),
 				smart_turns: encodeSmartTurns(moves),
-				smart_turn_count: step.turnCount,
+				smart_turn_count: moves.length,
 			},
 		];
 	});

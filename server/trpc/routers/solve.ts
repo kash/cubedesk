@@ -1,5 +1,6 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import type {SolveInput} from '@/types/solve';
+import {SmartTimingSource} from '@/generated/prisma/enums';
 import {writeMatchSolve} from '@/server/match/update/solve';
 import {practiceChange, syncPracticeChange} from '@/server/models/practice';
 import {
@@ -12,14 +13,20 @@ import {
 	shareSolve,
 	updateSolve,
 } from '@/server/models/solve';
+import {
+	appendSolveGyro,
+	getSolveGyro,
+	saveSolveGyro,
+	smartGyroInput,
+} from '@/server/models/solve_gyro';
 import {createSolveView} from '@/server/models/solve_view';
 import {updateUserAccountWithParams} from '@/server/models/user_account';
 import {allowView} from '@/server/services/rate_limit';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {serializeSolveTimestamps} from '@/server/util/serialize';
 import {
+	getOwnedSolveAnalysis,
 	getSharedSolveAnalysis,
-	getSolveMethodSteps,
 	prepareSmartSolve,
 } from '@/server/util/solve/solve_method';
 import {TRPCError} from '@trpc/server';
@@ -92,8 +99,14 @@ export const solveRouter = router({
 	}),
 
 	create: protectedProcedure
-		.input(solveInputSchema.extend({round: z.int().nonnegative().optional()}))
-		.mutation(async ({ctx, input: {round, ...input}}) => {
+		.input(
+			solveInputSchema.extend({
+				round: z.int().nonnegative().optional(),
+				smart_timing_source: z.enum(SmartTimingSource).nullish(),
+				smart_gyro: smartGyroInput,
+			}),
+		)
+		.mutation(async ({ctx, input: {round, smart_gyro: gyro, ...input}}) => {
 			const {user} = ctx;
 			const receivedAt = Date.now();
 			const refreshLastSolveAt =
@@ -120,6 +133,7 @@ export const solveRouter = router({
 					receivedAt,
 					refreshLastSolveAt,
 				});
+				await saveSolveGyro(ctx.prisma, saved, gyro);
 				return serializeSolveTimestamps(saved);
 			}
 
@@ -131,6 +145,7 @@ export const solveRouter = router({
 					}),
 			]);
 
+			await saveSolveGyro(ctx.prisma, createdSolve, gyro);
 			return serializeSolveTimestamps(createdSolve);
 		}),
 
@@ -158,9 +173,17 @@ export const solveRouter = router({
 
 		return {
 			...serializeSolveTimestamps(solve),
-			solve_method_steps: getSolveMethodSteps(solve),
+			...getOwnedSolveAnalysis(solve),
 		};
 	}),
+
+	gyro: protectedProcedure
+		.input(z.object({id: z.string()}))
+		.query(({ctx, input}) => getSolveGyro(input.id, ctx.user.id)),
+
+	appendGyro: protectedProcedure
+		.input(z.object({id: z.string(), tail: z.string().max(1024)}))
+		.mutation(({ctx, input}) => appendSolveGyro(input.id, ctx.user.id, input.tail)),
 
 	share: protectedProcedure.input(z.object({id: z.string()})).mutation(async ({ctx, input}) => {
 		const solve = await shareSolve(input.id, ctx.user.id);

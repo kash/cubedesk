@@ -1,5 +1,6 @@
 import type {TemporarySolves} from '@/components/modules/solve-source';
 import type {useTimerPictureInPicture} from '@/components/timer/TimerPictureInPicture';
+import type {SmartTurnTiming} from '@/util/smart-cube/clock';
 import {TimerModuleDropdownOptions, TimerModuleType} from '@/components/timer/@types/enums';
 import {ITimerContext} from '@/components/timer/Timer';
 import {TimerLayoutPosition} from '@/db/settings/query';
@@ -114,7 +115,7 @@ export interface TimerStore {
 	smartCubeConnecting: boolean;
 	smartCubeBatteryLevel?: number;
 	smartCanStart: boolean;
-	smartTurns: {turn: string; completedAt: Date}[];
+	smartTurns: {turn: string; completedAt: Date; timing?: SmartTurnTiming}[];
 	smartDeviceId: string;
 	/** Puzzle of the connected smart cube */
 	smartCubePuzzle: SmartPuzzle | null;

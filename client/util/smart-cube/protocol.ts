@@ -1,9 +1,19 @@
 // Shared protocol types and helpers for encrypted smart cubes (GAN, MoYu, QiYi)
+import type {SmartTurnTiming} from '@/util/smart-cube/clock';
 
 /** REQUEST_RESET makes the cube treat its current state as solved, to fix drift in its move tracking */
 export type SmartCubeCommand = 'REQUEST_FACELETS' | 'REQUEST_BATTERY' | 'REQUEST_RESET';
 
-export type SmartCubeMoveEvent = {type: 'MOVE'; serial: number; move: string; completedAt?: number};
+export type SmartCubeMoveEvent = {
+	type: 'MOVE';
+	serial: number;
+	move: string;
+	cubeTime?: number;
+	estimated?: boolean;
+	receivedAt?: number;
+	completedAt?: number;
+	timing?: SmartTurnTiming;
+};
 
 /** Orientation quaternion with +x toward the R face, +y toward U and +z toward F */
 export type SmartCubeOrientation = {x: number; y: number; z: number; w: number};
@@ -13,7 +23,7 @@ export type SmartCubeEvent =
 	/** Facelets are in Kociemba order (URFDLB faces), the same format cubejs uses */
 	| {type: 'FACELETS'; serial: number; facelets: string}
 	/** Only sent by cubes with a gyroscope */
-	| {type: 'GYRO'; orientation: SmartCubeOrientation}
+	| {type: 'GYRO'; orientation: SmartCubeOrientation; receivedAt?: number}
 	| {type: 'BATTERY'; batteryLevel: number}
 	| {type: 'DISCONNECT'};
 
@@ -27,7 +37,11 @@ export interface SmartCubeProtocolDriver {
 	createCommandMessage(command: SmartCubeCommand): Uint8Array | null;
 	/** Sent once notifications are on, for cubes that only start reporting after a handshake */
 	createStartupMessages?(): Uint8Array[];
-	handleStateEvent(conn: SmartCubeTransport, message: Uint8Array): Promise<SmartCubeEvent[]>;
+	handleStateEvent(
+		conn: SmartCubeTransport,
+		message: Uint8Array,
+		receivedAt?: number,
+	): Promise<SmartCubeEvent[]>;
 }
 
 export const FACES = 'URFDLB';
@@ -60,8 +74,20 @@ export function commandMessage(length: number, bytes: number[]) {
 }
 
 /** face is an index into FACES, direction is 1 for counterclockwise */
-export function moveEvent(serial: number, face: number, direction: number): SmartCubeMoveEvent {
-	return {type: 'MOVE', serial, move: FACES[face] + (direction === 1 ? "'" : '')};
+export function moveEvent(
+	serial: number,
+	face: number,
+	direction: number,
+	cubeTime?: number,
+	receivedAt?: number,
+): SmartCubeMoveEvent {
+	return {
+		type: 'MOVE',
+		serial,
+		move: FACES[face] + (direction === 1 ? "'" : ''),
+		cubeTime,
+		receivedAt,
+	};
 }
 
 export function batteryEvent(level: number): SmartCubeEvent {

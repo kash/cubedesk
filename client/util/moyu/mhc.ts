@@ -1,5 +1,6 @@
 // Original MoYu AI smart cube connection, protocol details from smartcube-web-bluetooth (MIT) by Pau Oliva and
 // csTimer (GPL-3.0) by cs0x7f
+import {eventHostTime, SmartCubeClock} from '@/util/smart-cube/clock';
 import {connectGatt, CubeConnection, GattQueue} from '@/util/smart-cube/connection';
 import EventStream from '@/util/smart-cube/events';
 import {
@@ -8,6 +9,7 @@ import {
 	moveEvent,
 	SmartCubeCommand,
 	SmartCubeEvent,
+	SmartCubeMoveEvent,
 } from '@/util/smart-cube/protocol';
 
 /** Bluetooth name prefix of the original MoYu AI, MHC_XXXX */
@@ -37,6 +39,7 @@ const STICKER_FACELETS = [
 ];
 // Faces report their rotation in ninths of a quarter turn
 const ROTATION_STEPS = 9;
+const CUBE_TICKS_PER_MS = 65.536;
 
 type PendingRequest = {resolve: (payload: Uint8Array) => void; reject: (error: Error) => void};
 type ResponsePart = {index: number; payload: Uint8Array};
@@ -85,6 +88,7 @@ export class MhcConnection implements CubeConnection {
 	/** Each face's rotation since it was last at rest, in steps */
 	private rotations = [0, 0, 0, 0, 0, 0];
 	private serial = 0;
+	private clock = new SmartCubeClock();
 
 	private constructor(
 		private device: BluetoothDevice,
@@ -202,14 +206,21 @@ export class MhcConnection implements CubeConnection {
 	 * A count, then 6 bytes per turn with the face at byte 4 and how far it turned at byte 5. A move counts once
 	 * a face turns past halfway between two rest positions.
 	 */
-	private onTurn = () => {
+	private onTurn = (notification: Event) => {
+		const receivedAt = eventHostTime(notification);
 		const value = this.turnCharacteristic.value;
 		if (!value || value.byteLength < 1) return;
 
 		const count = value.getUint8(0);
 		if (value.byteLength < 1 + count * 6) return;
+		const moves: SmartCubeMoveEvent[] = [];
 		for (let i = 0; i < count; i++) {
 			const offset = 1 + i * 6;
+			const ticks =
+				value.getUint8(offset + 1) * 2 ** 24 +
+				value.getUint8(offset) * 2 ** 16 +
+				value.getUint8(offset + 3) * 2 ** 8 +
+				value.getUint8(offset + 2);
 			const face = value.getUint8(offset + 4);
 			if (face >= MHC_FACES.length) continue;
 
@@ -224,8 +235,18 @@ export class MhcConnection implements CubeConnection {
 			else continue;
 
 			this.serial = (this.serial + 1) & 0xff;
-			this.events.emit(moveEvent(this.serial, FACES.indexOf(MHC_FACES[face]), direction));
+			moves.push(
+				moveEvent(
+					this.serial,
+					FACES.indexOf(MHC_FACES[face]),
+					direction,
+					ticks / CUBE_TICKS_PER_MS,
+				),
+			);
 		}
+		if (!moves.length) return;
+		moves[moves.length - 1].receivedAt = receivedAt;
+		this.clock.stamp(moves).forEach((event) => this.events.emit(event));
 	};
 
 	private onDisconnect = async () => {

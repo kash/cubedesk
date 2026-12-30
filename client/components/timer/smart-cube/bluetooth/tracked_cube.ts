@@ -76,7 +76,9 @@ export default abstract class TrackedSmartCube extends SmartCube {
 		);
 		const moves = this.pendingMoves;
 		this.pendingMoves = null;
-		for (const event of moves ?? []) this.alertTurnCube(event.move, event.completedAt);
+		for (const event of moves ?? []) {
+			this.alertTurnCube(event.move, event.completedAt, event.timing);
+		}
 	};
 
 	resetToSolved = async () => {
@@ -141,13 +143,13 @@ export default abstract class TrackedSmartCube extends SmartCube {
 		switch (event.type) {
 			case 'MOVE':
 				if (this.pendingMoves) this.pendingMoves.push(event);
-				else this.alertTurnCube(event.move, event.completedAt);
+				else this.alertTurnCube(event.move, event.completedAt, event.timing);
 				break;
 			case 'BATTERY':
 				this.alertBatteryLevel(event.batteryLevel);
 				break;
 			case 'GYRO':
-				this.alertOrientation(event.orientation);
+				this.alertOrientation(event.orientation, event.receivedAt);
 				break;
 			case 'DISCONNECT':
 				this.stopBatteryPolling();

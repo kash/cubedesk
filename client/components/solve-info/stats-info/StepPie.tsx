@@ -1,6 +1,5 @@
 import HorizontalNav from '@/components/common/HorizontalNav';
-import {STEP_NAME_MAP} from '@/components/solve-info/util/consts';
-import {getSolveStepsWithoutParents} from '@/components/solve-info/util/solution';
+import {getSolveStepsWithoutParents, stepLabel} from '@/components/solve-info/util/solution';
 import {SolveAnalysis} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {getTimeString} from '@/util/time';
@@ -41,12 +40,8 @@ interface StepPieDatum {
 	color: string;
 }
 
-function toSinglePrecision(num: number) {
-	return Math.floor(num * 10) / 10;
-}
-
 function formatValue(chartType: ChartType, value: number) {
-	if (chartType === 'time') return `${getTimeString(value, 1)}s`;
+	if (chartType === 'time') return `${getTimeString(value, 3)}s`;
 	return String(value);
 }
 
@@ -66,7 +61,7 @@ export default function StepPie(props: Props) {
 				break;
 			}
 			case 'tps': {
-				frequency = toSinglePrecision(step.tps || 0);
+				frequency = step.tps ?? 0;
 				break;
 			}
 			case 'turns': {
@@ -76,7 +71,7 @@ export default function StepPie(props: Props) {
 		}
 
 		return {
-			name: STEP_NAME_MAP[step.step_name || ''] || '',
+			name: stepLabel(step, solve.smart_stats?.cross_face),
 			frequency,
 			label: formatValue(chartType, frequency),
 			color: STEP_COLORS[index % STEP_COLORS.length],
@@ -84,7 +79,9 @@ export default function StepPie(props: Props) {
 	});
 
 	const totalTime = steps.reduce((sum, step) => sum + (step.total_time || 0), 0);
-	const totalTurns = steps.reduce((sum, step) => sum + (step.turn_count || 0), 0);
+	const totalTurns =
+		solve.smart_stats?.turn_count ??
+		steps.reduce((sum, step) => sum + (step.turn_count || 0), 0);
 
 	// The center shows the hovered step, or the whole solve otherwise. TPS isn't additive, so its total is the overall rate
 	const hovered = hoveredIndex === null ? null : data[hoveredIndex];
@@ -97,7 +94,11 @@ export default function StepPie(props: Props) {
 		centerValue = formatValue('time', totalTime);
 		centerCaption = 'Total';
 	} else if (chartType === 'tps') {
-		centerValue = formatValue('tps', totalTime ? toSinglePrecision(totalTurns / totalTime) : 0);
+		centerValue = formatValue(
+			'tps',
+			solve.smart_stats?.tps ??
+				(totalTime ? Math.floor((totalTurns / totalTime) * 100) / 100 : 0),
+		);
 		centerCaption = 'Overall';
 	} else {
 		centerValue = formatValue('turns', totalTurns);

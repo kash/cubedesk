@@ -1,3 +1,4 @@
+import type {SmartTimingSource} from '@/generated/prisma/enums';
 import type {SmartDevice} from '@/types/smart-device';
 import type {PublicUserAccount} from '@/types/user';
 
@@ -27,6 +28,7 @@ export interface SolveInput {
 	match_participant_id?: string | null;
 	smart_turn_count?: number | null;
 	smart_turns?: string | null;
+	smart_timing_source?: SmartTimingSource | null;
 	inspection_time?: number | null;
 }
 
@@ -60,11 +62,14 @@ export interface Solve {
 	match_participant_id: string | null;
 	smart_turn_count: number | null;
 	smart_turns: string | null;
+	smart_timing_source?: SmartTimingSource | null;
+	smart_gyro?: string | null;
 	inspection_time: number | null;
 	// Client-only flag for anonymous/demo solves — never persisted, so DB rows omit it
 	demo_mode?: boolean;
 	share_code: string | null;
 	solve_method_steps?: SolveMethodStep[];
+	smart_stats?: SmartSolveStats | null;
 	solve_views?: SolveView[];
 	smart_device?: SmartDevice;
 	user?: PublicUserAccount;
@@ -81,27 +86,45 @@ export type MatchSolve = SolveSummary & Pick<Solve, 'id' | 'user_id' | 'raw_time
 
 export interface SolveAnalysis extends Pick<
 	Solve,
-	'time' | 'raw_time' | 'smart_turn_count' | 'inspection_time'
+	'time' | 'raw_time' | 'smart_turn_count' | 'inspection_time' | 'smart_stats'
 > {
 	solve_method_steps?: SolveStepSummary[];
 }
 
+export interface SmartSolveStats {
+	turn_count: number;
+	quarter_turn_count: number;
+	duration: number;
+	tps: number;
+	cross_face: string | null;
+	recognition_time: number | null;
+	execution_time: number | null;
+	pause_count: number;
+	pause_time: number;
+	longest_pause: number;
+	fluency: number;
+}
+
 export interface SolveStepSummary {
 	turn_count: number;
+	quarter_turn_count: number;
 	turns: string | null;
 	total_time: number | null;
+	execution_time: number;
 	tps: number | null;
 	recognition_time: number;
 	oll_case_key: string | null;
 	pll_case_key: string | null;
+	case_name: string | null;
 	parent_name: string | null;
 	step_name: string;
+	slot: string | null;
+	skipped: boolean;
 }
 
 export interface SolveMethodStep extends SolveStepSummary {
 	id: string;
 	solve_id: string;
-	skipped: boolean;
 	method_name: string;
 	step_index: number;
 	created_at: Date;

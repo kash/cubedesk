@@ -1,109 +1,79 @@
-import {reverseTurns} from '@/server/util/solve/turns';
+import {
+	applyAlgorithm,
+	BASE_LAYOUTS,
+	BaseLayout,
+	FACES,
+	SOLVED_STATE,
+} from '@/server/util/solve/turns';
 import algorithms from '@/util/algorithms/algorithms';
-import Cube from 'cubejs';
 
-const OLL_KEY = '3_oll';
-const PLL_KEY = '3_pll';
+type CasePattern = (state: readonly number[], layout: BaseLayout) => string;
 
-const olls = [];
-const plls = [];
+interface LLCase {
+	defaultSolution: string;
+	noRotationSolution?: string;
+}
 
-function addCaseToOutput(mainKey: string, keys, output) {
-	for (const key of keys) {
-		const cubejs = new Cube();
-		const llCase = algorithms[mainKey][key];
+const CANONICAL_LAYOUT = BASE_LAYOUTS[FACES.indexOf('D')];
+const CASES: Record<string, {name: string}> = {...algorithms['3_oll'], ...algorithms['3_pll']};
 
-		const solution = llCase.noRotationSolution || llCase.defaultSolution;
-		reverseTurns(cubejs, solution);
+export function getLastLayerCaseName(key: string | undefined) {
+	return key ? (CASES[key]?.name ?? null) : null;
+}
 
-		const options: string[] = [];
+let ollCases: Map<string, string> | null = null;
+let pllCases: Map<string, string> | null = null;
+
+function ollPattern(state: readonly number[], layout: BaseLayout) {
+	return layout.lastLayer.map((index) => (state[index] === layout.top ? '1' : '0')).join('');
+}
+
+function pllPattern(state: readonly number[], layout: BaseLayout) {
+	const colors: number[] = [];
+	return layout.lastLayerSides
+		.map((index) => {
+			if (!colors.includes(state[index])) colors.push(state[index]);
+			return colors.indexOf(state[index]);
+		})
+		.join('');
+}
+
+function buildCases(cases: Record<string, LLCase>, pattern: CasePattern) {
+	const output = new Map<string, string>();
+
+	for (const [key, llCase] of Object.entries(cases)) {
+		let state: number[];
+		try {
+			state = applyAlgorithm(
+				SOLVED_STATE,
+				llCase.noRotationSolution || llCase.defaultSolution,
+				true,
+			);
+		} catch {
+			continue;
+		}
 
 		for (let i = 0; i < 4; i += 1) {
-			cubejs.move('U');
-			options.push(cubejs.asString());
+			state = applyAlgorithm(state, 'U');
+			const casePattern = pattern(state, CANONICAL_LAYOUT);
+			if (!output.has(casePattern)) output.set(casePattern, key);
 		}
-
-		output.push({
-			options,
-			key,
-			name: llCase.name,
-		});
-	}
-}
-
-export function initLLStates() {
-	const ollKeys = Object.keys(algorithms[OLL_KEY]);
-	const pllKeys = Object.keys(algorithms[PLL_KEY]);
-
-	addCaseToOutput(OLL_KEY, ollKeys, olls);
-	addCaseToOutput(PLL_KEY, pllKeys, plls);
-}
-
-function getMatchingState(state: string, cases) {
-	for (const c of cases) {
-		for (const option of c.options) {
-			const pattern = new RegExp(option.replace(/[^U]/g, '.'));
-			if (pattern.test(state)) {
-				return c;
-			}
-		}
-	}
-
-	return null;
-}
-
-function getMatchingPllState(state: string, cases) {
-	for (const c of cases) {
-		for (const option of c.options) {
-			const pllState = option.replace(/[U|D]/g, 'X');
-
-			const source = getTopRowLayerFromState(pllState);
-			const target = getTopRowLayerFromState(state);
-
-			if (llSimilar(source, target)) {
-				return c;
-			}
-		}
-	}
-
-	return null;
-}
-
-function llSimilar(ll1: string, ll2: string) {
-	const sides = ['U', 'R', 'F', 'D', 'L', 'B'];
-
-	let encodedL2 = ll2;
-	for (let i = 0; i < sides.length; i += 1) {
-		const side = sides[i];
-
-		encodedL2 = encodedL2.replace(new RegExp(side, 'g'), String(i));
-	}
-
-	for (let i = 0; i < ll1.length; i += 1) {
-		const source = ll1[i];
-
-		const target = encodedL2[i];
-		encodedL2 = encodedL2.replace(new RegExp(target, 'g'), source);
-	}
-
-	return ll1 === encodedL2;
-}
-
-function getTopRowLayerFromState(state: string) {
-	const facelets = state.replace(/X/g, '');
-
-	let output = '';
-	for (let i = 0; i < facelets.length; i += 9) {
-		output += facelets.slice(i, i + 3);
 	}
 
 	return output;
 }
 
-export function getMatchingOLLState(state: string) {
-	return getMatchingState(state, olls);
+export function initLLStates() {
+	ollCases ??= buildCases(algorithms['3_oll'], ollPattern);
+	pllCases ??= buildCases(algorithms['3_pll'], pllPattern);
 }
 
-export function getMatchingPLLState(state: string) {
-	return getMatchingPllState(state, plls);
+export function getOllCaseKey(state: readonly number[], layout: BaseLayout) {
+	initLLStates();
+	return ollCases?.get(ollPattern(state, layout));
+}
+
+export function getPllCaseKey(state: readonly number[], layout: BaseLayout) {
+	initLLStates();
+	return pllCases?.get(pllPattern(state, layout));
 }

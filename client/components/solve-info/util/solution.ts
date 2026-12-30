@@ -1,4 +1,14 @@
+import {STEP_NAME_MAP} from '@/components/solve-info/util/consts';
 import {SolveAnalysis, SolveStepSummary} from '@/types/solve';
+
+export function stepLabel(
+	step: Pick<SolveStepSummary, 'step_name' | 'slot' | 'case_name'>,
+	crossFace?: string | null,
+) {
+	const name = STEP_NAME_MAP[step.step_name] ?? step.step_name;
+	const detail = step.step_name === 'cross' ? crossFace : (step.slot ?? step.case_name);
+	return detail ? `${name} · ${detail}` : name;
+}
 
 export interface SolveStepWithChildren {
 	step: SolveStepSummary;

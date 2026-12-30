@@ -358,50 +358,58 @@ model ForgotPassword {
   @@map("forgot_password")
 }
 
+enum SmartTimingSource {
+  hardware
+  host
+  mixed
+}
+
 model Solve {
-  id                   String            @id @default(uuid())
+  id                   String             @id @default(uuid())
   user_id              String
   time                 Float
   raw_time             Float?
-  phase_splits_ms      Int[]             @default([])
+  phase_splits_ms      Int[]              @default([])
   event_type           String?
   scramble             String?
   session_id           String?
   started_at           BigInt?
   ended_at             BigInt?
-  dnf                  Boolean           @default(false)
-  plus_two             Boolean           @default(false)
+  dnf                  Boolean            @default(false)
+  plus_two             Boolean            @default(false)
   notes                String?
   trainer_name         String?
-  created_at           DateTime          @default(now())
-  bulk                 Boolean           @default(false)
+  created_at           DateTime           @default(now())
+  bulk                 Boolean            @default(false)
   inspection_time      Float?
-  is_smart_cube        Boolean           @default(false)
+  is_smart_cube        Boolean            @default(false)
   smart_turns          String?
   smart_turn_count     Int?
+  smart_timing_source  SmartTimingSource?
   smart_device_id      String?
   match_id             String?
   match_participant_id String?
-  share_code           String?           @unique
-  from_timer           Boolean           @default(true)
+  share_code           String?            @unique
+  from_timer           Boolean            @default(true)
   game_session_id      String?
   training_session_id  String?
   source_solve_id      String?
-  source_solve         Solve?            @relation("smart_trainer_solves", fields: [source_solve_id], references: [id], onDelete: Cascade)
-  trainer_solves       Solve[]           @relation("smart_trainer_solves")
-  rev                  Int               @default(0)
-  game_session         GameSession?      @relation(fields: [game_session_id], references: [id], onDelete: Cascade)
-  match                Match?            @relation(fields: [match_id], references: [id], onDelete: Cascade)
-  match_participant    MatchParticipant? @relation(fields: [match_participant_id], references: [id], onDelete: Cascade)
-  session              Session?          @relation(fields: [session_id], references: [id], onDelete: Cascade)
-  smart_device         SmartDevice?      @relation(fields: [smart_device_id], references: [id], onDelete: SetDefault)
-  user                 UserAccount       @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  source_solve         Solve?             @relation("smart_trainer_solves", fields: [source_solve_id], references: [id], onDelete: Cascade)
+  trainer_solves       Solve[]            @relation("smart_trainer_solves")
+  rev                  Int                @default(0)
+  game_session         GameSession?       @relation(fields: [game_session_id], references: [id], onDelete: Cascade)
+  match                Match?             @relation(fields: [match_id], references: [id], onDelete: Cascade)
+  match_participant    MatchParticipant?  @relation(fields: [match_participant_id], references: [id], onDelete: Cascade)
+  session              Session?           @relation(fields: [session_id], references: [id], onDelete: Cascade)
+  smart_device         SmartDevice?       @relation(fields: [smart_device_id], references: [id], onDelete: SetDefault)
+  user                 UserAccount        @relation(fields: [user_id], references: [id], onDelete: Cascade)
   solve_views          SolveView[]
-  top_average_1        TopAverage[]      @relation("solve_1")
-  top_average_2        TopAverage[]      @relation("solve_2")
-  top_average_3        TopAverage[]      @relation("solve_3")
-  top_average_4        TopAverage[]      @relation("solve_4")
-  top_average_5        TopAverage[]      @relation("solve_5")
+  gyro                 SolveGyro?
+  top_average_1        TopAverage[]       @relation("solve_1")
+  top_average_2        TopAverage[]       @relation("solve_2")
+  top_average_3        TopAverage[]       @relation("solve_3")
+  top_average_4        TopAverage[]       @relation("solve_4")
+  top_average_5        TopAverage[]       @relation("solve_5")
   top_solve            TopSolve[]
 
   @@unique([source_solve_id, trainer_name], map: "solve_smart_trainer_case_key", where: raw("source_solve_id IS NOT NULL"))
@@ -457,6 +465,14 @@ model PlayVisit {
   @@id([day, user_id])
   @@index([user_id])
   @@map("play_visit")
+}
+
+model SolveGyro {
+  solve_id String @id
+  data     Bytes
+  solve    Solve  @relation(fields: [solve_id], references: [id], onDelete: Cascade)
+
+  @@map("solve_gyro")
 }
 
 model DailyScramble {

@@ -1,4 +1,5 @@
 import {GIIKER_FACES, GiikerState, readGiikerReport} from '@/util/giiker/protocol';
+import {eventHostTime, hostToWallClock} from '@/util/smart-cube/clock';
 import EventStream from '@/util/smart-cube/events';
 
 const SERVICE_UUID = '0000aadb-0000-1000-8000-00805f9b34fb';
@@ -83,7 +84,7 @@ type Piece = {position: string[]; colors: string[]};
 export default class GiikerUtil {
 	readonly connected = new EventStream<BluetoothRemoteGATTServer>();
 	readonly disconnected = new EventStream<void>();
-	readonly moves = new EventStream<string>();
+	readonly moves = new EventStream<{move: string; receivedAt: number}>();
 	private _state: GiikerState;
 	private _systemService: BluetoothRemoteGATTService;
 
@@ -102,13 +103,14 @@ export default class GiikerUtil {
 		}
 		this._state = report.state;
 
-		const onReport = () => {
+		const onReport = (notification: Event) => {
+			const receivedAt = hostToWallClock(eventHostTime(notification));
 			if (!characteristic.value) return;
 			const next = readGiikerReport(characteristic.value);
 			if (!next) return;
 
 			this._state = next.state;
-			if (next.move) this.moves.emit(next.move);
+			if (next.move) this.moves.emit({move: next.move, receivedAt});
 		};
 		characteristic.addEventListener('characteristicvaluechanged', onReport);
 		try {
