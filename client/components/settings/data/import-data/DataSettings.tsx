@@ -107,7 +107,7 @@ export default function DataSettings() {
 				<SettingRow
 					loggedInOnly
 					title="Import data"
-					description="Import solves and sessions from csTimer, Acubemy, or CubeDesk."
+					description="Import solves and sessions from csTimer, Twisty Timer, Acubemy, or CubeDesk."
 				>
 					<ActionMenu
 						text="Import data"
@@ -116,6 +116,10 @@ export default function DataSettings() {
 							{
 								text: 'Import from csTimer',
 								onClick: () => openImportDialog(ImportDataType.CS_TIMER),
+							},
+							{
+								text: 'Import from Twisty Timer',
+								onClick: () => openImportDialog(ImportDataType.TWISTY_TIMER),
 							},
 							{
 								text: 'Import from Acubemy',

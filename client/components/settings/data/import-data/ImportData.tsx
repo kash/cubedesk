@@ -4,6 +4,7 @@ import CubeDeskInstructions from '@/components/settings/data/import-data/instruc
 import {parseAcubemyData} from '@/components/settings/data/import-data/parse-data/acubemy';
 import {parseCsTimerData} from '@/components/settings/data/import-data/parse-data/cstimer';
 import {parseCubeDeskData} from '@/components/settings/data/import-data/parse-data/cubedesk';
+import {parseTwistyTimerData} from '@/components/settings/data/import-data/parse-data/twistytimer';
 import ProcessData from '@/components/settings/data/import-data/ProcessData';
 import ReviewImport from '@/components/settings/data/import-data/ReviewImport';
 import {DialogHeader} from '@/components/ui/dialog';
@@ -13,6 +14,7 @@ import React, {createContext, ReactNode, useState} from 'react';
 
 export enum ImportDataType {
 	CS_TIMER = 'cstimer',
+	TWISTY_TIMER = 'twistytimer',
 	ACUBEMY = 'acubemy',
 	CUBEDESK = 'cubedesk',
 }
@@ -73,6 +75,28 @@ export default function ImportData(props: Props) {
 				getImportableData: parseCsTimerData,
 				acceptedFileTypes: ['.txt', '.json'],
 				instructions: <CsTimerInstructions />,
+			};
+			break;
+		case ImportDataType.TWISTY_TIMER:
+			timerImportData = {
+				name: 'Twisty Timer',
+				getImportableData: parseTwistyTimerData,
+				acceptedFileTypes: ['.txt'],
+				instructions: (
+					<ol className="text-text/85 list-decimal space-y-2 pl-5">
+						<li>
+							In Twisty Timer, open the menu and tap <strong>Export/Import</strong>.
+						</li>
+						<li>
+							Choose <strong>Export → For backup</strong> to include all puzzles,
+							categories, penalties and notes.
+						</li>
+						<li>
+							Save the <strong>.txt</strong> file to Downloads or Google Drive, then
+							select it below.
+						</li>
+					</ol>
+				),
 			};
 			break;
 		case ImportDataType.ACUBEMY:

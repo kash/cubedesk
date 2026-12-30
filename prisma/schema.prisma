@@ -1109,6 +1109,7 @@ enum TrainerLearningState {
 }
 
 enum ImportSource {
+  twistytimer
   cstimer
   cubedesk
   acubemy
