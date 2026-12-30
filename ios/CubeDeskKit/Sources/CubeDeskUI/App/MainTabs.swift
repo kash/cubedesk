@@ -14,7 +14,7 @@ struct MainTabs: View {
 		@Bindable var model = model
 		@Bindable var account = model.account
 		GeometryReader { proxy in
-			let bottom = (height == .compact ? Spacing.l : 22) - proxy.safeAreaInsets.bottom
+			let bottom = (height == .compact ? Spacing.l : 30) - proxy.safeAreaInsets.bottom
 			tabs
 				.background {
 					TabBarPresentation(isVisible: isVisible, bottomInset: showsBottomTabs ? BottomTabs.height + bottom : 0)
