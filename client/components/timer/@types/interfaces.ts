@@ -1,3 +1,4 @@
+import type {TemporarySolves} from '@/components/modules/solve-source';
 import {TimerModuleDropdownOptions, TimerModuleType} from '@/components/timer/@types/enums';
 import {ITimerContext} from '@/components/timer/Timer';
 import {TimerLayoutPosition} from '@/db/settings/query';
@@ -40,8 +41,7 @@ export interface TimerProps {
 	onSwipe?: (action: TimerSwipe, context: ITimerContext) => void;
 	onWarmupTime?: (time: number) => void;
 	onToggleIncognito?: () => void;
-	incognito?: {
-		solves: Solve[];
+	incognito?: TemporarySolves & {
 		addSolve: (solve: Solve) => void;
 		setEventType: (eventType: string) => void;
 	};

@@ -2,8 +2,8 @@ import {fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
 
 const CHART_BUCKET_SIZE = 50;
 
-export function getChartData(filter: FilterSolvesOptions) {
-	const solves = fetchSolves(
+export function getChartData(filter: FilterSolvesOptions, querySolves = fetchSolves) {
+	const solves = querySolves(
 		{
 			...filter,
 			dnf: false,

@@ -1,4 +1,4 @@
-import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
+import DeleteSolveDialog from '@/components/solve-info/DeleteSolveDialog';
 import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import React from 'react';
 import ReactListImport from 'react-list';
@@ -9,10 +9,10 @@ import ReactListImport from 'react-list';
 const ReactList = ((ReactListImport as any).default ?? ReactListImport) as typeof ReactListImport;
 import Empty from '@/components/common/Empty';
 import HistorySolveRow from '@/components/modules/history/HistorySolveRow';
+import {useModuleSolveActions} from '@/components/modules/solve-source';
 import {useAnyDialogOpen} from '@/components/ui/dialog';
 import {isPopupOpen} from '@/components/ui/popup';
-import {setOkSolveDb, toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
-import {fetchLastSolve, fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
+import {fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
 import {Serialized} from '@/types/serialized';
 import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
 import {PublicUserAccount} from '@/types/user';
@@ -21,11 +21,6 @@ import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useTimerHotkeys} from '@/util/timer/hotkeys';
 
 interface Props {
-	temporary?: {
-		solves: Solve[];
-		setPenalty: (solve: Solve, penalty: Pick<Solve, 'dnf' | 'plus_two'>) => void;
-		deleteSolve: (solve: Solve) => void;
-	};
 	// Serialized rows come from tRPC payloads (Dates arrive as ISO strings)
 	solves?: Solve[] | Serialized<Solve>[] | PublishedSolve[] | MatchSolve[];
 	publicUser?: PublicUserAccount;
@@ -43,16 +38,10 @@ export default function History(props: Props) {
 		React.useState<React.ComponentProps<typeof SolveInfoDialog>['solve']>(null);
 	const dialogFallbackRef = React.useRef<HTMLDivElement>(null);
 
-	const {temporary} = props;
-	const deletion = useSolveDeletion(undefined, temporary?.deleteSolve);
 	const {reverseOrder, disabled, filterOptions, hotKeysEnabled, listClassName} = props;
-	const parentSolves = temporary?.solves ?? props.solves;
-	const toggleDnf = temporary
-		? (solve: Solve) => temporary.setPenalty(solve, {dnf: !solve.dnf, plus_two: false})
-		: toggleDnfSolveDb;
-	const togglePlusTwo = temporary
-		? (solve: Solve) => temporary.setPenalty(solve, {dnf: false, plus_two: !solve.plus_two})
-		: togglePlusTwoSolveDb;
+	const {temporary, deletion, getLastSolve, toggleDnf, togglePlusTwo, clearPenalty} =
+		useModuleSolveActions(filterOptions);
+	const parentSolves = props.solves ?? temporary?.solves;
 
 	const solveDbRevision = useSolveDb();
 	const dialogOpen = useAnyDialogOpen();
@@ -93,10 +82,6 @@ export default function History(props: Props) {
 		);
 	}
 
-	function getLastSolve() {
-		return temporary ? temporary.solves[0] : fetchLastSolve(filterOptions);
-	}
-
 	// allow hotkey actions only when explicitly enabled and no any dialogs active
 	function isHotKeysEnabled() {
 		return hotKeysEnabled && !dialogOpen && !isPopupOpen();
@@ -104,9 +89,7 @@ export default function History(props: Props) {
 
 	function okLastSolve() {
 		const lastSolve = getLastSolve();
-		if (!isHotKeysEnabled() || !lastSolve) return;
-		if (temporary) temporary.setPenalty(lastSolve, {dnf: false, plus_two: false});
-		else setOkSolveDb(lastSolve);
+		if (isHotKeysEnabled() && lastSolve) clearPenalty(lastSolve);
 	}
 
 	function dnfLastSolve() {

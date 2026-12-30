@@ -6,6 +6,7 @@ import {
 	SolveCacheKey,
 	SolveStatInput,
 } from '@/db/solves/stats/solves/caching';
+import {Solve} from '@/types/solve';
 
 export function getAveragePB(filterOptions: FilterSolvesOptions, count: number) {
 	const cacheKey: SolveCacheKey = {
@@ -19,8 +20,11 @@ export function getAveragePB(filterOptions: FilterSolvesOptions, count: number) 
 		return cachedValue;
 	}
 
-	const allSolves = fetchSolves(filterOptions);
+	const result = getBestAverage(fetchSolves(filterOptions), count);
+	return result ? cacheSolveStat(cacheKey, result) : null;
+}
 
+export function getBestAverage(allSolves: Solve[], count: number): SolveStatInput | null {
 	// Return null when solve count is less than desired length. Should be displayed as "-"
 	if (!allSolves || !allSolves.length || allSolves.length < count || count < 3) {
 		return null;
@@ -43,10 +47,8 @@ export function getAveragePB(filterOptions: FilterSolvesOptions, count: number) 
 		return null;
 	}
 
-	const result: SolveStatInput = {
+	return {
 		solves: allSolves.slice(bestStart, bestStart + count),
 		time: best,
 	};
-
-	return cacheSolveStat(cacheKey, result);
 }

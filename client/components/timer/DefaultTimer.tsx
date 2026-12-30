@@ -90,9 +90,8 @@ export default function DefaultTimer() {
 				onToggleIncognito={toggleIncognito}
 				incognito={incognito}
 				ignorePbEvents={!!incognito}
-				timerCustomFooterModules={incognito?.modules}
 				mobileFooter={incognito?.mobileFooter}
-				solvesFilter={incognito ? {} : timerSolveData}
+				solvesFilter={incognito ? {event_type: eventType} : timerSolveData}
 				onSwipe={handleSwipe}
 			/>
 			<DeleteSolveDialog {...deletion.dialogProps} />

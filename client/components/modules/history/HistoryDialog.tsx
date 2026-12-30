@@ -18,6 +18,7 @@ interface Props {
 	time?: number;
 	disabled?: boolean;
 	showAsText?: boolean;
+	preserveOrder?: boolean;
 }
 
 export default function HistoryDialog(props: Props) {
@@ -27,8 +28,9 @@ export default function HistoryDialog(props: Props) {
 	const timeString = time != null ? getTimeString(time) : '';
 
 	const solves = useMemo(() => {
+		if (props.preserveOrder) return props.solves;
 		return [...props.solves].sort((a, b) => (b.started_at ?? 0) - (a.started_at ?? 0));
-	}, [props.solves]);
+	}, [props.solves, props.preserveOrder]);
 
 	const eventTypes = useMemo(() => {
 		const types = new Set<string>();

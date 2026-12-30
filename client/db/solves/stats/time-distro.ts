@@ -1,8 +1,12 @@
 import {fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
 import {getTimeString} from '@/util/time';
 
-export function getTimeDistro(filter: FilterSolvesOptions, buckets: number) {
-	const solves = fetchSolves(
+export function getTimeDistro(
+	filter: FilterSolvesOptions,
+	buckets: number,
+	querySolves = fetchSolves,
+) {
+	const solves = querySolves(
 		{
 			...filter,
 			dnf: false,
@@ -27,12 +31,13 @@ export function getTimeDistro(filter: FilterSolvesOptions, buckets: number) {
 	const max = Math.ceil(solves[solves.length - 1].time);
 
 	const bucketSize = roundNumber((max - min) / buckets);
+	if (bucketSize === 0) return [{x: getTimeString(min, 0), y: solves.length}];
 
 	let solveStart = 0;
 	const data: {x: string; y: number}[] = [];
 
 	function getRangeStr(range: number) {
-		let dec = range < 10 ? 1 : 0;
+		let dec = range < 10 || bucketSize < 1 ? 1 : 0;
 		if (Math.floor(range) === range) {
 			dec = 0;
 		}

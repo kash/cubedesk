@@ -1,11 +1,11 @@
 import Empty from '@/components/common/Empty';
 import Scramble from '@/components/modules/scramble/ScrambleVisual';
-import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
-import SolveInfo from '@/components/solve-info/SolveInfo';
+import {useModuleSolveActions} from '@/components/modules/solve-source';
+import DeleteSolveDialog from '@/components/solve-info/DeleteSolveDialog';
+import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
-import {toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
-import {fetchLastSolve, fetchSolve, FilterSolvesOptions} from '@/db/solves/query';
+import {FilterSolvesOptions} from '@/db/solves/query';
+import {Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
@@ -18,15 +18,13 @@ interface Props {
 }
 
 function LastSolve(props: Props) {
-	const deletion = useSolveDeletion();
-	const [solveInfoDialog, setSolveInfoDialog] = React.useState<React.ComponentProps<
-		typeof SolveInfo
-	> | null>(null);
+	const {temporary, deletion, getLastSolve, toggleDnf, togglePlusTwo} = useModuleSolveActions(
+		props.filterOptions,
+	);
+	const [selectedSolve, setSelectedSolve] = React.useState<Solve | null>(null);
 
 	useSolveDb();
-
-	const {filterOptions} = props;
-	const lastSolve = fetchLastSolve(filterOptions);
+	const lastSolve = getLastSolve();
 
 	if (!lastSolve) {
 		return <Empty text="No solves yet" centered />;
@@ -39,40 +37,6 @@ function LastSolve(props: Props) {
 
 	const time = getTimeString(lastSolve.time);
 	const eventTypeName = getEventTypeInfoById(eventType)?.name ?? eventType;
-
-	// Captured after the null check above so the callbacks don't re-narrow lastSolve
-	const solveId = lastSolve.id;
-
-	function plusTwoAction() {
-		const dbSolve = fetchSolve(solveId);
-		if (!dbSolve) {
-			return;
-		}
-
-		togglePlusTwoSolveDb(dbSolve);
-	}
-
-	function dnfAction() {
-		const dbSolve = fetchSolve(solveId);
-		if (!dbSolve) {
-			return;
-		}
-
-		toggleDnfSolveDb(dbSolve);
-	}
-
-	function showSolveInfo() {
-		setSolveInfoDialog({solveId: solveId});
-	}
-
-	function deleteAction() {
-		const dbSolve = fetchSolve(solveId);
-		if (!dbSolve) {
-			return;
-		}
-
-		deletion.requestDelete(dbSolve);
-	}
 
 	const timeClasses = [
 		'text-[2.3rem]',
@@ -108,7 +72,7 @@ function LastSolve(props: Props) {
 						<div className="flex flex-row gap-[5px]">
 							<Button
 								variant="secondary"
-								onClick={showSolveInfo}
+								onClick={() => setSelectedSolve(lastSolve)}
 								size="icon-sm"
 								aria-label="View solve details"
 							>
@@ -118,7 +82,7 @@ function LastSolve(props: Props) {
 								variant="secondary"
 								aria-pressed={plusTwo}
 								className={cn({'text-warning': plusTwo})}
-								onClick={plusTwoAction}
+								onClick={() => togglePlusTwo(lastSolve)}
 								size="sm"
 							>
 								{'+2'}
@@ -127,7 +91,7 @@ function LastSolve(props: Props) {
 								variant="secondary"
 								aria-pressed={dnf}
 								className={cn({'text-error': dnf})}
-								onClick={dnfAction}
+								onClick={() => toggleDnf(lastSolve)}
 								size="sm"
 							>
 								{'DNF'}
@@ -137,7 +101,7 @@ function LastSolve(props: Props) {
 							<Button
 								variant="destructive"
 								title="Delete solve"
-								onClick={deleteAction}
+								onClick={() => deletion.requestDelete(lastSolve)}
 								size="sm"
 							>
 								{'Delete'}
@@ -145,28 +109,13 @@ function LastSolve(props: Props) {
 						</div>
 					</div>
 				</div>
-				<Dialog
-					open={solveInfoDialog !== null}
+				<SolveInfoDialog
+					solve={selectedSolve}
+					localOnly={!!temporary}
 					onOpenChange={(open) => {
-						if (!open) {
-							setSolveInfoDialog(null);
-						}
+						if (!open) setSelectedSolve(null);
 					}}
-				>
-					{solveInfoDialog && (
-						<DialogContent>
-							<DialogTitle className="sr-only">Solve details</DialogTitle>
-							<SolveInfo
-								{...solveInfoDialog}
-								onComplete={() => {
-									setSolveInfoDialog((current) =>
-										current === solveInfoDialog ? null : current,
-									);
-								}}
-							/>
-						</DialogContent>
-					)}
-				</Dialog>
+				/>
 			</>
 			<DeleteSolveDialog {...deletion.dialogProps} />
 		</>

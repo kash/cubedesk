@@ -7,7 +7,6 @@ import SessionSwitcher from '@/components/sessions/SessionPicker';
 import StackMatPicker from '@/components/settings/stackmat-picker/StackMatPicker';
 import {smartCubeSelected, smartTimerSelected} from '@/components/timer/helpers/util';
 import {useTimerContext} from '@/components/timer/Timer';
-import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
 import {
@@ -17,8 +16,7 @@ import {
 	TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {AllSettings} from '@/db/settings/query';
-import {setEventType, setSetting} from '@/db/settings/update';
-import {toggleSetting} from '@/db/settings/update';
+import {setEventType, setSetting, toggleSetting} from '@/db/settings/update';
 import {useFullscreen} from '@/util/hooks/useFullscreen';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
@@ -31,6 +29,7 @@ import {
 	CrosshairSimple,
 	Cube,
 	Detective,
+	DotsThree,
 	FrameCorners,
 	GearSix,
 	HandPointing,
@@ -42,6 +41,29 @@ import {
 } from 'phosphor-react';
 import React from 'react';
 import {Link} from 'react-router-dom';
+
+function ModeButton({
+	label,
+	children,
+	...props
+}: React.ComponentProps<typeof Button> & {label: string}) {
+	return (
+		<TooltipRoot>
+			<TooltipTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon"
+					aria-label={label}
+					className="text-text/35 hover:text-text focus-visible:text-text"
+					{...props}
+				>
+					{children}
+				</Button>
+			</TooltipTrigger>
+			<TooltipContent side="bottom">{label}</TooltipContent>
+		</TooltipRoot>
+	);
+}
 
 export default function HeaderControl() {
 	const [createNewSessionDialog, setCreateNewSessionDialog] = React.useState<React.ComponentProps<
@@ -109,40 +131,35 @@ export default function HeaderControl() {
 		/>
 	);
 
-	// Shows which timer modes are on (inspection, manual entry)
-	const modeIndicators = !focusMode && (
+	const timing = !!context.timeStartedAt || context.inInspection || !!context.spaceTimerStarted;
+	const modeIndicators = (
 		<>
-			{inspection && !headerOptions.hideInspection && (
-				<TooltipProvider>
-					<TooltipRoot>
-						<TooltipTrigger asChild>
-							<span
-								tabIndex={0}
-								aria-label="Inspection is on"
-								className="text-text focus-visible:outline-primary mr-3 inline-flex shrink-0 items-center rounded-sm opacity-40 focus-visible:outline-2 focus-visible:outline-offset-4"
-							>
-								<MagnifyingGlassPlus className="size-4" aria-hidden="true" />
-							</span>
-						</TooltipTrigger>
-						<TooltipContent side="bottom">Inspection is on</TooltipContent>
-					</TooltipRoot>
-				</TooltipProvider>
+			{incognito && (
+				<ModeButton
+					label="Exit Incognito and discard practice solves"
+					onClick={onToggleIncognito}
+					disabled={timing}
+				>
+					<Detective weight="bold" />
+				</ModeButton>
 			)}
-			{manualEntry && !headerOptions.hideManualEntry && (
-				<TooltipProvider>
-					<TooltipRoot>
-						<TooltipTrigger asChild>
-							<span
-								tabIndex={0}
-								aria-label="Manual entry is on"
-								className="text-text focus-visible:outline-primary mr-3 inline-flex shrink-0 items-center rounded-sm opacity-40 focus-visible:outline-2 focus-visible:outline-offset-4"
-							>
-								<Keyboard className="size-4" aria-hidden="true" />
-							</span>
-						</TooltipTrigger>
-						<TooltipContent side="bottom">Manual entry is on</TooltipContent>
-					</TooltipRoot>
-				</TooltipProvider>
+			{!focusMode && inspection && !headerOptions.hideInspection && (
+				<ModeButton
+					label="Turn off inspection"
+					onClick={() => toggleSetting('inspection')}
+					disabled={timing}
+				>
+					<MagnifyingGlassPlus weight="bold" />
+				</ModeButton>
+			)}
+			{!focusMode && manualEntry && !headerOptions.hideManualEntry && (
+				<ModeButton
+					label="Turn off manual entry"
+					onClick={() => toggleSetting('manual_entry')}
+					disabled={timing}
+				>
+					<Keyboard weight="bold" />
+				</ModeButton>
 			)}
 		</>
 	);
@@ -173,7 +190,6 @@ export default function HeaderControl() {
 
 	const timerTypeDropdown = !focusMode && !headerOptions.hideTimerType && !compactInput && (
 		<div className="flex items-center gap-1">
-			{!isGame && modeIndicators}
 			<SelectField
 				label="Timer input type"
 				openLeft={isGame}
@@ -198,9 +214,15 @@ export default function HeaderControl() {
 		!focusMode &&
 		!headerOptions.hideSessionSelector && <SessionSwitcher searchable={!mobileMode} />;
 
-	let timerMenu = (
+	const timerMenu = focusMode ? (
+		<ModeButton label="Exit focus mode" onClick={() => toggleSetting('focus_mode')}>
+			{isGame ? <CrosshairSimple /> : <X />}
+		</ModeButton>
+	) : (
 		<ActionMenu
 			noMargin
+			icon={<DotsThree weight="bold" className="size-5" />}
+			triggerProps={{variant: 'ghost', 'aria-label': 'Timer options'}}
 			openLeft={isGame}
 			options={[
 				{
@@ -219,14 +241,9 @@ export default function HeaderControl() {
 				},
 				{
 					text: 'Incognito',
-					description:
-						'Practice without changing your stats. Solves disappear when you exit or refresh.',
 					on: !!incognito,
 					hidden: !onToggleIncognito,
-					disabled:
-						!!context.timeStartedAt ||
-						context.inInspection ||
-						!!context.spaceTimerStarted,
+					disabled: timing,
 					onClick: onToggleIncognito,
 					icon: <Detective />,
 				},
@@ -274,45 +291,26 @@ export default function HeaderControl() {
 		/>
 	);
 
-	if (focusMode) {
-		timerMenu = (
-			<Button
-				variant="ghost"
-				onClick={() => toggleSetting('focus_mode')}
-				size="icon"
-				aria-label="Exit focus mode"
-			>
-				{isGame ? <CrosshairSimple /> : <X />}
-			</Button>
-		);
-	}
-
-	const showGuestHeader = !me && !focusMode;
+	const showGuestHeader = !me && !focusMode && !incognito;
 	const timerControls = (
-		<>
-			{compactInput && !isGame && (
-				<div className="flex h-9 items-center">{modeIndicators}</div>
-			)}
+		<TooltipProvider>
+			<div className="flex items-center">
+				{!isGame && modeIndicators}
+				{timerMenu}
+				{isGame && modeIndicators}
+			</div>
 			{timerTypeDropdown}
-			{timerMenu}
-			{isGame && modeIndicators}
-		</>
+		</TooltipProvider>
 	);
 	const leftControls = (
 		<>
 			{isGame && timerControls}
 			{headerOptions.customHeadersLeft}
-			{incognito && (
-				<Badge variant="info" size="button" role="status" className="max-[360px]:px-2">
-					<Detective weight="fill" aria-hidden />
-					Incognito
-				</Badge>
-			)}
 			{sessionSwitcher}
 			{cubePicker}
 		</>
 	);
-	const aboutLink = showGuestHeader && !incognito && (
+	const aboutLink = showGuestHeader && (
 		<Link
 			to="/about"
 			className="text-text/60 hover:text-text focus-visible:outline-primary rounded-sm px-2 py-1 font-mono text-xs tracking-[0.2em] uppercase transition-colors focus-visible:outline-2 focus-visible:outline-offset-4"

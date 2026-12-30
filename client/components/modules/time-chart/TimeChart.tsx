@@ -1,9 +1,8 @@
 import Empty from '@/components/common/Empty';
+import {useModuleSolveSource} from '@/components/modules/solve-source';
 import dummyData from '@/components/modules/time-chart/dummy-data';
 import {FilterSolvesOptions} from '@/db/solves/query';
 import {getChartData} from '@/db/solves/stats/chart';
-import {useSolveDb} from '@/util/hooks/useSolveDb';
-import {stableStringify} from '@/util/stable_stringify';
 import {getTimeString} from '@/util/time';
 import {ParentSize} from '@visx/responsive';
 import {scaleLinear} from '@visx/scale';
@@ -16,21 +15,18 @@ interface Props {
 }
 
 export default function TimeChart({filterOptions, dummy}: Props) {
-	const filterStr = stableStringify(filterOptions);
-	const solveUpdate = useSolveDb();
+	const source = useModuleSolveSource();
 	const data = useMemo(() => {
 		return dummy
 			? dummyData.map((point) => ({
 					...point,
 					timestamp: new Date(2026, 0, point.index + 1).getTime(),
 				}))
-			: getChartData(filterOptions).filter(
+			: getChartData(filterOptions, source.query).filter(
 					(point): point is typeof point & {timestamp: number} =>
 						point.timestamp !== null && Number.isFinite(point.timestamp),
 				);
-		// Serialized filters and the mutable database revision invalidate the query.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [dummy, filterStr, solveUpdate]);
+	}, [dummy, filterOptions, source]);
 
 	if (!data.length) {
 		return <Empty text="No dated completed solves yet" centered />;

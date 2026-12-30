@@ -1,15 +1,41 @@
 import {getStore} from '@/components/store';
 import {FilterSolvesOptions} from '@/db/solves/query';
 import {getCurrentAverage} from '@/db/solves/stats/solves/average/average';
-import {getAveragePB} from '@/db/solves/stats/solves/average/average-pb';
-import {SolveStat} from '@/db/solves/stats/solves/caching';
+import {getAveragePB, getBestAverage} from '@/db/solves/stats/solves/average/average-pb';
+import {getAverage} from '@/db/solves/stats/solves/average/get-average';
+import {SolveStat, SolveStatInput} from '@/db/solves/stats/solves/caching';
 import {getSinglePB} from '@/db/solves/stats/solves/single/single-pb';
 import {getWorstTime} from '@/db/solves/stats/solves/single/single-worst';
+import {Solve} from '@/types/solve';
 import {StatsModuleBlock} from '@/types/stats-module';
 import {getEventTypeInfo} from '@/util/cubes/util';
 import {trpc} from '@/util/trpc';
 
 export const STATS_GRID_SIZE = 4;
+
+export function getStatsBlockValueFromSolves(
+	{statType, sortBy, averageCount}: StatsModuleBlock,
+	solves: Solve[],
+): SolveStatInput | null {
+	if (statType === 'single') {
+		let selected: Solve | undefined;
+		for (const solve of solves) {
+			if (solve.dnf || solve.time <= 0) continue;
+			if (
+				!selected ||
+				(sortBy === 'worst' ? solve.time > selected.time : solve.time < selected.time)
+			) {
+				selected = solve;
+			}
+		}
+		return selected ? {time: selected.time, solve: selected, solves: [selected]} : null;
+	}
+
+	if (sortBy === 'best') return getBestAverage(solves, averageCount);
+	if (solves.length < Math.max(3, averageCount)) return null;
+	const recent = averageCount > 0 ? solves.slice(0, averageCount) : solves;
+	return {time: getAverage(recent), solves: recent};
+}
 
 export function getStatsBlockDescription(statsOptions: StatsModuleBlock, filterOptions: FilterSolvesOptions = {}) {
 	const solvesFilter = {...filterOptions};
