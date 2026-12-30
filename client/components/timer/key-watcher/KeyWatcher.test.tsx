@@ -1,8 +1,8 @@
-import KeyWatcher from './KeyWatcher';
-import {setTimerParams} from '@/components/timer/helpers/params';
 import {endTimer, startTimer} from '@/components/timer/helpers/events';
+import {setTimerParams} from '@/components/timer/helpers/params';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
+import KeyWatcher from './KeyWatcher';
 
 let mockHandlers: React.HTMLAttributes<HTMLDivElement>;
 let mockDialogBlocked = false;
@@ -45,6 +45,7 @@ jest.mock('@/db/settings/query', () => ({getSettings: () => ({freeze_time: 0})})
 jest.mock('@/util/cubes/util', () => ({getEventTypeInfoById: () => ({id: '333'})}));
 jest.mock('@/util/hooks/useListener', () => ({
 	useDocumentListener: jest.fn(),
+	useElementListener: jest.fn(),
 	useWindowListener: (name, handler) => {
 		if (name === 'keydown') mockWindowKeyDown = handler;
 	},

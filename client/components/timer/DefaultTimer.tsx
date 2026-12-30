@@ -5,6 +5,7 @@ import {resetScramble, restorePreviousScramble} from '@/components/timer/helpers
 import {useIncognito} from '@/components/timer/Incognito';
 import StreamOverlay from '@/components/timer/StreamOverlay';
 import Timer, {ITimerContext} from '@/components/timer/Timer';
+import {useTimerPictureInPicture} from '@/components/timer/TimerPictureInPicture';
 import {fetchLastSolve} from '@/db/solves/query';
 import {updateSolveDb} from '@/db/solves/update';
 import {useMe} from '@/util/hooks/useMe';
@@ -31,6 +32,7 @@ function swipeFeedback(text: string, icon: Icon) {
 
 export default function DefaultTimer() {
 	const me = useMe();
+	const pictureInPicture = useTimerPictureInPicture();
 	const savedEventType = useSettings('event_type');
 	const {incognito, toggleIncognito} = useIncognito(savedEventType);
 	const eventType = incognito?.eventType ?? savedEventType;
@@ -91,6 +93,7 @@ export default function DefaultTimer() {
 			{loggedIn && !incognito && <StreamOverlay />}
 			<Timer
 				demoMode={!loggedIn}
+				pictureInPicture={pictureInPicture}
 				discordPrompt={loggedIn && !incognito && !welcome}
 				disabled={welcome}
 				deviceSetup={deviceSetup}

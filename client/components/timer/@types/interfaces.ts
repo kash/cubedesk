@@ -1,4 +1,5 @@
 import type {TemporarySolves} from '@/components/modules/solve-source';
+import type {useTimerPictureInPicture} from '@/components/timer/TimerPictureInPicture';
 import {TimerModuleDropdownOptions, TimerModuleType} from '@/components/timer/@types/enums';
 import {ITimerContext} from '@/components/timer/Timer';
 import {TimerLayoutPosition} from '@/db/settings/query';
@@ -46,6 +47,7 @@ export type DeviceSetup =
 	| {input: 'smart' | 'smarttimer'; renderControls: (controls: PairingControls) => ReactNode};
 
 export interface TimerProps {
+	pictureInPicture?: ReturnType<typeof useTimerPictureInPicture>;
 	customLayout?: ComponentType<{children: ReactNode}>;
 	smartCubeOnly?: boolean;
 	compact?: boolean;
