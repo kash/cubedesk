@@ -103,7 +103,7 @@ export default function About() {
 						href="/user/kash"
 						target="_blank"
 						rel="noopener noreferrer"
-						className="hover:text-text decoration-text/30 font-mono font-normal text-inherit underline underline-offset-4 transition-colors"
+						className="hover:text-text decoration-text/30 font-sans font-normal text-inherit underline underline-offset-4 transition-colors"
 					>
 						@kash
 					</a>

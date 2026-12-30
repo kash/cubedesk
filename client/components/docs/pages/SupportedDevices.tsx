@@ -102,7 +102,7 @@ const TIMERS: DeviceFamily[] = [
 
 function ComingSoonTag() {
 	return (
-		<span className="text-text/25 shrink-0 font-mono text-xs leading-6 whitespace-nowrap uppercase">
+		<span className="text-text/25 shrink-0 font-sans text-xs leading-6 whitespace-nowrap uppercase">
 			Coming soon
 		</span>
 	);
@@ -113,7 +113,7 @@ function ConnectionLabel(props: {connection: DeviceFamily['connection']}) {
 	const Icon = bluetooth ? Bluetooth : Plug;
 
 	return (
-		<span className="text-text/40 inline-flex items-center gap-1 font-mono text-[11px] tracking-[0.1em] uppercase">
+		<span className="text-text/40 inline-flex items-center gap-1 font-sans text-[11px] tracking-[0.1em] uppercase">
 			<Icon aria-hidden="true" size="1.1em" weight="bold" />
 			{bluetooth ? 'Bluetooth' : 'Wired'}
 		</span>
@@ -126,13 +126,13 @@ function ModelRow(props: {model: DeviceModel; familyComingSoon?: boolean}) {
 	return (
 		<li className="flex items-start justify-between gap-3">
 			<span
-				className={cn('font-mono text-sm leading-6', {
+				className={cn('font-sans text-base leading-6', {
 					'opacity-50': model.comingSoon && !props.familyComingSoon,
 				})}
 			>
-				<span className="text-text font-mono">{model.name}</span>
+				<span className="text-text font-sans">{model.name}</span>
 				{model.variants ? (
-					<span className="text-text/45 font-mono"> · {model.variants.join(', ')}</span>
+					<span className="text-text/45 font-sans"> · {model.variants.join(', ')}</span>
 				) : null}
 			</span>
 			{model.comingSoon && !props.familyComingSoon ? <ComingSoonTag /> : null}
@@ -158,7 +158,7 @@ function DeviceCard(props: {family: DeviceFamily}) {
 		>
 			<header className="flex items-start justify-between gap-3">
 				<div className={cn('flex flex-col gap-1', {'opacity-50': family.comingSoon})}>
-					<span className="text-text/40 font-mono text-[11px] tracking-[0.2em] uppercase">
+					<span className="text-text/40 font-sans text-[11px] tracking-[0.2em] uppercase">
 						{family.brand}
 					</span>
 					<h3 className="text-text m-0 font-sans text-base leading-6 font-semibold tracking-tight">

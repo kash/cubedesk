@@ -48,7 +48,7 @@ function DocsNav(props: {path: string}) {
 		<nav aria-label="Documentation" className="flex flex-col gap-8">
 			{DOC_SECTIONS.map((section) => (
 				<div key={section.label} className="flex flex-col gap-2">
-					<p className="text-text/40 m-0 px-3 font-mono text-[11px] tracking-[0.2em] uppercase">
+					<p className="text-text/60 m-0 px-3 font-sans text-xs font-semibold tracking-[0.12em] uppercase">
 						{section.label}
 					</p>
 					<ul className="m-0 flex list-none flex-col gap-0.5 p-0">
@@ -61,11 +61,11 @@ function DocsNav(props: {path: string}) {
 										to={page.path}
 										aria-current={active ? 'page' : undefined}
 										className={cn(
-											'block rounded-md px-3 py-1.5 font-mono text-sm leading-6 transition-colors',
+											'block rounded-md px-3 py-1.5 font-sans text-base leading-6 transition-colors',
 											FOCUS_RING,
 											{
 												'bg-text/10 text-text': active,
-												'text-text/60 hover:bg-text/5 hover:text-text':
+												'text-text/70 hover:bg-text/5 hover:text-text':
 													!active,
 											},
 										)}
@@ -159,7 +159,7 @@ export default function DocsLayout(props: Props) {
 					<Link
 						to="/"
 						className={cn(
-							'text-text/50 hover:text-text/90 inline-flex items-center gap-2 rounded-sm font-mono text-xs leading-7 tracking-[0.1em] transition-colors',
+							'text-text/50 hover:text-text/90 inline-flex items-center gap-2 rounded-sm font-sans text-xs leading-7 tracking-[0.1em] transition-colors',
 							FOCUS_RING,
 						)}
 					>
@@ -206,7 +206,7 @@ function DocsFooter() {
 
 	return (
 		<footer className="border-text/10 border-t">
-			<div className="text-text/40 mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-xs leading-6 sm:flex-row [&_*]:font-mono sm:items-center sm:justify-between sm:px-6">
+			<div className="text-text/40 mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-6 text-xs leading-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 [&_*]:font-sans">
 				<p className="m-0">© {new Date().getFullYear()} CubeDesk</p>
 				<nav aria-label="Legal">
 					<ul className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 p-0">

@@ -14,11 +14,11 @@ const topics = [
 function PlatformSteps({iphone, web}: {iphone: ReactNode; web: ReactNode}) {
 	return (
 		<dl className="m-0 grid gap-x-5 gap-y-1 sm:grid-cols-[auto_1fr] sm:gap-y-4">
-			<dt className="text-sm leading-6.5 font-semibold">iPhone</dt>
+			<dt className="font-sans text-base leading-7 font-semibold">iPhone</dt>
 			<dd className="m-0 mb-3 sm:mb-0">
 				<DocParagraph>{iphone}</DocParagraph>
 			</dd>
-			<dt className="text-sm leading-6.5 font-semibold">Web</dt>
+			<dt className="font-sans text-base leading-7 font-semibold">Web</dt>
 			<dd className="m-0">
 				<DocParagraph>{web}</DocParagraph>
 			</dd>
@@ -57,7 +57,7 @@ export default function Help() {
 					<a
 						key={id}
 						href={`#${id}`}
-						className="text-text/80 hover:text-text flex min-h-11 items-center justify-between gap-3 py-2 font-mono text-sm"
+						className="text-text/80 hover:text-text flex min-h-11 items-center justify-between gap-3 py-2 font-sans text-base"
 					>
 						{title}
 						<ArrowDown aria-hidden="true" className="shrink-0" />
