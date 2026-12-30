@@ -6,6 +6,7 @@ import UIKit
 enum SystemEvents {
 	static func forward(to environment: AppEnvironment) {
 		let sync = environment.sync
+		if UIApplication.shared.applicationState == .active { sync.didBecomeActive() }
 		Task { [weak sync] in
 			var wasConnected = true
 			for await path in NWPathMonitor() {
@@ -16,6 +17,9 @@ enum SystemEvents {
 		}
 		observe(UIApplication.didBecomeActiveNotification) { [weak sync] in
 			sync?.didBecomeActive()
+		}
+		observe(UIApplication.willResignActiveNotification) { [weak sync] in
+			sync?.willResignActive()
 		}
 		observe(UIApplication.didEnterBackgroundNotification) { [weak environment] in
 			guard let environment else { return }

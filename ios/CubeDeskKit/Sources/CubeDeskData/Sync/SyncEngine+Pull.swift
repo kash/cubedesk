@@ -2,7 +2,7 @@ import CubeDeskCore
 import Foundation
 
 extension SyncEngine {
-	func pull(_ connection: Connection) async throws {
+	func pull(_ connection: Connection, _ request: Pull) async throws {
 		let client = connection.client
 		let store = connection.store
 		async let userRequest = client.query("user.me", as: RemoteUser?.self)
@@ -22,7 +22,7 @@ extension SyncEngine {
 		await hooks?.receiveUser(user)
 
 		if let revision = position.revision, !position.needsFullDownload {
-			try await pullChanges(since: revision, connection)
+			try await pullChanges(since: revision, connection, request)
 		} else {
 			try await downloadEverything(connection)
 		}
@@ -31,10 +31,11 @@ extension SyncEngine {
 		hooks?.finishPull()
 	}
 
-	private func pullChanges(since revision: Int, _ connection: Connection) async throws {
-		let latest: Int = try await connection.client.query("sync.rev")
-		if latest == revision { return }
-
+	private func pullChanges(since revision: Int, _ connection: Connection, _ request: Pull) async throws {
+		if request == .refresh {
+			let latest: Int = try await connection.client.query("sync.rev")
+			if latest == revision { return }
+		}
 		let changes: RemoteChanges = try await connection.client.query("sync.changes", ["since": revision])
 		guard changes.rev >= revision else { return try await downloadEverything(connection) }
 		let result = try await apply(connection) { try await $0.apply(changes) }

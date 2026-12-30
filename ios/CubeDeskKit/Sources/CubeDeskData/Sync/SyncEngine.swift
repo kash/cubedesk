@@ -29,7 +29,12 @@ public final class SyncEngine {
 		var endLogin: @MainActor () -> Void
 	}
 
-	private static let pullInterval = Duration.seconds(10)
+	enum Pull {
+		case refresh, revisionChanged
+	}
+
+	private static let activationInterval = Duration.seconds(10)
+	private static let pollInterval = Duration.seconds(30)
 	private static let loginConfirmationDelay: TimeInterval = 3
 
 	public internal(set) var status = Status.localOnly
@@ -40,7 +45,9 @@ public final class SyncEngine {
 	@ObservationIgnored var hasAdoptedSelection = false
 	@ObservationIgnored var hasLoadedDevices = false
 	@ObservationIgnored private var needsPush = false
-	@ObservationIgnored private var needsPull = false
+	@ObservationIgnored private var pendingPull: Pull?
+	@ObservationIgnored private var isActive = false
+	@ObservationIgnored private var poller: Task<Void, Never>?
 	@ObservationIgnored private var failures = 0
 	@ObservationIgnored private var lastPull: ContinuousClock.Instant?
 	@ObservationIgnored private var retriesFailedChanges = false
@@ -62,7 +69,7 @@ public final class SyncEngine {
 
 	public func requestSync() {
 		needsPush = true
-		needsPull = true
+		pendingPull = .refresh
 		retriesFailedChanges = true
 		start()
 	}
@@ -74,8 +81,15 @@ public final class SyncEngine {
 	}
 
 	public func didBecomeActive() {
-		if let lastPull, lastPull.duration(to: .now) < Self.pullInterval, status == .idle { return }
+		isActive = true
+		startPolling()
+		if let lastPull, lastPull.duration(to: .now) < Self.activationInterval, status == .idle { return }
 		requestSync()
+	}
+
+	func willResignActive() {
+		isActive = false
+		stopPolling()
 	}
 
 	public func finishPendingWork() async {
@@ -91,9 +105,11 @@ public final class SyncEngine {
 		connection.store.onOperation = { [weak self] operation in self?.push(operation) }
 		status = .idle
 		requestSync()
+		startPolling()
 	}
 
 	func detach() async {
+		stopPolling()
 		connection?.store.onOperation = nil
 		connection = nil
 		scheduledStart?.cancel()
@@ -102,7 +118,7 @@ public final class SyncEngine {
 		await runner?.value
 		runner = nil
 		needsPush = false
-		needsPull = false
+		pendingPull = nil
 		hasAdoptedSelection = false
 		hasLoadedDevices = false
 		failures = 0
@@ -113,6 +129,45 @@ public final class SyncEngine {
 		suspectsExpiredLogin = false
 		lastSyncedAt = nil
 		status = .localOnly
+	}
+
+	private func startPolling() {
+		guard isActive, connection?.client.token != nil, poller == nil else { return }
+		poller = Task { [weak self] in
+			while !Task.isCancelled {
+				try? await Task.sleep(for: Self.pollInterval)
+				guard !Task.isCancelled, let self else { return }
+				await self.checkRevision()
+			}
+		}
+	}
+
+	private func stopPolling() {
+		poller?.cancel()
+		poller = nil
+	}
+
+	private var canPoll: Bool {
+		!Task.isCancelled && isActive && status == .idle && runner == nil && pendingPull == nil
+			&& hooks?.isTiming() != true
+	}
+
+	private func checkRevision() async {
+		guard canPoll, let connection else { return }
+		let previousPull = lastPull
+		do {
+			let latest: Int = try await connection.client.query("sync.rev")
+			guard canPoll, previousPull == lastPull else { return }
+			let position = try await connection.store.database.syncPosition()
+			guard position.needsFullDownload || position.revision != latest else { return }
+			guard canPoll, previousPull == lastPull else { return }
+			pendingPull = .revisionChanged
+			start()
+		} catch {
+			guard canPoll, previousPull == lastPull else { return }
+			pendingPull = .refresh
+			handle(error)
+		}
 	}
 
 	private func push(_ operation: Operation) {
@@ -147,16 +202,16 @@ public final class SyncEngine {
 
 	private func work(_ connection: Connection) async {
 		defer { runner = nil }
-		while !Task.isCancelled, needsPush || needsPull {
-			let isPulling = needsPull
+		while !Task.isCancelled, needsPush || pendingPull != nil {
+			let requestedPull = pendingPull
 			needsPush = false
-			needsPull = false
+			pendingPull = nil
 			do {
 				if status != .downloading { status = .syncing }
 				try await retryFailedChangesIfDue(connection)
 				try await push(connection)
-				if isPulling {
-					try await pull(connection)
+				if let requestedPull {
+					try await pull(connection, requestedPull)
 					lastSyncedAt = .now
 					lastPull = .now
 				}
@@ -165,7 +220,7 @@ public final class SyncEngine {
 				status = .idle
 			} catch {
 				needsPush = true
-				needsPull = needsPull || isPulling
+				if requestedPull != nil { pendingPull = .refresh }
 				handle(error)
 				return
 			}
