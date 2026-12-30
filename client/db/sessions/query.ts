@@ -28,19 +28,11 @@ export function fetchSessions(options: FetchSessionOptions = {}) {
 		});
 }
 
-export function getEventTypesFromSession(session: Session) {
-	if (!session) {
-		return [];
+export function getSessionEvents(session: Session) {
+	const counts = new Map<string, number>();
+	for (const solve of fetchSolves({session_id: session.id})) {
+		counts.set(solve.event_type, (counts.get(solve.event_type) ?? 0) + 1);
 	}
 
-	const types = new Set<string>();
-	const solves = fetchSolves({
-		session_id: session.id,
-	});
-
-	for (const solve of solves) {
-		types.add(solve.event_type);
-	}
-
-	return Array.from(types);
+	return Array.from(counts, ([id, count]) => ({id, count})).sort((a, b) => b.count - a.count);
 }
