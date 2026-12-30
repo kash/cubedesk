@@ -1,7 +1,6 @@
 import {DocLink, DocParagraph as Paragraph} from '@/components/docs/prose';
 import SocialIcon from '@/components/layout/nav/SocialIcon';
 import {PLAY_PATH} from '@/components/play/helpers/links';
-import {resourceUri} from '@/util/storage';
 import React from 'react';
 
 const ASCII_CUBE = `
@@ -109,24 +108,9 @@ export default function About() {
 					</a>
 				</Paragraph>
 				<div className="-ml-2 flex items-center gap-1">
-					<SocialIcon
-						name="GitHub"
-						href="https://github.com/kash/cubedesk"
-						darkPath={resourceUri('/images/logos/github_logo_white.svg')}
-						lightPath={resourceUri('/images/logos/github_logo_black.svg')}
-					/>
-					<SocialIcon
-						name="Discord"
-						href="https://discord.gg/wdVbhDnsQV"
-						darkPath={resourceUri('/images/logos/discord_logo_white.svg')}
-						lightPath={resourceUri('/images/logos/discord_logo_black.svg')}
-					/>
-					<SocialIcon
-						name="Reddit"
-						href="https://www.reddit.com/r/cubedesk"
-						darkPath={resourceUri('/images/logos/reddit_logo_white.svg')}
-						lightPath={resourceUri('/images/logos/reddit_logo_black.svg')}
-					/>
+					<SocialIcon name="GitHub" />
+					<SocialIcon name="Discord" />
+					<SocialIcon name="Reddit" />
 				</div>
 			</div>
 

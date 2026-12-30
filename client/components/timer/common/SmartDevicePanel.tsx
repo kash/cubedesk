@@ -1,14 +1,16 @@
+import {PairingControls} from '@/components/timer/@types/interfaces';
+import {useTimerContext} from '@/components/timer/Timer';
+import {Button} from '@/components/ui/button';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import React, {ReactNode} from 'react';
 
-interface Props {
+interface Props extends PairingControls {
 	/** Live picture of the device */
 	visual: ReactNode;
 	/** Status icons and the options menu */
 	controls: ReactNode;
-	/** Connect button, shown while the device isn't connected */
-	action?: ReactNode;
+	reconnectHint?: string;
 	/**
 	 * The visual is shorter than the controls. They're centered on it, but with an action button under it they hang
 	 * from its top edge instead, so the button stays close to the visual
@@ -18,11 +20,12 @@ interface Props {
 
 /** Sits beside the time for smart cubes and smart timers, so every Bluetooth device looks and works the same */
 export default function SmartDevicePanel(props: Props) {
-	const {visual, controls, action, wide} = props;
-	const hangControls = wide && !!action;
+	const {visual, controls, connected, connecting, onConnect, reconnectHint, wide} = props;
+	const hangControls = wide && !connected;
 	const mobileMode = useGeneral('mobile_mode');
 	const shortLandscape = useGeneral('short_landscape');
 	const compact = shortLandscape && !mobileMode && !wide;
+	const {deviceSetup} = useTimerContext();
 
 	return (
 		<div
@@ -73,18 +76,33 @@ export default function SmartDevicePanel(props: Props) {
 				 * Takes no width, so a wide hint under the button can't push the controls away from the visual. A wide
 				 * visual is centered on the time beside it, so the action takes no height either
 				 */}
-				{action && (
-					<div
-						className={cn('flex justify-center *:shrink-0', {
-							'w-0 sm:col-start-1': !mobileMode && !compact,
-							'col-start-2 self-start': compact,
-							'col-start-1 row-start-1 justify-self-end': mobileMode,
-							'sm:h-0 sm:items-start sm:*:mt-2': wide && !mobileMode,
-						})}
-					>
-						{action}
-					</div>
-				)}
+				{deviceSetup && deviceSetup.input !== 'stackmat'
+					? deviceSetup.renderControls({connected, connecting, onConnect})
+					: !connected && (
+							<div
+								className={cn('flex justify-center *:shrink-0', {
+									'w-0 sm:col-start-1': !mobileMode && !compact,
+									'col-start-2 self-start': compact,
+									'col-start-1 row-start-1 justify-self-end': mobileMode,
+									'sm:h-0 sm:items-start sm:*:mt-2': wide && !mobileMode,
+								})}
+							>
+								<div className="flex flex-col items-center gap-1.5">
+									<Button
+										variant="secondary"
+										disabled={connecting}
+										onClick={onConnect}
+									>
+										{connecting ? 'Connecting...' : 'Connect'}
+									</Button>
+									{!connecting && reconnectHint && (
+										<span className="text-text/60 text-xs whitespace-nowrap">
+											{reconnectHint}
+										</span>
+									)}
+								</div>
+							</div>
+						)}
 			</div>
 		</div>
 	);

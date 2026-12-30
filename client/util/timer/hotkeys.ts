@@ -1,3 +1,4 @@
+import {useDialogBlocked} from '@/components/ui/dialog';
 import {getTimerStore} from '@/util/store/getTimer';
 import {useHotkeys} from 'react-hotkeys-hook';
 
@@ -37,6 +38,7 @@ function isTimerRunning() {
 }
 
 export function useTimerHotkeys(handlers: HotkeyHandlers) {
+	const blocked = useDialogBlocked();
 	const actions = Object.keys(handlers) as HotkeyAction[];
 	useHotkeys(
 		actions.flatMap((action) => HOTKEY_MAP[action]),
@@ -44,6 +46,6 @@ export function useTimerHotkeys(handlers: HotkeyHandlers) {
 			const action = ACTION_BY_HOTKEY.get(hotkey);
 			if (action) handlers[action]?.();
 		},
-		{ignoreEventWhen: isTimerRunning},
+		{enabled: !blocked, ignoreEventWhen: isTimerRunning},
 	);
 }

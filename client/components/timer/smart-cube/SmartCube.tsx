@@ -18,7 +18,6 @@ import {preflightChecks} from '@/components/timer/smart-cube/preflight';
 import SolveCheck from '@/components/timer/smart-cube/solve-check/SolveCheck';
 import {RubiksCube} from '@/components/timer/smart-cube/visual/core/RubiksCube';
 import {useTimerContext} from '@/components/timer/Timer';
-import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {getSetting} from '@/db/settings/query';
 import {setEventType, setSetting} from '@/db/settings/update';
@@ -32,7 +31,7 @@ import {getTimerStore} from '@/util/store/getTimer';
 import {toastError} from '@/util/toast';
 import Cube from 'cubejs';
 import {DotsThree} from 'phosphor-react';
-import React, {ReactNode, useCallback, useEffect, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 
 const SOLVED_STATE = new Cube().asString();
 
@@ -199,7 +198,8 @@ export default function SmartCube() {
 		let startedAt = timeStartedAt;
 		let needsSolve = smartCubeNeedsSolve;
 		let firstPendingTurn = 0;
-		const canTime = !useSpaceWithSmartCube && !smartCubeMismatched(context);
+		const canTime =
+			!context.disabled && !useSpaceWithSmartCube && !smartCubeMismatched(context);
 		for (let i = first; i < smartTurns.length; i++) {
 			const {turn, completedAt} = smartTurns[i];
 			cubejs.current.move(turn);
@@ -353,7 +353,7 @@ export default function SmartCube() {
 	async function connectBluetooth() {
 		try {
 			if (await isBluetoothAvailable()) {
-				connection.connect();
+				await connection.connect();
 			} else {
 				setBluetoothErrorMessageDialog({props: {}});
 			}
@@ -395,7 +395,6 @@ export default function SmartCube() {
 		setManageSmartCubesDialog({props: {}, title: 'Manage smart cubes'});
 	}
 
-	let actionButton: ReactNode = null;
 	const dropdown = (
 		<ActionMenu
 			triggerProps={{
@@ -433,34 +432,6 @@ export default function SmartCube() {
 			]}
 		/>
 	);
-	let battery: ReactNode = <Battery level={smartCubeBatteryLevel ?? 0} />;
-
-	let bluetoothStatus: ReactNode;
-	if (smartCubeConnecting) {
-		bluetoothStatus = <BluetoothStatus status="connecting" />;
-		actionButton = (
-			<Button variant="secondary" disabled>
-				{'Connecting...'}
-			</Button>
-		);
-		battery = null;
-	} else if (smartCubeConnected) {
-		bluetoothStatus = <BluetoothStatus status="connected" />;
-	} else {
-		bluetoothStatus = <BluetoothStatus status="disconnected" />;
-		actionButton = (
-			<div className="flex flex-col items-center gap-1.5">
-				<Button variant="secondary" onClick={connectBluetooth}>
-					{'Connect'}
-				</Button>
-				{reconnecting && (
-					<span className="text-text/60 text-xs">Turn your cube to reconnect</span>
-				)}
-			</div>
-		);
-		battery = null;
-	}
-
 	return (
 		<>
 			<SmartDevicePanel
@@ -483,12 +454,23 @@ export default function SmartCube() {
 				}
 				controls={
 					<>
-						{battery}
-						{bluetoothStatus}
+						{smartCubeConnected && <Battery level={smartCubeBatteryLevel ?? 0} />}
+						<BluetoothStatus
+							status={
+								smartCubeConnecting
+									? 'connecting'
+									: smartCubeConnected
+										? 'connected'
+										: 'disconnected'
+							}
+						/>
 						{dropdown}
 					</>
 				}
-				action={actionButton}
+				connected={smartCubeConnected}
+				connecting={smartCubeConnecting}
+				onConnect={connectBluetooth}
+				reconnectHint={reconnecting ? 'Turn your cube to reconnect' : undefined}
 			/>
 			<Dialog
 				open={bluetoothErrorMessageDialog !== null}

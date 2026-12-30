@@ -78,6 +78,7 @@ export function useStackMat(enabled: boolean): StackMatStatus {
 			const running =
 				timeMs === 0 ? header === ' ' : !stopped && (advancing || (started && duplicate));
 			setStatus(getStatus(frame, running));
+			if (contextRef.current.disabled) return;
 
 			if (running && !started) {
 				started = true;

@@ -4,7 +4,7 @@ import SettingRow from '@/components/settings/common/SettingRow';
 import CsTimerExport from '@/components/settings/data/import-data/CsTimerExport';
 import ImportData, {ImportDataType} from '@/components/settings/data/import-data/ImportData';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogContent} from '@/components/ui/dialog';
+import {Dialog} from '@/components/ui/dialog';
 import {clearLocalData} from '@/db/persist/sync';
 import {useSolveSyncState} from '@/db/persist/sync-status';
 import {fetchSessions} from '@/db/sessions/query';
@@ -161,11 +161,7 @@ export default function DataSettings() {
 					}
 				}}
 			>
-				{importDataDialog && (
-					<DialogContent>
-						<ImportData {...importDataDialog} />
-					</DialogContent>
-				)}
+				{importDataDialog && <ImportData {...importDataDialog} />}
 			</Dialog>
 		</>
 	);

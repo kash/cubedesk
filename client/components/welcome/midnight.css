@@ -1,0 +1,40 @@
+.welcome-sky {
+	background: radial-gradient(ellipse at 50% 35%, #949dbb22, transparent 42%),
+		radial-gradient(ellipse at 55% 100%, #28335438, transparent 60%),
+		linear-gradient(140deg, #111113, #0b0b0d 50%, #090a0d);
+}
+
+.welcome-tide {
+	position: absolute;
+	inset: -10%;
+	width: 120%;
+	height: 120%;
+	opacity: .56;
+	mask-image: linear-gradient(90deg, black 10%, #0002 43%, #0002 57%, black 92%);
+}
+
+.welcome-undertow {
+	opacity: .34;
+	transform: scaleX(-1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.welcome-tide {
+		animation: welcome-drift 23s ease-in-out infinite alternate;
+	}
+
+	.welcome-undertow {
+		animation: welcome-swell 17s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes welcome-drift {
+	0% { transform: translate(-2%, 4%) rotate(-4deg); }
+	55% { transform: translate(3%, -3%) rotate(4deg) scaleY(.92); }
+	100% { transform: translate(-2%, -5%) rotate(-2deg) scale(1.06, 1.13); }
+}
+
+@keyframes welcome-swell {
+	0% { transform: scaleX(-1) rotate(6deg); }
+	100% { transform: translateY(-12%) scale(-1.14, 1.2) rotate(-5deg); }
+}

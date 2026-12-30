@@ -10,107 +10,106 @@ interface Props {
 	onComplete?: () => void;
 }
 
-export default function StackMatPicker(props: Props) {
-	const {onComplete} = props;
+async function audioInputs() {
+	const devices = await navigator.mediaDevices.enumerateDevices();
+	const inputs = devices.filter((device) => device.kind === 'audioinput' && device.deviceId);
+	return Array.from(new Map(inputs.map((device) => [device.deviceId, device])).values());
+}
 
+export default function StackMatPicker({onComplete}: Props) {
 	const stackMatId = useSettings('stackmat_id');
 	const [selectedStackMatId, setSelectedStackMatId] = useState(stackMatId);
 	const [options, setOptions] = useState<MediaDeviceInfo[]>([]);
-	const [error, setError] = useState<string | null>(null);
+	const [error, setError] = useState('');
+	const [requesting, setRequesting] = useState(false);
+	const supported = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 
 	useEffect(() => {
-		if (
-			typeof navigator === 'undefined' ||
-			!navigator ||
-			!navigator.mediaDevices ||
-			!navigator.mediaDevices.enumerateDevices
-		) {
-			return;
+		if (!supported) return;
+		let active = true;
+		function refresh() {
+			void audioInputs()
+				.then((inputs) => {
+					if (active) {
+						setOptions(inputs);
+						if (inputs.length) setError('');
+					}
+				})
+				.catch(() => {
+					if (active) setError('Could not list audio inputs.');
+				});
 		}
+		refresh();
+		navigator.mediaDevices.addEventListener('devicechange', refresh);
+		return () => {
+			active = false;
+			navigator.mediaDevices.removeEventListener('devicechange', refresh);
+		};
+	}, [supported]);
 
-		navigator.mediaDevices
-			.enumerateDevices()
-			.then((devices) => {
-				const options: MediaDeviceInfo[] = [];
-				const storedIds = new Set();
-
-				for (const device of devices) {
-					if (device.kind !== 'audioinput' || !device.deviceId) {
-						continue;
-					}
-
-					if (storedIds.has(device.deviceId)) {
-						continue;
-					}
-					storedIds.add(device.deviceId);
-					options.push(device);
-				}
-
-				setOptions(options);
-			})
-			.catch((err) => {
-				setError(err.message);
-			});
-	}, []);
-
-	function getStackMatFromId(id: string): MediaDeviceInfo | null {
-		let stackMat: MediaDeviceInfo | null = null;
-		for (const option of options) {
-			if (option.deviceId === id) {
-				stackMat = option;
-				break;
+	async function requestAccess() {
+		setRequesting(true);
+		setError('');
+		try {
+			const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+			try {
+				const devices = await audioInputs();
+				setOptions(devices);
+				if (!devices.length)
+					setError('No audio inputs found. Plug in your StackMat and try again.');
+			} finally {
+				stream.getTracks().forEach((track) => track.stop());
 			}
+		} catch {
+			setError(
+				'Check your audio connection and allow microphone access in your browser, then try again.',
+			);
+		} finally {
+			setRequesting(false);
 		}
-
-		return stackMat;
 	}
 
 	function saveSelectedAudio() {
-		setSetting('timer_type', 'stackmat');
 		setSetting('stackmat_id', selectedStackMatId);
+		setSetting('timer_type', 'stackmat');
 		onComplete?.();
-	}
-
-	function selectAudio(selectedId: string) {
-		setError(null);
-		setSelectedStackMatId(selectedId);
-	}
-
-	let disabled = !selectedStackMatId;
-
-	if (selectedStackMatId) {
-		const stackMat = getStackMatFromId(selectedStackMatId);
-
-		if (!stackMat) {
-			disabled = true;
-		}
 	}
 
 	return (
 		<div>
 			<DialogHeader
-				title="Select StackMat Input"
-				description={`StackMat connects to your computer via an audio jack. Click the dropdown below, select your StackMat, and select it. Please note that the input name may not be "StackMat" but rather something like "USB Audio Device."`}
+				title="Select StackMat input"
+				description="Plug in your StackMat with an audio cable. Allow microphone access so CubeDesk can read the timer signal. Your input may be listed as USB Audio Device."
 			/>
-			<div className="mb-2">
-				<SelectField
-					label="StackMat input"
-					value={selectedStackMatId || ''}
-					placeholder="Select StackMat"
-					onValueChange={selectAudio}
-					error={error || undefined}
-					options={options.map((device) => ({
-						value: device.deviceId,
-						text: device.label.replace(/\(.+\)/g, '').trim() || 'Unnamed audio input',
-					}))}
-				/>
-			</div>
-			<div className="flex flex-col items-start">
-				<Button variant="default" disabled={disabled} onClick={saveSelectedAudio} size="lg">
-					{'Save'}
+			{options.length ? (
+				<>
+					<SelectField
+						label="StackMat input"
+						value={selectedStackMatId}
+						placeholder="Select StackMat"
+						onValueChange={setSelectedStackMatId}
+						options={options.map((device) => ({
+							value: device.deviceId,
+							text:
+								device.label.replace(/\(.+\)/g, '').trim() || 'Unnamed audio input',
+						}))}
+					/>
+					<Button
+						disabled={!options.some((option) => option.deviceId === selectedStackMatId)}
+						onClick={saveSelectedAudio}
+						size="lg"
+					>
+						Save
+					</Button>
+				</>
+			) : supported ? (
+				<Button onClick={requestAccess} disabled={requesting} size="lg">
+					{requesting ? 'Waiting for access…' : 'Allow microphone access'}
 				</Button>
-				<ButtonError text={error || undefined} />
-			</div>
+			) : (
+				<p role="alert">Audio input is unavailable in this browser.</p>
+			)}
+			<ButtonError text={error} />
 		</div>
 	);
 }
