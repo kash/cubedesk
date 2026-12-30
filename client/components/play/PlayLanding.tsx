@@ -52,7 +52,7 @@ export default function PlayLanding() {
 			<div className="border-tmo-module/15 flex flex-wrap items-center justify-between gap-3 border-t pt-5 md:col-span-2">
 				<div className="flex items-center gap-3">
 					<Lightning weight="fill" className="size-5 shrink-0 text-amber-500" />
-					<p className="text-text/70 text-sm">
+					<p className="text-text/70 m-0 text-sm">
 						Ranked 1v1 pairs you with another 3×3 solver and tracks your Elo.
 					</p>
 				</div>
