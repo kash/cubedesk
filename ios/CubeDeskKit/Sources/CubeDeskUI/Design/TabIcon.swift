@@ -1,13 +1,16 @@
 import SwiftUI
 
 struct TabIcon {
-	let outline: Image
-	let filled: Image
+	let outline: UIImage
+	let filled: UIImage
 
 	private static let icons = Dictionary(uniqueKeysWithValues: AppTab.allCases.map { ($0, TabIcon($0)) })
 
 	static func renderInBackground() {
-		Task.detached(priority: .userInitiated) { _ = icons }
+		Task.detached(priority: .userInitiated) {
+			_ = icons
+			_ = TabLensGPU.shared
+		}
 	}
 
 	static subscript(tab: AppTab) -> TabIcon {
@@ -16,9 +19,8 @@ struct TabIcon {
 
 	private init(_ tab: AppTab) {
 		let renderer = UIGraphicsImageRenderer(size: CGSize(width: 26, height: 26))
-		func render(filled: Bool) -> Image {
-			let image = renderer.image { Self.draw(tab, in: $0.cgContext, filled: filled) }
-			return Image(uiImage: image.withRenderingMode(.alwaysTemplate))
+		func render(filled: Bool) -> UIImage {
+			renderer.image { Self.draw(tab, in: $0.cgContext, filled: filled) }.withRenderingMode(.alwaysTemplate)
 		}
 		outline = render(filled: false)
 		filled = render(filled: true)
@@ -93,6 +95,6 @@ extension AppTab {
 	}
 
 	func icon(selected: Bool) -> Image {
-		selected ? TabIcon[self].filled : TabIcon[self].outline
+		Image(uiImage: selected ? TabIcon[self].filled : TabIcon[self].outline)
 	}
 }
