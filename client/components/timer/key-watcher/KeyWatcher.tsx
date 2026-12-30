@@ -20,7 +20,7 @@ import {useDialogBlocked} from '@/components/ui/dialog';
 import {isPopupOpen} from '@/components/ui/popup';
 import {getSettings} from '@/db/settings/query';
 import {getEventTypeInfoById} from '@/util/cubes/util';
-import {useDocumentListener, useWindowListener} from '@/util/hooks/useListener';
+import {useDocumentListener, useElementListener, useWindowListener} from '@/util/hooks/useListener';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useTimerHotkeys} from '@/util/timer/hotkeys';
 import React, {ReactNode, useEffect, useRef} from 'react';
@@ -82,10 +82,17 @@ export default function KeyWatcher(props: Props) {
 	const smartTimerOn = timerType === 'smarttimer';
 	const inspection = useSettings('inspection');
 	const {manualEntry} = context;
+	const pipWindow = context.pictureInPicture?.pipWindow;
 
 	useWindowListener('keyup', keyupSpace);
 	useWindowListener('keydown', keydownSpace);
 	useDocumentListener('keyup', escapePressed);
+	useElementListener(pipWindow, 'keydown', keydownSpace);
+	useElementListener(pipWindow, 'keyup', keyupSpace);
+	useElementListener(pipWindow, 'keyup', escapePressed);
+	useElementListener(pipWindow, 'blur', () => {
+		if (spaceTimerStarted && timerType === 'keyboard') clearHold();
+	});
 	useWindowListener('touchstart', touchStart);
 	useWindowListener('touchmove', touchMove);
 	useWindowListener('touchend', touchEnd);

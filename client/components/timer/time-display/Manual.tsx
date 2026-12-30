@@ -3,6 +3,7 @@ import {saveSolve} from '@/components/timer/helpers/save';
 import {resetScramble} from '@/components/timer/helpers/scramble';
 import StartInstructions from '@/components/timer/time-display/StartInstructions';
 import {useTimerContext} from '@/components/timer/Timer';
+import TimerPictureInPicture from '@/components/timer/TimerPictureInPicture';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {MOBILE_FONT_SIZE_MULTIPLIER} from '@/db/settings/update';
@@ -12,7 +13,7 @@ import {useElementListener, useWindowListener} from '@/util/hooks/useListener';
 import {useSettings} from '@/util/hooks/useSettings';
 import {convertTimeStringToSeconds} from '@/util/time';
 import {Backspace} from 'phosphor-react';
-import React, {ReactNode, useRef, useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 
 // The manual entry display is a bit smaller than the regular timer on mobile so everything fits above the numpad
@@ -171,6 +172,29 @@ export default function Manual() {
 		fontFamily: timerFontFamily + ', monospace',
 	};
 
+	const inputProps = {
+		'aria-label': 'Manual solve time',
+		'aria-invalid': showError,
+		disabled,
+		autoComplete: 'off',
+		autoCorrect: 'off',
+		spellCheck: false,
+		onChange: handleManualEntryChange,
+		value: manualTime,
+		className: inputClassName,
+	};
+	const floatingInput = context.pictureInPicture?.pipWindow && (
+		<TimerPictureInPicture>
+			<Input
+				{...inputProps}
+				autoFocus
+				placeholder="0.00"
+				onKeyDown={handleKeyPress}
+				style={{...inputStyle, fontSize: 'min(24vh, 13vw)'}}
+			/>
+		</TimerPictureInPicture>
+	);
+
 	if (mobileMode) {
 		// Shown instead of a real input so the native keyboard never opens
 		const display = (
@@ -209,30 +233,16 @@ export default function Manual() {
 		return (
 			<div className="box-border w-full px-4">
 				{display}
+				{floatingInput}
 				{mobileNumpadSlot ? createPortal(numpad, mobileNumpadSlot) : numpad}
 			</div>
 		);
 	}
 
-	const input: ReactNode = (
-		<Input
-			ref={manualInput}
-			aria-label="Manual solve time"
-			aria-invalid={showError}
-			disabled={disabled}
-			autoComplete="off"
-			autoCorrect="off"
-			spellCheck={false}
-			style={inputStyle}
-			onChange={handleManualEntryChange}
-			value={manualTime}
-			className={inputClassName}
-		/>
-	);
-
 	return (
 		<div>
-			{input}
+			<Input {...inputProps} ref={manualInput} style={inputStyle} />
+			{floatingInput}
 			<StartInstructions>
 				Manually enter time. Append "+2" or enter "DNF" if needed
 			</StartInstructions>

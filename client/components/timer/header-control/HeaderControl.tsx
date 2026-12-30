@@ -35,6 +35,7 @@ import {
 	HandPointing,
 	Keyboard,
 	MagnifyingGlassPlus,
+	PictureInPicture,
 	Plus,
 	Timer,
 	X,
@@ -75,7 +76,7 @@ export default function HeaderControl() {
 
 	const me = useMe();
 	const context = useTimerContext();
-	const {focusMode, eventType, incognito, onToggleIncognito} = context;
+	const {focusMode, eventType, incognito, onToggleIncognito, pictureInPicture} = context;
 	const headerOptions = context.headerOptions || {};
 	const isGame = !!headerOptions.exitButton;
 
@@ -231,6 +232,13 @@ export default function HeaderControl() {
 					hidden: !fullscreen.enabled,
 					onClick: fullscreen.toggle,
 					icon: <FrameCorners />,
+				},
+				{
+					text: 'Picture in Picture',
+					on: !!pictureInPicture?.pipWindow,
+					hidden: !pictureInPicture,
+					onClick: pictureInPicture?.toggle,
+					icon: <PictureInPicture />,
 				},
 				{
 					text: 'Focus Mode',

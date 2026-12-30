@@ -9,6 +9,7 @@ import StackMat from '@/components/timer/time-display/stackmat/StackMat';
 import {stackMatConnected, useStackMat} from '@/components/timer/time-display/stackmat/useStackMat';
 import StartInstructions from '@/components/timer/time-display/StartInstructions';
 import {useTimerContext} from '@/components/timer/Timer';
+import TimerPictureInPicture from '@/components/timer/TimerPictureInPicture';
 import {MOBILE_FONT_SIZE_MULTIPLIER} from '@/db/settings/update';
 import {fetchDemoSolveCount} from '@/db/solves/query';
 import {getEventTypeName} from '@/util/cubes/util';
@@ -17,14 +18,13 @@ import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
 import {clsx} from 'clsx';
-import React, {ReactNode, useCallback, useEffect, useRef, useState} from 'react';
+import React, {ReactNode, useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 
 export default function TimeDisplay() {
 	const context = useTimerContext();
 	const [time, setTime] = useState(0);
-	const timerCounter = useRef<number | null>(null);
-	const timerLocked = useRef<boolean>(false);
+	const pipWindow = context.pictureInPicture?.pipWindow;
 
 	const {
 		disabled,
@@ -71,60 +71,22 @@ export default function TimeDisplay() {
 		timerTimeSize *= MOBILE_FONT_SIZE_MULTIPLIER;
 	}
 
-	const stopInterval = useCallback(() => {
-		timerLocked.current = true;
-
-		if (finalTime === undefined || finalTime < 0) {
-			setTime(0);
-		} else {
-			setTime(finalTime / 1000);
-		}
-
-		if (timerCounter.current) {
-			cancelAnimationFrame(timerCounter.current);
-		}
-		timerCounter.current = null;
-		timerLocked.current = false;
-
-		if (zeroOutTimeAfterSolve) {
-			setTime(0);
-		}
-	}, [finalTime, zeroOutTimeAfterSolve]);
-
-	const startInterval = useCallback(() => {
-		if (timerCounter.current) {
+	useEffect(() => {
+		if (!solving || !timeStartedAt) {
+			setTime(zeroOutTimeAfterSolve ? 0 : Math.max(0, finalTime ?? 0) / 1000);
 			return;
 		}
-		const tick = () => {
-			timerCounter.current = requestAnimationFrame(tick);
 
-			if (timerLocked.current || (!solving && !finalTime) || !timeStartedAt) {
-				return;
-			}
-
-			const runningTime = Math.max(0, Date.now() - timeStartedAt.getTime()) / 1000;
-			setTime(runningTime);
-		};
-		timerCounter.current = requestAnimationFrame(tick);
-	}, [solving, finalTime, timeStartedAt]);
-
-	useEffect(() => {
-		if (!solving && finalTime) {
-			stopInterval();
-		} else if (!timerCounter.current && timeStartedAt) {
-			startInterval();
+		const clock = pipWindow ?? window;
+		const startedAt = timeStartedAt.getTime();
+		let frame: number;
+		function tick() {
+			setTime(Math.max(0, Date.now() - startedAt) / 1000);
+			frame = clock.requestAnimationFrame(tick);
 		}
-		if (!solving && finalTime !== undefined && finalTime < 0) {
-			setTime(0);
-		}
-	}, [solving, finalTime, timeStartedAt, startInterval, stopInterval]);
-
-	useEffect(() => {
-		return () => {
-			if (timerCounter.current) cancelAnimationFrame(timerCounter.current);
-			timerCounter.current = null;
-		};
-	}, []);
+		tick();
+		return () => clock.cancelAnimationFrame(frame);
+	}, [solving, timeStartedAt, finalTime, zeroOutTimeAfterSolve, pipWindow]);
 
 	if (manualEntry && !timesOnDevice(timerType)) {
 		return <Manual key={context.incognito ? 'incognito' : 'regular'} />;
@@ -211,6 +173,18 @@ export default function TimeDisplay() {
 	const hangBottomInfo = timerType === 'smarttimer';
 	const besideSmartDevice = smartCubeSelected(context) || hangBottomInfo;
 
+	const timeColor = clsx(
+		'text-text',
+		{
+			'!text-warning': stackMatIdle && stackMatStatus === 'hands',
+			'!text-success': stackMatIdle && stackMatStatus === 'ready',
+		},
+		inInspection && 'text-text/60',
+		canStart && '!text-success',
+		spaceTimerStarted && !canStart && '!text-warning',
+		disabled && 'opacity-20',
+	);
+
 	let body: ReactNode = (
 		<>
 			<h1
@@ -223,24 +197,35 @@ export default function TimeDisplay() {
 					fontFamily: timerFontFamily + ', monospace',
 				}}
 				className={clsx(
-					"text-text m-0 font-['Roboto_Mono',monospace] font-medium [text-shadow:0_1px_7px_rgba(0,0,0,0.2)]",
+					timeColor,
+					"m-0 font-['Roboto_Mono',monospace] font-medium [text-shadow:0_1px_7px_rgba(0,0,0,0.2)]",
 					{
 						'mb-2.5': !hangBottomInfo,
 						// Trims the box to the digits so its center is theirs, for whichever font and size. The padding gives
 						// back the height the trim takes away
 						'py-[0.4em] [text-box:trim-both_cap_alphabetic]': hangBottomInfo,
-						'!text-warning': stackMatIdle && stackMatStatus === 'hands',
-						'!text-success': stackMatIdle && stackMatStatus === 'ready',
 					},
 					mobileMode && 'select-none',
-					inInspection && 'text-text/60',
-					canStart && '!text-success',
-					spaceTimerStarted && !canStart && '!text-warning',
-					disabled && 'opacity-20',
 				)}
 			>
 				{timeStr}
 			</h1>
+			{pipWindow && (
+				<TimerPictureInPicture>
+					<h1
+						className={clsx(
+							timeColor,
+							'shrink-0 leading-none font-medium tabular-nums',
+						)}
+						style={{
+							fontFamily: timerFontFamily + ', monospace',
+							fontSize: `min(32vh, 17vw, ${135 / timeStr.length}vw)`,
+						}}
+					>
+						{timeStr}
+					</h1>
+				</TimerPictureInPicture>
+			)}
 			<div
 				className={clsx({
 					'pointer-events-none opacity-10': context.timeStartedAt,
