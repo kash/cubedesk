@@ -560,6 +560,7 @@ model Match {
   end_reason           MatchEndReason?
   id                   String             @id @default(uuid())
   winner_id            String?
+  guest_winner_id      String?
   winner_deleted       Boolean            @default(false)
   created_at           DateTime           @default(now())
   link_code            String             @unique
@@ -607,36 +608,56 @@ model MatchLobby {
 model MatchParticipant {
   solve_started_at DateTime?
   disconnected_at  DateTime?
-  id               String      @id @default(uuid())
+  id               String            @id @default(uuid())
   match_id         String
-  user_id          String
-  created_at       DateTime    @default(now())
-  resigned         Boolean     @default(false)
-  forfeited        Boolean     @default(false)
-  position         Int         @default(0)
-  won              Boolean     @default(false)
-  lost             Boolean     @default(false)
-  abandoned        Boolean     @default(false)
-  aborted          Boolean     @default(false)
-  match            Match       @relation(fields: [match_id], references: [id], onDelete: Cascade)
-  user             UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user_id          String?
+  guest_id         String?
+  created_at       DateTime          @default(now())
+  resigned         Boolean           @default(false)
+  forfeited        Boolean           @default(false)
+  position         Int               @default(0)
+  won              Boolean           @default(false)
+  lost             Boolean           @default(false)
+  abandoned        Boolean           @default(false)
+  aborted          Boolean           @default(false)
+  match            Match             @relation(fields: [match_id], references: [id], onDelete: Cascade)
+  user             UserAccount?      @relation(fields: [user_id], references: [id], onDelete: Cascade)
   solves           Solve[]
+  guest_solves     GuestMatchSolve[]
 
   @@unique([match_id, user_id])
+  @@unique([match_id, guest_id])
   @@index([user_id])
   @@map("match_participant")
 }
 
+model GuestMatchSolve {
+  id             String           @id @default(uuid())
+  participant_id String
+  round          Int
+  time           Float
+  raw_time       Float
+  dnf            Boolean
+  plus_two       Boolean
+  scramble       String
+  created_at     DateTime         @default(now())
+  participant    MatchParticipant @relation(fields: [participant_id], references: [id], onDelete: Cascade)
+
+  @@unique([participant_id, round])
+  @@map("guest_match_solve")
+}
+
 model ChatMessage {
   id               String        @id @default(uuid())
-  user_id          String
+  user_id          String?
+  guest_id         String?
   match_session_id String?
   message          String
   created_at       DateTime      @default(now())
   bad_words        Boolean       @default(false)
   raw_message      String?
   match_session    MatchSession? @relation(fields: [match_session_id], references: [id], onDelete: Cascade)
-  user             UserAccount   @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user             UserAccount?  @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([match_session_id])
   @@index([user_id])

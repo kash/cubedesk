@@ -5,6 +5,7 @@ import {
 } from '@/client/shared/game-logic/head-to-head';
 import {PlayerStatus} from '@/client/shared/match/types';
 import {getPrisma} from '@/server/database';
+import {getMatchById} from '@/server/models/match';
 import {completedMatchResult} from '@/server/models/match_participation';
 import {deleteAccountData} from '@/server/resources/delete_account';
 import {randomUUID} from 'node:crypto';
@@ -142,13 +143,15 @@ databaseTest(
 					});
 					expect(history.winner_id).toBeNull();
 					expect(history.participants).toEqual([participant]);
+					const clientMatch = await getMatchById(match.id, false, tx);
+					if (!clientMatch) throw new Error('Missing match');
 					const solves = [{...solve, event_type: '333', scramble: '', ended_at: null}];
-					expect(getHeadToHeadPlayerStatusInfo(guest, 0, solves, history).status).toBe(
-						PlayerStatus.Lost,
-					);
-					expect(getHeadToHeadSolveRowInfo(guest, 0, solves, history).solveStatus).toBe(
-						PlayerStatus.None,
-					);
+					expect(
+						getHeadToHeadPlayerStatusInfo(guest, 0, solves, clientMatch).status,
+					).toBe(PlayerStatus.Lost);
+					expect(
+						getHeadToHeadSolveRowInfo(guest, 0, solves, clientMatch).solveStatus,
+					).toBe(PlayerStatus.None);
 
 					await deleteAccountData(tx, guest);
 					expect(await tx.matchSession.count({where: {id: session.id}})).toBe(0);

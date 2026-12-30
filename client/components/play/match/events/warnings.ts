@@ -1,13 +1,13 @@
+import {useGamePlayerId} from '@/components/play/game/Game';
 import {displayTimerAlert} from '@/components/timer/helpers/notification';
-import {useMe} from '@/util/hooks/useMe';
 import {useSocketListener} from '@/util/hooks/useSocketListener';
 import {Timer} from 'phosphor-react';
 
 export function listenForMatchWarnings() {
-	const me = useMe();
+	const playerId = useGamePlayerId();
 
 	useSocketListener('inactivityBeforeSolveStartsWarning', (opponent, secondsToStart) => {
-		const isMe = opponent.id === me.id;
+		const isMe = opponent.id === playerId;
 
 		let message;
 		if (isMe) {
@@ -20,7 +20,7 @@ export function listenForMatchWarnings() {
 	});
 
 	useSocketListener('solveTakingTooLongWarning', (opponent, secondsToFinish) => {
-		const isMe = opponent.id === me.id;
+		const isMe = opponent.id === playerId;
 
 		let message;
 		if (isMe) {

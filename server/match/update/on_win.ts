@@ -2,6 +2,7 @@ import type {MatchEndReason, Prisma} from '@/generated/prisma/client';
 import {calculateNewElo} from '@/server/match/pair/elo/calc_elo';
 import {createEloLog} from '@/server/models/elo_log';
 import {incrementGameCountForEventType, updateEloRating} from '@/server/models/elo_rating';
+import {isMatchGuest} from '@/shared/match/consts';
 import {FullMatch} from '@/types/match';
 
 export async function updateMatchWithWinner(
@@ -12,13 +13,18 @@ export async function updateMatchWithWinner(
 ): Promise<boolean> {
 	const {count} = await tx.match.updateMany({
 		where: {id: match.id, ended_at: null},
-		data: {ended_at: new Date(), winner_id: winnerId, end_reason: endReason},
+		data: {
+			ended_at: new Date(),
+			...(isMatchGuest(winnerId) ? {guest_winner_id: winnerId} : {winner_id: winnerId}),
+			end_reason: endReason,
+		},
 	});
 	if (count !== 1) return false;
 
 	const parts = match.participants;
 	if (
 		!match.match_session.rated ||
+		parts.some((part) => isMatchGuest(part.user_id)) ||
 		parts.length !== 2 ||
 		!parts.some((part) => part.solves.length)
 	) {

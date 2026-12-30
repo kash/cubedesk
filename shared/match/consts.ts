@@ -16,3 +16,7 @@ export function isMatchType(gameType: string): gameType is MatchType {
 export function getMatchSeed(matchId: string, solveIndex: number) {
 	return `${matchId}:${solveIndex}`;
 }
+
+export function isMatchGuest(id: string) {
+	return id.startsWith('guest:');
+}

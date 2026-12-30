@@ -1,7 +1,7 @@
 import {MatchUpdateChat} from '@/client/shared/match/types';
 import {sendMatchChat} from '@/components/modules/chat/ChatBox';
+import {useGamePlayerId} from '@/components/play/game/Game';
 import {Button} from '@/components/ui/button';
-import {useMe} from '@/util/hooks/useMe';
 import {HandsClapping, Handshake} from 'phosphor-react';
 import React, {useEffect, useState} from 'react';
 
@@ -11,12 +11,12 @@ const reactions = [
 ];
 
 export function LatestMessage({message}: {message?: MatchUpdateChat}) {
-	const me = useMe();
+	const playerId = useGamePlayerId();
 	if (!message) return null;
 
 	return (
 		<p role="status" className="text-text/70 m-0 max-w-full truncate text-center text-xs">
-			<strong>{message.user.id === me.id ? 'You' : message.user.username}</strong> “
+			<strong>{message.user.id === playerId ? 'You' : message.user.username}</strong> “
 			{message.message}”
 		</p>
 	);

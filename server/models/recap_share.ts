@@ -81,7 +81,7 @@ export async function getRecapMatchStats(
 		}
 
 		for (const opponent of participation.match.participants) {
-			const username = opponent.user.username;
+			const username = opponent.user?.username;
 			if (!username) {
 				continue;
 			}

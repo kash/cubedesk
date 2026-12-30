@@ -2,37 +2,21 @@ import {MatchConst} from '@/client/shared/match/consts';
 import {ClientMatch} from '@/types/match';
 import {trpc} from '@/util/trpc';
 
-const matchCache: Record<string, ClientMatch> = {};
+export interface MatchInvite {
+	match: ClientMatch;
+	playerId: string;
+}
 
-export async function getExistingMatch(
-	userId: string | null, // When null, the first participant will be used
-	linkCode?: string,
-	forceFetch?: boolean
-): Promise<ClientMatch | null> {
-	if (!linkCode) {
-		return null;
+export async function getExistingMatch(code: string, userId?: string): Promise<MatchInvite | null> {
+	const spectator = code.startsWith(MatchConst.SPECTATE_LINK_CODE_PREFIX);
+	if (!userId) {
+		if (spectator) return null;
+		const invite = await trpc.match.guestInvite.mutate({code});
+		return invite as unknown as MatchInvite | null;
 	}
 
-	// Checking for cached match first
-	if (matchCache[linkCode] && !forceFetch) {
-		return matchCache[linkCode];
-	}
-
-	let result;
-	if (linkCode.startsWith(MatchConst.SPECTATE_LINK_CODE_PREFIX)) {
-		result = await trpc.match.bySpectateCode.query({code: linkCode});
-	} else {
-		result = await trpc.match.byLinkCode.query({code: linkCode});
-	}
-
-	// The rest of the match subsystem (socket.io payloads included) types matches
-	// with the ClientMatch schema class, whose Date fields are already strings at runtime
-	const match = result as unknown as ClientMatch;
-
-	// Cache match for lookup later
-	if (match && match.id) {
-		matchCache[linkCode] = match;
-	}
-
-	return match;
+	const match = spectator
+		? await trpc.match.bySpectateCode.query({code})
+		: await trpc.match.byLinkCode.query({code});
+	return match && {playerId: userId, match: match as unknown as ClientMatch};
 }

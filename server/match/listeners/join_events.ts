@@ -1,17 +1,18 @@
 import {getParticipantMatch, MatchPhase} from '@/server/match/authorization';
+import {canJoinAsGuest, guestCookie, guestPlayer, guestPlayerId} from '@/server/match/guest';
 import {SocketClient} from '@/server/match/init';
 import {getMatchSpectatorsRoomName, getRematchRoomName} from '@/server/match/match';
 import {matchPlayersInCustomMatch} from '@/server/match/pair/custom_match';
 import {joinLobby, leaveLobby, markLobbyReady} from '@/server/match/pair/lobby';
 import {rematchPlayers} from '@/server/match/pair/rematch';
 import {
-	onProtectedSocketEvent,
+	onPlayerEvent,
 	onSocketEvent,
 	runSocketHandler,
 	socketIdSchema,
 } from '@/server/match/socket_event';
 import {sendMatchUpdateById} from '@/server/match/update/standings';
-import {joinRoom, leaveRoom} from '@/server/match/util';
+import {getUserFromClient, joinRoom, leaveRoom} from '@/server/match/util';
 import {getMatchByLinkCode, getMatchBySpectateCode} from '@/server/models/match';
 import {allowRequest} from '@/server/services/rate_limit';
 import {getClientIp} from '@/server/util/client_ip';
@@ -38,9 +39,9 @@ export function listenForJoinEvents(client: SocketClient) {
 	});
 	onSocketEvent(client, 'playerLeftLobby', z.tuple([]), queueLeave);
 	client.once('disconnect', queueLeave);
-	onProtectedSocketEvent(client, 'playerReadyForMatch', idArgs, (_, lobbyId) =>
-		markLobbyReady(client, lobbyId),
-	);
+	onSocketEvent(client, 'playerReadyForMatch', idArgs, async (lobbyId) => {
+		if (await getUserFromClient(client)) await markLobbyReady(client, lobbyId);
+	});
 
 	onSocketEvent(client, 'playerJoinedSpectateMode', idArgs, async (spectateCode) => {
 		if (!(await allowRequest('matchLookup', getClientIp(client.request)))) return;
@@ -55,22 +56,32 @@ export function listenForJoinEvents(client: SocketClient) {
 		await sendMatchUpdateById(match.id);
 	});
 
-	onProtectedSocketEvent(
-		client,
-		'playerJoinedMatchByLinkCode',
-		idArgs,
-		async (user, linkCode) => {
-			if (!(await allowRequest('matchLookup', getClientIp(client.request), user.id))) return;
-			const match = await getMatchByLinkCode(linkCode);
-			if (!match) {
-				return;
-			}
+	onSocketEvent(client, 'playerJoinedMatchByLinkCode', idArgs, async (linkCode) => {
+		const user = await getUserFromClient(client);
+		if (!(await allowRequest('matchLookup', getClientIp(client.request), user?.id))) return;
+		const match = await getMatchByLinkCode(linkCode);
+		if (!match) return;
+		if (user) return matchPlayersInCustomMatch(client, user, match);
 
-			await matchPlayersInCustomMatch(client, user, match);
-		},
-	);
+		const token = client.handshake.headers.cookie
+			?.split(/;\s*/)
+			.find((cookie) => cookie.startsWith(guestCookie + '='))
+			?.slice(guestCookie.length + 1);
+		const id = guestPlayerId(token, match.match_session_id);
+		if (
+			client.data.session ||
+			!id ||
+			!canJoinAsGuest(match, id) ||
+			(client.data.guest && client.data.guest.id !== id)
+		) {
+			client.emit('matchUnavailable');
+			return;
+		}
+		client.data.guest = guestPlayer(id, match.created_at);
+		await matchPlayersInCustomMatch(client, client.data.guest, match);
+	});
 
-	onProtectedSocketEvent(client, 'playerJoinedRematchQueue', idArgs, async (user, matchId) => {
+	onPlayerEvent(client, 'playerJoinedRematchQueue', idArgs, async (user, matchId) => {
 		const match = await getParticipantMatch(user, matchId, [MatchPhase.Ended]);
 		if (!match) {
 			return;
@@ -80,7 +91,7 @@ export function listenForJoinEvents(client: SocketClient) {
 		if (!(await rematchPlayers(match))) await sendMatchUpdateById(match.id);
 	});
 
-	onProtectedSocketEvent(client, 'playerLeftRematchQueue', idArgs, async (_user, matchId) => {
+	onPlayerEvent(client, 'playerLeftRematchQueue', idArgs, async (_user, matchId) => {
 		const room = getRematchRoomName({id: matchId});
 		if (!client.rooms.has(room)) return;
 		leaveRoom(client, room);
