@@ -1,5 +1,23 @@
 import React from 'react';
 
+export function DailyScrambleIcon({className}: {className: string}) {
+	return (
+		<svg aria-hidden="true" className={className} viewBox="0 0 40 40" fill="none">
+			<g transform="rotate(-9 16 19)">
+				<rect x="3" y="6" width="26" height="28" rx="5" fill="#7dd3fc" />
+				<rect x="3" y="5" width="26" height="26" rx="5" fill="#e0f2fe" />
+				<path d="M3 14v-4a5 5 0 0 1 5-5h16a5 5 0 0 1 5 5v4z" fill="#0284c7" />
+				<path d="M10 3v5m12-5v5" stroke="#7dd3fc" strokeWidth="3.5" strokeLinecap="round" />
+				<path d="M8 17h4v4H8zm7 0h4v4h-4zm-7 7h4v4H8z" fill="#38bdf8" />
+			</g>
+			<path d="m27 16 11 6-11 6-11-6z" fill="#67e8f9" />
+			<path d="m16 22 11 6v11l-11-6z" fill="#0ea5e9" />
+			<path d="m38 22-11 6v11l11-6z" fill="#2563eb" />
+			<path d="m34 2 1.6 4.4L40 8l-4.4 1.6L34 14l-1.6-4.4L28 8l4.4-1.6z" fill="#fbbf24" />
+		</svg>
+	);
+}
+
 export function EliminationIcon({className}: {className: string}) {
 	return (
 		<svg
