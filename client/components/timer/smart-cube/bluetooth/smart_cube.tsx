@@ -114,13 +114,13 @@ export default class SmartCube {
 		});
 	};
 
-	alertTurnCube = (move) => {
+	alertTurnCube = (move: string, completedAt = Date.now()) => {
 		const store = getStore();
 		if (!this.callbacks.isActive() || store.getState().timer.smartCubeConnecting) {
 			return;
 		}
 
-		store.dispatch(turnSmartCube(move.replace(/\s/g, ''), new Date()));
+		store.dispatch(turnSmartCube(move.replace(/\s/g, ''), new Date(completedAt)));
 	};
 
 	alertCubeState = (state) => {

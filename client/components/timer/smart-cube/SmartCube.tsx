@@ -20,18 +20,19 @@ import {RubiksCube} from '@/components/timer/smart-cube/visual/core/RubiksCube';
 import {useTimerContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
+import {getSetting} from '@/db/settings/query';
 import {setEventType} from '@/db/settings/update';
 import {encodeSmartTurns} from '@/shared/smart_turns';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
-import {SmartTurn} from '@/util/smart_scramble';
 import {isBluetoothAvailable} from '@/util/smart-cube/bluetooth';
 import {SMART_PUZZLES, SmartPuzzle} from '@/util/smart-cube/puzzle';
+import {getTimerStore} from '@/util/store/getTimer';
 import {toastError} from '@/util/toast';
 import Cube from 'cubejs';
 import {DotsThree} from 'phosphor-react';
-import React, {ReactNode, useEffect, useRef, useState} from 'react';
+import React, {ReactNode, useCallback, useEffect, useRef, useState} from 'react';
 
 const SOLVED_STATE = new Cube().asString();
 
@@ -50,7 +51,7 @@ export default function SmartCube() {
 	const cube = useRef<RubiksCube | null>(null);
 	const cubejs = useRef(new Cube());
 	// Applied to cubejs and the visual, so a render only applies the turns that came after it
-	const lastAppliedTurn = useRef<SmartTurn | null>(null);
+	const lastAppliedTurn = useRef<(typeof context.smartTurns)[number] | null>(null);
 	const [pendingDevice, setPendingDevice] = useState<PendingSmartDevice | null>(null);
 	const confirmationRef = useRef<((confirmed: boolean) => void) | null>(null);
 	const [macAddressRequest, setMacAddressRequest] = useState<MacAddressRequestReason | null>(
@@ -60,6 +61,8 @@ export default function SmartCube() {
 	const mountedRef = useRef(true);
 	const [reconnecting, setReconnecting] = useState(false);
 	const [hasGyro, setHasGyro] = useState(false);
+	const scrambleCompletedAt = useRef<number | null>(null);
+	const inspectionTime = useRef(0);
 	const [connection] = useState(
 		() =>
 			new Connect({
@@ -92,7 +95,24 @@ export default function SmartCube() {
 						setHasGyro(false);
 					}
 					cube.current?.resetOrientation();
+					cubejs.current = new Cube();
+					lastAppliedTurn.current = null;
+					scrambleCompletedAt.current = null;
+					inspectionTime.current = 0;
+					if (
+						getTimerStore('smartCubeConnected') &&
+						getTimerStore('solving') &&
+						!getSetting('use_space_with_smart_cube')
+					) {
+						setTimerParams({solving: false, timeStartedAt: null, finalTime: -1});
+					}
 					setTimerParams({
+						smartCanStart: false,
+						smartDeviceId: '',
+						smartCurrentState: SOLVED_STATE,
+						smartSolvedState: SOLVED_STATE,
+						smartTurns: [],
+						smartCubeBatteryLevel: undefined,
 						smartCubeConnecting: false,
 						smartCubeConnected: false,
 						smartCubeNeedsSolve: false,
@@ -101,9 +121,6 @@ export default function SmartCube() {
 				},
 			}),
 	);
-
-	const [scrambleCompletedAt, setScrambleCompletedAt] = useState<Date | null>(null);
-	const [inspectionTime, setInspectionTime] = useState(0);
 
 	const useSpaceWithSmartCube = useSettings('use_space_with_smart_cube');
 	const mobileMode = useGeneral('mobile_mode');
@@ -117,81 +134,11 @@ export default function SmartCube() {
 		smartCubeConnected,
 		smartCubeNeedsSolve,
 		smartCubePuzzle,
-		eventType,
 		timeStartedAt,
 	} = context;
 	const puzzle = SMART_PUZZLES[smartCubePuzzle ?? '333'];
 
-	useEffect(() => {
-		mountedRef.current = true;
-		initVisualCube();
-		connection
-			.autoReconnect(() => setReconnecting(true))
-			.finally(() => {
-				if (mountedRef.current) setReconnecting(false);
-			});
-
-		return () => {
-			mountedRef.current = false;
-			confirmationRef.current?.(false);
-			confirmationRef.current = null;
-			macAddressResponseRef.current?.({action: 'cancel'});
-			macAddressResponseRef.current = null;
-			cube.current?.dispose();
-			cube.current = null;
-
-			connection.disconnect();
-		};
-	}, []);
-
-	useEffect(() => {
-		// Turns that arrive together, like both faces of a slice move, render once, so apply every turn since the last one
-		const newTurns: SmartTurn[] = smartCubeConnecting
-			? []
-			: smartTurns.slice(smartTurns.indexOf(lastAppliedTurn.current) + 1);
-		if (newTurns.length) {
-			lastAppliedTurn.current = newTurns[newTurns.length - 1];
-			checkForStartAfterTurn();
-			for (const {turn} of newTurns) {
-				cubejs.current.move(turn);
-				execTurn(turn);
-			}
-		}
-
-		const isSolved = cubeIsSolved();
-
-		if (isSolved && smartCubeNeedsSolve) {
-			// Turns made while solving aren't part of the next scramble
-			setTimerParams({smartCubeNeedsSolve: false, smartTurns: []});
-		}
-
-		if (!useSpaceWithSmartCube && isSolved && smartTurns.length) {
-			resetMoves();
-		}
-	}, [smartTurns, smartCubeConnecting, smartSolvedState]);
-
-	// Time the connected cube's puzzle, and redraw the visual at its size
-	useEffect(() => {
-		if (!smartCubePuzzle) return;
-		if (smartCubePuzzle !== eventType) setEventType(smartCubePuzzle);
-		initVisualCube(cubejs.current.asString());
-	}, [smartCubePuzzle]);
-
-	// The cube's reported state replaces the assumed solved one, so tracking starts from reality
-	function applyCubeState(facelets: string, puzzleId: SmartPuzzle) {
-		const {isSolved, size} = SMART_PUZZLES[puzzleId];
-		cubejs.current = Cube.fromString(facelets);
-		setTimerParams({
-			smartCubePuzzle: puzzleId,
-			smartCurrentState: facelets,
-			smartSolvedState: SOLVED_STATE,
-			smartTurns: [],
-			smartCubeNeedsSolve: !isSolved(facelets, SOLVED_STATE),
-		});
-		initVisualCube(facelets, size);
-	}
-
-	async function initVisualCube(state: string = SOLVED_STATE, size = puzzle.size) {
+	const initVisualCube = useCallback(async (state: string = SOLVED_STATE, size = 3) => {
 		const {default: RubiksCube, materials} =
 			await import('@/components/timer/smart-cube/visual');
 
@@ -213,59 +160,136 @@ export default function SmartCube() {
 			);
 			cube.current.orientationBasis = orientationBasis;
 		}
-	}
+	}, []);
 
-	function cubeIsSolved() {
-		return puzzle.isSolved(cubejs.current.asString(), smartSolvedState);
-	}
-
-	function checkForStartAfterTurn() {
-		// The scramble is for a different puzzle, so it can't be matched
-		if (useSpaceWithSmartCube || smartCubeMismatched(context)) {
-			return;
-		}
-
-		if (scrambleCompletedAt) {
-			startTimer();
-
-			let it = (new Date().getTime() - scrambleCompletedAt.getTime()) / 1000;
-			it = Math.floor(it * 100) / 100;
-
-			setScrambleCompletedAt(null);
-			setInspectionTime(it);
-			setTimerParams({
-				smartCanStart: false,
+	useEffect(() => {
+		mountedRef.current = true;
+		initVisualCube();
+		connection
+			.autoReconnect(() => setReconnecting(true))
+			.finally(() => {
+				if (mountedRef.current) setReconnecting(false);
 			});
-		} else if (preflightChecks(smartTurns, scramble || '')) {
-			setScrambleCompletedAt(new Date());
-			setTimerParams({
-				smartCanStart: true,
-			});
-			resetMoves();
-		}
-	}
 
-	function resetMoves(markSolved: boolean = false) {
-		if (timeStartedAt) {
-			endTimer(context, undefined, {
-				inspection_time: inspectionTime,
-				smart_device_id: smartDeviceId,
-				is_smart_cube: true,
-				smart_turn_count: smartTurns.length,
-				smart_turns: encodeSmartTurns(smartTurns),
-			});
-		}
+		return () => {
+			connection.disconnect();
+			mountedRef.current = false;
+			cube.current?.dispose();
+			cube.current = null;
+		};
+	}, [connection, initVisualCube]);
 
+	useEffect(() => {
+		if (scrambleCompletedAt.current === null) return;
+		scrambleCompletedAt.current = null;
 		setTimerParams({
-			smartSolvedState: markSolved ? cubejs.current.asString() : smartSolvedState,
-			smartTurns: [],
+			smartCanStart: false,
+			smartCubeNeedsSolve: !puzzle.isSolved(cubejs.current.asString(), smartSolvedState),
 		});
+	}, [scramble, context.eventType, puzzle, smartSolvedState, useSpaceWithSmartCube]);
 
-		setTimeout(() => {
-			if (markSolved) {
-				initVisualCube();
+	useEffect(() => {
+		// Turns that arrive together, like both faces of a slice move, render once, so apply every turn since the last one
+		if (!smartCubeConnected || !smartTurns.length) return;
+		const first = lastAppliedTurn.current ? smartTurns.indexOf(lastAppliedTurn.current) + 1 : 0;
+		if (first === smartTurns.length) return;
+		lastAppliedTurn.current = smartTurns[smartTurns.length - 1];
+
+		let startedAt = timeStartedAt;
+		let needsSolve = smartCubeNeedsSolve;
+		let firstPendingTurn = 0;
+		const canTime = !useSpaceWithSmartCube && !smartCubeMismatched(context);
+		for (let i = first; i < smartTurns.length; i++) {
+			const {turn, completedAt} = smartTurns[i];
+			cubejs.current.move(turn);
+			execTurn(turn);
+
+			const solved = puzzle.isSolved(cubejs.current.asString(), smartSolvedState);
+			if (needsSolve) {
+				if (solved) {
+					needsSolve = false;
+					firstPendingTurn = i + 1;
+				}
+				continue;
 			}
-		}, 50);
+			if (!canTime) {
+				if (solved) firstPendingTurn = i + 1;
+				continue;
+			}
+
+			const now = completedAt.getTime();
+			if (!startedAt && scramble) {
+				if (scrambleCompletedAt.current !== null) {
+					inspectionTime.current = Math.max(
+						0,
+						Math.floor((now - scrambleCompletedAt.current) / 10) / 100,
+					);
+					scrambleCompletedAt.current = null;
+					startedAt = completedAt;
+					startTimer(startedAt);
+				} else if (preflightChecks(smartTurns.slice(firstPendingTurn, i + 1), scramble)) {
+					scrambleCompletedAt.current = now;
+					firstPendingTurn = i + 1;
+					continue;
+				}
+			}
+			if (!solved) continue;
+			if (startedAt) {
+				const solution = smartTurns.slice(firstPendingTurn, i + 1);
+				endTimer({...context, timeStartedAt: startedAt}, now - startedAt.getTime(), {
+					inspection_time: inspectionTime.current,
+					smart_device_id: smartDeviceId,
+					is_smart_cube: true,
+					smart_turn_count: solution.length,
+					smart_turns: encodeSmartTurns(solution),
+				});
+				startedAt = null;
+			}
+			firstPendingTurn = i + 1;
+		}
+		const ready = scrambleCompletedAt.current !== null;
+		if (firstPendingTurn || ready !== context.smartCanStart) {
+			setTimerParams({
+				smartTurns: smartTurns.slice(firstPendingTurn),
+				smartCubeNeedsSolve: needsSolve,
+				smartCanStart: ready,
+			});
+		}
+	}, [
+		context,
+		puzzle,
+		scramble,
+		smartCubeConnected,
+		smartCubeNeedsSolve,
+		smartDeviceId,
+		smartSolvedState,
+		smartTurns,
+		timeStartedAt,
+		useSpaceWithSmartCube,
+	]);
+
+	// Time the connected cube's puzzle, and redraw the visual at its size
+	useEffect(() => {
+		if (!smartCubePuzzle) return;
+		if (smartCubePuzzle !== getSetting('event_type')) setEventType(smartCubePuzzle);
+		initVisualCube(cubejs.current.asString(), puzzle.size);
+	}, [smartCubePuzzle, puzzle.size, initVisualCube]);
+
+	// The cube's reported state replaces the assumed solved one, so tracking starts from reality
+	function applyCubeState(facelets: string, puzzleId: SmartPuzzle) {
+		const {isSolved, size} = SMART_PUZZLES[puzzleId];
+		cubejs.current = Cube.fromString(facelets);
+		lastAppliedTurn.current = null;
+		scrambleCompletedAt.current = null;
+		setTimerParams({
+			smartCanStart: false,
+			smartCubePuzzle: puzzleId,
+			smartCurrentState: facelets,
+			smartSolvedState: SOLVED_STATE,
+			smartTurns: [],
+			smartCubeNeedsSolve: !isSolved(facelets, SOLVED_STATE),
+		});
+		initVisualCube(facelets, size);
 	}
 
 	function execTurn(turn: string) {
@@ -331,19 +355,21 @@ export default function SmartCube() {
 		// Cubes that track their own state are recalibrated too, so they agree with the app from now on
 		if (await connection.resetCubeState())
 			applyCubeState(SOLVED_STATE, smartCubePuzzle ?? '333');
-		else resetMoves(true);
+		else {
+			scrambleCompletedAt.current = null;
+			setTimerParams({
+				smartSolvedState: cubejs.current.asString(),
+				smartCubeNeedsSolve: false,
+				smartTurns: [],
+				smartCanStart: false,
+			});
+			initVisualCube(SOLVED_STATE, puzzle.size);
+		}
 	}
 
 	function disconnectBluetooth() {
 		connection.forgetDevice();
 		connection.disconnect();
-		setTimerParams({
-			smartCanStart: false,
-			smartCubeConnected: false,
-			smartCubeConnecting: false,
-			smartTurns: [],
-			smartDeviceId: '',
-		});
 	}
 
 	function respondToMacAddressRequest(response: MacAddressResponse) {

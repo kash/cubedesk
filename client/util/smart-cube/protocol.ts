@@ -3,7 +3,7 @@
 /** REQUEST_RESET makes the cube treat its current state as solved, to fix drift in its move tracking */
 export type SmartCubeCommand = 'REQUEST_FACELETS' | 'REQUEST_BATTERY' | 'REQUEST_RESET';
 
-export type SmartCubeMoveEvent = {type: 'MOVE'; serial: number; move: string};
+export type SmartCubeMoveEvent = {type: 'MOVE'; serial: number; move: string; completedAt?: number};
 
 /** Orientation quaternion with +x toward the R face, +y toward U and +z toward F */
 export type SmartCubeOrientation = {x: number; y: number; z: number; w: number};

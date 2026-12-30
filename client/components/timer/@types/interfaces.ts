@@ -94,7 +94,7 @@ export interface TimerStore {
 	smartCubeConnecting: boolean;
 	smartCubeBatteryLevel?: number;
 	smartCanStart: boolean;
-	smartTurns: any; // TODO fix
+	smartTurns: {turn: string; completedAt: Date}[];
 	smartDeviceId: string;
 	/** Puzzle of the connected smart cube */
 	smartCubePuzzle: SmartPuzzle | null;
