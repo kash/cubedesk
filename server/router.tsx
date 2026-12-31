@@ -263,10 +263,20 @@ export function mapPathToPage() {
 	<title>CubeDesk stream timer</title>
 	<style>
 		body { margin: 0; overflow: hidden; display: grid; place-items: center; height: 100vh; background: transparent }
-		output { white-space: nowrap; font: bold min(19vw, 68vh) monospace; font-variant-numeric: tabular-nums; color: white }
+		main { text-align: center; white-space: nowrap; font: bold min(5vw, 16vh)/1.2 monospace; font-variant-numeric: tabular-nums; color: white }
+		output { display: block; font-size: min(19vw, 68vh); line-height: 1.08 }
+		div { display: flex; justify-content: center; gap: 1em }
+		span:empty, output:empty + div { display: none }
+		.shadow > * { text-shadow: 0 0.04em 0.12em #000c, 0 0 0.04em #0009 }
 	</style>
 </head>
-<body><output></output><script type="module" src="${script}"></script></body>
+<body>
+	<main>
+		<output></output>
+		<div><span id="ao5"></span><span id="ao12"></span></div>
+	</main>
+	<script type="module" src="${script}"></script>
+</body>
 </html>`);
 	});
 

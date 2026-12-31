@@ -9,6 +9,8 @@ export interface StreamSettings {
 	shadow: boolean;
 	inspection: boolean;
 	keepResult: boolean;
+	showAo5: boolean;
+	showAo12: boolean;
 }
 
 const defaultStreamSettings: StreamSettings = {
@@ -17,6 +19,8 @@ const defaultStreamSettings: StreamSettings = {
 	shadow: true,
 	inspection: true,
 	keepResult: true,
+	showAo5: true,
+	showAo12: true,
 };
 
 function subscribe(notify: () => void) {

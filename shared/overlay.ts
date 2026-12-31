@@ -1,11 +1,15 @@
 import {z} from 'zod';
 
+const average = z.number().min(-1).nullish();
+
 export const overlayState = z.object({
 	startedAt: z.number().int().positive().nullable(),
 	display: z
 		.string()
 		.max(32)
 		.regex(/^[0-9:.+ DNF]*$/),
+	ao5: average,
+	ao12: average,
 	decimals: z.number().int().min(0).max(3),
 	font: z
 		.string()
