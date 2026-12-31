@@ -91,7 +91,8 @@ function Identity({entry, ended}: {entry: Player; ended: boolean}) {
 			</div>
 			<div className="text-text/60 text-xs tabular-nums">
 				{!ended && <LiveStatus {...entry} />}
-				{ended && elo && (
+				{ended && elo?.refunded_at && (player.won ? 'Elo gain reversed' : 'Elo refunded')}
+				{ended && elo && !elo.refunded_at && (
 					<>
 						{elo.player_new_elo_rating} Elo{' '}
 						<span
@@ -103,7 +104,6 @@ function Identity({entry, ended}: {entry: Player; ended: boolean}) {
 							{elo.elo_change > 0 ? '+' : ''}
 							{elo.elo_change}
 						</span>
-						{elo.refunded_at && ' (refunded)'}
 					</>
 				)}
 			</div>

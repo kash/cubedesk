@@ -80,13 +80,15 @@ export async function createReport(
 	return result.report;
 }
 
-export function resolveReportsOfUserId(userId: string, reportId?: string) {
-	return getPrisma().$transaction(async (tx) => {
-		await lockReportedUser(tx, userId);
-		return tx.report.updateMany({
-			where: {id: reportId, reported_user_id: userId, resolved_at: null},
-			data: {resolved_at: new Date()},
-		});
+export async function resolveReportsOfUserId(
+	tx: Prisma.TransactionClient,
+	userId: string,
+	reportId?: string,
+) {
+	await lockReportedUser(tx, userId);
+	return tx.report.updateMany({
+		where: {id: reportId, reported_user_id: userId, resolved_at: null},
+		data: {resolved_at: new Date()},
 	});
 }
 

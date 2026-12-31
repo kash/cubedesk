@@ -27,6 +27,7 @@ export const adminUserSelect = {
 			created_at: true,
 			created_by: {select: {username: true}},
 			email_status: true,
+			refunded_match_ids: true,
 		},
 		orderBy: {created_at: 'desc'},
 	},

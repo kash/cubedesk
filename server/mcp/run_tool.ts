@@ -20,12 +20,20 @@ async function checkTarget(ctx: AdminContext, userId: unknown) {
 export async function runModerationTool(
 	ctx: AdminContext,
 	name: string,
-	{userId, reportId, warningId, minutes}: Record<string, unknown>,
+	{userId, reportId, warningId, minutes, refundMatchIds}: Record<string, unknown>,
 	readOnly: boolean,
 	run: () => Promise<unknown>,
 ): Promise<CallToolResult> {
 	const details = (status: string) =>
-		JSON.stringify({adminId: ctx.user.id, userId, reportId, warningId, minutes, status});
+		JSON.stringify({
+			adminId: ctx.user.id,
+			userId,
+			reportId,
+			warningId,
+			minutes,
+			refundMatchIds,
+			status,
+		});
 	let auditId: string | undefined;
 	let status = 'failed';
 	try {
