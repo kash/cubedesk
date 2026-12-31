@@ -1,4 +1,5 @@
-import {getTimerFontHeadTags} from '@/util/fonts/timer_font';
+import {getTimerHeadTags} from '@/util/fonts/timer_font';
+import {SMART_CUBE_PREVIEW_PATH} from '@/util/storage';
 import {DEFAULT_THEME_COLORS, getBlockingThemeInitScript} from '@/util/themes/theme_init';
 
 export const STATE_PLACEHOLDER = '__CUBEDESK_STATE__';
@@ -67,9 +68,9 @@ export default (assets: HtmlTemplateAssets) => {
 				<script type="text/javascript" data-cfasync="false">
 					${getBlockingThemeInitScript()}
 				</script>
+				${getTimerHeadTags(getAssetUri(resourceBase, SMART_CUBE_PREVIEW_PATH))}
 				${cssLink}
 				${PRELOAD_PLACEHOLDER}
-				${getTimerFontHeadTags()}
 				<link rel="icon" href="${brandingBase}/favicon.ico" type="image/x-icon">
 				<link rel="icon" href="${brandingBase}/favicon-32x32.png" type="image/png" sizes="32x32">
 				<link rel="icon" href="${brandingBase}/favicon-16x16.png" type="image/png" sizes="16x16">

@@ -15,6 +15,7 @@ import {useBottomLayoutFits} from '@/components/timer/helpers/useBottomLayoutFit
 import {smartCubeSelected, timesOnDevice} from '@/components/timer/helpers/util';
 import KeyWatcher from '@/components/timer/key-watcher/KeyWatcher';
 import SignupPrompt from '@/components/timer/SignupPrompt';
+import SmartCubePanel from '@/components/timer/smart-cube/SmartCubePanel';
 import SmartTimer from '@/components/timer/smart-timer/SmartTimer';
 import TimeDisplay from '@/components/timer/time-display/TimeDisplay';
 import TimerScramble from '@/components/timer/time-display/timer-scramble/TimerScramble';
@@ -214,7 +215,7 @@ export default function Timer(props: TimerProps) {
 	let smartDevicePanel: ReactNode = null;
 	if (isSmart) {
 		smartDevicePanel = (
-			<Suspense fallback={null}>
+			<Suspense fallback={<SmartCubePanel />}>
 				<SmartCube />
 			</Suspense>
 		);

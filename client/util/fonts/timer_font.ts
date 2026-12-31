@@ -59,7 +59,7 @@ export function loadAllTimerFonts() {
 	loadGoogleFonts(GOOGLE_FONT_FAMILIES);
 }
 
-export function getTimerFontHeadTags(): string {
+export function getTimerHeadTags(cubePreviewUrl: string): string {
 	const googleFonts = JSON.stringify(GOOGLE_FONT_FAMILIES);
 	const defaultFont = JSON.stringify(DEFAULT_TIMER_FONT_FAMILY);
 	const origin = JSON.stringify(GOOGLE_FONTS_ORIGIN);
@@ -80,6 +80,13 @@ export function getTimerFontHeadTags(): string {
 					try {
 						var settings = JSON.parse(localStorage.getItem('settings') || 'null');
 						var userSettings = settings && settings[userId || 'demo'];
+						if (location.pathname === '/' && userSettings && userSettings.timer_type === 'smart') {
+							var preview = document.createElement('link');
+							preview.rel = 'preload';
+							preview.as = 'image';
+							preview.href = ${JSON.stringify(cubePreviewUrl)};
+							document.head.appendChild(preview);
+						}
 						if (userSettings && typeof userSettings.timer_font_family === 'string') {
 							font = userSettings.timer_font_family;
 						}
@@ -87,8 +94,13 @@ export function getTimerFontHeadTags(): string {
 					if (${googleFonts}.indexOf(font) === -1) return;
 					var link = document.createElement('link');
 					link.rel = 'stylesheet';
-					link.href = ${origin} + '/css2?family=' + font.replace(/ /g, '+') + '&display=swap';
+					link.href = ${origin} + '/css2?family=' + font.replace(/ /g, '+') + '&display=block';
 					link.setAttribute(${attribute}, font);
+					link.onload = function () {
+						if (location.pathname === '/' && document.fonts) {
+							document.fonts.load('500 1em "' + font + '"', '0.00').catch(function () {});
+						}
+					};
 					document.head.appendChild(link);
 				} catch (e) {}
 			})();

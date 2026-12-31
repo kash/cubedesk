@@ -1,5 +1,7 @@
 import {Consts} from '@/client/shared/consts';
 
+export const SMART_CUBE_PREVIEW_PATH = 'images/smart_cube/solved.webp';
+
 export function getStorageURL(path: string | null | undefined): string | null {
 	if (!path) {
 		return null;
