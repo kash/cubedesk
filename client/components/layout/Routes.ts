@@ -18,6 +18,9 @@ import {prefetchProfileData} from '@/components/profile/profile-data';
 import {prefetchSharedRecap} from '@/components/recap/recap-data';
 import {prefetchSolveData} from '@/components/solve-page/solve-data';
 import {
+	ALGORITHM_CASE_ROUTE,
+	ALGORITHM_DRILL_ROUTE,
+	ALGORITHM_SET_ROUTE,
 	ALGORITHMS_PATH,
 	getAlgorithmGroupAnchor,
 	getAlgorithmPath,
@@ -157,6 +160,10 @@ const Stats = lazyPage(() => import('@/components/stats/Stats'), 'client/compone
 const DefaultTimer = lazyPage(
 	() => import('@/components/timer/DefaultTimer'),
 	'client/components/timer/DefaultTimer',
+);
+const AlgorithmCasePage = lazyPage(
+	() => import('@/components/algorithms/AlgorithmCasePage'),
+	'client/components/algorithms/AlgorithmCasePage',
 );
 const AlgorithmSet = lazyPage(
 	() => import('@/components/algorithms/AlgorithmSet'),
@@ -307,11 +314,16 @@ export const routes: (PageContext | RedirectPath)[] = [
 		];
 	}),
 	renderBeforeAppLoad(
+		route(ALGORITHM_SET_ROUTE, null, App, AlgorithmSet, false, false, false, false, false, [
+			prefetchAlgorithmSet,
+		]),
+	),
+	renderBeforeAppLoad(
 		route(
-			`${ALGORITHMS_PATH}/:eventType/:algoType`,
+			ALGORITHM_CASE_ROUTE,
 			null,
 			App,
-			AlgorithmSet,
+			AlgorithmCasePage,
 			false,
 			false,
 			false,
@@ -319,6 +331,9 @@ export const routes: (PageContext | RedirectPath)[] = [
 			false,
 			[prefetchAlgorithmSet],
 		),
+	),
+	noIndex(
+		route(ALGORITHM_DRILL_ROUTE, null, App, AlgorithmCasePage, false, false, false, true, true),
 	),
 
 	// Account
@@ -358,6 +373,8 @@ export const routes: (PageContext | RedirectPath)[] = [
 	routeRedirect('/sessions', '/solves', 301),
 	algorithmRedirect('/trainer', ALGORITHMS_PATH, 302),
 	algorithmRedirect('/trainer/:eventType/:algoType'),
+	algorithmRedirect('/trainer/:eventType/:algoType/:caseId'),
+	algorithmRedirect('/trainer/:eventType/:algoType/:caseId/drill'),
 	algorithmRedirect('/trainer/public-trainers', ALGORITHMS_PATH),
 	algorithmRedirect('/trainer-3_oll', getAlgorithmPath('333', 'OLL')),
 	algorithmRedirect('/admin/trainer', '/admin/algorithms'),

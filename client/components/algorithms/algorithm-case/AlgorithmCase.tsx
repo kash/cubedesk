@@ -12,6 +12,7 @@ import {Card, CardContent} from '@/components/ui/card';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {deleteCustomAlgorithm} from '@/db/algorithms/custom';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
+import {getAlgorithmCasePath} from '@/shared/algorithms/sets';
 import {cn} from '@/util/cn';
 import {getBasicPlural} from '@/util/strings/plural';
 import {Stack, Trash} from 'phosphor-react';
@@ -33,10 +34,6 @@ export default function AlgorithmCase(props: Props) {
 	const isList = context.view === 'list';
 	const solutionCount = getAlgorithmSolutionOptions(algoExt).length;
 	const [solutionsOpen, setSolutionsOpen] = useState(false);
-
-	function openDrill() {
-		context.drillCase(algoExt);
-	}
 
 	async function deleteCustom() {
 		await deleteCustomAlgorithm(algoExt.id);
@@ -65,14 +62,13 @@ export default function AlgorithmCase(props: Props) {
 					'py-3': isList,
 				})}
 			>
-				<button
-					type="button"
+				<Link
+					to={getAlgorithmCasePath(algoExt)}
 					className="focus-visible:outline-primary absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
-					onClick={openDrill}
 					title={
 						props.solveCount > 0 ? getBasicPlural(props.solveCount, 'solve') : undefined
 					}
-					aria-label={`Drill ${algo.name}`}
+					aria-label={`View ${algo.name}`}
 				>
 					{props.solveCount > 0 && (
 						<span
@@ -80,7 +76,7 @@ export default function AlgorithmCase(props: Props) {
 							className="absolute top-4 right-9 size-2 rounded-full bg-cyan-400/70"
 						/>
 					)}
-				</button>
+				</Link>
 				<AlgorithmFavButton
 					algoExt={algoExt}
 					variant="ghost"

@@ -11,7 +11,7 @@ import {
 	setKeyInRedis,
 } from '@/server/services/redis';
 import {deleteObject, listObjectKeys, uploadObject} from '@/server/services/storage';
-import {getAlgorithmSets} from '@/shared/algorithms/sets';
+import {getAlgorithmCasePath, getAlgorithmSets} from '@/shared/algorithms/sets';
 import {basename} from 'node:path';
 import process from 'process';
 
@@ -133,8 +133,12 @@ export async function getSiteSitemapXml() {
 		});
 	}
 
-	for (const {path} of getAlgorithmSets(await fetchAlgorithms())) {
+	const algorithms = await fetchAlgorithms();
+	for (const {path} of getAlgorithmSets(algorithms)) {
 		urls.push({location: `${baseUri}${path}`, priority: 0.9});
+	}
+	for (const algo of algorithms) {
+		urls.push({location: `${baseUri}${getAlgorithmCasePath(algo)}`, priority: 0.8});
 	}
 
 	return getSiteMapXmlFromSchemaUrlList(urls);

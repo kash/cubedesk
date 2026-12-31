@@ -131,7 +131,7 @@ export default function Timer(props: TimerProps) {
 	// On mobile, manual entry shows a numpad pinned to the bottom in place of the footer
 	const mobileManualEntry = mobileMode && manualEntry && !timesOnDevice(timerType);
 	const [mobileNumpadSlot, setMobileNumpadSlot] = useState<HTMLDivElement | null>(null);
-	const showMobileNav = mobileMode && !!me && !focusMode && !props.incognito;
+	const showMobileNav = mobileMode && !!me && !focusMode && !props.incognito && !props.inDialog;
 
 	const activeNumpadSlot = mobileManualEntry ? mobileNumpadSlot : null;
 

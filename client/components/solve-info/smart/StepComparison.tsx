@@ -2,7 +2,7 @@ import AlgoVisual from '@/components/algorithms/AlgoVisual';
 import CopyText from '@/components/common/CopyText';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
 import {fetchAlgorithmById} from '@/db/algorithms/query';
-import {getAlgorithmPath} from '@/shared/algorithms/sets';
+import {getAlgorithmCasePath} from '@/shared/algorithms/sets';
 import {cn} from '@/util/cn';
 import {useAlgorithmDb} from '@/util/hooks/useAlgorithmDb';
 import {Cube} from 'phosphor-react';
@@ -168,8 +168,7 @@ export default memo(function StepComparison({
 								: s.slot || (s.skipped && s.turn_count ? 'AUF' : s.case_name);
 						const disabled = empty || s.end <= s.start;
 						const caseId = s.oll_case_key ?? s.pll_case_key;
-						const algorithm =
-							caseId && !s.skipped ? fetchAlgorithmById(caseId) : null;
+						const algorithm = caseId && !s.skipped ? fetchAlgorithmById(caseId) : null;
 						const label = (
 							<>
 								<StepIcon step={s} face={face} algorithm={algorithm} />
@@ -204,13 +203,9 @@ export default memo(function StepComparison({
 											labelClass,
 											'text-text relative z-10 w-fit max-w-full underline-offset-4 hover:underline focus-visible:underline',
 										)}
-										to={getAlgorithmPath(
-											algorithm.event_type,
-											algorithm.algo_type,
-											algorithm.id,
-										)}
+										to={getAlgorithmCasePath(algorithm)}
 										aria-label={
-											'Drill ' + s.name + ' ' + (detail ?? algorithm.name)
+											'View ' + s.name + ' ' + (detail ?? algorithm.name)
 										}
 									>
 										{label}

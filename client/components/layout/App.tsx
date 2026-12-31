@@ -66,7 +66,11 @@ function AppContent(props: Props) {
 	const appLoaded = useGeneral('app_loaded');
 	const me = useMe();
 	const timerFontFamily = useSettings('timer_font_family');
-	const {eventType, algoType} = useRouteMatch<{eventType: string; algoType: string}>().params;
+	const {eventType, algoType, caseId} = useRouteMatch<{
+		eventType: string;
+		algoType: string;
+		caseId?: string;
+	}>().params;
 	const algorithmSet = eventType && algoType && getAlgorithmSetName(eventType, algoType);
 	const algorithmsHome = path === ALGORITHMS_PATH;
 	const renderBeforeAppLoad =
@@ -135,31 +139,33 @@ function AppContent(props: Props) {
 
 	return (
 		<>
-			<Header
-				path={pagePath}
-				title={
-					algorithmSet
-						? `${algorithmSet} Algorithms & Practice Timer | CubeDesk`
-						: algorithmsHome
-							? 'Algorithms – OLL, PLL, ZBLL, CMLL & More | CubeDesk'
-							: path === '/' && !me
-								? "CubeDesk - Rubik's Cube Timer | 1v1 | Algorithms"
-								: undefined
-				}
-				description={
-					algorithmSet
-						? `Practice ${algorithmSet} algorithms with diagrams, case-specific scrambles and a free timer. Drill individual cases or your favorites without signing up.`
-						: algorithmsHome
-							? 'Learn and drill speedcubing algorithm sets with diagrams, case-specific scrambles and a free timer. Choose from OLL, PLL, COLL, ZBLL, CMLL, ELL and 2x2 CLL.'
-							: path === '/' && !me
-								? "Time Rubik's Cube solves, track averages and practice algorithms for free. Start without an account or sign up to sync your solves across devices."
-								: undefined
-				}
-			>
-				{(path === '/' || algorithmSet || algorithmsHome) && (
-					<link rel="canonical" href={`${process.env.BASE_URI}${pagePath}`} />
-				)}
-			</Header>
+			{!caseId && (
+				<Header
+					path={pagePath}
+					title={
+						algorithmSet
+							? `${algorithmSet} Algorithms & Practice Timer | CubeDesk`
+							: algorithmsHome
+								? 'Algorithms – OLL, PLL, ZBLL, CMLL & More | CubeDesk'
+								: path === '/' && !me
+									? "CubeDesk - Rubik's Cube Timer | 1v1 | Algorithms"
+									: undefined
+					}
+					description={
+						algorithmSet
+							? `Practice ${algorithmSet} algorithms with diagrams, case-specific scrambles and a free timer. Drill individual cases or your favorites without signing up.`
+							: algorithmsHome
+								? 'Learn and drill speedcubing algorithm sets with diagrams, case-specific scrambles and a free timer. Choose from OLL, PLL, COLL, ZBLL, CMLL, ELL and 2x2 CLL.'
+								: path === '/' && !me
+									? "Time Rubik's Cube solves, track averages and practice algorithms for free. Start without an account or sign up to sync your solves across devices."
+									: undefined
+					}
+				>
+					{(path === '/' || algorithmSet || algorithmsHome) && (
+						<link rel="canonical" href={`${process.env.BASE_URI}${pagePath}`} />
+					)}
+				</Header>
+			)}
 			{me && !renderBeforeAppLoad ? <LoadingCover fadeOut={appLoaded} /> : null}
 			{appLoaded || renderBeforeAppLoad || (!me && path === '/') ? (
 				<Wrapper {...wrapperProps}>{children}</Wrapper>

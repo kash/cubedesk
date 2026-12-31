@@ -1,10 +1,14 @@
 import AddCustom from '@/components/algorithms/add-custom/AddCustom';
-import {AlgorithmContext, AlgorithmView, IAlgorithmContext} from '@/components/algorithms/algorithm-context';
+import {
+	AlgorithmContext,
+	AlgorithmView,
+	IAlgorithmContext,
+} from '@/components/algorithms/algorithm-context';
 import {CUSTOM_ALGORITHM_TYPE, getAlgorithmSetName} from '@/components/algorithms/algorithm-data';
 import AlgorithmGroupSection from '@/components/algorithms/AlgorithmGroupSection';
 import AlgorithmLoadState from '@/components/algorithms/AlgorithmLoadState';
 import AlgorithmProgress from '@/components/algorithms/AlgorithmProgress';
-import DrillSessionEdit from '@/components/algorithms/DrillSessionEdit';
+import DrillTimer from '@/components/algorithms/DrillTimer';
 import {useAlgorithmCatalog} from '@/components/algorithms/useAlgorithmCatalog';
 import {
 	filterAlgorithmGroups,
@@ -15,15 +19,11 @@ import {compareAlgorithms} from '@/components/algorithms/util/sort';
 import Empty from '@/components/common/Empty';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import SelectField from '@/components/common/inputs/SelectField';
-import AlgoModule from '@/components/modules/algo-module/AlgoModule';
-import {TimerModuleType} from '@/components/timer/@types/enums';
-import Timer, {ITimerContext} from '@/components/timer/Timer';
 import {Button} from '@/components/ui/button';
-import {Dialog, DialogClose, DialogContent, DialogTitle} from '@/components/ui/dialog';
+import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
-import {fetchAlgorithmById} from '@/db/algorithms/query';
 import {fetchDrillSolveCounts} from '@/db/solves/query';
 import {
 	ALGORITHM_LEARNING_STATE_LABELS,
@@ -32,20 +32,17 @@ import {
 } from '@/shared/algorithms/progress';
 import {
 	ALGORITHMS_PATH,
-	getAlgorithmPath,
+	getAlgorithmCasePath,
 	getAlgorithmSetDescription,
 	getAlgorithmSets,
 } from '@/shared/algorithms/sets';
-import {generateUUID} from '@/shared/code';
-import {Solve} from '@/types/solve';
 import {useMe} from '@/util/hooks/useMe';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useToggle} from '@/util/hooks/useToggle';
 import {getBasicPlural} from '@/util/strings/plural';
-import {CaretLeft, List, Plus, SquaresFour, Star, X} from 'phosphor-react';
-import React, {useCallback, useEffect, useState} from 'react';
-import {Link, useHistory, useLocation, useParams} from 'react-router-dom';
-import seedrandom from 'seedrandom';
+import {CaretLeft, List, Plus, SquaresFour, Star} from 'phosphor-react';
+import React, {useEffect, useState} from 'react';
+import {Link, Redirect, useLocation, useParams} from 'react-router-dom';
 
 type LearningStateFilter = AlgorithmLearningStateValue | 'all';
 
@@ -68,10 +65,9 @@ function scrollToGroup(anchor: string) {
 
 export default function AlgorithmSet() {
 	const me = useMe();
-	const [timerDialog, setTimerDialog] = useState<React.ComponentProps<typeof Timer> | null>(null);
+	const [selection, setSelection] = useState<AlgorithmWithProgress[] | null>(null);
 	const [addCustomOpen, setAddCustomOpen] = useState(false);
 
-	const history = useHistory();
 	const {hash, search: query} = useLocation();
 	const caseId = new URLSearchParams(query).get('case');
 	const {eventType = DEFAULT_ALGO_EVENT_TYPE, algoType = DEFAULT_ALGO_TYPE} = useParams<{
@@ -103,105 +99,6 @@ export default function AlgorithmSet() {
 		document.getElementById(hash.slice(1))?.scrollIntoView();
 	}, [ready, hash, eventType, algoType]);
 
-	const demoMode = !me;
-	const startSession = useCallback(
-		(algos: AlgorithmWithProgress[], singleCase: boolean) => {
-			const sessionId = generateUUID();
-			const solvesFilter: Partial<Solve> = singleCase
-				? {event_type: eventType, trainer_name: algos[0]?.id}
-				: {event_type: eventType, training_session_id: sessionId};
-			// Keep this session's selection stable as favorites and names are edited.
-			// Resolve each ID again so the editor, module, and scrambles use fresh data.
-			const algorithmIds = algos.map((algorithm) => algorithm.id);
-			if (!algorithmIds.length) return;
-
-			function getCurrentAlgorithm(index: number) {
-				const random = seedrandom(sessionId + index);
-				const randomIndex = Math.floor(random() * algorithmIds.length);
-				return fetchAlgorithmById(algorithmIds[randomIndex])!;
-			}
-
-			function getCustomScramble(index: number) {
-				const currentAlgo = getCurrentAlgorithm(index);
-				const scrambles = (
-					currentAlgo.overrides?.scrambles ??
-					currentAlgo.scrambles ??
-					''
-				).split('\n');
-				return scrambles[Math.floor(Math.random() * scrambles.length)];
-			}
-
-			const solvesOverride = (context: ITimerContext): Partial<Solve> => ({
-				training_session_id: sessionId,
-				trainer_name: getCurrentAlgorithm(context.sessionSolveCount).id,
-			});
-
-			setTimerDialog({
-				demoMode,
-				ignorePbEvents: true,
-				inDialog: true,
-				headerOptions: {
-					hideEventType: true,
-					hideNewSession: true,
-					hideSessionSelector: true,
-					hideTimerType: true,
-					customHeadersRight: (
-						<>
-							<DrillSessionEdit getAlgorithm={getCurrentAlgorithm} />
-							<DialogClose asChild>
-								<Button variant="ghost" size="icon" aria-label="Close drill">
-									<X aria-hidden="true" />
-								</Button>
-							</DialogClose>
-						</>
-					),
-				},
-				timerCustomFooterModules: [
-					{
-						moduleType: TimerModuleType.HISTORY,
-						hideAllOptions: true,
-					},
-					{
-						moduleType: TimerModuleType.STATS,
-						hideAllOptions: true,
-					},
-					{
-						customBody: (context) => {
-							const ag = getCurrentAlgorithm(context.sessionSolveCount);
-							return {
-								module: <AlgoModule algoExt={ag} />,
-							};
-						},
-						hideAllOptions: true,
-					},
-				],
-				scrambleLocked: true,
-				hideScrambleActions: true,
-				eventType: eventType,
-				solvesFilter: solvesFilter,
-				solvesSaveOverride: solvesOverride,
-				customScrambleFunc: (context) => getCustomScramble(context.sessionSolveCount),
-			});
-		},
-		[eventType, demoMode],
-	);
-
-	useEffect(() => {
-		if (!db || !caseId || timerDialog) return;
-		const algo = fetchAlgorithmById(caseId);
-		if (algo?.event_type === eventType && algo.algo_type === algoType) {
-			startSession([algo], true);
-		}
-	}, [db, caseId, timerDialog, eventType, algoType, startSession]);
-
-	function drillCase(algo: AlgorithmWithProgress) {
-		startSession([algo], true);
-	}
-
-	function drillCases(algos: AlgorithmWithProgress[]) {
-		startSession(algos, false);
-	}
-
 	const isCustom = algoType === CUSTOM_ALGORITHM_TYPE;
 	const title = getAlgorithmSetName(eventType, algoType);
 	const backLink = (
@@ -223,9 +120,12 @@ export default function AlgorithmSet() {
 		);
 	}
 
-	const setAlgos = db
-		.find({event_type: eventType, algo_type: algoType})
-		.sort(compareAlgorithms);
+	const selected = caseId && db.get(caseId);
+	if (selected && selected.event_type === eventType && selected.algo_type === algoType) {
+		return <Redirect to={getAlgorithmCasePath(selected)} />;
+	}
+
+	const setAlgos = db.find({event_type: eventType, algo_type: algoType}).sort(compareAlgorithms);
 	const filtering = favsOnly || stateFilter !== 'all' || !!search.trim();
 	const setGroups = groupAlgorithms(setAlgos);
 	const groups = filtering
@@ -252,8 +152,7 @@ export default function AlgorithmSet() {
 	const context: IAlgorithmContext = {
 		view,
 		solveCounts: fetchDrillSolveCounts(eventType),
-		drillCase,
-		drillCases,
+		drillCases: setSelection,
 	};
 
 	function selectView(value: string) {
@@ -357,17 +256,17 @@ export default function AlgorithmSet() {
 										{
 											text: 'Drill All',
 											disabled: !visible.length,
-											onClick: () => drillCases(visible),
+											onClick: () => setSelection(visible),
 										},
 										{
 											text: 'Drill Favorites',
 											disabled: !favorites.length,
-											onClick: () => drillCases(favorites),
+											onClick: () => setSelection(favorites),
 										},
 										{
 											text: 'Drill Learning',
 											disabled: !learning.length,
-											onClick: () => drillCases(learning),
+											onClick: () => setSelection(learning),
 										},
 									]}
 								/>
@@ -470,18 +369,15 @@ export default function AlgorithmSet() {
 				</div>
 			</AlgorithmContext.Provider>
 			<Dialog
-				open={timerDialog !== null}
+				open={selection !== null}
 				onOpenChange={(open) => {
-					if (!open) {
-						setTimerDialog(null);
-						if (caseId) history.replace(getAlgorithmPath(eventType, algoType));
-					}
+					if (!open) setSelection(null);
 				}}
 			>
-				{timerDialog && (
+				{!!selection?.length && (
 					<DialogContent fullSize noPadding hideCloseButton className="border-0">
 						<DialogTitle className="sr-only">Timer</DialogTitle>
-						<Timer {...timerDialog} />
+						<DrillTimer selection={selection} />
 					</DialogContent>
 				)}
 			</Dialog>
