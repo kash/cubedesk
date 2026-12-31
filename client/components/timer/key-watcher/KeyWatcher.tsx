@@ -77,7 +77,9 @@ export default function KeyWatcher(props: Props) {
 			clearInspectionTimers(true, true);
 		},
 	});
-	const {timerType} = context;
+	const {timerType, useSpaceWithSmartCube, smartCanStart} = context;
+	const cubeBlocksInput =
+		smartCubeSelected(context) && (!useSpaceWithSmartCube || (!smartCanStart && !timeStartedAt));
 	const stackMatOn = timerType === 'stackmat';
 	const smartTimerOn = timerType === 'smarttimer';
 	const inspection = useSettings('inspection');
@@ -91,7 +93,7 @@ export default function KeyWatcher(props: Props) {
 	useElementListener(pipWindow, 'keyup', keyupSpace);
 	useElementListener(pipWindow, 'keyup', escapePressed);
 	useElementListener(pipWindow, 'blur', () => {
-		if (spaceTimerStarted && timerType === 'keyboard') clearHold();
+		if (spaceTimerStarted && (timerType === 'keyboard' || useSpaceWithSmartCube)) clearHold();
 	});
 	useWindowListener('touchstart', touchStart);
 	useWindowListener('touchmove', touchMove);
@@ -102,6 +104,12 @@ export default function KeyWatcher(props: Props) {
 	useEffect(() => {
 		setTimerParam('startEnabled', true);
 	}, []);
+
+	useEffect(() => {
+		if (!cubeBlocksInput) return;
+		if (spaceTimerStarted) clearHold();
+		if (inInspection) clearInspectionTimers(true, true);
+	}, [cubeBlocksInput, inInspection, spaceTimerStarted]);
 
 	function touchStart(e: TouchEvent) {
 		if (e.touches.length !== 1) return cancelTouch();
@@ -181,7 +189,7 @@ export default function KeyWatcher(props: Props) {
 			!timerDisabled &&
 			!disabled &&
 			!editScramble &&
-			!smartCubeSelected(context) &&
+			!cubeBlocksInput &&
 			!!getEventTypeInfoById(eventType ?? '')
 		);
 	}
@@ -203,7 +211,11 @@ export default function KeyWatcher(props: Props) {
 
 		if (timeStartedAt) {
 			if (!touch) e.preventDefault();
-			endTimer(context);
+			if (useSpaceWithSmartCube && context.stopSmartCube.current) {
+				context.stopSmartCube.current();
+			} else {
+				endTimer(context);
+			}
 
 			if (inspection) {
 				setTimer(
@@ -274,6 +286,7 @@ export default function KeyWatcher(props: Props) {
 			return;
 
 		clearHold();
+		if (cubeBlocksInput) return;
 		if (inspection && !inInspection) {
 			startInspection();
 			return;
