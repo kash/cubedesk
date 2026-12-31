@@ -28,10 +28,10 @@ import {
 	Bluetooth,
 	CrosshairSimple,
 	Cube,
-	Detective,
 	DotsThree,
 	FrameCorners,
 	GearSix,
+	Ghost,
 	HandPointing,
 	Keyboard,
 	MagnifyingGlassPlus,
@@ -51,13 +51,7 @@ function ModeButton({
 	return (
 		<TooltipRoot>
 			<TooltipTrigger asChild>
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label={label}
-					className="text-text/35 hover:text-text focus-visible:text-text"
-					{...props}
-				>
+				<Button variant="ghost" size="icon" aria-label={label} {...props}>
 					{children}
 				</Button>
 			</TooltipTrigger>
@@ -141,7 +135,7 @@ export default function HeaderControl() {
 					onClick={onToggleIncognito}
 					disabled={timing}
 				>
-					<Detective weight="bold" />
+					<Ghost />
 				</ModeButton>
 			)}
 			{!focusMode && inspection && !headerOptions.hideInspection && (
@@ -150,7 +144,7 @@ export default function HeaderControl() {
 					onClick={() => toggleSetting('inspection')}
 					disabled={timing}
 				>
-					<MagnifyingGlassPlus weight="bold" />
+					<MagnifyingGlassPlus />
 				</ModeButton>
 			)}
 			{!focusMode && manualEntry && !headerOptions.hideManualEntry && (
@@ -159,7 +153,7 @@ export default function HeaderControl() {
 					onClick={() => toggleSetting('manual_entry')}
 					disabled={timing}
 				>
-					<Keyboard weight="bold" />
+					<Keyboard />
 				</ModeButton>
 			)}
 		</>
@@ -253,7 +247,7 @@ export default function HeaderControl() {
 					hidden: !onToggleIncognito,
 					disabled: timing,
 					onClick: onToggleIncognito,
-					icon: <Detective />,
+					icon: <Ghost />,
 				},
 				{
 					text: 'Inspection',
