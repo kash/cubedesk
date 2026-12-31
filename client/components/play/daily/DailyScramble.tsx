@@ -48,6 +48,7 @@ function ResetClock({deadline}: {deadline: number}) {
 
 function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 	const {day, attempt} = daily;
+	const submitted = !!attempt?.submitted;
 	const utils = api.useUtils();
 	const [open, setOpen] = useState(false);
 	const date = new Date(day).toLocaleDateString('en-US', {
@@ -106,7 +107,7 @@ function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 				{finish.isPending ? (
 					<p role="status">Saving your time…</p>
 				) : attempt?.timeMs != null ? (
-					attempt.submitted || !attempt.hasTurns ? (
+					submitted || !attempt.hasTurns ? (
 						<Result
 							timeMs={attempt.timeMs}
 							plusTwo={attempt.plusTwo}
@@ -133,7 +134,7 @@ function DailyRound({daily, offset}: {daily: Daily; offset: number}) {
 					<Ready attempt={attempt} offset={offset} onOpen={() => setOpen(true)} />
 				)}
 			</section>
-			<DailyBoard key={attempt?.submitted ? 'posted' : 'unposted'} today={day} />
+			<DailyBoard key={submitted ? 'posted' : 'unposted'} today={day} submitted={submitted} />
 			{open && (
 				<DailyTimer
 					day={day}

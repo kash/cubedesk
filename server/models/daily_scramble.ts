@@ -165,17 +165,23 @@ export async function getDailyBoard(userId: string, date: number) {
 	}
 	const day = new Date(date);
 	const attempts = getPrisma().dailyAttempt;
-	const where = {
+	const submitted = {
 		day,
 		submitted: true,
-		time_ms: {gt: 0},
-		smart_turns: {not: null},
 		user: {
 			banned_forever: false,
 			OR: [{banned_until: null}, {banned_until: {lt: new Date()}}],
 		},
 	} satisfies Prisma.DailyAttemptWhereInput;
-	const [rows, total, mine] = await Promise.all([
+	const ranked = {time_ms: {gt: 0}, smart_turns: {not: null}};
+	const mine = await attempts.findFirst({
+		where: {...submitted, user_id: userId, OR: [ranked, {time_ms: -1}]},
+		select: {time_ms: true},
+	});
+	if (date === current && !mine) return null;
+
+	const where = {...submitted, ...ranked};
+	const [rows, total] = await Promise.all([
 		attempts.findMany({
 			where,
 			orderBy: [{time_ms: 'asc'}, {user_id: 'asc'}],
@@ -194,16 +200,16 @@ export async function getDailyBoard(userId: string, date: number) {
 			},
 		}),
 		attempts.count({where}),
-		attempts.findFirst({where: {...where, user_id: userId}, select: {time_ms: true}}),
 	]);
 	let rank = 0;
 	const leaders = rows.map((row, index) => {
 		if (row.time_ms !== rows[index - 1]?.time_ms) rank = index + 1;
 		return {rank, timeMs: row.time_ms!, plusTwo: row.plus_two, user: row.user};
 	});
-	const myRank = mine?.time_ms
+	const myTime = mine?.time_ms && mine.time_ms > 0 ? mine.time_ms : undefined;
+	const myRank = myTime
 		? (leaders.find((row) => row.user.id === userId)?.rank ??
-			1 + (await attempts.count({where: {...where, time_ms: {gt: 0, lt: mine.time_ms}}})))
+			1 + (await attempts.count({where: {...where, time_ms: {gt: 0, lt: myTime}}})))
 		: null;
-	return {total, leaders, myRank, myTime: mine?.time_ms};
+	return {total, leaders, myRank, myTime};
 }

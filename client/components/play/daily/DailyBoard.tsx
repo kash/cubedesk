@@ -6,15 +6,16 @@ import {api} from '@/util/api';
 import {cn} from '@/util/cn';
 import {useMe} from '@/util/hooks/useMe';
 import {getTimeString} from '@/util/time';
-import {Trophy} from 'phosphor-react';
+import {LockSimple, Trophy} from 'phosphor-react';
 import React, {useState} from 'react';
 
-export default function DailyBoard({today}: {today: number}) {
+export default function DailyBoard({today, submitted}: {today: number; submitted: boolean}) {
 	const [yesterday, setYesterday] = useState(false);
+	const locked = !yesterday && !submitted;
 	const me = useMe();
 	const {data, isPending, refetch} = api.dailyScramble.board.useQuery(
 		{day: yesterday ? today - 86_400_000 : today},
-		{refetchInterval: yesterday ? false : 60_000},
+		{enabled: !locked, refetchInterval: yesterday ? false : 60_000},
 	);
 	return (
 		<section className="border-tmo-module/10 bg-tmo-module/[0.025] overflow-hidden rounded-2xl border">
@@ -37,7 +38,9 @@ export default function DailyBoard({today}: {today: number}) {
 					<ToggleGroupItem value="yesterday">Yesterday</ToggleGroupItem>
 				</ToggleGroup>
 			</header>
-			{isPending ? (
+			{locked || data === null ? (
+				<LockedBoard />
+			) : isPending ? (
 				<Loading />
 			) : !data ? (
 				<Button className="m-5" variant="secondary" onClick={() => refetch()}>
@@ -45,9 +48,7 @@ export default function DailyBoard({today}: {today: number}) {
 				</Button>
 			) : !data.total ? (
 				<div className="text-text/60 px-5 py-10 text-center text-sm">
-					{yesterday
-						? 'No times posted yesterday.'
-						: 'No times posted yet. Be the first!'}
+					{yesterday ? 'No times posted yesterday.' : 'No ranked times yet.'}
 				</div>
 			) : (
 				<>
@@ -98,5 +99,42 @@ export default function DailyBoard({today}: {today: number}) {
 				</>
 			)}
 		</section>
+	);
+}
+
+const preview = [
+	['Orbit', '6.248', 'bg-sky-500'],
+	['CornerTwist', '7.032', 'bg-amber-500'],
+	['Zigzag', '7.519', 'bg-violet-500'],
+	['BlueCross', '8.105', 'bg-teal-500'],
+	['Pixel', '8.672', 'bg-rose-500'],
+];
+
+function LockedBoard() {
+	return (
+		<div className="border-tmo-module/10 relative overflow-hidden border-t">
+			<div
+				aria-hidden
+				className="divide-tmo-module/10 divide-y opacity-60 blur-sm select-none"
+			>
+				{preview.map(([name, time, color], index) => (
+					<div
+						key={name}
+						className="flex items-center gap-2 px-5 py-3 text-sm tabular-nums sm:px-7"
+					>
+						<span className="w-7 sm:w-11">{index + 1}</span>
+						<span className={cn('size-7 rounded-full', color)} />
+						<span className="flex-1 text-base font-medium">{name}</span>
+						<span>{time}</span>
+					</div>
+				))}
+			</div>
+			<div className="absolute inset-0 grid place-items-center px-5">
+				<p className="border-tmo-module/10 bg-background/95 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium shadow-sm">
+					<LockSimple aria-hidden weight="fill" className="size-4 shrink-0" />
+					Submit your result to see today’s leaderboard.
+				</p>
+			</div>
+		</div>
 	);
 }
