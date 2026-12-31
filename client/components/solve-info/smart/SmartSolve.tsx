@@ -170,9 +170,9 @@ function Scramble({solve, actions, onClose}: Pick<Props, 'solve' | 'actions' | '
 		if (history.location.pathname !== '/') history.push('/');
 	}
 	return (
-		<section className="order-5 flex min-h-[calc(84px-2*var(--trim))] flex-col justify-center gap-1 px-4 py-2 lg:px-0">
+		<section className="order-5 flex flex-col gap-1 px-4 pt-6 pb-[calc(20px-var(--trim))] lg:px-0">
 			<div className="flex items-center gap-1.5">
-				<h3 className="text-base font-semibold tracking-tight">Scramble</h3>
+				<h3 className="mb-0 text-base font-semibold tracking-tight">Scramble</h3>
 				{solve.scramble && (
 					<CopyText
 						text={solve.scramble}
@@ -196,7 +196,7 @@ function Scramble({solve, actions, onClose}: Pick<Props, 'solve' | 'actions' | '
 					</Button>
 				)}
 			</div>
-			<p className="text-text/85 font-mono text-sm leading-5 wrap-anywhere">
+			<p className="text-text/85 mb-0 font-mono text-sm leading-5 wrap-anywhere">
 				{solve.scramble || '—'}
 			</p>
 		</section>
