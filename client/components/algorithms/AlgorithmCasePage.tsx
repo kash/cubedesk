@@ -26,8 +26,8 @@ import {
 } from '@/shared/algorithms/sets';
 import {cn} from '@/util/cn';
 import {getEventTypeInfoById} from '@/util/cubes/util';
-import {ArrowClockwise, ArrowCounterClockwise, CaretLeft, CaretRight, Play} from 'phosphor-react';
-import React, {useLayoutEffect, useState} from 'react';
+import {CaretLeft, CaretRight, Play} from 'phosphor-react';
+import React, {useLayoutEffect} from 'react';
 import {Link, useRouteMatch} from 'react-router-dom';
 
 const DIAGRAM_SIZE = 168;
@@ -38,13 +38,10 @@ interface OverviewProps {
 }
 
 function CaseDiagram({algo}: {algo: AlgorithmWithProgress}) {
-	const [turns, setTurns] = useState(0);
-	const canRotate = !algo.three_d && algo.event_type !== '444';
-	const rotation = (((turns % 4) + 4) % 4) * 90;
 	const visualSize = algo.three_d ? 142 : DIAGRAM_SIZE;
 	return (
 		<div
-			className="border-tmo-module/10 bg-text/[0.025] relative isolate flex flex-col items-center justify-center gap-5 overflow-hidden border-b p-6 md:border-r md:border-b-0"
+			className="border-tmo-module/10 bg-text/[0.025] relative isolate flex items-center justify-center overflow-hidden border-b p-6 md:border-r md:border-b-0"
 			style={{
 				backgroundImage:
 					'radial-gradient(rgba(var(--text-color),0.12) 0.8px, transparent 0.8px)',
@@ -52,8 +49,7 @@ function CaseDiagram({algo}: {algo: AlgorithmWithProgress}) {
 			}}
 		>
 			<div
-				className="flex size-44 items-center justify-center motion-safe:transition-transform motion-safe:duration-200"
-				style={{transform: `rotate(${turns * 90}deg)`}}
+				className="flex size-44 items-center justify-center"
 				role="img"
 				aria-label={`${algo.overrides?.name ?? algo.name} case diagram`}
 			>
@@ -64,32 +60,6 @@ function CaseDiagram({algo}: {algo: AlgorithmWithProgress}) {
 					isometricSize={DIAGRAM_SIZE}
 				/>
 			</div>
-			{canRotate && (
-				<div className="bg-module border-tmo-module/15 flex items-center gap-1 rounded-lg border shadow-xs">
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Rotate diagram left"
-						onClick={() => setTurns(turns - 1)}
-					>
-						<ArrowCounterClockwise aria-hidden />
-					</Button>
-					<span
-						className="text-text/65 w-9 text-center text-xs tabular-nums"
-						aria-live="polite"
-					>
-						{rotation}°
-					</span>
-					<Button
-						variant="ghost"
-						size="icon-sm"
-						aria-label="Rotate diagram right"
-						onClick={() => setTurns(turns + 1)}
-					>
-						<ArrowClockwise aria-hidden />
-					</Button>
-				</div>
-			)}
 		</div>
 	);
 }
