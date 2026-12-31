@@ -1,5 +1,6 @@
 import AlgoVisual from '@/components/algorithms/AlgoVisual';
 import CopyText from '@/components/common/CopyText';
+import {Skeleton} from '@/components/ui/skeleton';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
 import {fetchAlgorithmById} from '@/db/algorithms/query';
 import {getAlgorithmCasePath} from '@/shared/algorithms/sets';
@@ -84,7 +85,8 @@ interface Props {
 	steps: Step[];
 	active?: Step;
 	face?: string | null;
-	solution: string;
+	solution?: string;
+	loadingSteps: boolean;
 	onSeek: (ms: number) => void;
 	averages?: Record<string, number>;
 }
@@ -95,17 +97,47 @@ const recognitionPattern =
 const rowClass =
 	'grid w-full items-center gap-x-2 px-2 text-right text-[13px] grid-cols-[1fr_auto_auto] @min-[650px]/table:grid-cols-[15%_1fr_24%_6%_6%_7%_9%]';
 
+function StepSkeleton() {
+	return (
+		<div role="status" aria-label="Loading step comparison">
+			{[65, 48, 74, 55, 70, 85, 95].map((width) => (
+				<div
+					key={width}
+					className={cn(
+						rowClass,
+						'border-tmo-background/10 min-h-[calc(44px-var(--trim))] gap-y-3 border-b py-3 last:border-0 @min-[650px]/table:py-0.5',
+					)}
+				>
+					<Skeleton className="h-4 w-16" />
+					<Skeleton
+						className="order-last col-span-full h-3 @min-[650px]/table:order-none @min-[650px]/table:col-span-1"
+						style={{width: width + '%'}}
+					/>
+					<Skeleton className="order-1 col-span-full h-2.5 @min-[650px]/table:order-none @min-[650px]/table:col-span-1" />
+					<Skeleton className="order-1 col-span-full h-3 w-28 @min-[650px]/table:hidden" />
+					<Skeleton className="hidden h-3 w-5 justify-self-end @min-[650px]/table:block" />
+					<Skeleton className="hidden h-3 w-8 justify-self-end @min-[650px]/table:block" />
+					<Skeleton className="h-3 w-8 justify-self-end" />
+					<Skeleton className="h-3 w-10 justify-self-end" />
+				</div>
+			))}
+		</div>
+	);
+}
+
 export default memo(function StepComparison({
 	steps,
 	active,
 	face,
 	solution,
+	loadingSteps,
 	onSeek,
 	averages,
 }: Props) {
 	useAlgorithmDb();
 	const max = Math.max(...steps.map((s) => s.total_time ?? 0), 0.01);
-	const copy = (
+	const showSteps = loadingSteps || steps.length > 0;
+	const copy = solution != null && (
 		<CopyText
 			text={solution}
 			buttonProps={{
@@ -120,9 +152,9 @@ export default memo(function StepComparison({
 		<section className="@container/table min-w-0">
 			<div className="flex min-h-[calc(49px-var(--trim))] flex-wrap items-center gap-3 py-2">
 				<h3 className="mr-auto mb-0 text-lg font-semibold tracking-tight">
-					{steps.length ? 'Step comparison' : 'Solution'}
+					{showSteps ? 'Step comparison' : 'Solution'}
 				</h3>
-				{steps.length > 0 && (
+				{showSteps && (
 					<div className="order-last flex items-center gap-3 text-[13px] @min-[605px]/table:order-none">
 						<span className="flex items-center gap-1.5">
 							<span className={cn('h-2.5 w-4 rounded-xs', recognitionPattern)} />
@@ -134,10 +166,18 @@ export default memo(function StepComparison({
 						</span>
 					</div>
 				)}
-				<span className={cn({'@min-[650px]/table:hidden': steps.length > 0})}>{copy}</span>
+				<span className={cn({'@min-[650px]/table:hidden': showSteps})}>{copy}</span>
 			</div>
-			{!steps.length ? (
-				<p className="mb-4 font-mono text-sm leading-7 wrap-anywhere">{solution}</p>
+			{!showSteps ? (
+				solution == null ? (
+					<Skeleton
+						role="status"
+						aria-label="Loading solution"
+						className="mb-4 h-7 w-full"
+					/>
+				) : (
+					<p className="mb-4 font-mono text-sm leading-7 wrap-anywhere">{solution}</p>
+				)
 			) : (
 				<>
 					<div
@@ -154,6 +194,7 @@ export default memo(function StepComparison({
 						<span>Time</span>
 						<span>vs. avg.</span>
 					</div>
+					{loadingSteps && <StepSkeleton />}
 					{steps.map((s) => {
 						const selected = s === active;
 						const ref = averages?.[s.step_name];
