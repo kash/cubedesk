@@ -165,7 +165,7 @@ function TimerModule(props: Props) {
 	let dropdown: ReactNode = (
 		<div
 			className={cn(
-				'border-tmo-module/10 bg-module absolute z-40 flex items-center border transition-opacity duration-150 ease-in-out',
+				'timer-surface border-tmo-module/10 bg-module absolute z-40 flex items-center border transition-opacity duration-150 ease-in-out',
 				{
 					'top-0 left-1/2 -translate-x-1/2 rounded-b-md border-t-0 opacity-0 shadow-lg group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100':
 						!mobileMode,
@@ -182,7 +182,7 @@ function TimerModule(props: Props) {
 				onValueChange={(value) => selectVisual(value as TimerModuleType)}
 				align="center"
 				triggerProps={{
-					className: cn('h-10 rounded-none border-0 px-4 shadow-none', {
+					className: cn('h-10 rounded-none border-0 bg-transparent px-4 shadow-none', {
 						'h-9': mobileMode,
 					}),
 				}}

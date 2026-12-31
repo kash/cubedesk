@@ -170,7 +170,7 @@ export default function TimerScramble() {
 				ref={scrambleInput}
 				className={clsx(
 					scrambleFieldClasses,
-					'absolute inset-0 h-full resize-none overflow-hidden ![color:inherit] opacity-100 transition-colors duration-100 ease-in-out [-webkit-text-fill-color:rgb(var(--text-color))] [text-shadow:0_1px_7px_rgba(0,0,0,0.2)]',
+					'timer-text-shadow absolute inset-0 h-full resize-none overflow-hidden ![color:inherit] opacity-100 transition-colors duration-100 ease-in-out [-webkit-text-fill-color:rgb(var(--text-color))]',
 					editScramble && '!border-text/20 !z-[100]',
 				)}
 			/>
