@@ -49,7 +49,7 @@ export const NAV_LINKS: NavLinkProps[] = [
 		name: 'Trainer',
 		icon: TrainerIcon,
 		match: /^\/trainer/,
-		link: '/trainer/333/OLL',
+		link: '/trainer',
 	},
 	{
 		name: 'Solves',

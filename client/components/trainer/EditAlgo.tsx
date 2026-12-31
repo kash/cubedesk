@@ -36,10 +36,16 @@ export default function EditAlgo(props: Props) {
 	const [scrambles, setScrambles] = useInput(overrides?.scrambles || algoExt.scrambles || '');
 
 	function getOverrides(): AlgorithmOverrideInput {
+		const newName = name.trim();
+		const newRotate = parseInt(rotate) || 0;
+		const newScrambles = scrambles.trim();
 		return {
-			name: name.trim() || null,
-			rotate: parseInt(rotate) || 0,
-			scrambles: scrambles.trim() || null,
+			name: newName && newName !== algoExt.name ? newName : null,
+			rotate: newRotate !== (algoExt.rotate ?? 0) ? newRotate : null,
+			scrambles:
+				newScrambles && newScrambles !== (algoExt.scrambles ?? '').trim()
+					? newScrambles
+					: null,
 		};
 	}
 

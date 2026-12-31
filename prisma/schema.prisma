@@ -992,19 +992,21 @@ model CustomTrainerDownload {
 }
 
 model TrainerAlgorithm {
-  id         String   @id
-  name       String
-  active     Boolean  @default(true)
-  solution   String   @default("")
-  scrambles  String   @default("")
-  event_type String
-  algo_type  String
-  group_name String   @default("")
-  img_link   String   @default("")
-  colors     String   @default("")
-  rotate     Int      @default(0)
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
+  id            String   @id
+  name          String
+  active        Boolean  @default(true)
+  solution      String   @default("")
+  scrambles     String   @default("")
+  event_type    String
+  algo_type     String
+  group_name    String   @default("")
+  subgroup_name String   @default("")
+  sort_order    Int      @default(0)
+  img_link      String   @default("")
+  colors        String   @default("")
+  rotate        Int      @default(0)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
 
   @@index([active, event_type, algo_type])
   @@map("trainer_algorithm")

@@ -61,7 +61,7 @@ Handy fixed URLs:
 - `/solve/seedsmart0` (also `seedsmart1`, `seedsmart2`): a smart-cube solve with CFOP step breakdown.
 - `/play/seed-h2h-alice`: an ended match. Also `seed-h2h-bob`, `seed-h2h-mallory`, and `/play/seed-h2h-friends`.
 - `/user/alice`: a profile with bio, ELO and PBs.
-- `/trainer/333/OLL`, `/trainer/333/PLL`, `/trainer/222/CLL`, `/trainer/222/OLL`: a 15-case sample of the built-in catalog (`scripts/seed-dev-trainer.ts`). It's only added while the catalog is empty, so CSV imports and edits at `/admin/trainer` survive reseeding.
+- `/trainer` lists the trainer sets. `/trainer/333/OLL`, `/trainer/333/PLL`, `/trainer/333/ZBLL` (groups with subgroups), `/trainer/333/CMLL`, `/trainer/222/CLL`, `/trainer/222/OLL`: a 27-case sample of the built-in catalog (`scripts/seed-dev-trainer.ts`). It's only added while the catalog is empty, so CSV imports and edits at `/admin/trainer` survive reseeding.
 
 To add solves to an account you created yourself: `pnpm seed:dev --username <name>`. To start over: `pnpm exec prisma migrate reset --force && pnpm seed:dev`.
 

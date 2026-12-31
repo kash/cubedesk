@@ -26,6 +26,7 @@ export const trainerAlgorithmSchema = z.object({
 			'Custom is reserved for personal trainers',
 		),
 	group_name: z.string().max(250).default(''),
+	subgroup_name: z.string().max(250).default(''),
 	img_link: z
 		.string()
 		.max(2000)
@@ -44,6 +45,7 @@ export const trainerAlgorithmSchema = z.object({
 		)
 		.default(''),
 	rotate: z.number().int().default(0),
+	sort_order: z.number().int().default(0),
 });
 
 export type CatalogAlgorithm = z.infer<typeof trainerAlgorithmSchema>;

@@ -79,6 +79,8 @@ export type TrainerAlgorithmRecord = {
 	// Built-in catalog fields
 	active?: boolean;
 	img_link?: string;
+	subgroup_name?: string;
+	sort_order?: number;
 	// Custom-trainer-only fields
 	key?: string;
 	user_id?: string;

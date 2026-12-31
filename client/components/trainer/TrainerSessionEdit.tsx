@@ -1,10 +1,10 @@
+import type {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {useTimerContext} from '@/components/timer/Timer';
 import AddCustom from '@/components/trainer/add-custom/AddCustom';
 import EditAlgo from '@/components/trainer/EditAlgo';
-import {CUSTOM_TRAINER_ALGO_TYPE} from '@/components/trainer/Trainer';
+import {CUSTOM_TRAINER_ALGO_TYPE} from '@/components/trainer/trainer-data';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent} from '@/components/ui/dialog';
-import type {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {Pencil} from 'phosphor-react';
 import React, {useState} from 'react';

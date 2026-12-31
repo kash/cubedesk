@@ -25,8 +25,9 @@ export function normalizeAlgorithm(alg: string) {
 
 function getCaseState(alg: string, postAuf: string, preAuf: string): CubeState | null {
 	for (const rotation of ROTATIONS) {
-		const cube = new Cube().move(rotation);
+		const cube = new Cube();
 		if (postAuf) cube.move(Cube.inverse(postAuf));
+		cube.move(rotation);
 		cube.move(Cube.inverse(alg));
 		if (preAuf) cube.move(preAuf);
 		const state: CubeState = cube.toJSON();

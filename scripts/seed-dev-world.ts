@@ -646,7 +646,6 @@ export async function buildWorldSeed(now: Date) {
 			user_id: agent,
 			cube_key: cubeKey,
 		}));
-	// The edit dialog always saves every field, so the override does too
 	const uPerm = SEED_TRAINER_ALGORITHMS.find((algorithm) => algorithm.id === '333_pll_1')!;
 	const algorithmOverrides: Prisma.AlgorithmOverrideCreateManyInput[] = [
 		{
@@ -655,8 +654,6 @@ export async function buildWorldSeed(now: Date) {
 			cube_key: uPerm.id,
 			name: 'Ua (my alg)',
 			solution: "R U' R U R U R U' R' U' R2",
-			rotate: 0,
-			scrambles: uPerm.scrambles,
 		},
 	];
 	for (const [n, cubeKey] of pllIds.slice(0, 3).entries()) {

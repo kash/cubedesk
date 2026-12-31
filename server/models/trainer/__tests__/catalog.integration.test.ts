@@ -1,15 +1,15 @@
 import 'dotenv/config';
 import {PrismaClient} from '@/generated/prisma/client';
-import {PrismaPg} from '@prisma/adapter-pg';
-import {readFileSync, readdirSync} from 'node:fs';
-import {resolve} from 'node:path';
-import {catalogCsv} from '@/server/models/trainer/test-fixtures/catalog-csv';
 import {
 	CATALOG_ID,
 	importCatalog,
 	previewCatalogImport,
 	saveCatalogAlgorithm,
 } from '@/server/models/trainer/catalog';
+import {catalogCsv} from '@/server/models/trainer/test-fixtures/catalog-csv';
+import {PrismaPg} from '@prisma/adapter-pg';
+import {readdirSync, readFileSync} from 'node:fs';
+import {resolve} from 'node:path';
 
 // Opt-in: real PostgreSQL transactions in an isolated schema, never the app catalog.
 const suite = process.env.TRAINER_DB_TESTS === '1' ? describe : describe.skip;
@@ -29,19 +29,22 @@ suite('trainer catalog PostgreSQL integration', () => {
 				{schema},
 			),
 		});
-		const migration = readdirSync(resolve('prisma/migrations')).find((name) =>
-			name.endsWith('_add_trainer_catalog'),
-		)!;
-		for (const statement of readFileSync(
-			resolve('prisma/migrations', migration, 'migration.sql'),
-			'utf8',
-		)
-			.split(';')
-			.filter((part) => part.trim())) {
-			await db.$executeRawUnsafe(statement);
-		}
+		const migrations = readdirSync(resolve('prisma/migrations'));
+		const runMigration = async (suffix: string) => {
+			const migration = migrations.find((name) => name.endsWith(suffix))!;
+			for (const statement of readFileSync(
+				resolve('prisma/migrations', migration, 'migration.sql'),
+				'utf8',
+			)
+				.split(';')
+				.filter((part) => part.trim())) {
+				await db.$executeRawUnsafe(statement);
+			}
+		};
+		await runMigration('_add_trainer_catalog');
 		// The add_event_type migration also touches tables this schema doesn't have, so only its effect here is applied
 		await db.$executeRawUnsafe('ALTER TABLE "trainer_algorithm" RENAME COLUMN "cube_type" TO "event_type"');
+		await runMigration('_trainer_subgroups');
 	}, 30000);
 	afterAll(async () => {
 		await db?.$disconnect();

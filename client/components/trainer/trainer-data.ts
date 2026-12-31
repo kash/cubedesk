@@ -4,10 +4,17 @@ import {PrefetchData} from '@/util/ssr_prefetch';
 import {TRPCError} from '@trpc/server';
 
 export const TRAINER_CATALOG_KEY = 'trainer:catalog';
+export const CUSTOM_TRAINER_ALGO_TYPE = 'Custom';
 
 export function getTrainerName(eventType: string, algoType: string) {
 	return `${getEventTypeName(eventType) ?? eventType} ${algoType}`;
 }
+
+export const prefetchTrainerCatalog: PrefetchData = async (store, _req, caller) => {
+	if (store.getState().account.me) return;
+
+	store.dispatch(setSsrValue(TRAINER_CATALOG_KEY, await caller.trainer.algorithms()));
+};
 
 export const prefetchTrainerData: PrefetchData = async (store, req, caller) => {
 	if (store.getState().account.me) return;

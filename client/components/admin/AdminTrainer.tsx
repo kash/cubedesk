@@ -167,7 +167,7 @@ export default function AdminTrainer() {
 							<Table>
 								<TableHeader>
 									<TableRow>
-										{['ID', 'Name', 'Cube / set', 'Status', ''].map((label) => (
+										{['ID', 'Name', 'Cube / set', 'Group', 'Status', ''].map((label) => (
 											<TableHead key={label}>{label}</TableHead>
 										))}
 									</TableRow>
@@ -184,6 +184,11 @@ export default function AdminTrainer() {
 											<TableCell>{algorithm.name}</TableCell>
 											<TableCell>
 												{algorithm.event_type} / {algorithm.algo_type}
+											</TableCell>
+											<TableCell>
+												{[algorithm.group_name, algorithm.subgroup_name]
+													.filter(Boolean)
+													.join(' / ')}
 											</TableCell>
 											<TableCell>
 												{algorithm.active ? 'Published' : 'Unpublished'}

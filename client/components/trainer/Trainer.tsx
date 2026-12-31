@@ -1,92 +1,58 @@
 import Empty from '@/components/common/Empty';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import SelectField from '@/components/common/inputs/SelectField';
-import PageTitle from '@/components/common/PageTitle';
-import AuthDialog from '@/components/login/AuthDialog';
 import AlgoModule from '@/components/modules/algo-module/AlgoModule';
 import {TimerModuleType} from '@/components/timer/@types/enums';
 import Timer, {ITimerContext} from '@/components/timer/Timer';
 import AddCustom from '@/components/trainer/add-custom/AddCustom';
-import TrainerAlgo from '@/components/trainer/trainer-algo/TrainerAlgo';
-import {getTrainerName, TRAINER_CATALOG_KEY} from '@/components/trainer/trainer-data';
+import {ITrainerContext, TrainerContext, TrainerView} from '@/components/trainer/trainer-context';
+import {CUSTOM_TRAINER_ALGO_TYPE, getTrainerName} from '@/components/trainer/trainer-data';
+import TrainerGroupSection from '@/components/trainer/TrainerGroupSection';
+import TrainerLoadState from '@/components/trainer/TrainerLoadState';
 import TrainerProgress from '@/components/trainer/TrainerProgress';
 import TrainerSessionEdit from '@/components/trainer/TrainerSessionEdit';
-import {initTrainerData} from '@/components/trainer/util/init';
-import {compareTrainerAlgorithms, sortAlgoTypesByPopularity} from '@/components/trainer/util/sort';
-import {Alert, AlertDescription} from '@/components/ui/alert';
+import {useTrainerCatalog} from '@/components/trainer/useTrainerCatalog';
+import {
+	filterTrainerGroups,
+	groupTrainerAlgorithms,
+	matchesTrainerSearch,
+} from '@/components/trainer/util/groups';
+import {compareTrainerAlgorithms} from '@/components/trainer/util/sort';
 import {Button} from '@/components/ui/button';
-import {Card, CardContent} from '@/components/ui/card';
 import {Dialog, DialogClose, DialogContent, DialogTitle} from '@/components/ui/dialog';
-import {Skeleton} from '@/components/ui/skeleton';
+import {Input} from '@/components/ui/input';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {fetchTrainerSolveCounts} from '@/db/solves/query';
-import {createDemoTrainerDb, getTrainerDb, TrainerAlgorithmExtended} from '@/db/trainer/init';
-import {
-	fetchTrainerAlgorithmById,
-	fetchTrainerAlgorithmEventTypes,
-	fetchTrainerAlgorithms,
-	fetchTrainerAlgorithmTypes,
-	FilterTrainerOptions,
-} from '@/db/trainer/query';
+import {TrainerAlgorithmExtended} from '@/db/trainer/init';
+import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
 import {generateUUID} from '@/shared/code';
 import {
 	TRAINER_LEARNING_STATE_LABELS,
 	TRAINER_LEARNING_STATES,
 	TrainerLearningStateValue,
 } from '@/shared/trainer/progress';
-import {getTrainerPath, getTrainerSets} from '@/shared/trainer/sets';
+import {
+	getTrainerPath,
+	getTrainerSetDescription,
+	getTrainerSets,
+	TRAINER_PATH,
+} from '@/shared/trainer/sets';
 import {Solve} from '@/types/solve';
-import {TrainerAlgorithm} from '@/types/trainer';
-import {EventType} from '@/util/cubes/event_types';
-import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useMe} from '@/util/hooks/useMe';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
-import {useSsr} from '@/util/hooks/useSsr';
 import {useToggle} from '@/util/hooks/useToggle';
-import {useTrainerDb} from '@/util/hooks/useTrainerDb';
-import {clsx} from 'clsx';
-import {List, LockSimple, Plus, SquaresFour, Star, X} from 'phosphor-react';
-import React, {
-	createContext,
-	ReactNode,
-	useCallback,
-	useContext,
-	useEffect,
-	useMemo,
-	useState,
-} from 'react';
+import {getBasicPlural} from '@/util/strings/plural';
+import {CaretLeft, List, Plus, SquaresFour, Star, X} from 'phosphor-react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {Link, useHistory, useLocation, useParams} from 'react-router-dom';
 import seedrandom from 'seedrandom';
 
-export type TrainerView = 'grid' | 'list';
-
-export interface ITrainerContext {
-	eventType?: EventType;
-	view: TrainerView;
-	algoType: string;
-	filter: FilterTrainerOptions;
-	openTrainer: (
-		trainingSessionType: TrainingSessionType,
-		algo?: TrainerAlgorithmExtended,
-	) => void;
-}
-
-export type TrainingSessionType = 'all' | 'single' | 'favorites' | 'learning';
 type LearningStateFilter = TrainerLearningStateValue | 'all';
-const TrainerContext = createContext<ITrainerContext | null>(null);
 
-export function useTrainerContext(): ITrainerContext {
-	const ctx = useContext(TrainerContext);
-	if (!ctx) {
-		throw new Error('useTrainerContext must be used within TrainerContext.Provider');
-	}
-	return ctx;
-}
-
-export const CUSTOM_TRAINER_ALGO_TYPE = 'Custom';
 const DEFAULT_ALGO_EVENT_TYPE = '333';
 const DEFAULT_ALGO_TYPE = 'OLL';
 const VIEW_STORAGE_KEY = 'trainer_view';
+const SEARCH_MIN_CASES = 12;
 
 function getSavedView(): TrainerView {
 	try {
@@ -96,130 +62,57 @@ function getSavedView(): TrainerView {
 	}
 }
 
-function TrainerHeader({children, onCreate}: {children: ReactNode; onCreate?: () => void}) {
-	const {eventType, algoType} = useTrainerContext();
-	if (!onCreate) {
-		return (
-			<header className="mb-8">
-				<h1 className="sr-only">
-					{getTrainerName(eventType?.id ?? DEFAULT_ALGO_EVENT_TYPE, algoType)} Trainer
-				</h1>
-				{children}
-			</header>
-		);
-	}
-
-	return (
-		<PageTitle
-			pageName="Trainer"
-			actions={
-				<Button onClick={onCreate} size="lg">
-					Create New
-					<Plus />
-				</Button>
-			}
-		>
-			{children}
-		</PageTitle>
-	);
+function scrollToGroup(anchor: string) {
+	document.getElementById(anchor)?.scrollIntoView({behavior: 'smooth', block: 'start'});
 }
 
 export default function Trainer() {
 	const me = useMe();
-	const [timerDialog, setTimerDialog] = React.useState<{
-		props: React.ComponentProps<typeof Timer>;
-		fullSize: boolean;
-	} | null>(null);
-	const [addCustomDialog, setAddCustomDialog] = React.useState<React.ComponentProps<
-		typeof AddCustom
-	> | null>(null);
+	const [timerDialog, setTimerDialog] = useState<React.ComponentProps<typeof Timer> | null>(null);
+	const [addCustomOpen, setAddCustomOpen] = useState(false);
 
 	const history = useHistory();
-	const caseId = new URLSearchParams(useLocation().search).get('case');
+	const {hash, search: query} = useLocation();
+	const caseId = new URLSearchParams(query).get('case');
 	const {eventType = DEFAULT_ALGO_EVENT_TYPE, algoType = DEFAULT_ALGO_TYPE} = useParams<{
 		eventType: string;
 		algoType: string;
 	}>();
 
-	const [catalog] = useSsr<TrainerAlgorithm[]>(TRAINER_CATALOG_KEY);
-	const [loaded, setLoaded] = useState(false);
-	const initialDb = useMemo(
-		() => (!loaded && catalog ? createDemoTrainerDb(catalog, []) : null),
-		[catalog, loaded],
-	);
-	const db = loaded ? getTrainerDb() : initialDb;
-	const otherSets = useMemo(
-		() =>
-			me || !db
-				? []
-				: getTrainerSets(db.all()).filter(
-						(set) => set.eventType !== eventType || set.algoType !== algoType,
-					),
-		[me, db, eventType, algoType],
-	);
-	const [loadError, setLoadError] = useState('');
-	const [loadAttempt, setLoadAttempt] = useState(0);
+	const {db, ssr, error, retry} = useTrainerCatalog();
 	const [favsOnly, toggleFavsOnly] = useToggle(false);
 	const [stateFilter, setStateFilter] = useState<LearningStateFilter>('all');
-	const [view, setView] = useState<TrainerView>(() => (catalog ? 'grid' : getSavedView()));
+	const [search, setSearch] = useState('');
+	const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+	const [view, setView] = useState<TrainerView>(() => (ssr ? 'grid' : getSavedView()));
 
-	useTrainerDb();
 	useSolveDb();
 
 	useEffect(() => {
-		let cancelled = false;
-		setLoadError('');
-		setLoaded(false);
-		if (catalog) setView(getSavedView());
-		initTrainerData(catalog)
-			.then(() => {
-				if (!cancelled) setLoaded(true);
-			})
-			.catch((error) => {
-				if (!cancelled) setLoadError(error.message || 'Could not load trainer algorithms.');
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [catalog, loadAttempt]);
+		if (ssr) setView(getSavedView());
+	}, [ssr]);
 
-	const filter = useMemo<FilterTrainerOptions>(
-		() => ({
-			event_type: eventType,
-			algo_type: algoType,
-			...(favsOnly ? {favorite: true} : {}),
-			...(stateFilter !== 'all' ? {learning_state: stateFilter} : {}),
-		}),
-		[eventType, algoType, favsOnly, stateFilter],
-	);
+	useEffect(() => {
+		setSearch('');
+		setCollapsed({});
+	}, [eventType, algoType]);
+
+	const ready = !!db;
+	useEffect(() => {
+		if (!ready || !hash) return;
+		document.getElementById(hash.slice(1))?.scrollIntoView();
+	}, [ready, hash, eventType, algoType]);
 
 	const demoMode = !me;
-	const openTrainer = useCallback(
-		(trainingSessionType: TrainingSessionType, algo?: TrainerAlgorithmExtended) => {
-			const sessionFilter: FilterTrainerOptions = algo ? {id: algo.id} : {...filter};
-
+	const startSession = useCallback(
+		(algos: TrainerAlgorithmExtended[], singleCase: boolean) => {
 			const sessionId = generateUUID();
-			let solvesFilter: Partial<Solve> = {
-				event_type: eventType,
-				training_session_id: sessionId,
-			};
-
-			if (trainingSessionType === 'single') {
-				solvesFilter = {
-					event_type: eventType,
-					trainer_name: algo?.id,
-				};
-			} else if (trainingSessionType === 'favorites') {
-				sessionFilter.favorite = true;
-			} else if (trainingSessionType === 'learning') {
-				sessionFilter.learning_state = 'learning';
-			}
-
+			const solvesFilter: Partial<Solve> = singleCase
+				? {event_type: eventType, trainer_name: algos[0]?.id}
+				: {event_type: eventType, training_session_id: sessionId};
 			// Keep this session's selection stable as favorites and names are edited.
 			// Resolve each ID again so the editor, module, and scrambles use fresh data.
-			const algorithmIds = fetchTrainerAlgorithms(sessionFilter).map(
-				(algorithm) => algorithm.id,
-			);
+			const algorithmIds = algos.map((algorithm) => algorithm.id);
 			if (!algorithmIds.length) return;
 
 			function getCurrentTrainerAlgo(index: number) {
@@ -244,135 +137,124 @@ export default function Trainer() {
 			});
 
 			setTimerDialog({
-				props: {
-					demoMode,
-					ignorePbEvents: true,
-					inDialog: true,
-					headerOptions: {
-						hideEventType: true,
-						hideNewSession: true,
-						hideSessionSelector: true,
-						hideTimerType: true,
-						customHeadersRight: (
-							<>
-								<TrainerSessionEdit getAlgorithm={getCurrentTrainerAlgo} />
-								<DialogClose asChild>
-									<Button variant="ghost" size="icon" aria-label="Close trainer">
-										<X aria-hidden="true" />
-									</Button>
-								</DialogClose>
-							</>
-						),
-					},
-					timerCustomFooterModules: [
-						{
-							moduleType: TimerModuleType.HISTORY,
-							hideAllOptions: true,
-						},
-						{
-							moduleType: TimerModuleType.STATS,
-							hideAllOptions: true,
-						},
-						{
-							customBody: (context) => {
-								const ag = getCurrentTrainerAlgo(context.sessionSolveCount);
-								return {
-									module: <AlgoModule algoExt={ag} />,
-								};
-							},
-							hideAllOptions: true,
-						},
-					],
-					scrambleLocked: true,
-					hideScrambleActions: true,
-					eventType: eventType,
-					solvesFilter: solvesFilter,
-					solvesSaveOverride: solvesOverride,
-					customScrambleFunc: (context) => getCustomScramble(context.sessionSolveCount),
+				demoMode,
+				ignorePbEvents: true,
+				inDialog: true,
+				headerOptions: {
+					hideEventType: true,
+					hideNewSession: true,
+					hideSessionSelector: true,
+					hideTimerType: true,
+					customHeadersRight: (
+						<>
+							<TrainerSessionEdit getAlgorithm={getCurrentTrainerAlgo} />
+							<DialogClose asChild>
+								<Button variant="ghost" size="icon" aria-label="Close trainer">
+									<X aria-hidden="true" />
+								</Button>
+							</DialogClose>
+						</>
+					),
 				},
-				fullSize: true,
+				timerCustomFooterModules: [
+					{
+						moduleType: TimerModuleType.HISTORY,
+						hideAllOptions: true,
+					},
+					{
+						moduleType: TimerModuleType.STATS,
+						hideAllOptions: true,
+					},
+					{
+						customBody: (context) => {
+							const ag = getCurrentTrainerAlgo(context.sessionSolveCount);
+							return {
+								module: <AlgoModule algoExt={ag} />,
+							};
+						},
+						hideAllOptions: true,
+					},
+				],
+				scrambleLocked: true,
+				hideScrambleActions: true,
+				eventType: eventType,
+				solvesFilter: solvesFilter,
+				solvesSaveOverride: solvesOverride,
+				customScrambleFunc: (context) => getCustomScramble(context.sessionSolveCount),
 			});
 		},
-		[eventType, filter, demoMode],
+		[eventType, demoMode],
 	);
 
 	useEffect(() => {
-		if (!loaded || !caseId || timerDialog) return;
+		if (!db || !caseId || timerDialog) return;
 		const algo = fetchTrainerAlgorithmById(caseId);
 		if (algo?.event_type === eventType && algo.algo_type === algoType) {
-			openTrainer('single', algo);
+			startSession([algo], true);
 		}
-	}, [loaded, caseId, timerDialog, eventType, algoType, openTrainer]);
+	}, [db, caseId, timerDialog, eventType, algoType, startSession]);
 
-	const eventTypes = fetchTrainerAlgorithmEventTypes(db);
-	const algoTypes = fetchTrainerAlgorithmTypes({event_type: eventType}, db);
-	const algos = (db?.find(filter) ?? []).sort(compareTrainerAlgorithms);
+	function trainCase(algo: TrainerAlgorithmExtended) {
+		startSession([algo], true);
+	}
 
-	const favCount = algos.reduce((acc, alg) => {
-		if (alg.favorite) {
-			acc++;
-		}
-		return acc;
-	}, 0);
-	const learningCount = algos.filter((alg) => alg.learning_state === 'learning').length;
-	const setAlgos = db?.find({event_type: eventType, algo_type: algoType}) ?? [];
+	function trainCases(algos: TrainerAlgorithmExtended[]) {
+		startSession(algos, false);
+	}
 
-	if (!loaded && (!initialDb || loadError)) {
+	const isCustom = algoType === CUSTOM_TRAINER_ALGO_TYPE;
+	const title = getTrainerName(eventType, algoType);
+	const backLink = (
+		<Link
+			to={TRAINER_PATH}
+			className="text-text/60 hover:text-text focus-visible:outline-primary -ml-1 inline-flex items-center gap-1 rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+		>
+			<CaretLeft aria-hidden className="size-3.5" />
+			Trainer
+		</Link>
+	);
+
+	if (!db) {
 		return (
 			<div>
-				{me && <PageTitle pageName="Trainer" />}
-				{loadError ? (
-					<Alert variant="destructive">
-						<AlertDescription>{loadError}</AlertDescription>
-						<Button onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
-							Retry
-						</Button>
-					</Alert>
-				) : (
-					<div role="status" aria-label="Loading trainers" className="grid gap-4">
-						{[0, 1, 2].map((key) => (
-							<Card key={key} aria-hidden>
-								<CardContent className="space-y-4">
-									<Skeleton className="h-5 w-40" />
-									<Skeleton className="h-4 w-2/3" />
-									<Skeleton className="h-9 w-32" />
-								</CardContent>
-							</Card>
-						))}
-					</div>
-				)}
+				<div className="mb-6">{backLink}</div>
+				<TrainerLoadState error={error} onRetry={retry} />
 			</div>
 		);
 	}
 
+	const setAlgos = db
+		.find({event_type: eventType, algo_type: algoType})
+		.sort(compareTrainerAlgorithms);
+	const filtering = favsOnly || stateFilter !== 'all' || !!search.trim();
+	const setGroups = groupTrainerAlgorithms(setAlgos);
+	const groups = filtering
+		? filterTrainerGroups(
+				setGroups,
+				(algo) =>
+					(!favsOnly || !!algo.favorite) &&
+					(stateFilter === 'all' || algo.learning_state === stateFilter) &&
+					matchesTrainerSearch(algo, search),
+			)
+		: setGroups;
+	const visible = groups.flatMap((group) => group.algos);
+	const groupTotals = new Map(setGroups.map((group) => [group.name, group.algos.length]));
+	const showGroupHeaders = setGroups.length > 1 || !!setGroups[0]?.name;
+	const favorites = visible.filter((algo) => algo.favorite);
+	const learning = visible.filter((algo) => algo.learning_state === 'learning');
+	const otherSets = me
+		? []
+		: getTrainerSets(db.all()).filter(
+				(set) => set.eventType !== eventType || set.algoType !== algoType,
+			);
+	const description = getTrainerSetDescription(eventType, algoType);
+
 	const context: ITrainerContext = {
-		openTrainer,
 		view,
-		eventType: getEventTypeInfoById(eventType),
-		algoType,
-		filter,
+		solveCounts: fetchTrainerSolveCounts(eventType),
+		trainCase,
+		trainCases,
 	};
-
-	function openCreateCustomTrainer() {
-		setAddCustomDialog({});
-	}
-
-	function selectEventType(ct: string) {
-		const newAlgoTypes = fetchTrainerAlgorithmTypes({
-			event_type: ct,
-		})
-			.map((at) => at.value)
-			.filter((at) => at !== CUSTOM_TRAINER_ALGO_TYPE);
-
-		const fallbackAlgType = newAlgoTypes.includes(DEFAULT_ALGO_TYPE)
-			? DEFAULT_ALGO_TYPE
-			: (newAlgoTypes[0] ?? DEFAULT_ALGO_TYPE);
-		const newAlgType =
-			newAlgoTypes.includes(algoType) || algoType === CUSTOM_TRAINER_ALGO_TYPE
-				? algoType
-				: fallbackAlgType;
-		history.replace(getTrainerPath(ct, newAlgType));
-	}
 
 	function selectView(value: string) {
 		if (value !== 'grid' && value !== 'list') return;
@@ -390,60 +272,56 @@ export default function Trainer() {
 		}
 	}
 
-	function selectAlgoType(at: string) {
-		history.replace(getTrainerPath(eventType, at));
-	}
-
-	const catalogAlgoTypes = sortAlgoTypesByPopularity(
-		eventType,
-		algoTypes.map((algo) => algo.value).filter((value) => value !== CUSTOM_TRAINER_ALGO_TYPE),
-	);
-	const showAlgoTypeSelect =
-		catalogAlgoTypes.length !== 1 ||
-		catalogAlgoTypes[0] !== algoType ||
-		algoTypes.some((algo) => algo.value === CUSTOM_TRAINER_ALGO_TYPE);
-	const setOptions = me ? [CUSTOM_TRAINER_ALGO_TYPE, ...catalogAlgoTypes] : catalogAlgoTypes;
-
-	let body: ReactNode;
-	if (algos && algos.length) {
-		const counts = fetchTrainerSolveCounts(eventType);
-		body = algos.map((algo) => (
-			<TrainerAlgo key={algo.id} algoExt={algo} solveCount={counts?.get(algo.id) ?? 0} />
-		));
-	} else {
-		body = (
-			<Empty
-				text={
-					favsOnly || stateFilter !== 'all'
-						? 'No cases match these filters'
-						: 'No algorithms available in this set'
-				}
-			/>
-		);
+	function jumpToGroup(event: React.MouseEvent, groupName: string, anchor: string) {
+		event.preventDefault();
+		setCollapsed((current) => ({...current, [groupName]: false}));
+		window.history.replaceState(window.history.state, '', `#${anchor}`);
+		requestAnimationFrame(() => scrollToGroup(anchor));
 	}
 
 	return (
 		<>
 			<TrainerContext.Provider value={context}>
 				<div className="flex h-full min-h-0 flex-col">
-					<TrainerHeader onCreate={me ? openCreateCustomTrainer : undefined}>
-						<div className="flex flex-wrap items-start justify-between gap-2.5">
-							<div className="flex flex-wrap gap-2.5">
-								<SelectField
-									label="Trainer event type"
-									value={eventType}
-									onValueChange={selectEventType}
-									options={eventTypes.map((cube) => ({
-										value: cube.value,
-										text: getEventTypeInfoById(cube.value)?.name || cube.value,
-									}))}
-								/>
-								{showAlgoTypeSelect && (
-									<SelectField
-										label="Algorithm set"
-										value={algoType}
-										onValueChange={selectAlgoType}
-										options={setOptions.map((value) => ({value, text: value}))}
+					<header className="mb-8">
+						{backLink}
+						<div className="mt-2 flex flex-wrap items-center justify-between gap-4">
+							<div>
+								<h1 className="font-sans text-3xl font-medium tracking-tight">
+									{title}
+									<span className="sr-only"> Trainer</span>
+								</h1>
+								<p className="text-text/60 mt-2 text-base">
+									{[
+										description,
+										getBasicPlural(setAlgos.length, 'case'),
+										showGroupHeaders &&
+											getBasicPlural(setGroups.length, 'group'),
+									]
+										.filter(Boolean)
+										.join(' · ')}
+								</p>
+							</div>
+							<div className="flex flex-wrap items-center gap-4">
+								<TrainerProgress algos={setAlgos} />
+								{me && isCustom && (
+									<Button onClick={() => setAddCustomOpen(true)} size="lg">
+										Create Custom
+										<Plus />
+									</Button>
+								)}
+							</div>
+						</div>
+						<div className="mt-6 flex flex-wrap items-center justify-between gap-2.5">
+							<div className="flex flex-wrap items-center gap-2.5">
+								{setAlgos.length > SEARCH_MIN_CASES && (
+									<Input
+										type="search"
+										className="w-44"
+										placeholder="Search cases"
+										aria-label="Search cases"
+										value={search}
+										onChange={(event) => setSearch(event.target.value)}
 									/>
 								)}
 								<SelectField
@@ -470,79 +348,108 @@ export default function Trainer() {
 									<Star />
 								</Button>
 								<ActionMenu
-									text="Train"
+									text="Drill"
 									openLeft
 									triggerProps={{
 										variant: 'default',
 									}}
 									options={[
 										{
-											text: 'Train All',
-											disabled: !algos.length,
-											onClick: () => openTrainer('all'),
+											text: 'Drill All',
+											disabled: !visible.length,
+											onClick: () => trainCases(visible),
 										},
 										{
-											text: 'Train Favorites',
-											disabled: !favCount,
-											onClick: () => openTrainer('favorites'),
+											text: 'Drill Favorites',
+											disabled: !favorites.length,
+											onClick: () => trainCases(favorites),
 										},
 										{
-											text: 'Train Learning',
-											disabled: !learningCount,
-											onClick: () => openTrainer('learning'),
+											text: 'Drill Learning',
+											disabled: !learning.length,
+											onClick: () => trainCases(learning),
 										},
 									]}
 								/>
 							</div>
-							<div className="flex flex-wrap items-center gap-2.5">
-								<TrainerProgress algos={setAlgos} />
-								<ToggleGroup
-									type="single"
-									variant="outline"
-									value={view}
-									onValueChange={selectView}
-									aria-label="Trainer layout"
-								>
-									<ToggleGroupItem value="grid" aria-label="Grid view">
-										<SquaresFour />
-									</ToggleGroupItem>
-									<ToggleGroupItem value="list" aria-label="List view">
-										<List />
-									</ToggleGroupItem>
-								</ToggleGroup>
-								{!me && (
-									<AuthDialog view="signup">
-										<Button
-											variant="secondary"
-											title="Sign up to create custom trainers"
-										>
-											<LockSimple />
-											Create custom trainer
-										</Button>
-									</AuthDialog>
-								)}
-							</div>
+							<ToggleGroup
+								type="single"
+								variant="outline"
+								value={view}
+								onValueChange={selectView}
+								aria-label="Trainer layout"
+							>
+								<ToggleGroupItem value="grid" aria-label="Grid view">
+									<SquaresFour />
+								</ToggleGroupItem>
+								<ToggleGroupItem value="list" aria-label="List view">
+									<List />
+								</ToggleGroupItem>
+							</ToggleGroup>
 						</div>
-					</TrainerHeader>
-					<div
-						className={clsx('grid gap-5', {
-							'[grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))]':
-								view === 'grid',
-							'grid-cols-1 gap-2.5': view === 'list',
-							'min-h-0 flex-1 !grid-cols-1 items-center': !algos?.length,
-						})}
-					>
-						{body}
-					</div>
+						{showGroupHeaders && groups.length > 1 && (
+							<nav
+								aria-label="Groups"
+								className="mt-4 flex w-0 min-w-full [scrollbar-width:thin] gap-2 overflow-x-auto pb-1"
+							>
+								{groups.map((group) => (
+									<a
+										key={group.name}
+										href={`#${group.anchor}`}
+										onClick={(event) =>
+											jumpToGroup(event, group.name, group.anchor)
+										}
+										className="border-tmo-module/15 text-text/75 hover:border-text/30 hover:text-text focus-visible:outline-primary shrink-0 rounded-full border px-3 py-1 text-sm whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+									>
+										{group.name}
+										<span className="text-text/45 ml-1.5 tabular-nums">
+											{group.algos.length}
+										</span>
+									</a>
+								))}
+							</nav>
+						)}
+					</header>
+					{visible.length ? (
+						<div className="flex flex-col gap-10">
+							{groups.map((group) => (
+								<TrainerGroupSection
+									key={group.name}
+									group={group}
+									totalCount={groupTotals.get(group.name) ?? group.algos.length}
+									showHeader={showGroupHeaders}
+									filtering={filtering}
+									collapsed={!!collapsed[group.name]}
+									onToggle={() =>
+										setCollapsed((current) => ({
+											...current,
+											[group.name]: !current[group.name],
+										}))
+									}
+								/>
+							))}
+						</div>
+					) : (
+						<div className="flex min-h-0 flex-1 items-center">
+							<Empty
+								text={
+									filtering
+										? 'No cases match these filters'
+										: isCustom
+											? 'No custom trainers yet'
+											: 'No algorithms available in this set'
+								}
+							/>
+						</div>
+					)}
 					{otherSets.length > 0 && (
 						<nav
 							aria-label="Other trainers"
 							className="border-tmo-module/10 mt-8 border-t pt-5"
 						>
 							<p className="text-text/70 mb-5 text-sm">
-								{getTrainerName(eventType, algoType)} has {setAlgos.length}{' '}
-								{setAlgos.length === 1 ? 'case' : 'cases'}. Select a case to
-								practice it with the timer, or star several and choose Train
+								{title} has {getBasicPlural(setAlgos.length, 'case')}. Select a case
+								to practice it with the timer, or star several and choose Drill
 								Favorites.
 							</p>
 							<h2 className="text-base font-medium">More trainers</h2>
@@ -572,35 +479,16 @@ export default function Trainer() {
 				}}
 			>
 				{timerDialog && (
-					<DialogContent
-						fullSize={timerDialog.fullSize}
-						noPadding={timerDialog.fullSize}
-						hideCloseButton
-						className={clsx({'border-0': timerDialog.fullSize})}
-					>
+					<DialogContent fullSize noPadding hideCloseButton className="border-0">
 						<DialogTitle className="sr-only">Timer</DialogTitle>
-						<Timer {...timerDialog.props} />
+						<Timer {...timerDialog} />
 					</DialogContent>
 				)}
 			</Dialog>
-			<Dialog
-				open={addCustomDialog !== null}
-				onOpenChange={(open) => {
-					if (!open) {
-						setAddCustomDialog(null);
-					}
-				}}
-			>
-				{addCustomDialog && (
+			<Dialog open={addCustomOpen} onOpenChange={setAddCustomOpen}>
+				{addCustomOpen && (
 					<DialogContent>
-						<AddCustom
-							{...addCustomDialog}
-							onComplete={() => {
-								setAddCustomDialog((current) =>
-									current === addCustomDialog ? null : current,
-								);
-							}}
-						/>
+						<AddCustom onComplete={() => setAddCustomOpen(false)} />
 					</DialogContent>
 				)}
 			</Dialog>

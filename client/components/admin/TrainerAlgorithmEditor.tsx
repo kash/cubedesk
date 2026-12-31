@@ -37,9 +37,11 @@ export default function TrainerAlgorithmEditor({
 			event_type: '333',
 			algo_type: 'OLL',
 			group_name: '',
+			subgroup_name: '',
 			img_link: '',
 			colors: '',
 			rotate: 0,
+			sort_order: 0,
 		},
 	);
 	const [busy, setBusy] = useState(false);
@@ -79,26 +81,38 @@ export default function TrainerAlgorithmEditor({
 		<form onSubmit={save} className="space-y-4">
 			<fieldset disabled={busy} className="space-y-4">
 				<div className="grid gap-4 sm:grid-cols-2">
-					{(['id', 'name', 'algo_type', 'group_name'] as const).map((key) => (
-						<Label key={key} className="flex-col items-stretch gap-2 leading-5">
-							<span>
-								{
+					{(['id', 'name', 'algo_type', 'group_name', 'subgroup_name'] as const).map(
+						(key) => (
+							<Label key={key} className="flex-col items-stretch gap-2 leading-5">
+								<span>
 									{
-										id: 'ID',
-										name: 'Name',
-										algo_type: 'Algorithm set',
-										group_name: 'Group',
-									}[key]
-								}
-							</span>
-							<Input
-								required={key !== 'group_name'}
-								value={algorithm[key]}
-								disabled={key === 'id' && !!initial}
-								onChange={(event) => update(key, event.target.value)}
-							/>
-						</Label>
-					))}
+										{
+											id: 'ID',
+											name: 'Name',
+											algo_type: 'Algorithm set',
+											group_name: 'Group',
+											subgroup_name: 'Subgroup',
+										}[key]
+									}
+								</span>
+								<Input
+									required={key !== 'group_name' && key !== 'subgroup_name'}
+									value={algorithm[key]}
+									disabled={key === 'id' && !!initial}
+									onChange={(event) => update(key, event.target.value)}
+								/>
+							</Label>
+						),
+					)}
+					<Label className="flex-col items-stretch gap-2 leading-5">
+						<span>Sort order</span>
+						<Input
+							type="number"
+							step="1"
+							value={algorithm.sort_order}
+							onChange={(event) => update('sort_order', Number(event.target.value))}
+						/>
+					</Label>
 					<Label className="flex-col items-stretch gap-2 leading-5">
 						<span>Event type</span>
 						<NativeSelect

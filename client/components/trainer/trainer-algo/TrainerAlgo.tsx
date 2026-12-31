@@ -1,13 +1,11 @@
 import ConfirmDialog from '@/components/common/ConfirmDialog';
-import Cube3D from '@/components/trainer/Cube3D';
-import CustomVisual from '@/components/trainer/CustomVisual';
-import {CUSTOM_TRAINER_ALGO_TYPE, useTrainerContext} from '@/components/trainer/Trainer';
 import LearningStateMenu from '@/components/trainer/trainer-algo/LearningStateMenu';
 import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
+import {useTrainerContext} from '@/components/trainer/trainer-context';
+import {CUSTOM_TRAINER_ALGO_TYPE} from '@/components/trainer/trainer-data';
+import TrainerCaseVisual from '@/components/trainer/TrainerCaseVisual';
 import TrainerSolutions from '@/components/trainer/TrainerSolutions';
 import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
-import {getTrainerL2EDiagram} from '@/components/trainer/util/l2e';
-import {getTrainerPllDiagram} from '@/components/trainer/util/pll';
 import {getTrainerSolutionOptions} from '@/components/trainer/util/solutions';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent} from '@/components/ui/card';
@@ -17,7 +15,7 @@ import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {cn} from '@/util/cn';
 import {getBasicPlural} from '@/util/strings/plural';
 import {Stack, Trash} from 'phosphor-react';
-import React, {useMemo, useState} from 'react';
+import React, {useState} from 'react';
 import {Link} from 'react-router-dom';
 
 interface Props {
@@ -33,13 +31,11 @@ export default function TrainerAlgo(props: Props) {
 
 	const isCustom = algoExt.algo_type === CUSTOM_TRAINER_ALGO_TYPE;
 	const isList = context.view === 'list';
-	const pllDiagram = useMemo(() => getTrainerPllDiagram(algoExt), [algoExt]);
-	const l2eDiagram = useMemo(() => getTrainerL2EDiagram(algoExt), [algoExt]);
 	const solutionCount = getTrainerSolutionOptions(algoExt).length;
 	const [solutionsOpen, setSolutionsOpen] = useState(false);
 
 	function openTrainer() {
-		context.openTrainer('single', algoExt);
+		context.trainCase(algoExt);
 	}
 
 	async function deleteCustom() {
@@ -76,7 +72,7 @@ export default function TrainerAlgo(props: Props) {
 					title={
 						props.solveCount > 0 ? getBasicPlural(props.solveCount, 'solve') : undefined
 					}
-					aria-label={`Train ${algo.name}`}
+					aria-label={`Drill ${algo.name}`}
 				>
 					{props.solveCount > 0 && (
 						<span
@@ -99,7 +95,7 @@ export default function TrainerAlgo(props: Props) {
 				<CardContent
 					className={cn(
 						'pointer-events-none [&_a]:pointer-events-auto [&_button]:pointer-events-auto',
-						{'px-4': isList},
+						{'px-4': isList, 'flex flex-1': !isList},
 					)}
 				>
 					<div
@@ -115,22 +111,16 @@ export default function TrainerAlgo(props: Props) {
 								'min-h-14 min-w-14 items-center': isList,
 							})}
 						>
-							{l2eDiagram ? (
-								<Cube3D faces={l2eDiagram} size={isList ? 52 : 84} />
-							) : (
-								<CustomVisual
-									cubeletSize={isList ? 11 : 16}
-									colors={pllDiagram?.colors ?? algoExt.colors ?? ''}
-									arrows={pllDiagram?.arrows}
-									threeD={algoExt.three_d}
-									rotate={algo.rotate ?? undefined}
-									eventType={algoExt.event_type}
-								/>
-							)}
+							<TrainerCaseVisual
+								algo={algoExt}
+								cubeletSize={isList ? 11 : 16}
+								isometricSize={isList ? 52 : 84}
+								rotate={algo.rotate ?? undefined}
+							/>
 						</div>
 						<div
 							className={cn('flex min-w-0 flex-1', {
-								'flex-col items-start gap-2': !isList,
+								'flex-col items-start gap-2 self-stretch': !isList,
 								'flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-4':
 									isList,
 							})}
@@ -142,13 +132,13 @@ export default function TrainerAlgo(props: Props) {
 								})}
 							>
 								<div className={cn({'sm:w-44 sm:shrink-0': isList})}>
-									<h2
+									<h3
 										className={cn('mb-[5px] text-[1.2rem] leading-none', {
 											'mb-0': isList,
 										})}
 									>
 										{algo.name}
-									</h2>
+									</h3>
 									{originalBy}
 								</div>
 								<p
@@ -164,7 +154,7 @@ export default function TrainerAlgo(props: Props) {
 								className={cn(
 									'relative z-10 flex shrink-0 flex-wrap items-center gap-2',
 									{
-										'mt-2': !isList,
+										'mt-auto pt-2': !isList,
 									},
 								)}
 							>

@@ -9,7 +9,8 @@ import {Link, useRouteMatch} from 'react-router-dom';
 
 function GuestHeaderBrand({dark}: {dark: boolean}) {
 	const {path} = useRouteMatch();
-	const trainer = path.startsWith('/trainer/');
+	const trainer = path.startsWith('/trainer');
+	const trainerHome = path === '/trainer';
 
 	return (
 		<div className="text-text flex shrink-0 items-center gap-2 sm:gap-2.5 lg:gap-3.5">
@@ -27,11 +28,11 @@ function GuestHeaderBrand({dark}: {dark: boolean}) {
 				/
 			</span>
 			<div className="font-mono text-[11px] tracking-[0.12em] uppercase *:flex *:min-h-10 *:items-center *:font-normal sm:text-xs sm:tracking-[0.16em]">
-				{trainer ? (
+				{trainerHome ? (
 					<span aria-current="page">Trainer</span>
 				) : (
 					<Link
-						to="/trainer/333/OLL"
+						to="/trainer"
 						className="text-text/65 hover:text-text focus-visible:outline-primary rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
 					>
 						Trainer

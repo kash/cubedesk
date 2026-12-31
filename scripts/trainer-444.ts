@@ -365,9 +365,11 @@ function l2eRows(random: () => number): CatalogAlgorithm[] {
 			event_type: '444',
 			algo_type: ALGO_TYPE,
 			group_name: 'Last two edges',
+			subgroup_name: '',
 			img_link: '',
 			colors: '',
 			rotate: 0,
+			sort_order: 0,
 		}));
 }
 
@@ -388,9 +390,11 @@ function catalogRow(
 		event_type: '444',
 		algo_type: ALGO_TYPE,
 		group_name: groupName,
+		subgroup_name: '',
 		img_link: '',
 		colors: diagram(applyAlg(solvedCube(4), invertAlg(solution)), orientationOnly),
 		rotate: 0,
+		sort_order: 0,
 	};
 }
 
@@ -448,7 +452,7 @@ export function build444Algorithms(): CatalogAlgorithm[] {
 			),
 		);
 	});
-	return rows;
+	return rows.map((row, i) => ({...row, sort_order: i + 1}));
 }
 
 function csvCell(value: string | number | boolean) {
