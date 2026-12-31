@@ -102,15 +102,16 @@ model AuthSession {
 }
 
 model UserFeatureState {
-  id                      String      @id @default(uuid())
-  user_id                 String      @unique
-  received_welcome_screen Boolean     @default(false)
-  import_prompt_hidden    Boolean     @default(false)
-  discord_prompt_hidden   Boolean     @default(false)
-  algorithm_progress_rev  Int         @default(-1)
-  updated_at              DateTime    @updatedAt
-  created_at              DateTime    @default(now())
-  user                    UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  id                         String      @id @default(uuid())
+  user_id                    String      @unique
+  received_welcome_screen    Boolean     @default(false)
+  import_prompt_hidden       Boolean     @default(false)
+  discord_prompt_hidden      Boolean     @default(false)
+  algorithm_progress_rev     Int         @default(-1)
+  algorithm_analysis_version Int         @default(0)
+  updated_at                 DateTime    @updatedAt
+  created_at                 DateTime    @default(now())
+  user                       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@map("user_feature_state")
