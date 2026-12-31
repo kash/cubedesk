@@ -35,7 +35,7 @@ export default function AddCustom(props: Props) {
 	const {editingId} = props;
 	const {data, error} = api.customAlgorithm.get.useQuery(
 		{id: editingId ?? ''},
-		{enabled: !!editingId},
+		{enabled: !!editingId, gcTime: 0, refetchOnWindowFocus: false},
 	);
 
 	if (editingId && error) return <ButtonError text={error.message} />;

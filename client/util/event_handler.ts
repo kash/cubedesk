@@ -28,7 +28,7 @@ export interface ClientEvent {
 export function addEventListener<T extends keyof ClientEvent>(
 	name: T,
 	func: (data: ClientEvent[T]) => void,
-	removeOtherListeners?: boolean
+	removeOtherListeners?: boolean,
 ) {
 	const current = removeOtherListeners ? [] : (listeners.get(name) ?? []);
 	listeners.set(name, [...current, func as Listener]);
@@ -53,7 +53,7 @@ export function emitEvent<T extends keyof ClientEvent>(name: T, payload?: Client
 
 export function useEventListener<T extends keyof ClientEvent>(
 	eventName: T,
-	handler: (data: ClientEvent[T]) => void
+	handler: (data: ClientEvent[T]) => void,
 ) {
 	const savedHandler = useRef<((data: ClientEvent[T]) => void) | undefined>(undefined);
 
