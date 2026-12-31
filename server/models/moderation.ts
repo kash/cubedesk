@@ -9,6 +9,7 @@ const banSelect = {
 	created_at: true,
 	reason: true,
 	active: true,
+	refunded_match_ids: true,
 	forever: true,
 	banned_until: true,
 	created_by: {select: identity},
@@ -32,10 +33,11 @@ export function getModerationHistory(userId: string) {
 					reason: true,
 					created_at: true,
 					email_status: true,
+					refunded_match_ids: true,
 					created_by: {select: identity},
 				},
 			},
-			reports_for: {...history, select: {...reportSelect, resolved_at: true}},
+			reports_for: {...history, select: {...reportSelect, match_id: true, resolved_at: true}},
 			chat_messages: {
 				...history,
 				select: {created_at: true, message: true, bad_words: true, match_session_id: true},
@@ -57,6 +59,7 @@ export function getOpenReports({page, pageSize, userId}: Page & {userId?: string
 		take: pageSize + 1,
 		select: {
 			...reportSelect,
+			match_id: true,
 			reported_user: {select: identity},
 			match: {
 				select: {

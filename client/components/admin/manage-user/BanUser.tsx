@@ -1,3 +1,4 @@
+import EloRefund from '@/components/admin/manage-user/EloRefund';
 import {useRefreshReports} from '@/components/admin/reports/reportList';
 import Checkbox from '@/components/common/Checkbox';
 import ButtonError from '@/components/common/inputs/Error';
@@ -28,7 +29,7 @@ export default function BanUser(props: Props) {
 
 	const {user} = props;
 
-	const [cheatingIn1v1, toggleCheatingIn1v1] = useToggle(false);
+	const [refundMatchIds, setRefundMatchIds] = useState<string[] | null>(null);
 	const [deletePublishedSolves, toggleDeletePublishedSolves] = useToggle(true);
 	const [durationCount, setDurationCount] = useInput(1);
 	const [durationUnit, setDurationUnit] = useInput('day');
@@ -92,7 +93,7 @@ export default function BanUser(props: Props) {
 				user_id: user.id,
 				minutes,
 				reason,
-				cheating_in_1v1: cheatingIn1v1,
+				refundMatchIds: refundMatchIds ?? [],
 				delete_published_solves: deletePublishedSolves,
 			});
 		} catch (e) {
@@ -107,7 +108,7 @@ export default function BanUser(props: Props) {
 		props.onComplete?.();
 	}
 
-	const disabled = loading || !reason;
+	const disabled = loading || !reason || refundMatchIds?.length === 0;
 
 	return (
 		<div>
@@ -164,10 +165,11 @@ export default function BanUser(props: Props) {
 					onCheckedChange={() => toggleForever()}
 					checked={forever}
 				/>
-				<Checkbox
-					text="User was cheating in 1v1 (refunds ELO)"
-					onCheckedChange={() => toggleCheatingIn1v1()}
-					checked={cheatingIn1v1}
+				<EloRefund
+					userId={user.id}
+					selected={refundMatchIds}
+					onChange={setRefundMatchIds}
+					disabled={loading}
 				/>
 			</div>
 			<div className="flex flex-col items-start">

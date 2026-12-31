@@ -768,14 +768,15 @@ enum WarningEmailStatus {
 }
 
 model WarningLog {
-  id            String             @id @default(uuid())
-  user_id       String
-  created_by_id String?
-  reason        String
-  created_at    DateTime           @default(now())
-  email_status  WarningEmailStatus @default(PENDING)
-  user          UserAccount        @relation("warning_log_user", fields: [user_id], references: [id], onDelete: Cascade)
-  created_by    UserAccount?       @relation("warning_log_created_by", fields: [created_by_id], references: [id], onDelete: SetNull)
+  refunded_match_ids String[]           @default([])
+  id                 String             @id @default(uuid())
+  user_id            String
+  created_by_id      String?
+  reason             String
+  created_at         DateTime           @default(now())
+  email_status       WarningEmailStatus @default(PENDING)
+  user               UserAccount        @relation("warning_log_user", fields: [user_id], references: [id], onDelete: Cascade)
+  created_by         UserAccount?       @relation("warning_log_created_by", fields: [created_by_id], references: [id], onDelete: SetNull)
 
   @@index([user_id, created_at])
   @@index([created_by_id])
@@ -783,17 +784,18 @@ model WarningLog {
 }
 
 model BanLog {
-  id             String       @id @default(uuid())
-  created_by_id  String?
-  banned_user_id String
-  reason         String
-  active         Boolean      @default(true)
-  banned_until   DateTime?
-  minutes        Int?         @default(-1)
-  forever        Boolean      @default(false)
-  created_at     DateTime     @default(now())
-  banned_user    UserAccount  @relation("ban_log_banned_user", fields: [banned_user_id], references: [id], onDelete: Cascade)
-  created_by     UserAccount? @relation("ban_log_created_by", fields: [created_by_id], references: [id], onDelete: SetNull)
+  refunded_match_ids String[]     @default([])
+  id                 String       @id @default(uuid())
+  created_by_id      String?
+  banned_user_id     String
+  reason             String
+  active             Boolean      @default(true)
+  banned_until       DateTime?
+  minutes            Int?         @default(-1)
+  forever            Boolean      @default(false)
+  created_at         DateTime     @default(now())
+  banned_user        UserAccount  @relation("ban_log_banned_user", fields: [banned_user_id], references: [id], onDelete: Cascade)
+  created_by         UserAccount? @relation("ban_log_created_by", fields: [created_by_id], references: [id], onDelete: SetNull)
 
   @@index([banned_user_id])
   @@map("ban_log")

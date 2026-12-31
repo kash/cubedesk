@@ -2,6 +2,7 @@ import {AdminContext, runModerationTool} from '@/server/mcp/run_tool';
 import {getBanHistory, getModerationHistory, getOpenReports} from '@/server/models/moderation';
 import {adminRouter} from '@/server/trpc/routers/admin';
 import {reportRouter} from '@/server/trpc/routers/report';
+import {MAX_REFUND_MATCHES} from '@/shared/match/consts';
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
@@ -9,6 +10,13 @@ import {z} from 'zod';
 const id = z.string().trim().min(1).max(100);
 const userId = id.describe('Exact CubeDesk user ID from search_users or get_reports.');
 const reason = z.string().trim().min(1).max(1000);
+const refundMatchIds = z
+	.array(id)
+	.max(MAX_REFUND_MATCHES)
+	.optional()
+	.describe(
+		'Only for confirmed 1v1 cheating and explicit refund requests. Use exact match IDs from list_refundable_matches. Omit to leave Elo unchanged.',
+	);
 const pagination = {
 	page: z.int().min(0).max(100000).default(0),
 	pageSize: z.int().min(1).max(25).default(10),
@@ -91,6 +99,13 @@ export function createModerationServer(ctx: AdminContext, allowWrites: boolean) 
 		async (input) => pageResult(await getOpenReports(input), input.pageSize),
 	);
 	register(
+		'list_refundable_matches',
+		'List eligible rated 1v1 wins newest first. Match id corresponds to match_id in reports. Reversing a match removes gain from this user and restores loss to the opponent. Pass nextCursor as cursor for older wins.',
+		{userId, cursor: id.optional()},
+		'read',
+		(input) => admin.getRefundableMatches(input),
+	);
+	register(
 		'list_bans',
 		'List ban history newest first, including lifted bans. Filter by start date and permanent or temporary bans.',
 		{
@@ -103,29 +118,30 @@ export function createModerationServer(ctx: AdminContext, allowWrites: boolean) 
 	);
 	register(
 		'warn_user',
-		'Send the reason verbatim in-app and by email. Supply a fresh UUID per warning and reuse it for retries. Check email_status separately.',
-		{userId, reason, warningId: z.uuid()},
+		'Send the reason verbatim in-app and by email. Optionally reverse Elo for selected matches. Use a fresh UUID per warning and retry with identical inputs. Check email_status separately.',
+		{userId, reason, warningId: z.uuid(), refundMatchIds},
 		'write',
 		(input) => admin.warnUser(input),
 	);
 	register(
 		'ban_user',
-		'Ban for a positive number of minutes or explicitly forever. This resolves all open reports for the account. Published solves and Elo are unchanged.',
+		'Ban for a positive number of minutes or explicitly forever. This resolves all open reports for the account. Published solves are unchanged. Only explicitly selected matches have their Elo reversed.',
 		{
 			userId,
 			reason,
+			refundMatchIds,
 			minutes: z.union([z.int().positive().max(2147483647), z.literal('forever')]),
 		},
 		'write',
-		async ({userId, reason, minutes}) => {
+		async ({userId, reason, minutes, refundMatchIds}) => {
 			const ban = await admin.banUser({
 				user_id: userId,
 				reason,
 				minutes: minutes === 'forever' ? -1 : minutes,
 				delete_published_solves: false,
-				cheating_in_1v1: false,
+				refundMatchIds: refundMatchIds ?? [],
 			});
-			return {userId, banId: ban.id, minutes};
+			return {userId, banId: ban.id, minutes, refunded_match_ids: ban.refunded_match_ids};
 		},
 	);
 	register(

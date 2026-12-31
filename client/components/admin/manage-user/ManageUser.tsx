@@ -1,3 +1,4 @@
+import {RefundHistory} from '@/components/admin/manage-user/EloRefund';
 import UserActions from '@/components/admin/manage-user/UserActions';
 import UserSummary from '@/components/admin/manage-user/UserSummary';
 import {WarningDelivery} from '@/components/admin/manage-user/WarnUser';
@@ -138,9 +139,13 @@ export default function ManageUser({userId}: Props) {
 						id: ban.id,
 						text: ban.reason,
 						created_at: ban.created_at,
-						detail: ban.banned_until
-							? `Until ${new Date(ban.banned_until).toLocaleString()}`
-							: undefined,
+						detail: (ban.banned_until || ban.refunded_match_ids.length > 0) && (
+							<>
+								<RefundHistory ids={ban.refunded_match_ids} />
+								{ban.banned_until &&
+									`Until ${new Date(ban.banned_until).toLocaleString()}`}
+							</>
+						),
 					}))}
 				/>
 				<RecordCard

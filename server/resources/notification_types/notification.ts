@@ -34,30 +34,38 @@ export default abstract class Notification {
 		};
 	}
 
-	async send() {
-		const notificationType = this.notificationType();
-
+	async sendEmail() {
 		if (this.input.sendEmail) {
 			const prefs = await getOrCreateNotificationPreferences(this.input.user);
 
-			if (prefs[notificationType]) {
-				await sendEmailWithTemplate(this.input.user, this.subject(), 'notification', this.data());
+			if (prefs[this.notificationType()]) {
+				await sendEmailWithTemplate(
+					this.input.user,
+					this.subject(),
+					'notification',
+					this.data(),
+				);
 			}
 		}
+	}
 
-		return getPrisma().notification.create({
-			data: {
-				user_id: this.input.user.id,
-				message: this.message(),
-				in_app_message: this.inAppMessage(),
-				triggering_user_id: this.input.triggeringUser.id,
-				notification_type: notificationType,
-				notification_category_name: this.categoryName(),
-				link: this.link(),
-				link_text: this.linkText(),
-				subject: this.subject(),
-				icon: this.icon(),
-			},
-		});
+	record() {
+		return {
+			user_id: this.input.user.id,
+			message: this.message(),
+			in_app_message: this.inAppMessage(),
+			triggering_user_id: this.input.triggeringUser.id,
+			notification_type: this.notificationType(),
+			notification_category_name: this.categoryName(),
+			link: this.link(),
+			link_text: this.linkText(),
+			subject: this.subject(),
+			icon: this.icon(),
+		};
+	}
+
+	async send() {
+		await this.sendEmail();
+		return getPrisma().notification.create({data: this.record()});
 	}
 }

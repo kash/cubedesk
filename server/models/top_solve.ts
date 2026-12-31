@@ -5,8 +5,9 @@ import {solveSummarySelect} from '@/server/models/solve';
 import {generateUUID} from '@/shared/code';
 import {TRPCError} from '@trpc/server';
 
-export async function deleteAllPublishedSolves(user) {
-	return Promise.all([deleteAllTopSolves(user), deleteAllTopAverages(user)]);
+export async function deleteAllPublishedSolves(tx: Prisma.TransactionClient, userId: string) {
+	await tx.topSolve.deleteMany({where: {user_id: userId}});
+	await tx.topAverage.deleteMany({where: {user_id: userId}});
 }
 
 export function deleteTopSolve(eventType, user) {
@@ -14,22 +15,6 @@ export function deleteTopSolve(eventType, user) {
 		where: {
 			user_id: user.id,
 			event_type: eventType,
-		},
-	});
-}
-
-function deleteAllTopSolves(user) {
-	return getPrisma().topSolve.deleteMany({
-		where: {
-			user_id: user.id,
-		},
-	});
-}
-
-function deleteAllTopAverages(user) {
-	return getPrisma().topAverage.deleteMany({
-		where: {
-			user_id: user.id,
 		},
 	});
 }

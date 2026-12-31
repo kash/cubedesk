@@ -1,4 +1,5 @@
 export const SCRAMBLE_VERSION = 3;
+export const MAX_REFUND_MATCHES = 100;
 
 export enum GameType {
 	HEAD_TO_HEAD = 'HEAD_TO_HEAD',

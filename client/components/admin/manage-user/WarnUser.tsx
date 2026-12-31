@@ -1,3 +1,4 @@
+import EloRefund, {RefundHistory} from '@/components/admin/manage-user/EloRefund';
 import {Button} from '@/components/ui/button';
 import {
 	Dialog,
@@ -26,6 +27,7 @@ export default function WarnUser({user, updateUser}: Props) {
 	const fieldId = useId();
 	const [warningId, setWarningId] = useState<string | null>(null);
 	const [reason, setReason] = useState('');
+	const [refundMatchIds, setRefundMatchIds] = useState<string[] | null>(null);
 	const name = user.username || user.email;
 	const warn = api.admin.warnUser.useMutation({
 		onSuccess: ({email_status}) => {
@@ -48,6 +50,7 @@ export default function WarnUser({user, updateUser}: Props) {
 				if (warn.isPending) return;
 				warn.reset();
 				setReason('');
+				setRefundMatchIds(null);
 				setWarningId(open ? generateUUID() : null);
 			}}
 		>
@@ -57,7 +60,7 @@ export default function WarnUser({user, updateUser}: Props) {
 					Warn user
 				</Button>
 			</DialogTrigger>
-			<DialogContent width={460} className="rounded-2xl" hideCloseButton={warn.isPending}>
+			<DialogContent width={500} className="rounded-2xl" hideCloseButton={warn.isPending}>
 				<DialogHeader
 					title={`Warn ${name}`}
 					description="We’ll send this message in CubeDesk and by email. A warning won’t change the user’s account status."
@@ -79,8 +82,14 @@ export default function WarnUser({user, updateUser}: Props) {
 						placeholder="Explain what happened and what the user needs to change."
 						onChange={(event) => setReason(event.target.value)}
 					/>
-					<FieldError>{warn.error?.message}</FieldError>
 				</Field>
+				<EloRefund
+					userId={user.id}
+					selected={refundMatchIds}
+					onChange={setRefundMatchIds}
+					disabled={warn.isPending}
+				/>
+				<FieldError>{warn.error?.message}</FieldError>
 				<div className="mt-5 flex justify-end gap-2">
 					<DialogClose asChild>
 						<Button variant="ghost" disabled={warn.isPending}>
@@ -88,10 +97,16 @@ export default function WarnUser({user, updateUser}: Props) {
 						</Button>
 					</DialogClose>
 					<Button
-						disabled={!reason.trim() || warn.isPending}
+						disabled={!reason.trim() || warn.isPending || refundMatchIds?.length === 0}
 						aria-busy={warn.isPending}
 						onClick={() => {
-							if (warningId) warn.mutate({userId: user.id, warningId, reason});
+							if (warningId)
+								warn.mutate({
+									userId: user.id,
+									warningId,
+									reason,
+									refundMatchIds: refundMatchIds ?? [],
+								});
 						}}
 					>
 						{warn.isPending && <Spinner aria-hidden />}
@@ -121,6 +136,7 @@ export function WarningDelivery({
 
 	return (
 		<>
+			<RefundHistory ids={warning.refunded_match_ids} />
 			{warning.created_by?.username && `By ${warning.created_by.username} · `}
 			{warning.email_status === 'FAILED' ? (
 				<>

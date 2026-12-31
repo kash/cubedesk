@@ -1,13 +1,11 @@
 import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {SessionClaims, sessionUserWhere} from '@/server/models/auth_session';
-import {getActiveBanLogsByUserId} from '@/server/models/ban_log';
 import {getLocationFromIp} from '@/server/services/ipstack';
 import {logger} from '@/server/services/logger';
 import {hashPassword} from '@/server/util/password';
 import {generateUUID} from '@/shared/code';
 import {meUserSelect, publicUserSelect, UserAccount} from '@/types/user';
-import dayjs from 'dayjs';
 
 // Reuses publicUserSelect so integrations stay limited to id/service_name —
 // full rows carry OAuth tokens, and objects fetched with this include are sent
@@ -86,34 +84,11 @@ export async function updateUserAccountPassword(
 	});
 }
 
-export async function banUserAccountUntil(user: UserAccount, minutes: number) {
-	const until = dayjs().add(minutes, 'm').toDate();
-
-	return updateUserAccountWithParams(user.id, {
-		banned_until: until,
-	});
-}
-
-export async function banUserAccountForever(user: UserAccount) {
-	return updateUserAccountWithParams(user.id, {
-		banned_forever: true,
-	});
-}
-
 export async function unbanUserAccount(user: UserAccount) {
 	return updateUserAccountWithParams(user.id, {
 		banned_forever: false,
 		banned_until: null,
 	});
-}
-
-export async function isUserBanned(user: UserAccount, checkLogs = false): Promise<boolean> {
-	let bannedInLogs = false;
-	if (checkLogs) {
-		const logs = await getActiveBanLogsByUserId(user.id);
-		bannedInLogs = logs && !!logs.length;
-	}
-	return user.banned_forever || !!user.banned_until || bannedInLogs;
 }
 
 export async function updateUserAccount(userId: string, email: string, username: string) {

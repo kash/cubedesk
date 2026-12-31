@@ -46,8 +46,10 @@ export const reportRouter = router({
 				reportId: z.string().min(1).optional(),
 			}),
 		)
-		.mutation(async ({input}) => {
-			const res = await resolveReportsOfUserId(input.userId, input.reportId);
+		.mutation(async ({ctx, input}) => {
+			const res = await ctx.prisma.$transaction((tx) =>
+				resolveReportsOfUserId(tx, input.userId, input.reportId),
+			);
 			return res.count;
 		}),
 });
