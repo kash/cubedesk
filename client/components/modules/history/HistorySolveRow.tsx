@@ -1,7 +1,6 @@
 import {useSolvePending} from '@/db/persist/practice';
 import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
 import {cn} from '@/util/cn';
-import {getFullFormattedDate} from '@/util/dates';
 import {getTimeString} from '@/util/time';
 import {Bluetooth, Cube, X} from 'phosphor-react';
 import React, {ReactNode} from 'react';
@@ -13,8 +12,6 @@ interface Props {
 	onTogglePlusTwo: (solve: Solve) => void;
 	index: number;
 	disabled?: boolean;
-	showDetails?: boolean;
-	showScramble?: boolean;
 	solve: Solve | MatchSolve | PublishedSolve;
 }
 
@@ -25,7 +22,7 @@ const textButtonClass =
 const dimmedActionClass = 'opacity-60 hover:opacity-100 focus-visible:opacity-100';
 
 export default function HistorySolveRow(props: Props) {
-	const {index, solve, disabled, showDetails} = props;
+	const {index, solve, disabled} = props;
 	const pending = useSolvePending('session_id' in solve ? solve.id : undefined);
 
 	function openSolve() {
@@ -53,10 +50,6 @@ export default function HistorySolveRow(props: Props) {
 		);
 	}
 
-	const actionClass = cn(textButtonClass, {
-		'text-text hover:bg-tmo-module/10 focus-visible:bg-tmo-module/10 h-8 min-w-7 justify-center rounded-md px-1.5 text-sm font-medium @sm/detail:min-w-8 @sm/detail:px-2':
-			showDetails,
-	});
 	let actions: ReactNode = null;
 	if (!disabled && 'session_id' in solve) {
 		actions = (
@@ -66,7 +59,7 @@ export default function HistorySolveRow(props: Props) {
 					title="Plus two solve"
 					onClick={() => props.onTogglePlusTwo(solve)}
 					aria-pressed={plusTwo}
-					className={cn(actionClass, {
+					className={cn(textButtonClass, {
 						[dimmedActionClass]: !plusTwo,
 						'text-warning': plusTwo,
 					})}
@@ -78,7 +71,7 @@ export default function HistorySolveRow(props: Props) {
 					title="DNF solve"
 					onClick={() => props.onToggleDnf(solve)}
 					aria-pressed={dnf}
-					className={cn(actionClass, {
+					className={cn(textButtonClass, {
 						[dimmedActionClass]: !dnf,
 						'text-error': dnf,
 					})}
@@ -89,9 +82,11 @@ export default function HistorySolveRow(props: Props) {
 					type="button"
 					title="Delete solve"
 					onClick={() => props.onDeleteSolve(solve)}
-					className={cn(actionClass, dimmedActionClass, {
-						"relative after:absolute after:-inset-2 after:content-['']": !showDetails,
-					})}
+					className={cn(
+						textButtonClass,
+						dimmedActionClass,
+						"relative after:absolute after:-inset-2 after:content-['']",
+					)}
 					aria-label="Delete solve"
 				>
 					<X weight="bold" className="size-4" />
@@ -101,17 +96,9 @@ export default function HistorySolveRow(props: Props) {
 	}
 
 	return (
-		<div
-			className={
-				showDetails
-					? 'history-row-detailed'
-					: 'box-border flex h-9 w-full flex-row items-center gap-2.5 pr-[5px]'
-			}
-		>
+		<div className="box-border flex h-9 w-full flex-row items-center gap-2.5 pr-[5px]">
 			<div
-				className={cn('text-text shrink-0 opacity-60', {
-					'min-w-10 text-base': !showDetails,
-					'min-w-6 text-sm': showDetails,
+				className={cn('text-text min-w-10 shrink-0 text-base opacity-60', {
 					'opacity-45': pending,
 				})}
 			>
@@ -126,9 +113,7 @@ export default function HistorySolveRow(props: Props) {
 						'opacity-75': pending,
 						'text-error': dnf,
 						'text-warning': !dnf && plusTwo,
-						'text-secondary': !dnf && !plusTwo && !showDetails,
-						'text-text': !dnf && !plusTwo && showDetails,
-						'w-fit text-[17px] font-medium': showDetails,
+						'text-secondary': !dnf && !plusTwo,
 					},
 				)}
 				onClick={openSolve}
@@ -137,31 +122,7 @@ export default function HistorySolveRow(props: Props) {
 				{sourceIcon}
 			</button>
 
-			{showDetails && (
-				<>
-					<span
-						className="history-scramble truncate font-mono"
-						title={props.showScramble ? solve.scramble : undefined}
-					>
-						{props.showScramble && solve.scramble}
-					</span>
-					{'started_at' in solve && !!solve.started_at && (
-						<time title={getFullFormattedDate(solve.started_at)}>
-							{new Date(solve.started_at).toLocaleString(undefined, {
-								month: 'short',
-								day: 'numeric',
-								hour: 'numeric',
-								minute: '2-digit',
-							})}
-						</time>
-					)}
-				</>
-			)}
-			<div
-				className={cn('text-text ml-auto flex shrink-0 flex-row items-center text-base', {
-					'gap-2.5 pr-[5px]': !showDetails,
-				})}
-			>
+			<div className="text-text ml-auto flex shrink-0 flex-row items-center gap-2.5 pr-[5px] text-base">
 				{actions}
 			</div>
 		</div>

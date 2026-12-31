@@ -1,30 +1,37 @@
 import ConfirmDialog from '@/components/common/ConfirmDialog';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import {Button} from '@/components/ui/button';
+import {Dialog, DialogClose, DialogContent, DialogHeader} from '@/components/ui/dialog';
+import {Input} from '@/components/ui/input';
 import {fetchSessionById} from '@/db/sessions/query';
-import {deleteSessionDb, mergeSessionsDb} from '@/db/sessions/update';
+import {deleteSessionDb, mergeSessionsDb, updateSessionDb} from '@/db/sessions/update';
 import {setCurrentSession, setEventType} from '@/db/settings/update';
-import {fetchLastSolve} from '@/db/solves/query';
+import {fetchLastSolve, fetchSolveCount} from '@/db/solves/query';
 import {Session as SessionSchema} from '@/types/session';
 import {cn} from '@/util/cn';
 import {getDateFromNow} from '@/util/dates';
-import {toastSuccess} from '@/util/toast';
+import {toastError, toastSuccess} from '@/util/toast';
 import {useSortable} from '@dnd-kit/sortable';
 import {CSS} from '@dnd-kit/utilities';
-import {CheckCircle, DotsSixVertical, DotsThree, GitMerge, Trash} from 'phosphor-react';
+import {
+	ChartBar,
+	CheckCircle,
+	DotsSixVertical,
+	DotsThree,
+	GitMerge,
+	PencilSimple,
+	Trash,
+} from 'phosphor-react';
 import React, {useState} from 'react';
 
 interface Props {
 	session: SessionSchema;
-	count: number;
 	currentId: string;
-	selected: boolean;
-	onSelect: (id: string) => void;
 	sortable: boolean;
 }
 
-export default function Session({session, count, currentId, selected, onSelect, sortable}: Props) {
-	const [action, setAction] = useState<'merge' | 'delete' | null>(null);
+export default function Session({session, currentId, sortable}: Props) {
+	const [action, setAction] = useState<'rename' | 'merge' | 'delete' | null>(null);
 	const {
 		attributes,
 		listeners,
@@ -38,6 +45,7 @@ export default function Session({session, count, currentId, selected, onSelect, 
 	const isCurrent = currentId === session.id;
 	const name = session.name || 'Untitled session';
 	const lastSolve = fetchLastSolve({session_id: session.id});
+	const count = fetchSolveCount({session_id: session.id});
 	const merging = action === 'merge';
 
 	function makeCurrent() {
@@ -47,38 +55,36 @@ export default function Session({session, count, currentId, selected, onSelect, 
 
 	async function confirmAction() {
 		if (isCurrent) return;
-		if (merging) {
-			if (!current) return;
-			await mergeSessionsDb(session.id, currentId);
-		} else {
-			await deleteSessionDb(session);
-			toastSuccess(`Deleted session "${name}"`);
+		try {
+			if (merging) {
+				if (!current) return;
+				await mergeSessionsDb(session.id, currentId);
+				toastSuccess(`Merged "${name}" into "${current.name}"`);
+			} else {
+				await deleteSessionDb(session);
+				toastSuccess(`Deleted session "${name}"`);
+			}
+		} catch {
+			toastError(merging ? 'Could not merge sessions' : 'Could not delete session');
 		}
-		onSelect(currentId);
 	}
 
 	return (
 		<div
 			ref={setNodeRef}
 			style={{transform: CSS.Transform.toString(transform), transition}}
-			className={cn(
-				'group/session relative flex items-center gap-1 rounded-xl px-1.5 transition-colors',
-				{
-					'bg-tmo-module/[0.09]': selected,
-					'hover:bg-tmo-module/5': !selected,
-					'bg-module z-10 shadow-lg': isDragging,
-					'pl-3': !sortable,
-				},
-			)}
+			className={cn('relative flex items-center gap-2 rounded-lg px-1.5 py-2', {
+				'bg-tmo-module/[0.07]': isCurrent,
+				'hover:bg-tmo-module/5': !isCurrent,
+				'bg-module z-10 shadow-lg': isDragging,
+				'pl-3': !sortable,
+			})}
 		>
 			{sortable && (
 				<Button
 					variant="ghost"
 					ref={setActivatorNodeRef}
-					className={cn(
-						'text-text/50 hover:text-text mr-1.5 h-11 w-5 cursor-grab touch-none self-start p-0 transition group-hover/session:opacity-100 hover:bg-transparent focus-visible:opacity-100 active:cursor-grabbing',
-						{'[@media(hover:hover)]:opacity-0': !isDragging},
-					)}
+					className="text-text/50 hover:text-text w-6 cursor-grab touch-none p-0 active:cursor-grabbing"
 					{...attributes}
 					{...listeners}
 					aria-label={`Reorder ${name}`}
@@ -86,15 +92,19 @@ export default function Session({session, count, currentId, selected, onSelect, 
 					<DotsSixVertical weight="bold" />
 				</Button>
 			)}
-			<button
-				type="button"
-				className="text-text focus-visible:ring-primary/50 min-w-0 flex-1 rounded-md py-3 text-left focus-visible:ring-2"
-				aria-pressed={selected}
-				onClick={() => onSelect(session.id)}
-				title={name}
-			>
-				<span className="block truncate text-[14px] leading-5 font-medium">{name}</span>
-				<span className="text-text/60 mt-1 block truncate text-[12px]">
+			<div className="min-w-0 flex-1">
+				<div className="flex items-center gap-2">
+					<span className="truncate text-sm font-medium" title={name}>
+						{name}
+					</span>
+					{isCurrent && (
+						<span className="text-text/65 flex items-center gap-1.5 text-xs">
+							<span className="size-1.5 rounded-full bg-emerald-500" />
+							Current
+						</span>
+					)}
+				</div>
+				<div className="text-text/60 mt-0.5 truncate text-xs">
 					{count
 						? `${count.toLocaleString()} ${count === 1 ? 'solve' : 'solves'}`
 						: 'No solves'}
@@ -102,42 +112,53 @@ export default function Session({session, count, currentId, selected, onSelect, 
 					{lastSolve?.started_at
 						? getDateFromNow(lastSolve.started_at)
 						: `Created ${getDateFromNow(session.created_at)}`}
-				</span>
-			</button>
-			{isCurrent ? (
-				<span
-					className="flex size-8 shrink-0 items-center justify-center"
-					title="Current session"
-				>
-					<span className="size-2 rounded-full bg-emerald-500" />
-					<span className="sr-only">Current session</span>
-				</span>
-			) : (
-				<ActionMenu
-					icon={<DotsThree className="size-5" weight="bold" />}
-					triggerProps={{
-						variant: 'ghost',
-						size: 'icon-sm',
-						className: 'text-text/50 hover:text-text',
-						'aria-label': `Actions for ${name}`,
-					}}
-					options={[
-						{text: 'Make current', icon: <CheckCircle />, onClick: makeCurrent},
-						{
-							text: 'Merge session',
-							icon: <GitMerge />,
-							onClick: () => setAction('merge'),
-							disabled: !current,
-						},
-						{
-							text: 'Delete session',
-							icon: <Trash />,
-							onClick: () => setAction('delete'),
-						},
-					]}
-				/>
+				</div>
+			</div>
+			<ActionMenu
+				icon={<DotsThree className="size-5" weight="bold" />}
+				triggerProps={{
+					variant: 'ghost',
+					size: 'icon-sm',
+					className: 'text-text/60 hover:text-text',
+					'aria-label': `Actions for ${name}`,
+				}}
+				options={[
+					{text: 'Rename', icon: <PencilSimple />, onClick: () => setAction('rename')},
+					{
+						text: 'Make current',
+						icon: <CheckCircle />,
+						onClick: makeCurrent,
+						hidden: isCurrent,
+					},
+					{
+						text: 'View stats',
+						icon: <ChartBar />,
+						link: `/stats?sessionId=${encodeURIComponent(session.id)}`,
+					},
+					{
+						text: 'Merge session',
+						icon: <GitMerge />,
+						onClick: () => setAction('merge'),
+						hidden: isCurrent,
+						disabled: !current,
+					},
+					{
+						text: 'Delete session',
+						icon: <Trash />,
+						onClick: () => setAction('delete'),
+						hidden: isCurrent,
+					},
+				]}
+			/>
+			{action === 'rename' && (
+				<Dialog open onOpenChange={() => setAction(null)}>
+					<DialogContent width={400}>
+						<DialogHeader title="Rename session" />
+						<RenameSession session={session} onClose={() => setAction(null)} />
+					</DialogContent>
+				</Dialog>
 			)}
-			{action && (
+			{(merging || action === 'delete') && (
 				<ConfirmDialog
 					open
 					onOpenChange={(open) => {
@@ -154,5 +175,39 @@ export default function Session({session, count, currentId, selected, onSelect, 
 				/>
 			)}
 		</div>
+	);
+}
+
+function RenameSession({session, onClose}: {session: SessionSchema; onClose: () => void}) {
+	const [name, setName] = useState(session.name);
+
+	function save(event: React.FormEvent) {
+		event.preventDefault();
+		const trimmed = name.trim();
+		if (!trimmed || trimmed === session.name) return;
+		updateSessionDb(session, {name: trimmed}).catch(() =>
+			toastError('Could not rename session'),
+		);
+		onClose();
+	}
+
+	return (
+		<form onSubmit={save}>
+			<Input
+				aria-label="Session name"
+				value={name}
+				onChange={(event) => setName(event.target.value)}
+				onFocus={(event) => event.currentTarget.select()}
+				maxLength={200}
+			/>
+			<div className="mt-5 flex justify-end gap-2">
+				<DialogClose asChild>
+					<Button variant="outline">Cancel</Button>
+				</DialogClose>
+				<Button type="submit" disabled={!name.trim() || name.trim() === session.name}>
+					Save
+				</Button>
+			</div>
+		</form>
 	);
 }

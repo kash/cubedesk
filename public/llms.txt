@@ -14,9 +14,8 @@ Built-in events include 2x2 through 7x7, 3x3 one-handed and blindfolded, Megamin
 
 ## Review your progress
 
-- [Sessions](https://www.cubedesk.io/sessions): Create separate sessions for different kinds of practice, such as warmups and mock competitions.
-- [Solves](https://www.cubedesk.io/solves): Review individual times, scrambles, penalties, and notes.
-- [Stats](https://www.cubedesk.io/stats): Select an event to see your best solve, recent averages, a chart of your times, and daily activity.
+- [Solves](https://www.cubedesk.io/solves): Manage sessions and review individual times, scrambles, penalties, and notes.
+- [Stats](https://www.cubedesk.io/stats): Filter by session and event to see your best solve, recent averages, a chart of your times, and daily activity.
 
 ## Practice algorithms
 

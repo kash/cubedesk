@@ -4,7 +4,6 @@ import {
 	CommunityIcon,
 	type NavIconProps,
 	PlayIcon,
-	SessionsIcon,
 	SettingsIcon,
 	SolvesIcon,
 	StatsIcon,
@@ -57,13 +56,6 @@ export const NAV_LINKS: NavLinkProps[] = [
 		icon: SolvesIcon,
 		match: /^\/solves/,
 		link: '/solves',
-	},
-	{
-		name: 'Sessions',
-		icon: SessionsIcon,
-		match: /^\/sessions/,
-		link: '/sessions',
-		loginRequired: true,
 	},
 	{
 		name: 'Settings',

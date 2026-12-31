@@ -70,14 +70,15 @@ type EventTypeCount = {
 let eventTypeCountsRevision = -1;
 let eventTypeCounts = new Map<string, number>();
 
-function countEventTypesSolved() {
+function countEventTypesSolved(sessionId?: string) {
 	const revision = getSolveDb().revision;
-	if (revision === eventTypeCountsRevision) {
+	if (!sessionId && revision === eventTypeCountsRevision) {
 		return eventTypeCounts;
 	}
 
 	const counts = new Map<string, number>();
 	const solves = fetchSolves({
+		session_id: sessionId,
 		dnf: false,
 		from_timer: true,
 		time: {$gt: 0},
@@ -87,14 +88,16 @@ function countEventTypesSolved() {
 		counts.set(solve.event_type, (counts.get(solve.event_type) ?? 0) + 1);
 	}
 
-	eventTypeCountsRevision = revision;
-	eventTypeCounts = counts;
+	if (!sessionId) {
+		eventTypeCountsRevision = revision;
+		eventTypeCounts = counts;
+	}
 	return counts;
 }
 
-export function fetchAllEventTypesSolved(defaultsOnly: boolean = false) {
+export function fetchAllEventTypesSolved(defaultsOnly = false, sessionId?: string) {
 	const list: EventTypeCount[] = [];
-	for (const [eventType, count] of countEventTypesSolved()) {
+	for (const [eventType, count] of countEventTypesSolved(sessionId)) {
 		const ct = getEventTypeInfoById(eventType);
 		if (!ct || (defaultsOnly && !ct.default)) {
 			continue;

@@ -66,8 +66,8 @@ export default function MigrateFromCsTimer() {
 				CubeDesk matches each session to an event using its csTimer scramble type. If
 				CubeDesk doesn&apos;t recognize a type, choose an event or remove that session. When
 				everything looks right, click <strong>Import data</strong>. When the import
-				finishes, CubeDesk takes you to your <DocLink to="/sessions">Sessions</DocLink>{' '}
-				page.
+				finishes, CubeDesk takes you to the <DocLink to="/solves">Solves</DocLink> page, where
+				you can filter by session or select <strong>Manage Sessions</strong>.
 			</DocParagraph>
 
 			<DocHeading id="what-gets-imported">What gets imported</DocHeading>

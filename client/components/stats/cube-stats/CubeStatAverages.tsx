@@ -5,6 +5,7 @@ import React from 'react';
 export default function CubeStatAverages() {
 	return (
 		<StatModule className="stats-averages">
+			<AvgRow count={5} />
 			<AvgRow count={50} />
 			<AvgRow count={100} />
 			<AvgRow count={500} />
