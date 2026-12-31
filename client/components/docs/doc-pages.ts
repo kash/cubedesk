@@ -54,7 +54,7 @@ interface DocSection {
 }
 
 const ABOUT_DESCRIPTION =
-	"CubeDesk is a free online Rubik's Cube timer for speedcubers. Track solves with WCA-style scrambles, analyze stats and averages, train algorithms, race friends 1v1, and connect smart cubes.";
+	"CubeDesk is a free online Rubik's Cube timer for speedcubers. Track solves with WCA-style scrambles, analyze stats and averages, drill algorithms, race friends 1v1, and connect smart cubes.";
 
 export const DOC_SECTIONS: DocSection[] = [
 	{

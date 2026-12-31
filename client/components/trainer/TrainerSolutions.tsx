@@ -104,7 +104,7 @@ export default function TrainerSolutions(props: Props) {
 				value={active}
 				onValueChange={select}
 				disabled={busy}
-				aria-label="Solution to show while training"
+				aria-label="Solution to show while drilling"
 				className="gap-2"
 			>
 				{options.map((option, index) => {
@@ -166,7 +166,7 @@ export default function TrainerSolutions(props: Props) {
 						</Button>
 					</div>
 					<FieldDescription>
-						{'The selected solution is the one shown on the case and while training.'}
+						{'The selected solution is the one shown on the case and while drilling.'}
 					</FieldDescription>
 				</Field>
 			</form>

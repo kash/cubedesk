@@ -13,7 +13,14 @@ import {
 import {prefetchProfileData} from '@/components/profile/profile-data';
 import {prefetchSharedRecap} from '@/components/recap/recap-data';
 import {prefetchSolveData} from '@/components/solve-page/solve-data';
-import {prefetchTrainerData} from '@/components/trainer/trainer-data';
+import {prefetchTrainerCatalog, prefetchTrainerData} from '@/components/trainer/trainer-data';
+import {
+	getTrainerGroupAnchor,
+	getTrainerPath,
+	LEGACY_ZBLL_GROUPS,
+	TRAINER_PATH,
+	ZBLL_SET,
+} from '@/shared/trainer/sets';
 import {matchPath} from 'react-router-dom';
 
 // Every page is split into its own chunk so a visit only downloads the code for the page it shows
@@ -152,6 +159,10 @@ const Trainer = lazyPage(
 	() => import('@/components/trainer/Trainer'),
 	'client/components/trainer/Trainer',
 );
+const TrainerHome = lazyPage(
+	() => import('@/components/trainer/TrainerHome'),
+	'client/components/trainer/TrainerHome',
+);
 const UnsubEmails = lazyPage(
 	() => import('@/components/unsub/UnsubEmails'),
 	'client/components/unsub/UnsubEmails',
@@ -269,6 +280,18 @@ export const routes: (PageContext | RedirectPath)[] = [
 
 	// Trainers
 	renderBeforeAppLoad(
+		route(TRAINER_PATH, null, App, TrainerHome, false, false, false, false, false, [
+			prefetchTrainerCatalog,
+		]),
+	),
+	...Object.entries(LEGACY_ZBLL_GROUPS).map(([algoType, groupName]) =>
+		routeRedirect(
+			getTrainerPath('333', algoType),
+			`${getTrainerPath('333', ZBLL_SET)}#${getTrainerGroupAnchor(groupName)}`,
+			301,
+		),
+	),
+	renderBeforeAppLoad(
 		route(
 			'/trainer/:eventType/:algoType',
 			null,
@@ -318,8 +341,7 @@ export const routes: (PageContext | RedirectPath)[] = [
 
 	// Redirects
 	routeRedirect('/sessions', '/solves', 301),
-	routeRedirect('/trainer', '/trainer/333/OLL', 301),
-	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL', 301),
+	routeRedirect('/trainer/public-trainers', TRAINER_PATH, 301),
 	routeRedirect('/trainer-3_oll', '/trainer/333/OLL', 301),
 	routeRedirect('/p/e-:linkCode', ELIMINATION_PATH, 301),
 	routeRedirect(getMatchSharePath(':linkCode'), playMatchPath),

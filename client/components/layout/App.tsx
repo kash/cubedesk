@@ -8,7 +8,7 @@ import TopNav from '@/components/layout/TopNav';
 import Wrapper from '@/components/layout/wrapper/Wrapper';
 import {DemoImportProvider} from '@/components/login/DemoImport';
 import {getTrainerName} from '@/components/trainer/trainer-data';
-import {getTrainerPath} from '@/shared/trainer/sets';
+import {getTrainerPath, TRAINER_PATH} from '@/shared/trainer/sets';
 import {UserAccount} from '@/types/user';
 import {loadTimerFont} from '@/util/fonts/timer_font';
 import {useGeneral} from '@/util/hooks/useGeneral';
@@ -68,7 +68,8 @@ function AppContent(props: Props) {
 	const timerFontFamily = useSettings('timer_font_family');
 	const {eventType, algoType} = useRouteMatch<{eventType: string; algoType: string}>().params;
 	const trainerSet = eventType && algoType && getTrainerName(eventType, algoType);
-	const renderBeforeAppLoad = props.renderBeforeAppLoad && !(me && trainerSet);
+	const trainerHome = path === TRAINER_PATH;
+	const renderBeforeAppLoad = props.renderBeforeAppLoad && !(me && (trainerSet || trainerHome));
 
 	useEffect(() => {
 		if (appLoaded) {
@@ -138,19 +139,23 @@ function AppContent(props: Props) {
 				title={
 					trainerSet
 						? `${trainerSet} Trainer – Algorithms & Practice Timer | CubeDesk`
-						: path === '/' && !me
-							? "CubeDesk - Rubik's Cube Timer | 1v1 | Trainer"
-							: undefined
+						: trainerHome
+							? 'Algorithm Trainer – OLL, PLL, ZBLL, CMLL & More | CubeDesk'
+							: path === '/' && !me
+								? "CubeDesk - Rubik's Cube Timer | 1v1 | Trainer"
+								: undefined
 				}
 				description={
 					trainerSet
 						? `Practice ${trainerSet} algorithms with diagrams, case-specific scrambles and a free timer. Drill individual cases or your favorites without signing up.`
-						: path === '/' && !me
-							? "Time Rubik's Cube solves, track averages and practice algorithms for free. Start without an account or sign up to sync your solves across devices."
-							: undefined
+						: trainerHome
+							? 'Learn and drill speedcubing algorithm sets with diagrams, case-specific scrambles and a free timer: OLL, PLL, COLL, ZBLL, CMLL, ELL and 2x2 CLL.'
+							: path === '/' && !me
+								? "Time Rubik's Cube solves, track averages and practice algorithms for free. Start without an account or sign up to sync your solves across devices."
+								: undefined
 				}
 			>
-				{(path === '/' || trainerSet) && (
+				{(path === '/' || trainerSet || trainerHome) && (
 					<link rel="canonical" href={`${process.env.BASE_URI}${pagePath}`} />
 				)}
 			</Header>

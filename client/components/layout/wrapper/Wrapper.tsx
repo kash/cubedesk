@@ -128,7 +128,7 @@ export default function Wrapper(props: Props) {
 		bodyClasses.push('pt-[55px]');
 	}
 	let guestNav: ReactNode = null;
-	if (showTopNav && match.path.startsWith('/trainer/')) {
+	if (showTopNav && match.path.startsWith('/trainer')) {
 		guestNav = <GuestHeader className="bg-background fixed top-0 left-0 z-[10000]" />;
 		bodyClasses.push(mobileMode ? 'pt-[55px]' : 'short:pt-15 pt-20');
 	} else if (showTopNav) {

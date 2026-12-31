@@ -60,8 +60,10 @@ export function parseTrainerCsv(text: string) {
 			if (['checked', 'true', '1'].includes(value)) raw.active = true;
 			else if (['', 'false', '0', 'unchecked'].includes(value)) raw.active = false;
 		}
-		if (headers.includes('rotate'))
-			raw.rotate = String(raw.rotate).trim() === '' ? 0 : Number(raw.rotate);
+		for (const field of ['rotate', 'sort_order']) {
+			if (headers.includes(field))
+				raw[field] = String(raw[field]).trim() === '' ? 0 : Number(raw[field]);
+		}
 		const result = trainerAlgorithmSchema.safeParse(raw);
 		if (!result.success) {
 			for (const issue of result.error.issues)

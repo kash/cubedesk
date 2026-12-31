@@ -210,7 +210,7 @@ export default memo(function StepComparison({
 											algorithm.id,
 										)}
 										aria-label={
-											'Train ' + s.name + ' ' + (detail ?? algorithm.name)
+											'Drill ' + s.name + ' ' + (detail ?? algorithm.name)
 										}
 									>
 										{label}

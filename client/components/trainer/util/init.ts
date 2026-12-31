@@ -1,6 +1,6 @@
 import {getMe} from '@/components/store';
 import {loadDemoTrainerSettings} from '@/db/persist/demo';
-import {initDemoTrainerDb, initTrainerDb} from '@/db/trainer/init';
+import {getTrainerDb, initDemoTrainerDb, initTrainerDb} from '@/db/trainer/init';
 import {Serialized} from '@/types/serialized';
 import {
 	AlgorithmOverrideInput,
@@ -11,13 +11,24 @@ import {
 import {emitEvent} from '@/util/event_handler';
 import {trpc} from '@/util/trpc';
 
+const FRESH_MS = 60 * 1000;
+
 let pending: Promise<void> | null = null;
+let loadedAt = 0;
+
+export function hasFreshTrainerData() {
+	return !!getTrainerDb() && Date.now() - loadedAt < FRESH_MS;
+}
 
 export function initTrainerData(catalog?: TrainerAlgorithm[] | null): Promise<void> {
 	if (!pending)
-		pending = loadTrainerData(catalog).finally(() => {
-			pending = null;
-		});
+		pending = loadTrainerData(catalog)
+			.then(() => {
+				loadedAt = Date.now();
+			})
+			.finally(() => {
+				pending = null;
+			});
 	return pending;
 }
 
