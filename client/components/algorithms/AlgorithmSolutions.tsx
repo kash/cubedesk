@@ -27,7 +27,7 @@ import {
 import {cn} from '@/util/cn';
 import {useAlgorithmDb} from '@/util/hooks/useAlgorithmDb';
 import {toastError} from '@/util/toast';
-import {CaretDown, Plus, Trash, X} from 'phosphor-react';
+import {Plus, Trash, X} from 'phosphor-react';
 import React, {useState} from 'react';
 
 const SOURCE_BADGES = {
@@ -50,13 +50,10 @@ export default function AlgorithmSolutions(props: Props) {
 	const [newSolution, setNewSolution] = useState('');
 	const [busy, setBusy] = useState(false);
 	const [adding, setAdding] = useState(false);
-	const [expanded, setExpanded] = useState(false);
 
 	const options = getAlgorithmSolutionOptions(algo);
 	const active = getActiveAlgorithmSolution(algo);
 	const userCount = algo.user_solutions.length;
-	const preview = options.filter((option, index) => index < 3 || option.solution === active);
-	const visible = overview && !expanded ? preview : options;
 
 	async function run(action: () => Promise<unknown>) {
 		setBusy(true);
@@ -135,7 +132,7 @@ export default function AlgorithmSolutions(props: Props) {
 				aria-label="Solution to show while drilling"
 				className="gap-2"
 			>
-				{visible.map((option, index) => {
+				{options.map((option, index) => {
 					const id = `${fieldId}-option-${index}`;
 					const selected = option.solution === active;
 					return (
@@ -191,17 +188,6 @@ export default function AlgorithmSolutions(props: Props) {
 					);
 				})}
 			</RadioGroup>
-			{overview && options.length > preview.length && (
-				<Button
-					variant="ghost"
-					size="sm"
-					aria-expanded={expanded}
-					onClick={() => setExpanded(!expanded)}
-				>
-					<CaretDown aria-hidden className={cn({'rotate-180': expanded})} />
-					{expanded ? 'Show fewer' : `Show ${options.length - preview.length} more`}
-				</Button>
-			)}
 			{(!overview || adding) && (
 				<form onSubmit={add}>
 					<Field>
