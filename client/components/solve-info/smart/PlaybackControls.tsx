@@ -11,11 +11,14 @@ import {Step, Timeline} from './timeline';
 interface Controls {
 	player: ReturnType<typeof usePlayback>;
 	replay: Replay;
+	previousStage?: Step;
+	nextStage?: Step;
 }
 
-export function PlaybackControls({player, replay}: Controls) {
-	const {playing, elapsed, speed, changeSpeed, current, finished, next, step, togglePlay} =
+export function PlaybackControls({player, replay, previousStage, nextStage}: Controls) {
+	const {playing, elapsed, speed, changeSpeed, current, finished, next, step, seek, togglePlay} =
 		player;
+	const hasStages = !!(previousStage || nextStage);
 	return (
 		<div className="@container/controls">
 			<div className="border-tmo-background/10 grid grid-cols-2 items-center gap-y-2 border-b pb-2 @min-[580px]/controls:min-h-[calc(55px-var(--trim))] @min-[580px]/controls:grid-cols-[1fr_auto_1fr]">
@@ -28,15 +31,18 @@ export function PlaybackControls({player, replay}: Controls) {
 					</span>
 				</div>
 				<div className="order-first col-span-full flex items-center justify-center gap-1 @min-[580px]/controls:order-none @min-[580px]/controls:col-auto">
-					<Button
-						aria-label="Restart"
-						variant="ghost"
-						size="icon-sm"
-						disabled={!current}
-						onClick={() => step(0)}
-					>
-						<SkipBack />
-					</Button>
+					{hasStages && (
+						<Button
+							aria-label="Previous stage"
+							title={previousStage?.name}
+							variant="ghost"
+							size="icon-sm"
+							disabled={!previousStage}
+							onClick={() => previousStage && seek(previousStage.start)}
+						>
+							<SkipBack />
+						</Button>
+					)}
 					<Button
 						aria-label="Previous turn"
 						variant="ghost"
@@ -63,15 +69,18 @@ export function PlaybackControls({player, replay}: Controls) {
 					>
 						<CaretRight weight="bold" />
 					</Button>
-					<Button
-						aria-label="Go to end"
-						variant="ghost"
-						size="icon-sm"
-						disabled={finished}
-						onClick={() => step(replay.turns.length)}
-					>
-						<SkipForward />
-					</Button>
+					{hasStages && (
+						<Button
+							aria-label="Next stage"
+							title={nextStage?.name}
+							variant="ghost"
+							size="icon-sm"
+							disabled={!nextStage}
+							onClick={() => nextStage && seek(nextStage.start)}
+						>
+							<SkipForward />
+						</Button>
+					)}
 				</div>
 				<div className="w-[76px] justify-self-end">
 					<NativeSelect

@@ -16,9 +16,8 @@ interface Props {
 const Plot = memo(function Plot({timeline, active}: Pick<Props, 'timeline' | 'active'>) {
 	const id = useId();
 	const {path, scale} = useMemo(() => speedCurve(timeline), [timeline]);
-	const {duration, pauses, stamps, tps} = timeline;
+	const {duration, pauses, stamps} = timeline;
 	const x = (v: number) => (800 * v) / duration;
-	const avg = 128 * (1 - tps / scale);
 
 	return (
 		<>
@@ -65,12 +64,6 @@ const Plot = memo(function Plot({timeline, active}: Pick<Props, 'timeline' | 'ac
 						fill={'url(#' + id + '-pause)'}
 					/>
 				))}
-				<path
-					d={'M0 ' + avg + 'h800'}
-					stroke="currentColor"
-					opacity=".45"
-					strokeDasharray="5 5"
-				/>
 				<path d={path + 'L800 128H0Z'} fill={'url(#' + id + ')'} />
 				<path
 					d={path}
@@ -101,7 +94,7 @@ const Plot = memo(function Plot({timeline, active}: Pick<Props, 'timeline' | 'ac
 });
 
 export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, onStep}: Props) {
-	const {duration, pauses, tps} = timeline;
+	const {duration, pauses} = timeline;
 	const pct = (v: number) => (100 * v) / duration + '%';
 	const label =
 		pauses.find((p) => elapsed >= p.start && elapsed < p.end) ??
@@ -115,15 +108,11 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 	return (
 		<section aria-label="Turning speed" className="@container/chart select-none">
 			<div className="flex min-h-[calc(53px-var(--trim))] items-center gap-2 text-[13px]">
-				<h3 className="text-[19px] font-semibold tracking-tight">Turning speed</h3>
+				<h3 className="mb-0 text-[19px] font-semibold tracking-tight">Turning speed</h3>
 				<div className="ml-auto flex items-center gap-3 text-xs @lg/chart:text-[13px]">
 					<span className="hidden items-center gap-1.5 @lg/chart:flex">
 						<span className="w-4 border-t-2 border-(--speed)" />
 						TPS
-					</span>
-					<span className="flex items-center gap-1.5">
-						<span className="w-4 border-t border-dashed opacity-70" />
-						{tps.toFixed(2)} avg.
 					</span>
 					<span className="hidden items-center gap-1.5 @sm/chart:flex">
 						<span className="h-3 w-4 rounded-xs bg-(--pause)/25 [background-image:repeating-linear-gradient(110deg,transparent_0_4px,var(--pause)_4px_5px)]" />
@@ -135,7 +124,6 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 				<div className="relative h-[calc(145px-4*var(--trim))]">
 					<Plot timeline={timeline} active={active} />
 					{steps.map((s) => {
-						if (s.start === s.end) return null;
 						const selected = s === active;
 						const ratio = (s.end - s.start) / duration;
 						return (
@@ -185,7 +173,7 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 						);
 					})}
 					{steps
-						.filter((s) => s.start && s.start < s.end)
+						.filter((s) => s.start)
 						.map((s) => (
 							<div
 								key={s.step_name}

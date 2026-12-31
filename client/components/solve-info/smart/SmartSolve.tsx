@@ -57,7 +57,7 @@ function Header({solve, actions, shareLink, localOnly}: Props) {
 	}, [id, session_id, event_type]);
 	return (
 		<header className="border-tmo-background/10 flex min-h-[calc(62px-var(--trim))] flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pr-14 pl-6">
-			<h2 className="text-[17px] font-semibold">Solve{number && ' #' + number}</h2>
+			<h2 className="mb-0 text-[17px] font-semibold">Solve{number && ' #' + number}</h2>
 			<div className="text-text/80 sm:border-tmo-background/15 flex min-w-0 flex-wrap items-center gap-2 text-sm sm:border-l sm:pl-3">
 				<Cube size={17} />
 				{getEventTypeInfoById(event_type)?.name ?? event_type}
@@ -187,11 +187,11 @@ function Scramble({solve, actions, onClose}: Pick<Props, 'solve' | 'actions' | '
 				{solve.scramble && actions && (
 					<Button
 						variant="ghost"
-						size="sm"
-						className="ml-auto gap-1.5 rounded-lg bg-(--speed)/10 px-3 font-medium text-(--speed) hover:bg-(--speed)/20"
+						size="xs"
+						className="text-tmo-background ml-auto"
 						onClick={retry}
 					>
-						<ArrowCounterClockwise weight="bold" />
+						<ArrowCounterClockwise className="size-3.5" weight="bold" />
 						Retry
 					</Button>
 				)}
@@ -216,11 +216,6 @@ export default function SmartSolve(props: Props) {
 	);
 	const steps = useMemo(() => getSteps(solve), [solve]);
 	const timeline = useMemo(() => getTimeline(replay), [replay]);
-	const avg = averages.data;
-	const change =
-		avg?.time != null && !solve.dnf ? Number((solve.time - avg.time).toFixed(2)) : null;
-	const reference =
-		avg?.count === 1 ? 'your previous solve' : 'your ' + avg?.count + '-solve average';
 	const time = getTimeString(solve.time);
 
 	return (
@@ -242,7 +237,7 @@ export default function SmartSolve(props: Props) {
 				timeline={timeline}
 				steps={steps}
 				comparison={{
-					averages: avg?.steps,
+					averages: averages.data?.steps,
 					face: solve.smart_stats?.cross_face,
 					solution: timeline.moves.join(' '),
 				}}
@@ -257,23 +252,6 @@ export default function SmartSolve(props: Props) {
 						>
 							{time}
 						</div>
-						{change != null && avg && (
-							<div className="text-text/70 text-center text-sm">
-								<span
-									className={cn('font-medium', {
-										'text-(--gain)': change < 0,
-										'text-(--pause)': change > 0,
-									})}
-								>
-									{change === 0
-										? 'Matched'
-										: Math.abs(change).toFixed(2) +
-											's ' +
-											(change > 0 ? 'slower than' : 'faster than')}
-								</span>{' '}
-								{reference}
-							</div>
-						)}
 						{solve.source_solve_id && (
 							<span className="text-xs opacity-70">Recorded during a 3×3 solve</span>
 						)}
@@ -334,9 +312,9 @@ function ReplayAnalysis({
 		},
 		[seek],
 	);
-	const active =
-		steps.find((s) => s.end > player.elapsed && s.end > s.start) ??
-		steps.findLast((s) => s.end > s.start);
+	const stages = useMemo(() => steps.filter((s) => s.end > s.start), [steps]);
+	const stageIndex = stages.findLastIndex((s) => s.start <= player.elapsed);
+	const active = stages[stageIndex];
 	function move(direction: number) {
 		if (direction === 1 && !player.finished) player.step(player.next);
 		if (direction === -1 && player.current) player.step(player.current - 1);
@@ -360,14 +338,19 @@ function ReplayAnalysis({
 					{timeline.duration > 0 && (
 						<SpeedGraph
 							timeline={timeline}
-							steps={steps}
+							steps={stages}
 							active={active}
 							elapsed={player.elapsed}
 							onSeek={player.seek}
 							onStep={move}
 						/>
 					)}
-					<PlaybackControls player={player} replay={replay} />
+					<PlaybackControls
+						player={player}
+						replay={replay}
+						previousStage={stages[stageIndex - 1]}
+						nextStage={stages[stageIndex + 1]}
+					/>
 				</div>
 				<div className="order-4 px-4 lg:px-0">
 					<StepComparison

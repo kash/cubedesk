@@ -119,7 +119,7 @@ export default memo(function StepComparison({
 	return (
 		<section className="@container/table min-w-0">
 			<div className="flex min-h-[calc(49px-var(--trim))] flex-wrap items-center gap-3 py-2">
-				<h3 className="mr-auto text-lg font-semibold tracking-tight">
+				<h3 className="mr-auto mb-0 text-lg font-semibold tracking-tight">
 					{steps.length ? 'Step comparison' : 'Solution'}
 				</h3>
 				{steps.length > 0 && (
@@ -191,7 +191,7 @@ export default memo(function StepComparison({
 									rowClass,
 									'border-tmo-background/10 text-text relative isolate min-h-[calc(44px-var(--trim))] gap-y-2 border-b py-2 text-[14px] last:border-0 @min-[650px]/table:py-0.5 [&>span:not(:first-child)]:font-mono',
 									{
-										'before:absolute before:inset-y-2 before:-left-0.5 before:w-[3px] before:rounded-full before:bg-(--speed)':
+										'before:absolute before:inset-y-2 before:-left-1.5 before:w-[3px] before:scale-y-60 before:rounded-full before:bg-(--speed)':
 											selected,
 										'hover:bg-tmo-background/5': !selected && !disabled,
 										'opacity-55': disabled,

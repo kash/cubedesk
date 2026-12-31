@@ -25,6 +25,7 @@ export default memo(function ReplayCube({
 			: window.matchMedia('(prefers-reduced-motion: reduce)'),
 	);
 	const [scene, setScene] = useState<ReturnType<typeof createCubeScene>>();
+	const [rotated, setRotated] = useState(false);
 	const {moves, turns, event} = replay;
 	const {size} = SMART_PUZZLES[event];
 	const position = moves.length - turns.length + cursor;
@@ -37,6 +38,7 @@ export default memo(function ReplayCube({
 				if (cancelled || !canvas.current) return;
 				model = createCubeScene(canvas.current, moves, size);
 				model?.cube.rotation.set(0.49, -0.68, 0);
+				setRotated(false);
 				setScene(model);
 			})
 			.catch(() => {
@@ -82,23 +84,30 @@ export default memo(function ReplayCube({
 					},
 				)}
 				title="Drag to rotate"
-				onRotate={(dx, dy) => scene?.rotate(dx, dy)}
+				onRotate={(dx, dy) => {
+					if (scene) setRotated(scene.rotate(dx, dy));
+				}}
 			/>
 			{!compact && (
 				<span className="text-text/60 flex items-center gap-1.5 text-xs">
 					<ArrowsLeftRight aria-hidden /> Drag to rotate
 				</span>
 			)}
-			<Button
-				size="icon-sm"
-				variant="ghost"
-				className="absolute top-0 right-0"
-				aria-label="Reset view"
-				title="Reset view"
-				onClick={() => scene?.resetView()}
-			>
-				<Cube />
-			</Button>
+			{rotated && (
+				<Button
+					size="icon-sm"
+					variant="ghost"
+					className="absolute top-0 right-0"
+					aria-label="Reset view"
+					title="Reset view"
+					onClick={() => {
+						scene?.resetView();
+						setRotated(false);
+					}}
+				>
+					<Cube />
+				</Button>
+			)}
 		</div>
 	);
 });
