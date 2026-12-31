@@ -90,7 +90,7 @@ export default function DefaultTimer() {
 
 	return (
 		<>
-			{loggedIn && !incognito && <StreamOverlay />}
+			{loggedIn && !incognito && <StreamOverlay solvesFilter={timerSolveData} />}
 			<Timer
 				demoMode={!loggedIn}
 				pictureInPicture={pictureInPicture}

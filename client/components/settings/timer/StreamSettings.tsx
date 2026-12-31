@@ -25,9 +25,10 @@ function CopyOverlayUrl({publisher}: {publisher: string}) {
 
 export default function StreamSettings() {
 	const {settings, update} = useStreamSettings();
-	const {publisher, color, shadow} = settings;
+	const {publisher, color, shadow, showAo5, showAo12} = settings;
 	const font = useSettings('timer_font_family');
 	const decimals = useSettings('timer_decimal_points');
+	const textShadow = shadow ? '0 0.04em 0.12em #000c, 0 0 0.04em #0009' : 'none';
 
 	return (
 		<SettingRow
@@ -48,16 +49,21 @@ export default function StreamSettings() {
 					/>
 					<div className="flex flex-col gap-4">
 						<div
-							className="flex h-28 items-center justify-center rounded-lg bg-zinc-700 text-6xl font-bold tabular-nums"
-							style={{
-								fontFamily: font + ', monospace',
-								color,
-								textShadow: shadow
-									? '0 0.04em 0.12em #000c, 0 0 0.04em #0009'
-									: 'none',
-							}}
+							className="flex h-28 flex-col items-center justify-center rounded-lg bg-zinc-700 text-6xl leading-[1.08] font-bold tabular-nums"
+							style={{fontFamily: font + ', monospace', color, textShadow}}
 						>
 							{getTimeString(12.348, decimals)}
+							{(showAo5 || showAo12) && (
+								<div
+									className="flex gap-[1em] text-base leading-[1.2]"
+									style={{textShadow}}
+								>
+									{showAo5 && <span>ao5 {getTimeString(12.674, decimals)}</span>}
+									{showAo12 && (
+										<span>ao12 {getTimeString(13.152, decimals)}</span>
+									)}
+								</div>
+							)}
 						</div>
 						<label className="flex items-center justify-between font-medium">
 							Enable in this browser
@@ -85,6 +91,8 @@ export default function StreamSettings() {
 										['shadow', 'Text shadow'],
 										['inspection', 'Show inspection countdown'],
 										['keepResult', 'Keep the last result on screen'],
+										['showAo5', 'Show ao5'],
+										['showAo12', 'Show ao12'],
 									] as const
 								).map(([key, label]) => (
 									<label key={key} className="flex items-center justify-between">
