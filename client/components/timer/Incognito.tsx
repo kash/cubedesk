@@ -1,11 +1,9 @@
 import {setGeneral} from '@/actions/general';
-import {displayTimerAlert} from '@/components/timer/helpers/notification';
 import {setTimerParams} from '@/components/timer/helpers/params';
 import {getSetting} from '@/db/settings/query';
 import {RootState} from '@/reducers/reducers';
 import {Solve} from '@/types/solve';
 import {GeneralAllParams, useGeneral} from '@/util/hooks/useGeneral';
-import {Ghost} from 'phosphor-react';
 import {useStore} from 'react-redux';
 
 export function useIncognito(savedEventType: string) {
@@ -33,13 +31,6 @@ export function useIncognito(savedEventType: string) {
 			editScramble: false,
 			previousScramble: undefined,
 		});
-		if (!session) {
-			displayTimerAlert({
-				icon: Ghost,
-				text: 'Practice solves stay out of your stats and disappear on exit or refresh.',
-				duration: 4500,
-			});
-		}
 	}
 
 	function updateSolves(update: (solves: Solve[]) => Solve[]) {

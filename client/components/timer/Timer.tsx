@@ -366,8 +366,9 @@ export default function Timer(props: TimerProps) {
 			className={clsx(
 				'text-text relative mx-auto box-border flex flex-col justify-end pb-[calc(10px_+_env(safe-area-inset-bottom))]',
 				props.onToggleIncognito && 'bg-background',
+				incognito && 'overflow-hidden rounded-[20px] border-white max-sm:rounded-2xl',
 				incognito &&
-					'overflow-hidden rounded-[20px] border-[6px] border-white max-sm:rounded-2xl max-sm:border-4',
+					(mobileMode || shortLandscape ? 'border-[6px] max-sm:border-4' : 'border-8'),
 				showMobileNav
 					? 'h-[calc(100vh_-_55px)] supports-[height:100dvh]:h-[calc(100dvh_-_55px)]'
 					: 'h-screen supports-[height:100dvh]:h-dvh',
@@ -381,7 +382,7 @@ export default function Timer(props: TimerProps) {
 							ref={bottomLayout.gridRef}
 							className={clsx(
 								'z-10 box-border grid w-full gap-[15px]',
-								incognito ? 'h-[calc(100dvh_-_67px)]' : 'h-[calc(100vh_-_55px)]',
+								incognito ? 'h-[calc(100%_-_45px)]' : 'h-[calc(100vh_-_55px)]',
 								context.focusMode && !mobileMode
 									? '!grid-cols-[1fr] !grid-rows-none'
 									: mobileManualEntry
