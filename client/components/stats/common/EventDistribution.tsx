@@ -1,17 +1,13 @@
-import {fetchAllEventTypesSolved} from '@/db/solves/query';
+import {useStatsContext} from '@/components/stats/Stats';
 import {getEventTypeInfoById} from '@/util/cubes/util';
-import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {Cube} from 'phosphor-react';
-import React, {useMemo} from 'react';
+import React from 'react';
 import {PieChart} from 'react-minimal-pie-chart';
 
 const COLORS = ['#83cbb6', '#91b6e8', '#e8ba7c', '#c3a0de', '#e69baf', '#87cbd5', '#acbc8d'];
 
 export default function EventDistribution() {
-	const solveUpdate = useSolveDb();
-	// The local solve database is mutable; its revision invalidates this query.
-	// eslint-disable-next-line react-hooks/exhaustive-deps
-	const eventTypes = useMemo(() => fetchAllEventTypesSolved(), [solveUpdate]);
+	const {eventTypes} = useStatsContext();
 	const data = eventTypes.map((ct, index) => ({
 		title: getEventTypeInfoById(ct.event_type)?.name ?? ct.event_type,
 		value: ct.count,

@@ -29,7 +29,6 @@ interface Props {
 	reverseOrder?: boolean;
 	hotKeysEnabled?: boolean;
 	listClassName?: string;
-	showDetails?: boolean;
 }
 
 // TODO NOW hotkeys for History
@@ -75,8 +74,6 @@ export default function History(props: Props) {
 				disabled={disabled || !!props.publicUser}
 				key={'id' in solve ? solve.id : solveIndex}
 				index={displayIndex}
-				showDetails={props.showDetails}
-				showScramble={props.showDetails && solves.length > 1}
 				solve={solve}
 			/>
 		);

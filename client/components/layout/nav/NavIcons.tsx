@@ -130,19 +130,6 @@ export function SolvesIcon(props: NavIconProps) {
 	);
 }
 
-export function SessionsIcon({selected}: NavIconProps) {
-	return (
-		<NavIcon
-			selected={selected}
-			frame={
-				<path d="M3 9.5V8.2C3 5.45 4.65 3.85 7.45 3.85H9.5c1.3 0 1.86.32 2.74 1.22l1.37 1.4H18c3.25 0 5 1.67 5 4.94v5.2c0 3.65-1.95 5.6-5.6 5.6H8.6c-3.65 0-5.6-1.95-5.6-5.6Z" />
-			}
-		>
-			<path d={selected ? 'M2 10.5h22' : 'M3.05 10.5h19.9'} />
-		</NavIcon>
-	);
-}
-
 export function SettingsIcon(props: NavIconProps) {
 	return (
 		<NavIcon {...props}>

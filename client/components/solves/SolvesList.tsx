@@ -2,24 +2,26 @@ import Empty from '@/components/common/Empty';
 import EventPicker from '@/components/common/EventPicker';
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import {ActionMenuOption} from '@/components/common/inputs/ActionMenu';
-import Loading from '@/components/common/Loading';
 import PageTitle from '@/components/common/PageTitle';
 import ResultCount from '@/components/common/ResultCount';
 import HistoryDialog from '@/components/modules/history/HistoryDialog';
+import ManageSessionsDialog from '@/components/sessions/ManageSessionsDialog';
+import SessionFilter from '@/components/sessions/SessionFilter';
 import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import BulkActions from '@/components/solves/bulk-actions/BulkActions';
 import SolveListRow from '@/components/solves/SolveListRow';
 import {Button} from '@/components/ui/button';
 import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
-import {fetchSolveCount, fetchSolves, FilterSolvesOptions, SolveFetchOptions} from '@/db/solves/query';
+import {fetchSessionById, getSessionEvents} from '@/db/sessions/query';
+import {fetchSolveCount, fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
 import {Solve} from '@/types/solve';
 import {EventType} from '@/util/cubes/event_types';
 import {useMe} from '@/util/hooks/useMe';
+import {useSessionDb} from '@/util/hooks/useSessionDb';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
-import {stableStringify} from '@/util/stable_stringify';
 import {numberWithCommas} from '@/util/strings/util';
-import {Funnel, Share, SortAscending, SortDescending} from 'phosphor-react';
-import React, {ReactNode, useEffect, useState} from 'react';
+import {Folders, Funnel, Share, SortAscending, SortDescending} from 'phosphor-react';
+import React, {ReactNode, useState} from 'react';
 
 const PAGE_SIZE = 25;
 
@@ -35,49 +37,38 @@ export default function SolvesList() {
 	const me = useMe();
 
 	const [eventType, setEventType] = useState('333');
-	const [page, setPage] = useState(0);
-	const [moreResults, setMoreResults] = useState(true);
-	const [totalResults, setTotalResults] = useState(0);
+	const [requestedPage, setPage] = useState(0);
+	const [managing, setManaging] = useState(false);
+	const [sessionId, setSessionId] = useState<string>();
 	const [sortBy, setSortBy] = useState<keyof Solve>('started_at');
 	const [sortInverse, setSortInverse] = useState(false);
-	const [solves, setSolves] = useState<Solve[]>([]);
 	const [filters, setFilters] = useState<FilterSolvesOptions>({});
-	const updateCount = useSolveDb();
-
+	useSolveDb();
+	useSessionDb();
+	const session = sessionId ? fetchSessionById(sessionId) : undefined;
+	const filter: FilterSolvesOptions = {
+		...filters,
+		from_timer: true,
+		event_type: eventType,
+		session_id: session?.id,
+	};
+	const totalResults = fetchSolveCount(filter);
+	const pageCount = Math.ceil(totalResults / PAGE_SIZE) || 1;
+	const page = Math.min(requestedPage, pageCount - 1);
+	const moreResults = page + 1 < pageCount;
+	const sort = {sortBy, sortInverse: !sortInverse};
+	const solves = fetchSolves(filter, {...sort, offset: page * PAGE_SIZE, limit: PAGE_SIZE});
 	const solveCountText = `${numberWithCommas(totalResults)} solve${totalResults === 1 ? '' : 's'}`;
 
-	useEffect(() => {
-		const list = fetchSolvesWithFilter();
-		const results = fetchSolveCount(getFinalFilter());
-		const moreResults = page * PAGE_SIZE < results - PAGE_SIZE;
-
-		setTotalResults(() => results);
-		setMoreResults(() => moreResults);
-		setSolves(() => list);
-	}, [updateCount, eventType, stableStringify(filters), page, sortBy, sortInverse, eventType]);
-
-	function fetchSolvesWithFilter(removeLimit: boolean = false) {
-		const finalFilter = getFinalFilter();
-
-		const options: SolveFetchOptions = {
-			sortBy,
-			sortInverse: !sortInverse,
-		};
-
-		if (!removeLimit) {
-			options.offset = page * PAGE_SIZE;
-			options.limit = PAGE_SIZE;
+	function changeSession(id?: string) {
+		setPage(0);
+		setSessionId(id);
+		const selected = id && fetchSessionById(id);
+		if (!selected) return;
+		const events = getSessionEvents(selected);
+		if (events.length && !events.some((event) => event.id === eventType)) {
+			setEventType(events[0].id);
 		}
-
-		return fetchSolves(finalFilter, options) as any;
-	}
-
-	function getFinalFilter(): FilterSolvesOptions {
-		return {
-			...filters,
-			from_timer: true,
-			event_type: eventType,
-		};
 	}
 
 	function nextPage() {
@@ -122,7 +113,7 @@ export default function SolvesList() {
 	}
 
 	function viewAsText() {
-		const list = fetchSolvesWithFilter(true);
+		const list = fetchSolves(filter, sort);
 
 		const byUser = me ? ` by ${me?.username}` : '';
 
@@ -152,7 +143,7 @@ export default function SolvesList() {
 	}
 
 	let body: ReactNode;
-	if (solves && solves.length) {
+	if (solves.length) {
 		body = (
 			<div className="border-tmo-module/15 divide-tmo-module/15 divide-y overflow-hidden rounded-[5px] border">
 				{solves.map((solve) => (
@@ -160,10 +151,8 @@ export default function SolvesList() {
 				))}
 			</div>
 		);
-	} else if (solves && !solves.length) {
-		body = <Empty text="Could not find any solves" />;
 	} else {
-		body = <Loading />;
+		body = <Empty text="Could not find any solves" />;
 	}
 
 	const filterCount = Object.keys(filters).length;
@@ -177,7 +166,18 @@ export default function SolvesList() {
 		<>
 			<>
 				<div ref={dialogFallbackRef} tabIndex={-1}>
-					<PageTitle pageName="Solves" />
+					<PageTitle
+						pageName="Solves"
+						actions={
+							me && (
+								<Button variant="outline" onClick={() => setManaging(true)}>
+									<Folders />
+									Manage Sessions
+								</Button>
+							)
+						}
+					/>
+					<ManageSessionsDialog open={managing} onOpenChange={setManaging} />
 
 					<div className="container mx-auto flex max-w-2xl flex-col gap-2">
 						<div className="container mb-2 flex flex-row flex-wrap items-center gap-2">
@@ -188,6 +188,7 @@ export default function SolvesList() {
 								value={eventType}
 								onChange={changeEventType}
 							/>
+							{me && <SessionFilter value={session?.id} onChange={changeSession} />}
 							<ActionMenu
 								openLeft
 								preventCloseOnInnerClick
@@ -256,7 +257,7 @@ export default function SolvesList() {
 							</Button>
 							<div className="ml-auto flex items-center gap-3">
 								<ResultCount value={solveCountText} />
-								<BulkActions filter={getFinalFilter()} />
+								<BulkActions filter={filter} />
 							</div>
 						</div>
 						<div className="flex w-full flex-col">{body}</div>
@@ -269,7 +270,7 @@ export default function SolvesList() {
 								{'Prev'}
 							</Button>
 							<span className="text-text text-center">
-								Page {page + 1} of {Math.ceil(totalResults / 25) || 1}
+								Page {page + 1} of {pageCount}
 							</span>
 							<Button
 								variant={moreResults ? 'default' : 'secondary'}

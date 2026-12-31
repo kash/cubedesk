@@ -37,9 +37,11 @@ export default function AllStats() {
 			>
 				<SubStats />
 			</StatSection>
-			<StatSection title="Community" description="Your results beyond the timer">
-				<AllStatsCommunity />
-			</StatSection>
+			{!filterOptions.session_id && (
+				<StatSection title="Community" description="Your results beyond the timer">
+					<AllStatsCommunity />
+				</StatSection>
+			)}
 		</div>
 	);
 }

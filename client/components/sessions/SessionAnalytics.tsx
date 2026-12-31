@@ -47,7 +47,7 @@ export default function SessionAnalytics({filterOptions}: {filterOptions: Filter
 	if (progress.length < 2) return null;
 
 	return (
-		<section className="sessions-analytics" aria-label="Session charts">
+		<section className="@container/detail" aria-label="Session charts">
 			<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
 				<ToggleGroup
 					type="single"
@@ -101,7 +101,7 @@ export default function SessionAnalytics({filterOptions}: {filterOptions: Filter
 					</Select>
 				)}
 			</div>
-			<div className="sessions-chart">
+			<div className="stats-chart min-w-0 text-[#83cbb6] tabular-nums [&_svg]:block [&_svg]:overflow-visible [&_text]:text-[11px] [&_text:not(.fill-text)]:fill-(--stats-muted)">
 				<ParentSize>
 					{({width, height}) =>
 						chart === 'times' ? (
@@ -190,7 +190,7 @@ function Trend({data, width, height}: ChartSize & {data: ReturnType<typeof getCh
 						x2={right}
 						y1={y(value)}
 						y2={y(value)}
-						stroke="var(--sessions-border)"
+						stroke="var(--stats-border)"
 						strokeDasharray="3 5"
 					/>
 					<text x={left - 10} y={y(value) + 4} textAnchor="end">
@@ -290,7 +290,7 @@ function Distribution({buckets, width, height}: ChartSize & {buckets: Bucket[]})
 			role="img"
 			aria-label="Time distribution of completed solves"
 		>
-			<line x2={width} y1={bottom} y2={bottom} stroke="var(--sessions-border)" />
+			<line x2={width} y1={bottom} y2={bottom} stroke="var(--stats-border)" />
 			{buckets.map((bucket, index) => {
 				const barHeight = (bucket.count / max) * (bottom - 20);
 				const middle = (index + 0.5) * slot;

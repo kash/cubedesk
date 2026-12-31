@@ -1,7 +1,6 @@
 import NumberBlock from '@/components/stats/common/NumberBlock';
 import StatsGrid from '@/components/stats/common/StatsGrid';
 import {useStatsContext} from '@/components/stats/Stats';
-import {fetchAllEventTypesSolved} from '@/db/solves/query';
 import {getTotalSolveCount, getTotalSolveTime} from '@/db/solves/stats/count';
 import {EventType} from '@/util/cubes/event_types';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -15,11 +14,7 @@ export default function AllStatsFeatured() {
 
 	const solveUpdate = useSolveDb();
 
-	const eventTypes = useMemo(() => {
-		return fetchAllEventTypesSolved();
-		// The local solve database is mutable; its revision invalidates this query.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [solveUpdate]);
+	const {eventTypes} = context;
 
 	let topEventType: EventType | undefined;
 	if (eventTypes.length) {

@@ -119,10 +119,6 @@ const RecapShared = lazyPage(
 	() => import('@/components/recap/RecapShared'),
 	'client/components/recap/RecapShared',
 );
-const Sessions = lazyPage(
-	() => import('@/components/sessions/Sessions'),
-	'client/components/sessions/Sessions',
-);
 const Appearance = lazyPage(
 	() => import('@/components/settings/appearance/Appearance'),
 	'client/components/settings/appearance/Appearance',
@@ -244,7 +240,6 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route('/signup', null, App, LoginWrapper, false, true, false, true),
 	route('/login', null, App, LoginWrapper, false, true, false, true),
 	noIndex(route('/forgot', null, App, LoginWrapper, false, true, false, true)),
-	noIndex(route('/sessions', null, App, Sessions, false)),
 	noIndex(route('/solves', null, App, Solves, false)),
 	noIndex(route('/stats', null, App, Stats, false)),
 	noIndex(route('/force-log-out', null, App, ForceSignOut, false, true, false, true)),
@@ -322,6 +317,7 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route('/oauth/:integrationType', null, App, OAuthService, true, true, false, true),
 
 	// Redirects
+	routeRedirect('/sessions', '/solves', 301),
 	routeRedirect('/trainer', '/trainer/333/OLL', 301),
 	routeRedirect('/trainer/public-trainers', '/trainer/333/OLL', 301),
 	routeRedirect('/trainer-3_oll', '/trainer/333/OLL', 301),

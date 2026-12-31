@@ -13,6 +13,7 @@ export interface ComboboxProps {
 	label: string;
 	text?: string;
 	placeholder?: string;
+	footerAction?: {label: React.ReactNode; onSelect: () => void};
 	disabled?: boolean;
 	triggerProps?: React.ComponentProps<'button'>;
 	align?: 'start' | 'center' | 'end';
@@ -26,6 +27,7 @@ export function Combobox({
 	label,
 	text,
 	placeholder = 'Select option',
+	footerAction,
 	disabled,
 	triggerProps,
 	align = 'start',
@@ -33,7 +35,7 @@ export function Combobox({
 }: ComboboxProps) {
 	const [open, setOpen] = React.useState(false);
 
-	if (!searchable) {
+	if (!searchable && !footerAction) {
 		const displayText =
 			text || options.find((option) => option.value === value)?.text || placeholder;
 		return (
@@ -49,7 +51,11 @@ export function Combobox({
 				</SelectTrigger>
 				<SelectContent align={align}>
 					{options.map((option) => (
-						<SelectItem key={option.value} value={option.value} disabled={option.disabled}>
+						<SelectItem
+							key={option.value}
+							value={option.value}
+							disabled={option.disabled}
+						>
 							{option.text}
 						</SelectItem>
 					))}
@@ -84,12 +90,12 @@ export function Combobox({
 			</PopoverTrigger>
 			<PopoverContent
 				align={align}
-				className="w-[max(16rem,var(--radix-popover-trigger-width))] p-0"
+				className="flex max-h-(--radix-popover-content-available-height) w-[max(16rem,var(--radix-popover-trigger-width))] flex-col p-0"
 				onClick={(event) => event.stopPropagation()}
 			>
-				<Command label={label}>
-					<CommandInput placeholder={`Search ${label.toLowerCase()}…`} />
-					<CommandList className="max-h-[min(18rem,calc(var(--radix-popover-content-available-height)-3rem))]">
+				<Command label={label} tabIndex={searchable ? undefined : 0}>
+					{searchable && <CommandInput placeholder={`Search ${label.toLowerCase()}…`} />}
+					<CommandList>
 						<CommandEmpty>No results found.</CommandEmpty>
 						{options.map((option) => (
 							<CommandItem
@@ -110,6 +116,20 @@ export function Combobox({
 						))}
 					</CommandList>
 				</Command>
+				{footerAction && (
+					<div className="border-tmo-module/15 shrink-0 border-t p-1">
+						<Button
+							variant="ghost"
+							className="w-full justify-start px-2"
+							onClick={() => {
+								setOpen(false);
+								footerAction.onSelect();
+							}}
+						>
+							{footerAction.label}
+						</Button>
+					</div>
+				)}
 			</PopoverContent>
 		</Popover>
 	);

@@ -115,7 +115,7 @@ export default function ReviewImport({
 				return;
 			}
 			await clearLocalData();
-			window.location.href = '/sessions';
+			window.location.href = '/solves';
 		} catch (e) {
 			if (
 				e instanceof TRPCClientError &&
