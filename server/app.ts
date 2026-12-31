@@ -156,7 +156,7 @@ function createServer() {
 			router: appRouter,
 			createContext: createTRPCContext,
 			responseMeta({paths, type, errors}) {
-				// The trainer catalog is the same for everyone and rarely changes. The client requests it on its own
+				// The algorithm catalog is the same for everyone and rarely changes. The client requests it on its own
 				// (unbatched) so the URL is stable and the browser can reuse it.
 				if (
 					type === 'query' &&

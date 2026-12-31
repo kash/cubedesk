@@ -79,7 +79,7 @@ export async function initAppData(
 		initSolvesAndSessions(me),
 	];
 
-	// Not needed to show the app, so loaded in the background. Trainer data loads when something first needs it.
+	// Not needed to show the app, so loaded in the background. Algorithm data loads when something first needs it.
 	if (isOnline()) {
 		getAllFriends(dispatch).catch((error) => {
 			console.error('Could not load friends', error);

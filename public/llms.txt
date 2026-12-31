@@ -19,11 +19,11 @@ Built-in events include 2x2 through 7x7, 3x3 one-handed and blindfolded, Megamin
 
 ## Practice algorithms
 
-Choose a set, then drill one case, the full set, or just your favorites. CubeDesk generates scrambles for the cases you select. You can also create custom trainers.
+Choose a set in [Algorithms](https://www.cubedesk.io/algorithms), then drill one case, the full set, or just your favorites. CubeDesk generates scrambles for the cases you select. You can also create custom cases.
 
-- [3x3 OLL](https://www.cubedesk.io/trainer/333/OLL): Orient the last layer so its top stickers face up.
-- [3x3 PLL](https://www.cubedesk.io/trainer/333/PLL): Move the oriented last-layer pieces into their correct positions.
-- [2x2 CLL](https://www.cubedesk.io/trainer/222/CLL): Solve the last layer in one algorithm after completing the first layer.
+- [3x3 OLL](https://www.cubedesk.io/algorithms/333/OLL): Orient the last layer so its top stickers face up.
+- [3x3 PLL](https://www.cubedesk.io/algorithms/333/PLL): Move the oriented last-layer pieces into their correct positions.
+- [2x2 CLL](https://www.cubedesk.io/algorithms/222/CLL): Solve the last layer in one algorithm after completing the first layer.
 
 ## Connect a smart cube or timer
 
@@ -61,7 +61,7 @@ Solve the physical cube, open the menu next to Connect, and choose Mark as solve
 
 ### Can I use CubeDesk offline?
 
-CubeDesk needs an internet connection. See [CubeDesk vs csTimer](https://www.cubedesk.io/cubedesk-vs-cstimer) for differences in offline use, storage, and training tools.
+CubeDesk needs an internet connection. See [CubeDesk vs csTimer](https://www.cubedesk.io/cubedesk-vs-cstimer) for differences in offline use, storage, and algorithm drills.
 
 ## Help and project information
 

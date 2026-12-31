@@ -45,8 +45,8 @@ export default function Terms() {
 
 			<DocHeading id="your-content">Your content</DocHeading>
 			<DocParagraph>
-				You own the solves, profile details, images, messages, trainers, and anything else
-				you add to CubeDesk (&quot;your content&quot;). You give us a worldwide,
+				You own the solves, profile details, images, messages, custom cases, and anything
+				else you add to CubeDesk (&quot;your content&quot;). You give us a worldwide,
 				royalty-free license to store, display, and share your content as needed to run
 				CubeDesk, for example to show your public profile, leaderboard entries, and shared
 				solves. This license ends when you delete the content or your account, except for

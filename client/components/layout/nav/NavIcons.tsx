@@ -103,7 +103,7 @@ export function CommunityIcon(props: NavIconProps) {
 	);
 }
 
-export function TrainerIcon(props: NavIconProps) {
+export function AlgorithmsIcon(props: NavIconProps) {
 	return (
 		<NavIcon {...props}>
 			<g fill="currentColor" stroke="none">

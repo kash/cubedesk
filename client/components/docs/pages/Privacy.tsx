@@ -33,8 +33,8 @@ export default function Privacy() {
 			<DocSubheading>When you use CubeDesk</DocSubheading>
 			<DocList>
 				<li>
-					Your solves, sessions, scrambles, settings, custom trainers, and anything else
-					you save in the timer.
+					Your solves, sessions, scrambles, settings, custom cases, and anything else you
+					save in the timer.
 				</li>
 				<li>
 					Profile details you choose to add: a bio, profile picture, header image, cubing
@@ -141,7 +141,7 @@ export default function Privacy() {
 					Solves you share with a link, including the time, scramble and any shared smart
 					cube analysis.
 				</li>
-				<li>Custom trainers you make public.</li>
+				<li>Custom cases you make public.</li>
 			</DocList>
 			<DocParagraph>
 				Your email address and IP address are never shown publicly. Only put information

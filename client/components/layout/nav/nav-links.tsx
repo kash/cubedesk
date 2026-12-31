@@ -1,6 +1,8 @@
 import type {ComponentType} from 'react';
 import {PLAY_PATH} from '@/components/play/helpers/links';
+import {ALGORITHMS_PATH} from '@/shared/algorithms/sets';
 import {
+	AlgorithmsIcon,
 	CommunityIcon,
 	type NavIconProps,
 	PlayIcon,
@@ -8,7 +10,6 @@ import {
 	SolvesIcon,
 	StatsIcon,
 	TimerIcon,
-	TrainerIcon,
 } from './NavIcons';
 
 export interface NavLinkProps {
@@ -46,10 +47,10 @@ export const NAV_LINKS: NavLinkProps[] = [
 		link: '/community/leaderboards',
 	},
 	{
-		name: 'Trainer',
-		icon: TrainerIcon,
-		match: /^\/trainer/,
-		link: '/trainer',
+		name: 'Algorithms',
+		icon: AlgorithmsIcon,
+		match: /^\/algorithms(?:\/|$)/,
+		link: ALGORITHMS_PATH,
 	},
 	{
 		name: 'Solves',

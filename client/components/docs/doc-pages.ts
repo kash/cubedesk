@@ -102,7 +102,7 @@ export const DOC_SECTIONS: DocSection[] = [
 				navTitle: 'CubeDesk vs csTimer',
 				title: "CubeDesk vs csTimer: Which Rubik's Cube Timer Should You Use?",
 				description:
-					'An honest comparison of CubeDesk and csTimer, two free speedcubing timers. Compare design, cloud sync, stats, algorithm trainers, 1v1 racing, smart cube support, puzzles, and offline use.',
+					'An honest comparison of CubeDesk and csTimer, two free speedcubing timers. Compare design, cloud sync, stats, algorithm drills, 1v1 racing, smart cube support, puzzles, and offline use.',
 				component: CubeDeskVsCsTimer,
 			},
 		],

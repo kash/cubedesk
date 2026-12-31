@@ -1,9 +1,9 @@
-import {CATALOG_ID} from '@/server/models/trainer/catalog';
+import {CATALOG_ID} from '@/server/models/algorithms/catalog';
 import {generateScramble} from '@/util/scramble/generate';
 import bcrypt from 'bcryptjs';
 import type {Prisma, PrismaClient} from '../generated/prisma/client';
+import {SEED_ALGORITHMS} from './seed-dev-algorithms';
 import {buildSeedData} from './seed-dev-data';
-import {SEED_TRAINER_ALGORITHMS} from './seed-dev-trainer';
 import {uuidV5} from './uuid_v5';
 
 // Every seeded account logs in with <username>@cubedesk.test and this password
@@ -34,7 +34,7 @@ export const SEED_USERS: SeedUser[] = [
 		elo: 1420,
 		games: 18,
 		profile: {
-			bio: 'Main dev account. Admin, with a full solve history, friends, 1v1 matches and trainers.',
+			bio: 'Main dev account. Admin, with a full solve history, friends, 1v1 matches and algorithm drills.',
 			three_method: 'CFOP',
 			main_three_cube: 'GAN 12 ui',
 			three_goal: 'Sub 15',
@@ -636,17 +636,17 @@ export async function buildWorldSeed(now: Date) {
 	}
 
 	// Trainer history, favorites and an override on the seeded PLLs
-	const pllIds = SEED_TRAINER_ALGORITHMS.filter((algorithm) => algorithm.algo_type === 'PLL').map(
+	const pllIds = SEED_ALGORITHMS.filter((algorithm) => algorithm.algo_type === 'PLL').map(
 		(algorithm) => algorithm.id,
 	);
-	const trainerFavorites: Prisma.TrainerFavoriteCreateManyInput[] = pllIds
+	const algorithmFavorites: Prisma.AlgorithmFavoriteCreateManyInput[] = pllIds
 		.slice(0, 3)
 		.map((cubeKey) => ({
 			id: id(`trainer-favorite:agent:${cubeKey}`),
 			user_id: agent,
 			cube_key: cubeKey,
 		}));
-	const uPerm = SEED_TRAINER_ALGORITHMS.find((algorithm) => algorithm.id === '333_pll_1')!;
+	const uPerm = SEED_ALGORITHMS.find((algorithm) => algorithm.id === '333_pll_1')!;
 	const algorithmOverrides: Prisma.AlgorithmOverrideCreateManyInput[] = [
 		{
 			id: id(`algorithm-override:agent:${uPerm.id}`),
@@ -680,7 +680,7 @@ export async function buildWorldSeed(now: Date) {
 			.split('')
 			.map((c) => (c === 'x' ? '#000000' : '#3F464F'))
 			.join(',');
-	const customTrainers: Prisma.CustomTrainerCreateManyInput[] = [];
+	const customAlgorithms: Prisma.CustomAlgorithmCreateManyInput[] = [];
 	for (const [key, owner, name, solution, pattern] of [
 		['sune', 'agent', 'Sune variations', "R U R' U R U2 R'", 'x.....xx...xx.x.x..x.'],
 		['eg', 'agent', 'EG-1 practice', "R U' R' F R' F' R", ''],
@@ -694,7 +694,7 @@ export async function buildWorldSeed(now: Date) {
 		['wv', 'bob', 'Winter variation', "R U R'", '..x..x...x.x...x..x..'],
 		['oh', 'heidi', 'OH-friendly OLLs', "R U2 R2 F R F' U2 R' F R F'", 'x...x.xx.x..x.xx.x...'],
 	] as const) {
-		customTrainers.push({
+		customAlgorithms.push({
 			id: id(`custom-trainer:${key}`),
 			key: id(`custom-trainer:${key}`),
 			user_id: userId(owner),
@@ -709,9 +709,9 @@ export async function buildWorldSeed(now: Date) {
 		});
 	}
 	// Agent downloaded Alice's trainer
-	const source = customTrainers.find((trainer) => trainer.id === id('custom-trainer:coll'))!;
+	const source = customAlgorithms.find((algorithm) => algorithm.id === id('custom-trainer:coll'))!;
 	const copyId = id('custom-trainer:coll:agent-copy');
-	customTrainers.push({
+	customAlgorithms.push({
 		...source,
 		id: copyId,
 		key: copyId,
@@ -847,8 +847,8 @@ export async function buildWorldSeed(now: Date) {
 		notifications,
 		reports,
 		banLogs,
-		customTrainers,
-		trainerFavorites,
+		customAlgorithms,
+		algorithmFavorites,
 		algorithmOverrides,
 		badgeTypes,
 		badges,
@@ -916,22 +916,22 @@ export async function seedWorld(prisma: PrismaClient, now = new Date()) {
 			);
 			await tx.report.createMany({data: data.reports, ...opts});
 			await tx.banLog.createMany({data: data.banLogs, ...opts});
-			await insert('custom trainers', () =>
-				tx.customTrainer.createMany({data: data.customTrainers, ...opts}),
+			await insert('custom cases', () =>
+				tx.customAlgorithm.createMany({data: data.customAlgorithms, ...opts}),
 			);
-			// A sample catalog only while it's empty, so imports and edits at /admin/trainer survive reseeding
-			const catalog = await tx.trainerCatalogState.findUnique({where: {id: CATALOG_ID}});
+			// A sample catalog only while it's empty, so imports and edits at /admin/algorithms survive reseeding
+			const catalog = await tx.algorithmCatalogState.findUnique({where: {id: CATALOG_ID}});
 			if (!catalog?.initialized_at) {
-				await insert('trainer algorithms', () =>
-					tx.trainerAlgorithm.createMany({data: SEED_TRAINER_ALGORITHMS, ...opts}),
+				await insert('algorithms', () =>
+					tx.algorithm.createMany({data: SEED_ALGORITHMS, ...opts}),
 				);
-				await tx.trainerCatalogState.upsert({
+				await tx.algorithmCatalogState.upsert({
 					where: {id: CATALOG_ID},
 					create: {id: CATALOG_ID, initialized_at: now, revision: 1},
 					update: {initialized_at: now, revision: {increment: 1}},
 				});
 			}
-			await tx.trainerFavorite.createMany({data: data.trainerFavorites, ...opts});
+			await tx.algorithmFavorite.createMany({data: data.algorithmFavorites, ...opts});
 			await tx.algorithmOverride.createMany({data: data.algorithmOverrides, ...opts});
 			await tx.badgeType.createMany({data: data.badgeTypes, ...opts});
 			await tx.badge.createMany({data: data.badges, ...opts});

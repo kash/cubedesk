@@ -1,7 +1,7 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import {SmartTimingSource} from '@/generated/prisma/enums';
 import {prepareSmartSolve} from '@/server/util/solve/solve_method';
-import {trainerAlgorithmSchema} from '@/shared/trainer/catalog';
+import {algorithmSchema} from '@/shared/algorithms/catalog';
 import {TRPCError} from '@trpc/server';
 import {randomUUID} from 'crypto';
 import {z} from 'zod';
@@ -15,7 +15,7 @@ export const demoImportInput = z
 					id: z.uuid(),
 					raw_time: z.number().nonnegative(),
 					event_type: z.string().min(1),
-					trainer_name: trainerAlgorithmSchema.shape.id.nullish(),
+					trainer_name: algorithmSchema.shape.id.nullish(),
 					training_session_id: z.uuid().nullish(),
 					scramble: z.string(),
 					started_at: timestamp,
@@ -41,7 +41,7 @@ export const demoImportInput = z
 	.refine(
 		({solves}) => solves.every((solve) => !!solve.trainer_name === !!solve.training_session_id),
 		{
-			message: 'Trainer solves require a case and a training session',
+			message: 'Drill solves require a case and a drill session',
 		},
 	)
 	.refine(

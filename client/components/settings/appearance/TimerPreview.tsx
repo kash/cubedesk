@@ -521,7 +521,7 @@ function ModuleSkeleton({moduleType}: {moduleType: TimerModuleType}) {
 					))}
 				</div>
 			);
-		case TimerModuleType.TRAINER_ALGO:
+		case TimerModuleType.ALGORITHM_CASE:
 		case TimerModuleType.CHAT:
 		case TimerModuleType.NONE:
 			return null;

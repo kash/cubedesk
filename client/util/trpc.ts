@@ -27,8 +27,8 @@ function getFetch(): FetchType {
 }
 
 // Sent as requests of their own rather than batched: a batch's response waits for its slowest call, so the full solve
-// list would hold up every small query sent alongside it. The trainer catalog needs a stable URL to be HTTP cached.
-const UNBATCHED_PATHS = new Set(['solve.list', 'trainer.algorithms', 'moderationAccess.issue']);
+// list would hold up every small query sent alongside it. The algorithm catalog needs a stable URL to be HTTP cached.
+const UNBATCHED_PATHS = new Set(['solve.list', 'algorithms.catalog', 'moderationAccess.issue']);
 
 export const trpc = createTRPCClient<AppRouter>({
 	links: [

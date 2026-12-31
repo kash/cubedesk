@@ -12,7 +12,6 @@ export function useSettings<T extends keyof AllSettings>(key: T): AllSettings[T]
 				setChangeCounter((count) => count + 1);
 			}
 		},
-		[key],
 	);
 
 	return value;

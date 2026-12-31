@@ -1,6 +1,6 @@
 import {routes} from '@/components/layout/Routes';
 import {getPrisma} from '@/server/database';
-import {fetchTrainerAlgorithms} from '@/server/models/trainer/fetch';
+import {fetchAlgorithms} from '@/server/models/algorithms/fetch';
 import {invalidateCloudFrontCache} from '@/server/services/cloudfront';
 import {logger} from '@/server/services/logger';
 import {
@@ -11,7 +11,7 @@ import {
 	setKeyInRedis,
 } from '@/server/services/redis';
 import {deleteObject, listObjectKeys, uploadObject} from '@/server/services/storage';
-import {getTrainerSets} from '@/shared/trainer/sets';
+import {getAlgorithmSets} from '@/shared/algorithms/sets';
 import {basename} from 'node:path';
 import process from 'process';
 
@@ -133,7 +133,7 @@ export async function getSiteSitemapXml() {
 		});
 	}
 
-	for (const {path} of getTrainerSets(await fetchTrainerAlgorithms())) {
+	for (const {path} of getAlgorithmSets(await fetchAlgorithms())) {
 		urls.push({location: `${baseUri}${path}`, priority: 0.9});
 	}
 

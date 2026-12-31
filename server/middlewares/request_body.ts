@@ -1,7 +1,7 @@
 import type {NextFunction, Request, Response} from 'express';
 import {getMe} from '@/server/util/auth';
+import {MAX_CSV_BYTES} from '@/shared/algorithms/catalog';
 import {MAX_IMAGE_BASE64_LENGTH} from '@/shared/request_limits';
-import {MAX_CSV_BYTES} from '@/shared/trainer/catalog';
 import {TRPCError} from '@trpc/server';
 import {getHTTPStatusCodeFromError} from '@trpc/server/http';
 import {TRPC_ERROR_CODES_BY_KEY} from '@trpc/server/rpc';

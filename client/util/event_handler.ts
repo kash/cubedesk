@@ -1,6 +1,6 @@
 import type {SolveSyncState} from '@/db/persist/sync-status';
+import {AlgorithmWithProgress} from '@/db/algorithms/init';
 import {SettingValue} from '@/db/settings/init';
-import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
 import {useEffect, useRef} from 'react';
@@ -17,8 +17,8 @@ export interface ClientEvent {
 	sessionsDbUpdatedEvent: Session;
 	solveDbUpdatedEvent: Solve;
 	settingsDbUpdatedEvent: SettingValue;
-	trainerDbUpdatedEvent: Partial<TrainerAlgorithmExtended> | null;
-	trainerDbDeletedEvent: Partial<TrainerAlgorithmExtended> | null;
+	algorithmDbUpdatedEvent: Partial<AlgorithmWithProgress> | null;
+	algorithmDbDeletedEvent: Partial<AlgorithmWithProgress> | null;
 	singlePbEvent: string; // Event type
 	avgPbEvent: string; // Event type
 	singleAndAvgPbEvent: string; // Event type
@@ -53,8 +53,7 @@ export function emitEvent<T extends keyof ClientEvent>(name: T, payload?: Client
 
 export function useEventListener<T extends keyof ClientEvent>(
 	eventName: T,
-	handler: (data: ClientEvent[T]) => void,
-	deps: any[] = []
+	handler: (data: ClientEvent[T]) => void
 ) {
 	const savedHandler = useRef<((data: ClientEvent[T]) => void) | undefined>(undefined);
 
@@ -70,5 +69,5 @@ export function useEventListener<T extends keyof ClientEvent>(
 		return () => {
 			removeEventListener(eventName, eventListener);
 		};
-	}, [eventName, ...deps]);
+	}, [eventName]);
 }

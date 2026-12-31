@@ -1,6 +1,6 @@
 import type {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
-import {trainerExceptions} from '@/server/models/solve';
+import {drillExceptions} from '@/server/models/solve';
 import {
 	AdminUser,
 	adminUserSelect,
@@ -51,7 +51,7 @@ async function getUserForAdminSummary(userId: string): Promise<UserAccountSummar
 	});
 
 	const timerSolves = await getUserForAdminSolvesSummary(userId, {
-		OR: trainerExceptions,
+		OR: drillExceptions,
 	});
 
 	const matchSolves = await getUserForAdminSolvesSummary(userId, {

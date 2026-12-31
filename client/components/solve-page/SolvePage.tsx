@@ -31,7 +31,7 @@ export default function SolvePage() {
 			<Header
 				path={`/solve/${shareCode}`}
 				title={`${getTimeString(solve.time)} Solve for ${eventType} by ${user} | CubeDesk`}
-				description={`View the details of this ${time} ${eventType} solve by ${user}. CubeDesk is the most advanced speedcubing timer, analytics, and trainer application.`}
+				description={`View the details of this ${time} ${eventType} solve by ${user}. Use CubeDesk to time solves, analyze your stats, and drill algorithms.`}
 			/>
 			<div className="bg-module box-border w-full max-w-[600px] rounded-md px-5 py-[25px] lg:max-w-[900px] lg:px-10">
 				<SharedSolveInfo

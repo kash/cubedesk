@@ -1,10 +1,10 @@
+import AlgoVisual from '@/components/algorithms/AlgoVisual';
 import CopyText from '@/components/common/CopyText';
-import AlgoVisual from '@/components/trainer/AlgoVisual';
-import {TrainerAlgorithmExtended} from '@/db/trainer/init';
-import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
-import {getTrainerPath} from '@/shared/trainer/sets';
+import {AlgorithmWithProgress} from '@/db/algorithms/init';
+import {fetchAlgorithmById} from '@/db/algorithms/query';
+import {getAlgorithmPath} from '@/shared/algorithms/sets';
 import {cn} from '@/util/cn';
-import {useTrainerDb} from '@/util/hooks/useTrainerDb';
+import {useAlgorithmDb} from '@/util/hooks/useAlgorithmDb';
 import {Cube} from 'phosphor-react';
 import React, {memo} from 'react';
 import {Link} from 'react-router-dom';
@@ -34,7 +34,7 @@ function StepIcon({
 }: {
 	step: Step;
 	face?: string | null;
-	algorithm: TrainerAlgorithmExtended | null;
+	algorithm: AlgorithmWithProgress | null;
 }) {
 	if (step.slot) {
 		const [a, b] = step.slot;
@@ -103,7 +103,7 @@ export default memo(function StepComparison({
 	onSeek,
 	averages,
 }: Props) {
-	useTrainerDb();
+	useAlgorithmDb();
 	const max = Math.max(...steps.map((s) => s.total_time ?? 0), 0.01);
 	const copy = (
 		<CopyText
@@ -169,7 +169,7 @@ export default memo(function StepComparison({
 						const disabled = empty || s.end <= s.start;
 						const caseId = s.oll_case_key ?? s.pll_case_key;
 						const algorithm =
-							caseId && !s.skipped ? fetchTrainerAlgorithmById(caseId) : null;
+							caseId && !s.skipped ? fetchAlgorithmById(caseId) : null;
 						const label = (
 							<>
 								<StepIcon step={s} face={face} algorithm={algorithm} />
@@ -204,7 +204,7 @@ export default memo(function StepComparison({
 											labelClass,
 											'text-text relative z-10 w-fit max-w-full underline-offset-4 hover:underline focus-visible:underline',
 										)}
-										to={getTrainerPath(
+										to={getAlgorithmPath(
 											algorithm.event_type,
 											algorithm.algo_type,
 											algorithm.id,

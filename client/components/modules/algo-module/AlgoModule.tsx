@@ -1,34 +1,34 @@
-import AlgoVisual from '@/components/trainer/AlgoVisual';
-import Cube3D from '@/components/trainer/Cube3D';
-import CustomVisual from '@/components/trainer/CustomVisual';
-import LearningStateMenu from '@/components/trainer/trainer-algo/LearningStateMenu';
-import TrainerFavButton from '@/components/trainer/trainer-algo/TrainerFavButton';
-import {cleanTrainerAlgorithm} from '@/components/trainer/util/clean';
-import {getTrainerL2EDiagram} from '@/components/trainer/util/l2e';
-import {getTrainerPllDiagram} from '@/components/trainer/util/pll';
+import AlgorithmFavButton from '@/components/algorithms/algorithm-case/AlgorithmFavButton';
+import LearningStateMenu from '@/components/algorithms/algorithm-case/LearningStateMenu';
+import AlgoVisual from '@/components/algorithms/AlgoVisual';
+import Cube3D from '@/components/algorithms/Cube3D';
+import CustomVisual from '@/components/algorithms/CustomVisual';
+import {cleanAlgorithm} from '@/components/algorithms/util/clean';
+import {getAlgorithmL2EDiagram} from '@/components/algorithms/util/l2e';
+import {getAlgorithmPllDiagram} from '@/components/algorithms/util/pll';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
-import {TrainerAlgorithmExtended} from '@/db/trainer/init';
-import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
+import {AlgorithmWithProgress} from '@/db/algorithms/init';
+import {fetchAlgorithmById} from '@/db/algorithms/query';
 import {getEventTypeInfoById} from '@/util/cubes/util';
+import {useAlgorithmDb} from '@/util/hooks/useAlgorithmDb';
 import {useToggle} from '@/util/hooks/useToggle';
-import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import React, {useMemo} from 'react';
 
 interface Props {
-	algoExt: TrainerAlgorithmExtended;
+	algoExt: AlgorithmWithProgress;
 }
 
 export default function AlgoModule(props: Props) {
-	useTrainerDb();
-	const algoExt = fetchTrainerAlgorithmById(props.algoExt.id) ?? props.algoExt;
+	useAlgorithmDb();
+	const algoExt = fetchAlgorithmById(props.algoExt.id) ?? props.algoExt;
 
 	const [showSolution, toggleShowSolution] = useToggle(false);
 
-	const algo = cleanTrainerAlgorithm(algoExt);
+	const algo = cleanAlgorithm(algoExt);
 	const eventType = getEventTypeInfoById(algoExt.event_type);
-	const pllDiagram = useMemo(() => getTrainerPllDiagram(algoExt), [algoExt]);
-	const l2eDiagram = useMemo(() => getTrainerL2EDiagram(algoExt), [algoExt]);
+	const pllDiagram = useMemo(() => getAlgorithmPllDiagram(algoExt), [algoExt]);
+	const l2eDiagram = useMemo(() => getAlgorithmL2EDiagram(algoExt), [algoExt]);
 
 	return (
 		<>
@@ -70,7 +70,7 @@ export default function AlgoModule(props: Props) {
 					</div>
 
 					<div className="absolute bottom-0 left-0 flex flex-row items-center gap-2.5">
-						<TrainerFavButton algoExt={algoExt} />
+						<AlgorithmFavButton algoExt={algoExt} />
 						<Button
 							variant={showSolution ? 'default' : 'secondary'}
 							onClick={() => toggleShowSolution()}

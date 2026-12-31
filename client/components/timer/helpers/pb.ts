@@ -41,7 +41,6 @@ export function listenForPbEvents(context: ITimerContext) {
 			const eventType = getEventTypeInfoById(ct);
 			pbEventCallback(`New ${eventType?.name ?? ct} Single PB!`);
 		},
-		[context.eventType, ignorePbEvents],
 	);
 
 	useEventListener(
@@ -51,7 +50,6 @@ export function listenForPbEvents(context: ITimerContext) {
 			const eventType = getEventTypeInfoById(ct);
 			pbEventCallback(`New ${eventType?.name ?? ct} Average of 5 PB!`);
 		},
-		[context.eventType, ignorePbEvents],
 	);
 
 	useEventListener(
@@ -61,7 +59,6 @@ export function listenForPbEvents(context: ITimerContext) {
 			const eventType = getEventTypeInfoById(ct);
 			pbEventCallback(`New ${eventType?.name ?? ct} Single and Average of 5 PB!`);
 		},
-		[context.eventType, ignorePbEvents],
 	);
 }
 

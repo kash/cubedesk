@@ -55,13 +55,13 @@ export function adminMetricsRangeQueries(start: Date, end: Date) {
 			count(*) AS solves
 			FROM (SELECT bulk,
 				CASE WHEN NOT bulk THEN user_id END AS "userId",
-				NULLIF(training_session_id, '') AS session,
+				NULLIF(drill_session_id, '') AS session,
 				CASE WHEN bulk THEN NULL
 					WHEN match_id IS NOT NULL THEN '1v1'
-					WHEN NULLIF(trainer_name, '') IS NOT NULL
-						OR NULLIF(training_session_id, '') IS NOT NULL THEN 'trainer'
+					WHEN NULLIF(algorithm_id, '') IS NOT NULL
+						OR NULLIF(drill_session_id, '') IS NOT NULL THEN 'trainer'
 					WHEN from_timer THEN 'timer' ELSE 'other' END AS category
-				FROM bridge_solve WHERE source_solve_id IS NULL AND created_at >= ${start} AND created_at < ${end}) AS grouped
+				FROM solve WHERE source_solve_id IS NULL AND created_at >= ${start} AND created_at < ${end}) AS grouped
 			GROUP BY 1, 2, 3, 4`,
 		demos: Prisma.sql`SELECT NULLIF(demo_session_id, '') AS session, count(*) AS solves
 			FROM demo_solve WHERE created_at >= ${start} AND created_at < ${end}

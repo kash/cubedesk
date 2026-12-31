@@ -1,4 +1,4 @@
-import type {DemoTrainerSettings} from '@/db/trainer/init';
+import type {DemoAlgorithmSettings} from '@/db/algorithms/init';
 import {Session} from '@/types/session';
 import {Solve} from '@/types/solve';
 import Dexie, {type EntityTable} from 'dexie';
@@ -57,7 +57,7 @@ export class CubedeskDb extends Dexie {
 	pendingOps!: EntityTable<PendingOp, 'id'>;
 	pendingSolves!: Dexie.Table<PendingSolve, [string, string]>;
 	demoSolves!: EntityTable<Solve, 'id'>;
-	demoTrainerSettings!: EntityTable<DemoTrainerSettings, 'id'>;
+	demoTrainerSettings!: EntityTable<DemoAlgorithmSettings, 'id'>;
 
 	constructor() {
 		super('cubedesk');

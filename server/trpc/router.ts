@@ -1,11 +1,12 @@
 import {adminRouter} from '@/server/trpc/routers/admin';
-import {adminTrainerRouter} from '@/server/trpc/routers/admin_trainer';
+import {adminAlgorithmsRouter} from '@/server/trpc/routers/admin_algorithms';
+import {algorithmsRouter, legacyTrainerRouter} from '@/server/trpc/routers/algorithms';
 import {authRouter} from '@/server/trpc/routers/auth';
 import {badgeRouter} from '@/server/trpc/routers/badge';
 import {bulkActionsRouter} from '@/server/trpc/routers/bulk_actions';
 import {challengeRouter} from '@/server/trpc/routers/challenge';
+import {customAlgorithmRouter} from '@/server/trpc/routers/custom_algorithm';
 import {customEventTypeRouter} from '@/server/trpc/routers/custom_event_type';
-import {customTrainerRouter} from '@/server/trpc/routers/custom_trainer';
 import {dailyScrambleRouter} from '@/server/trpc/routers/daily_scramble';
 import {demoSolveRouter} from '@/server/trpc/routers/demo_solve';
 import {forgotPasswordRouter} from '@/server/trpc/routers/forgot_password';
@@ -28,14 +29,13 @@ import {solveRouter} from '@/server/trpc/routers/solve';
 import {statsRouter} from '@/server/trpc/routers/stats';
 import {syncRouter} from '@/server/trpc/routers/sync';
 import {timerBackgroundRouter} from '@/server/trpc/routers/timer_background';
-import {algorithmsRouter, trainerRouter} from '@/server/trpc/routers/trainer';
 import {userRouter} from '@/server/trpc/routers/user';
 import {router} from '@/server/trpc/trpc';
 
 export const appRouter = router({
 	imports: importsRouter,
-	adminTrainer: adminTrainerRouter,
-	adminAlgorithms: adminTrainerRouter,
+	adminTrainer: adminAlgorithmsRouter,
+	adminAlgorithms: adminAlgorithmsRouter,
 	auth: authRouter,
 	session: sessionRouter,
 	setting: settingRouter,
@@ -46,10 +46,10 @@ export const appRouter = router({
 	demoSolve: demoSolveRouter,
 	user: userRouter,
 	notificationPref: notificationPrefRouter,
-	customTrainer: customTrainerRouter,
-	customAlgorithm: customTrainerRouter,
+	customTrainer: customAlgorithmRouter,
+	customAlgorithm: customAlgorithmRouter,
 	algorithms: algorithmsRouter,
-	trainer: trainerRouter,
+	trainer: legacyTrainerRouter,
 	friendship: friendshipRouter,
 	leaderboards: leaderboardsRouter,
 	customEventType: customEventTypeRouter,
