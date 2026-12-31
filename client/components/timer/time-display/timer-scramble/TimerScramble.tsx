@@ -61,6 +61,23 @@ export default function TimerScramble() {
 			previous.sessionId !== sessionId ||
 			(previous.incognito && !incognito);
 		const empty = !context.scramble && !editScramble && !timeStartedAt && !scrambleLocked;
+		if (
+			context.retryScramble &&
+			!context.customScrambleFunc &&
+			!context.inDialog &&
+			context.retryScramble.eventType === eventType
+		) {
+			selection.current = {eventType, sessionId, incognito, empty: false};
+			cancelScrambleReset();
+			setTimerParams({
+				scramble: context.retryScramble.scramble,
+				retryScramble: undefined,
+				previousScramble: undefined,
+				editScramble: false,
+				finalTime: -1,
+			});
+			return;
+		}
 		if (!changed && previous.empty === empty && previous.incognito === incognito) return;
 		selection.current = {eventType, sessionId, incognito, empty};
 		if (!changed && !empty) return;

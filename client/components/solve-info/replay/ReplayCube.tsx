@@ -4,11 +4,22 @@ import Loading from '@/components/common/Loading';
 import ScrambleVisual from '@/components/modules/scramble/ScrambleVisual';
 import {Replay} from '@/components/solve-info/replay/replay';
 import {Button} from '@/components/ui/button';
+import {cn} from '@/util/cn';
 import {SMART_PUZZLES} from '@/util/smart-cube/puzzle';
 import {ArrowsLeftRight, Cube} from 'phosphor-react';
 import React, {memo, useEffect, useRef, useState} from 'react';
 
-export default memo(function ReplayCube({replay, cursor}: {replay: Replay; cursor: number}) {
+export default memo(function ReplayCube({
+	replay,
+	cursor,
+	compact,
+	expanded,
+}: {
+	replay: Replay;
+	cursor: number;
+	compact?: boolean;
+	expanded?: boolean;
+}) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [motion] = useState(() =>
 		typeof window === 'undefined'
@@ -65,12 +76,22 @@ export default memo(function ReplayCube({replay, cursor}: {replay: Replay; curso
 			<CubeCanvas
 				ref={canvas}
 				aria-label={`${size}×${size} cube at turn ${Math.floor(cursor)}`}
-				className="size-56 max-w-full cursor-grab touch-none active:cursor-grabbing @2xl:size-64"
+				className={cn(
+					'aspect-square max-w-full cursor-grab touch-none active:cursor-grabbing',
+					{
+						'size-56 @2xl:size-64': !compact,
+						'w-48 scale-[1.13] lg:w-[246px]': compact && !expanded,
+						'w-72 lg:w-[378px]': expanded,
+					},
+				)}
+				title="Drag to rotate"
 				onRotate={(dx, dy) => scene?.rotate(dx, dy)}
 			/>
-			<span className="text-text/60 flex items-center gap-1.5 text-xs">
-				<ArrowsLeftRight aria-hidden /> Drag to rotate
-			</span>
+			{!compact && (
+				<span className="text-text/60 flex items-center gap-1.5 text-xs">
+					<ArrowsLeftRight aria-hidden /> Drag to rotate
+				</span>
+			)}
 			<Button
 				size="icon-sm"
 				variant="ghost"

@@ -279,6 +279,32 @@ function analyzeRecording(solve: SmartRecording) {
 	}
 }
 
+export function getSmartAverages(solves: (SmartRecording & {time: number | null})[]) {
+	const steps = new Map<string, {total: number; count: number}>();
+	let total = 0;
+	let count = 0;
+	for (const solve of solves) {
+		const recording = analyzeRecording(solve);
+		if (!recording || !solve.time) continue;
+		total += solve.time;
+		count++;
+		for (const [name, step] of recording.steps) {
+			if (step.skipped) continue;
+			const sum = steps.get(name) ?? {total: 0, count: 0};
+			sum.total += step.time;
+			sum.count++;
+			steps.set(name, sum);
+		}
+	}
+	return {
+		count,
+		time: count ? total / count : null,
+		steps: Object.fromEntries(
+			Array.from(steps, ([name, sum]) => [name, sum.total / sum.count]),
+		),
+	};
+}
+
 export function getSharedSolveAnalysis(
 	solve: SmartRecording & Pick<Solve, 'smart_turn_count' | 'raw_time' | 'inspection_time'>,
 ) {

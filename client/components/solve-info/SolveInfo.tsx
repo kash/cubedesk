@@ -1,11 +1,9 @@
 import Avatar from '@/components/common/avatar/Avatar';
 import {copyText} from '@/components/common/CopyText';
-import HorizontalNav from '@/components/common/HorizontalNav';
 import Loading from '@/components/common/Loading';
 import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
 import NotesInfo from '@/components/solve-info/NotesInfo';
 import {useReplay} from '@/components/solve-info/replay/replay';
-import SolveReplay from '@/components/solve-info/replay/SolveReplay';
 import ScrambleInfo from '@/components/solve-info/ScrambleInfo';
 import SolutionInfo from '@/components/solve-info/SolutionInfo';
 import StatsInfo from '@/components/solve-info/stats-info/StatsInfo';
@@ -26,25 +24,41 @@ import {getTimeString} from '@/util/time';
 import {toastError, toastSuccess} from '@/util/toast';
 import {Bluetooth, Copy, Cube} from 'phosphor-react';
 import React, {ReactNode, useState} from 'react';
+import SmartSolve from './smart/SmartSolve';
 
 interface Props {
 	onComplete?: () => void;
 	solveId: string;
 	solve?: Solve;
 	disabled?: boolean;
+	localOnly?: boolean;
 }
 
 export default function SolveInfo(props: Props) {
+	const [selected, setSelected] = useState<Solve>();
+	const solveId = selected?.id ?? props.solveId;
+	return (
+		<OwnedSolve
+			key={solveId}
+			{...props}
+			solveId={solveId}
+			solve={selected ?? props.solve}
+			onSelect={setSelected}
+		/>
+	);
+}
+
+function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 	const {solveId, disabled, onComplete} = props;
 	const deletion = useSolveDeletion(onComplete);
 	const timerFontFamily = useSettings('timer_font_family');
 
-	const [page, setPage] = useState('scramble');
-	const [editMode, setEditMode] = useState(false);
+	const [editingScramble, setEditingScramble] = useState<string | null>(null);
+	const editMode = editingScramble !== null;
 	useSolveDb();
-	const dbSolve = fetchSolve(solveId);
+	const dbSolve = props.localOnly ? null : fetchSolve(solveId);
 	const localSolve = dbSolve ?? props.solve;
-	const demoSolve = localSolve?.demo_mode;
+	const demoSolve = props.localOnly || localSolve?.demo_mode;
 	const online = useOnline();
 	const details = api.solve.get.useQuery(
 		{id: solveId},
@@ -54,8 +68,8 @@ export default function SolveInfo(props: Props) {
 	const user = solve?.user;
 	const replay = useReplay(
 		solve?.event_type,
-		solve?.scramble,
-		solve?.is_smart_cube ? solve.smart_turns : null,
+		editingScramble ?? solve?.scramble,
+		solve?.is_smart_cube ? (solve.smart_turns ?? details.data?.smart_turns) : null,
 	);
 	const share = api.solve.share.useMutation();
 
@@ -90,7 +104,7 @@ export default function SolveInfo(props: Props) {
 		}
 	}
 
-	function handleChange(e) {
+	function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
 		if (!dbSolve) {
 			return;
 		}
@@ -100,19 +114,19 @@ export default function SolveInfo(props: Props) {
 		});
 	}
 
-	function onPageChange(id) {
-		setPage(id);
-	}
-
 	function toggleEditMode() {
 		if (editMode && !demoSolve && online) {
 			void details.refetch();
 		}
 
-		setEditMode(!editMode);
+		setEditingScramble(editMode ? null : (solve?.scramble ?? ''));
 	}
 
-	if (!localSolve && details.isFetching) {
+	if (
+		(!localSolve || (localSolve.is_smart_cube && !localSolve.smart_turns)) &&
+		!details.data &&
+		details.isFetching
+	) {
 		return (
 			<div className="relative pt-5">
 				<Loading />
@@ -151,16 +165,33 @@ export default function SolveInfo(props: Props) {
 		handleChange,
 	};
 
-	const pageMap = {
-		scramble: <ScrambleInfo {...childBody} />,
-		replay: replay && <SolveReplay key={solveId} replay={replay} />,
-		solution: <SolutionInfo {...childBody} />,
-		stats: <StatsInfo {...childBody} />,
-		notes: <NotesInfo {...childBody} />,
-	};
-
-	const activePage = page === 'replay' && !replay ? 'scramble' : page;
-	const infoBody = pageMap[activePage];
+	if (replay) {
+		return (
+			<>
+				<SmartSolve
+					solve={childBody.solve}
+					replay={replay}
+					onSelect={props.localOnly ? undefined : props.onSelect}
+					onClose={onComplete}
+					onShare={!demoSolve && online ? copyShareLink : undefined}
+					sharing={share.isPending}
+					actions={
+						!disabled && dbSolve
+							? {
+									togglePlusTwo,
+									toggleDnf,
+									deleteSolve,
+									handleChange,
+									toggleEditMode,
+									editMode,
+								}
+							: undefined
+					}
+				/>
+				<DeleteSolveDialog {...deletion.dialogProps} />
+			</>
+		);
+	}
 
 	let editButton: ReactNode = (
 		<Button variant={editMode ? 'default' : 'secondary'} onClick={toggleEditMode}>
@@ -196,7 +227,7 @@ export default function SolveInfo(props: Props) {
 		</Button>
 	);
 
-	if (disabled) {
+	if (disabled || props.localOnly) {
 		deleteButton = null;
 		editButton = null;
 		plusTwoButton = null;
@@ -217,34 +248,6 @@ export default function SolveInfo(props: Props) {
 			);
 		}
 	}
-
-	let smartPages = [
-		{
-			id: 'solution',
-			value: 'Solution',
-		},
-		{
-			id: 'stats',
-			value: 'Stats',
-		},
-	];
-
-	if (!isSmartCube) {
-		smartPages = [];
-	}
-
-	const pages = [
-		{
-			id: 'scramble',
-			value: 'Scramble',
-		},
-		...(replay ? [{id: 'replay', value: 'Replay'}] : []),
-		...smartPages,
-		{
-			id: 'notes',
-			value: 'Notes',
-		},
-	];
 
 	const shareLink = !demoSolve && online && (
 		<Button variant="secondary" onClick={copyShareLink} disabled={share.isPending}>
@@ -310,11 +313,18 @@ export default function SolveInfo(props: Props) {
 							</span>
 						</div>
 					</div>
-					<div className="flex flex-col items-center">
-						<div className="mb-5 flex w-full items-start">
-							<HorizontalNav tabId={activePage} onChange={onPageChange} tabs={pages} />
-						</div>
-						{infoBody}
+					<div className="flex flex-col gap-6">
+						<ScrambleInfo {...childBody} />
+						{isSmartCube && solve.smart_stats && (
+							<>
+								<SolutionInfo {...childBody} />
+								<StatsInfo {...childBody} />
+							</>
+						)}
+						<section className="border-button border-t pt-4">
+							<h3 className="mb-2 font-medium">Notes</h3>
+							<NotesInfo {...childBody} />
+						</section>
 					</div>
 				</div>
 			</div>

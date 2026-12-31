@@ -8,6 +8,7 @@ import {
 	deleteSolve,
 	getBasicSolve,
 	getOwnedSolve,
+	getSmartSolveHistory,
 	getSolveByShareCode,
 	miniSolveSelect,
 	shareSolve,
@@ -27,6 +28,7 @@ import {serializeSolveTimestamps} from '@/server/util/serialize';
 import {
 	getOwnedSolveAnalysis,
 	getSharedSolveAnalysis,
+	getSmartAverages,
 	prepareSmartSolve,
 } from '@/server/util/solve/solve_method';
 import {TRPCError} from '@trpc/server';
@@ -176,6 +178,12 @@ export const solveRouter = router({
 			...getOwnedSolveAnalysis(solve),
 		};
 	}),
+
+	smartAverages: protectedProcedure
+		.input(z.object({id: z.string(), limit: z.int().min(1).max(50)}))
+		.query(async ({ctx, input}) =>
+			getSmartAverages(await getSmartSolveHistory(input.id, ctx.user.id, input.limit)),
+		),
 
 	gyro: protectedProcedure
 		.input(z.object({id: z.string()}))

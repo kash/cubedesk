@@ -1,5 +1,5 @@
-import HorizontalNav from '@/components/common/HorizontalNav';
 import {getSolveStepsWithoutParents, stepLabel} from '@/components/solve-info/util/solution';
+import {NativeSelect} from '@/components/ui/native-select';
 import {SolveAnalysis} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {getTimeString} from '@/util/time';
@@ -111,11 +111,21 @@ export default function StepPie(props: Props) {
 		<div className="flex flex-col gap-5">
 			<div className="flex flex-row flex-wrap items-center justify-between gap-3">
 				<h3 className="text-text m-0 text-[1.1rem] font-semibold">Steps</h3>
-				<HorizontalNav
-					onChange={(id) => setChartType(id as ChartType)}
-					tabs={CHART_TYPES}
-					tabId={chartType}
-				/>
+				<div className="w-28">
+					<NativeSelect
+						aria-label="Step chart metric"
+						value={chartType}
+						onChange={(e) =>
+							setChartType(CHART_TYPES[e.currentTarget.selectedIndex].id)
+						}
+					>
+						{CHART_TYPES.map(({id, value}) => (
+							<option key={id} value={id}>
+								{value}
+							</option>
+						))}
+					</NativeSelect>
+				</div>
 			</div>
 
 			<div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-10">
