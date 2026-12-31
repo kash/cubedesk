@@ -24,7 +24,6 @@ import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {Input} from '@/components/ui/input';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
-import {fetchDrillSolveCounts} from '@/db/solves/query';
 import {
 	ALGORITHM_LEARNING_STATE_LABELS,
 	ALGORITHM_LEARNING_STATES,
@@ -37,7 +36,6 @@ import {
 	getAlgorithmSets,
 } from '@/shared/algorithms/sets';
 import {useMe} from '@/util/hooks/useMe';
-import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {useToggle} from '@/util/hooks/useToggle';
 import {getBasicPlural} from '@/util/strings/plural';
 import {CaretLeft, List, Plus, SquaresFour, Star} from 'phosphor-react';
@@ -81,8 +79,6 @@ export default function AlgorithmSet() {
 	const [search, setSearch] = useState('');
 	const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 	const [view, setView] = useState<AlgorithmView>(() => (ssr ? 'grid' : getSavedView()));
-
-	useSolveDb();
 
 	useEffect(() => {
 		if (ssr) setView(getSavedView());
@@ -141,7 +137,6 @@ export default function AlgorithmSet() {
 	const groupTotals = new Map(setGroups.map((group) => [group.name, group.algos.length]));
 	const showGroupHeaders = setGroups.length > 1 || !!setGroups[0]?.name;
 	const favorites = visible.filter((algo) => algo.favorite);
-	const learning = visible.filter((algo) => algo.learning_state === 'learning');
 	const otherSets = me
 		? []
 		: getAlgorithmSets(db.all()).filter(
@@ -151,7 +146,6 @@ export default function AlgorithmSet() {
 
 	const context: IAlgorithmContext = {
 		view,
-		solveCounts: fetchDrillSolveCounts(eventType),
 		drillCases: setSelection,
 	};
 
@@ -224,17 +218,15 @@ export default function AlgorithmSet() {
 									/>
 								)}
 								<SelectField
-									label="Learning state"
+									label="Case status"
 									value={stateFilter}
 									onValueChange={selectStateFilter}
 									options={[
 										{value: 'all', text: 'All cases'},
-										...(['learning', 'learned', 'not_started'] as const).map(
-											(value) => ({
-												value,
-												text: ALGORITHM_LEARNING_STATE_LABELS[value],
-											}),
-										),
+										...ALGORITHM_LEARNING_STATES.map((value) => ({
+											value,
+											text: ALGORITHM_LEARNING_STATE_LABELS[value],
+										})),
 									]}
 								/>
 								<Button
@@ -262,11 +254,6 @@ export default function AlgorithmSet() {
 											text: 'Drill Favorites',
 											disabled: !favorites.length,
 											onClick: () => setSelection(favorites),
-										},
-										{
-											text: 'Drill Learning',
-											disabled: !learning.length,
-											onClick: () => setSelection(learning),
 										},
 									]}
 								/>

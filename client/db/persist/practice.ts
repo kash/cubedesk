@@ -1,3 +1,4 @@
+import {refreshSmartAlgorithmProgress} from '@/components/algorithms/util/init';
 import {getMe, getStore} from '@/components/store';
 import {postChanges} from '@/db/persist/broadcast';
 import {
@@ -184,6 +185,9 @@ async function upload(userId: string) {
 			};
 			const result = await syncRequest((opts) => trpc.solve.sync.mutate(input, opts));
 			if (!ownsLocalData(userId)) return;
+			if (result.refresh && create && solve?.is_smart_cube && !skipTrainer) {
+				void refreshSmartAlgorithmProgress();
+			}
 			await db.transaction('rw', [db.pendingSolves, db.meta], async () => {
 				if (!ownsLocalData(userId)) return;
 				if ((await db.pendingSolves.get(key))?.version === version) {

@@ -1,5 +1,3 @@
-import {badgeVariants} from '@/components/ui/badge';
-import {buttonVariants} from '@/components/ui/button';
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -18,20 +16,24 @@ import {
 import {cn} from '@/util/cn';
 import {useAlgorithmDb} from '@/util/hooks/useAlgorithmDb';
 import {toastError} from '@/util/toast';
-import {CaretDown, CheckCircle, CircleDashed, CircleHalf} from 'phosphor-react';
+import {CaretDown, Check, CircleDashed, Minus} from 'phosphor-react';
 import React from 'react';
 
-const TRACKED_STATES = {
-	learning: {variant: 'warning', Icon: CircleHalf},
-	learned: {variant: 'success', Icon: CheckCircle},
+const STATUS_STYLES = {
+	learned: {
+		Icon: Check,
+		color: 'text-[color:color-mix(in_srgb,rgb(var(--theme-text))_38%,#14cb78)]',
+	},
+	not_learned: {
+		Icon: Minus,
+		color: 'text-[color:color-mix(in_srgb,rgb(var(--theme-text))_38%,#e78e00)]',
+	},
+	no_data: {Icon: CircleDashed, color: 'text-text/65'},
 } as const;
-
-const MENU_ORDER: AlgorithmLearningStateValue[] = ['learning', 'learned', 'not_started'];
 
 interface Props {
 	algoExt: AlgorithmWithProgress;
 	className?: string;
-	showLabel?: boolean;
 }
 
 function isLearningState(value: string): value is AlgorithmLearningStateValue {
@@ -42,8 +44,7 @@ export default function LearningStateMenu(props: Props) {
 	useAlgorithmDb();
 	const algo = fetchAlgorithmById(props.algoExt.id) ?? props.algoExt;
 	const state = algo.learning_state;
-	const tracked = state === 'not_started' ? null : TRACKED_STATES[state];
-	const Icon = tracked?.Icon ?? CircleDashed;
+	const {color, Icon} = STATUS_STYLES[state];
 
 	function selectState(value: string) {
 		if (!isLearningState(value)) return;
@@ -52,38 +53,28 @@ export default function LearningStateMenu(props: Props) {
 
 	return (
 		<DropdownMenu>
-			{tracked || props.showLabel ? (
-				<DropdownMenuTrigger
-					className={cn(
-						badgeVariants({
-							variant: tracked?.variant ?? 'outline',
-							size: props.showLabel ? 'default' : 'sm',
-						}),
-						'focus-visible:outline-primary cursor-pointer gap-1 focus-visible:outline-2',
-						props.className,
-					)}
-					aria-label={`Learning progress: ${ALGORITHM_LEARNING_STATE_LABELS[state]}`}
-				>
-					<Icon weight={tracked ? 'fill' : 'regular'} className="!size-3.5" aria-hidden />
-					{ALGORITHM_LEARNING_STATE_LABELS[state]}
-					<CaretDown className="!size-3" aria-hidden />
-				</DropdownMenuTrigger>
-			) : (
-				<DropdownMenuTrigger
-					className={cn(
-						buttonVariants({variant: 'ghost', size: 'icon-xs'}),
-						'text-text/45 hover:text-text',
-						props.className,
-					)}
-					aria-label="Track learning progress"
-					title="Track learning progress"
-				>
-					<CircleDashed aria-hidden />
-				</DropdownMenuTrigger>
-			)}
+			<DropdownMenuTrigger
+				className={cn(
+					'group/status focus-visible:outline-primary inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-sm text-xs font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2',
+					color,
+					props.className,
+				)}
+				aria-label={`Case status: ${ALGORITHM_LEARNING_STATE_LABELS[state]}`}
+			>
+				<Icon
+					weight={state === 'no_data' ? 'regular' : 'bold'}
+					className="size-4"
+					aria-hidden
+				/>
+				{ALGORITHM_LEARNING_STATE_LABELS[state]}
+				<CaretDown
+					className="text-text/50 group-hover/status:text-text group-data-[state=open]/status:text-text size-3 transition-colors"
+					aria-hidden
+				/>
+			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start">
 				<DropdownMenuRadioGroup value={state} onValueChange={selectState}>
-					{MENU_ORDER.map((value) => (
+					{ALGORITHM_LEARNING_STATES.map((value) => (
 						<DropdownMenuRadioItem key={value} value={value}>
 							{ALGORITHM_LEARNING_STATE_LABELS[value]}
 						</DropdownMenuRadioItem>

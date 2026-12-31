@@ -76,12 +76,12 @@ export function filterAlgorithmGroups(
 
 export function countLearningStates(algos: AlgorithmWithProgress[]) {
 	let learned = 0;
-	let learning = 0;
+	let notLearned = 0;
 	for (const algo of algos) {
 		if (algo.learning_state === 'learned') learned += 1;
-		else if (algo.learning_state === 'learning') learning += 1;
+		else if (algo.learning_state === 'not_learned') notLearned += 1;
 	}
-	return {learned, learning, total: algos.length};
+	return {learned, notLearned, total: algos.length};
 }
 
 export function matchesAlgorithmSearch(algo: AlgorithmWithProgress, search: string) {

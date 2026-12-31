@@ -1,7 +1,12 @@
 import type {Solve} from '@/generated/prisma/client';
 import type {SmartSolveStats, SolveMethodStep, SolveStepSummary} from '@/types/solve';
 import {logger} from '@/server/services/logger';
-import {getLastLayerCaseName, getOllCaseKey, getPllCaseKey} from '@/server/util/solve/ll_states';
+import {
+	getLastLayerCaseName,
+	getOllCaseKey,
+	getPllCaseKey,
+	matchesLastLayerSolution,
+} from '@/server/util/solve/ll_states';
 import {
 	applyFaceTurn,
 	BASE_LAYOUTS,
@@ -113,7 +118,7 @@ function getSlotEnds(states: number[][], layout: BaseLayout, cross: number, f2l:
 	return slots;
 }
 
-export function analyzeSolveSteps(turns: RecordedSmartTurn[]): SolveStepAnalysis | null {
+function reconstructSolve(turns: RecordedSmartTurn[]) {
 	const faceTurns = parseFaceTurns(turns.map(({turn}) => turn));
 	if (!faceTurns?.length) return null;
 
@@ -123,11 +128,49 @@ export function analyzeSolveSteps(turns: RecordedSmartTurn[]): SolveStepAnalysis
 	}
 
 	const {layout, cross, f2l} = findBase(states, faceTurns);
-	const slots = getSlotEnds(states, layout, cross, f2l);
 	const oll = states.findIndex(
 		(state, i) =>
 			i >= f2l && isSolved(state, layout.firstTwoLayers) && isSolved(state, layout.topFace),
 	);
+
+	return {states, faceTurns, layout, cross, f2l, oll};
+}
+
+export function getAlgorithmCaseState(key: string, recording: string) {
+	const turns = decodeSmartTurns(recording);
+	const solve = reconstructSolve(turns);
+	if (!solve) return null;
+
+	const {states, faceTurns, layout, f2l, oll} = solve;
+	const orientation = key === getOllCaseKey(states[f2l], layout);
+	if (!orientation && key !== getPllCaseKey(states[oll], layout)) return null;
+
+	let from = orientation ? f2l : oll;
+	let to = orientation ? oll : turns.length;
+	while (from < to && faceTurns[from].face === layout.top) from++;
+	while (to > from && faceTurns[to - 1].face === layout.top) to--;
+	if (from === to) return null;
+
+	for (let i = from + 1; i < to; i++) {
+		const state = states[i];
+		if (!isSolved(state, layout.firstTwoLayers)) continue;
+		if (!orientation && !isSolved(state, layout.topFace)) continue;
+		const intermediate = orientation
+			? getOllCaseKey(state, layout)
+			: getPllCaseKey(state, layout);
+		if (!intermediate || intermediate === key) continue;
+
+		const moves = processSmartTurns(turns.slice(from, to));
+		return matchesLastLayerSolution(key, moves, layout) ? 'learned' : 'not_learned';
+	}
+	return 'learned';
+}
+
+export function analyzeSolveSteps(turns: RecordedSmartTurn[]): SolveStepAnalysis | null {
+	const solve = reconstructSolve(turns);
+	if (!solve) return null;
+	const {states, faceTurns, layout, cross, f2l, oll} = solve;
+	const slots = getSlotEnds(states, layout, cross, f2l);
 
 	function step(
 		index: number,

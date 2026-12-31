@@ -1,11 +1,14 @@
 import {
+	algorithmFaceTurns,
 	applyAlgorithm,
 	BASE_LAYOUTS,
 	BaseLayout,
 	FACES,
 	SOLVED_STATE,
 } from '@/server/util/solve/turns';
+import {getPopularSolutions} from '@/shared/algorithms/popular-solutions';
 import algorithms from '@/util/algorithms/algorithms';
+import {processSmartTurns} from '@/util/smart_scramble';
 
 type CasePattern = (state: readonly number[], layout: BaseLayout) => string;
 
@@ -15,7 +18,10 @@ interface LLCase {
 }
 
 const CANONICAL_LAYOUT = BASE_LAYOUTS[FACES.indexOf('D')];
-const CASES: Record<string, {name: string}> = {...algorithms['3_oll'], ...algorithms['3_pll']};
+const CASES: Record<string, LLCase & {name: string}> = {
+	...algorithms['3_oll'],
+	...algorithms['3_pll'],
+};
 
 export function getLastLayerCaseName(key: string | undefined) {
 	return key ? (CASES[key]?.name ?? null) : null;
@@ -76,4 +82,37 @@ export function getOllCaseKey(state: readonly number[], layout: BaseLayout) {
 export function getPllCaseKey(state: readonly number[], layout: BaseLayout) {
 	initLLStates();
 	return pllCases?.get(pllPattern(state, layout));
+}
+
+function movePattern(moves: string[], top: string, base: string) {
+	const faces = [top, base];
+	return moves
+		.map((move) => {
+			const face = move[0];
+			if (!faces.includes(face)) faces.push(face);
+			return faces.indexOf(face) + move.slice(1);
+		})
+		.join(' ');
+}
+
+const solutionPatterns = new Map<string, Set<string>>();
+
+export function matchesLastLayerSolution(key: string, moves: string[], layout: BaseLayout) {
+	let patterns = solutionPatterns.get(key);
+	if (!patterns) {
+		const entry = CASES[key];
+		const solution = entry.noRotationSolution || entry.defaultSolution;
+		const popular = getPopularSolutions({
+			event_type: '333',
+			algo_type: key.startsWith('333_oll_') ? 'OLL' : 'PLL',
+			solution,
+		});
+		patterns = new Set();
+		for (const algorithm of [solution, ...popular]) {
+			const turns = processSmartTurns(algorithmFaceTurns(algorithm));
+			patterns.add(movePattern(turns, 'U', 'D'));
+		}
+		solutionPatterns.set(key, patterns);
+	}
+	return patterns.has(movePattern(moves, FACES[layout.top], FACES[layout.base]));
 }

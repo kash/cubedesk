@@ -14,14 +14,12 @@ import {deleteCustomAlgorithm} from '@/db/algorithms/custom';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
 import {getAlgorithmCasePath} from '@/shared/algorithms/sets';
 import {cn} from '@/util/cn';
-import {getBasicPlural} from '@/util/strings/plural';
 import {Stack, Trash} from 'phosphor-react';
 import React, {useState} from 'react';
 import {Link} from 'react-router-dom';
 
 interface Props {
 	algoExt: AlgorithmWithProgress;
-	solveCount: number;
 }
 
 export default function AlgorithmCase(props: Props) {
@@ -65,18 +63,8 @@ export default function AlgorithmCase(props: Props) {
 				<Link
 					to={getAlgorithmCasePath(algoExt)}
 					className="focus-visible:outline-primary absolute inset-0 cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
-					title={
-						props.solveCount > 0 ? getBasicPlural(props.solveCount, 'solve') : undefined
-					}
 					aria-label={`View ${algo.name}`}
-				>
-					{props.solveCount > 0 && (
-						<span
-							aria-hidden
-							className="absolute top-4 right-9 size-2 rounded-full bg-cyan-400/70"
-						/>
-					)}
-				</Link>
+				/>
 				<AlgorithmFavButton
 					algoExt={algoExt}
 					variant="ghost"
@@ -97,7 +85,6 @@ export default function AlgorithmCase(props: Props) {
 					<div
 						className={cn('flex w-full gap-4 pr-3', {
 							'items-start': !isList,
-							'pr-6': !isList && props.solveCount > 0,
 							'items-center pr-8': isList,
 						})}
 					>

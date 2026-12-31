@@ -157,6 +157,26 @@ function parseAlgorithm(algorithm: string) {
 		});
 }
 
+export function algorithmFaceTurns(algorithm: string) {
+	let state = SOLVED_STATE;
+	const turns: string[] = [];
+	function add(face: number, quarters: number) {
+		const center = state[face * 9 + 4];
+		turns.push(FACES[center] + ['', '', '2', "'"][quarters]);
+	}
+	for (const {name, quarters} of parseAlgorithm(algorithm)) {
+		const face = FACES.indexOf(name.toUpperCase());
+		if (face !== -1) {
+			add(name === FACES[face] ? face : oppositeFace(face), quarters);
+		} else if (name in SLICES) {
+			add(SLICES[name], 4 - quarters);
+			add(oppositeFace(SLICES[name]), quarters);
+		}
+		state = permute(state, TURNS[name][quarters - 1]);
+	}
+	return turns;
+}
+
 export function applyAlgorithm(state: readonly number[], algorithm: string, inverse = false) {
 	const turns = parseAlgorithm(algorithm);
 	if (inverse) turns.reverse();

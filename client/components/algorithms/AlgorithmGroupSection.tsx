@@ -26,22 +26,18 @@ interface Props {
 }
 
 function CaseGrid({algos}: {algos: AlgorithmWithProgress[]}) {
-	const {view, solveCounts} = useAlgorithmContext();
+	const {view} = useAlgorithmContext();
 
 	return (
 		<div
 			className={cn('grid', {
-				'gap-5 [grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))]':
+				'[grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-5':
 					view === 'grid',
 				'grid-cols-1 gap-2.5': view === 'list',
 			})}
 		>
 			{algos.map((algo) => (
-				<AlgorithmCase
-					key={algo.id}
-					algoExt={algo}
-					solveCount={solveCounts?.get(algo.id) ?? 0}
-				/>
+				<AlgorithmCase key={algo.id} algoExt={algo} />
 			))}
 		</div>
 	);
@@ -114,7 +110,7 @@ function Subgroups({group}: {group: AlgorithmGroup}) {
 	const [openName, setOpenName] = useState<string | null>(null);
 
 	return (
-		<div className="grid grid-flow-row-dense gap-3 [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))]">
+		<div className="grid grid-flow-row-dense [grid-template-columns:repeat(auto-fill,minmax(150px,1fr))] gap-3">
 			{group.subgroups.map((subgroup) => {
 				const open = openName === subgroup.name;
 				return (
@@ -163,9 +159,7 @@ export default function AlgorithmGroupSection({
 			<div className="flex flex-col gap-5">
 				{group.subgroups.map((subgroup) => (
 					<div key={subgroup.name}>
-						<h3 className="text-text/60 mb-2.5 text-sm font-medium">
-							{subgroup.name}
-						</h3>
+						<h3 className="text-text/60 mb-2.5 text-sm font-medium">{subgroup.name}</h3>
 						<CaseGrid algos={subgroup.algos} />
 					</div>
 				))}

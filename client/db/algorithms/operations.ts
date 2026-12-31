@@ -72,9 +72,6 @@ export async function setAlgorithmLearningState(
 	state: AlgorithmLearningStateValue,
 ) {
 	const previous = fetchAlgorithmById(algo.id)?.learning_state ?? algo.learning_state;
-	if (previous === state) {
-		return;
-	}
 
 	patchAlgorithm(algo.id, {learning_state: state});
 	if (algo.demo_mode) return;

@@ -1,4 +1,5 @@
 import type {PendingSolve} from '@/db/persist/database';
+import {refreshSmartAlgorithmProgress} from '@/components/algorithms/util/init';
 import {getStore} from '@/components/store';
 import {deleteDemoSolve, saveDemoSolve} from '@/db/persist/demo';
 import {queuePracticeChange} from '@/db/persist/practice';
@@ -44,6 +45,9 @@ export async function createSolveDb({smart_gyro: gyro, ...solveInput}: Solve) {
 	try {
 		await trpc.solve.create.mutate({...solve, smart_gyro: gyro});
 		op.confirm();
+		if (solve.is_smart_cube && solve.trainer_name && !solve.dnf) {
+			void refreshSmartAlgorithmProgress();
+		}
 	} catch (e) {
 		op.fail();
 		toastError('Could not save solve. Please check your connection.');

@@ -1,5 +1,6 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import {fetchAlgorithms} from '@/server/models/algorithms/fetch';
+import {syncAlgorithmProgress} from '@/server/models/algorithms/progress';
 import {protectedProcedure, publicProcedure, router} from '@/server/trpc/trpc';
 import {getPopularSolutions} from '@/shared/algorithms/popular-solutions';
 import {
@@ -53,6 +54,10 @@ const catalog = publicProcedure.query(async () =>
 );
 
 const procedures = {
+	syncProgress: protectedProcedure.mutation(({ctx}) =>
+		syncAlgorithmProgress(ctx.prisma, ctx.user.id, ctx.user.sync_rev),
+	),
+
 	listFavorites: protectedProcedure.query(({ctx}) =>
 		ctx.prisma.algorithmFavorite.findMany({
 			where: {
@@ -177,7 +182,7 @@ const procedures = {
 			z.object({
 				cubeKey: cubeKeySchema,
 				state: z.enum(ALGORITHM_LEARNING_STATES),
-			})
+			}),
 		)
 		.mutation(async ({ctx, input}) => {
 			const where = {
@@ -185,22 +190,14 @@ const procedures = {
 				cube_key: input.cubeKey,
 			};
 
-			if (input.state === 'not_started') {
-				await ctx.prisma.algorithmProgress.deleteMany({where});
-				return null;
-			}
+			const manual = {learning_state: input.state, is_manual: true};
 
 			return ctx.prisma.algorithmProgress.upsert({
 				where: {
 					user_id_cube_key: where,
 				},
-				create: {
-					...where,
-					learning_state: input.state,
-				},
-				update: {
-					learning_state: input.state,
-				},
+				create: {...where, ...manual},
+				update: manual,
 				select: {
 					cube_key: true,
 					learning_state: true,

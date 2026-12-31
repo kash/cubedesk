@@ -181,7 +181,7 @@ function CaseOverview({algo, cases}: OverviewProps) {
 						variant="ghost"
 						className={cn('[&_svg]:size-5', {'text-amber-400': current.favorite})}
 					/>
-					<LearningStateMenu algoExt={algo} showLabel />
+					<LearningStateMenu algoExt={algo} className="h-7 px-2.5 text-sm" />
 				</div>
 				<div className="flex items-center gap-2 max-sm:w-full">
 					<EditAlgorithmButton algo={algo} />

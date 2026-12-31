@@ -16,6 +16,30 @@ const FRESH_MS = 60 * 1000;
 let pending: Promise<void> | null = null;
 let loadedAt = 0;
 
+export async function refreshSmartAlgorithmProgress() {
+	try {
+		await pending;
+		const db = getAlgorithmDb();
+		if (!db || !getMe()) return;
+		const revision = db.revision;
+		const {progress} = await trpc.algorithms.syncProgress.mutate();
+		if (db !== getAlgorithmDb()) return;
+		if (revision !== db.revision) {
+			loadedAt = 0;
+			return;
+		}
+		for (const {cube_key, learning_state} of progress) {
+			const algo = db.get(cube_key);
+			if (algo && learning_state !== 'learning' && algo.learning_state !== learning_state) {
+				db.update({...algo, learning_state});
+			}
+		}
+		if (revision !== db.revision) emitEvent('algorithmDbUpdatedEvent');
+	} catch {
+		loadedAt = 0;
+	}
+}
+
 export function hasFreshAlgorithmData() {
 	return !!getAlgorithmDb() && Date.now() - loadedAt < FRESH_MS;
 }
@@ -43,12 +67,11 @@ async function loadAlgorithmData(catalog?: Algorithm[] | null) {
 		return;
 	}
 
-	const [customAlgos, algos, overrides, favorites, progress, solutions] = await Promise.all([
+	const [customAlgos, algos, overrides, {favorites, progress}, solutions] = await Promise.all([
 		trpc.customAlgorithm.list.query(),
 		trpc.algorithms.catalog.query(),
 		trpc.algorithms.listAlgorithmOverrides.query(),
-		trpc.algorithms.listFavorites.query(),
-		trpc.algorithms.listProgress.query(),
+		trpc.algorithms.syncProgress.mutate(),
 		trpc.algorithms.listSolutions.query(),
 	]);
 
