@@ -54,6 +54,11 @@ export async function syncRequest<T>(request: (options: {signal: AbortSignal}) =
 
 type SyncUser = Pick<UserAccount, 'id' | 'offline_hash'>;
 
+export function asLocalSolves(solves: Awaited<ReturnType<typeof trpc.solve.list.query>>) {
+	// The list is a lean subset of solve fields, which the local store has always held as Solve
+	return solves as unknown as Solve[];
+}
+
 interface LocalSnapshot {
 	solves: Solve[];
 	sessions: Session[];
@@ -235,8 +240,7 @@ async function downloadSolvesAndSessions(
 			syncRequest((opts) => trpc.solve.list.query(undefined, opts)),
 			syncRequest((opts) => trpc.session.list.query(undefined, opts)),
 		]);
-		// The list is a lean subset of solve fields, which the local store has always held as Solve
-		solves = listedSolves as unknown as Solve[];
+		solves = asLocalSolves(listedSolves);
 		sessions = listedSessions;
 	} catch (error) {
 		handleFetchFailure(error, options.hasLocalData);
@@ -325,8 +329,7 @@ async function syncChanges(
 		(id) => !locallyChangedSessions.has(id) && !putSessionIds.has(id),
 	);
 
-	// The list is a lean subset of solve fields, which the local store has always held as Solve
-	const putSolves = (changes.solves as unknown as Solve[]).filter(
+	const putSolves = asLocalSolves(changes.solves).filter(
 		(solve) => !locallyChangedSolves.has(solve.id),
 	);
 	const deleteSolveIds = new Set(changes.deletedSolveIds);

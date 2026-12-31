@@ -243,17 +243,18 @@ export async function insertPracticeSolve(
 	const {solve, algorithmCases} = prepareSmartSolve(input);
 	const saved = await insertSolve(tx, rev, userId, solve);
 	if (!saved.from_timer || saved.dnf || skipTrainer || !algorithmCases.length) {
-		return {saved, recordedCases: false};
+		return {saved, trainerSolves: []};
 	}
 
 	const settings = await tx.setting.findUnique({
 		where: {user_id: userId},
 		select: {record_smart_cube_cases: true},
 	});
-	if (settings?.record_smart_cube_cases === false) return {saved, recordedCases: false};
+	if (settings?.record_smart_cube_cases === false) return {saved, trainerSolves: []};
 
 	const end = Number(saved.ended_at) || saved.created_at.getTime();
-	await tx.solve.createMany({
+	const trainerSolves = await tx.solve.createManyAndReturn({
+		select: miniSolveSelect,
 		data: algorithmCases.map(({endOffsetMs, ...entry}) => ({
 			...entry,
 			user_id: userId,
@@ -268,7 +269,7 @@ export async function insertPracticeSolve(
 			rev,
 		})),
 	});
-	return {saved, recordedCases: true};
+	return {saved, trainerSolves};
 }
 
 export function createSolve(userId: string, input: SolveInput) {
