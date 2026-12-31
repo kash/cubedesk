@@ -3,6 +3,7 @@ import CustomVisual from '@/components/algorithms/CustomVisual';
 import {getAlgorithmL2EDiagram} from '@/components/algorithms/util/l2e';
 import {getAlgorithmPllDiagram} from '@/components/algorithms/util/pll';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
+import {getF2LDiagram} from '@/shared/algorithms/f2l';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import React, {useMemo} from 'react';
 
@@ -31,10 +32,10 @@ export default function AlgorithmCaseVisual({
 	cornersOnly,
 }: Props) {
 	const pllDiagram = useMemo(() => getAlgorithmPllDiagram(algo), [algo]);
-	const l2eDiagram = useMemo(() => getAlgorithmL2EDiagram(algo), [algo]);
+	const faces = useMemo(() => getF2LDiagram(algo) ?? getAlgorithmL2EDiagram(algo), [algo]);
 
-	if (l2eDiagram) {
-		return <Cube3D faces={l2eDiagram} size={isometricSize} />;
+	if (faces) {
+		return <Cube3D faces={faces} size={isometricSize} />;
 	}
 
 	let colors: string | string[] = pllDiagram?.colors ?? algo.colors ?? '';

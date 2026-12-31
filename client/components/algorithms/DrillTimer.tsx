@@ -8,9 +8,11 @@ import {Button} from '@/components/ui/button';
 import {DialogClose} from '@/components/ui/dialog';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
 import {fetchAlgorithmById} from '@/db/algorithms/query';
+import {isF2L} from '@/shared/algorithms/f2l';
 import {getAlgorithmCasePath} from '@/shared/algorithms/sets';
 import {generateUUID} from '@/shared/code';
 import {useMe} from '@/util/hooks/useMe';
+import {useSettings} from '@/util/hooks/useSettings';
 import {CaretLeft, X} from 'phosphor-react';
 import React, {useState} from 'react';
 import {useHistory} from 'react-router-dom';
@@ -22,6 +24,7 @@ interface Props {
 
 export default function DrillTimer({selection}: Props) {
 	const me = useMe();
+	const smartTimer = useSettings('timer_type') === 'smart';
 	const history = useHistory<{fromOverview?: boolean}>();
 	const [sessionId] = useState(generateUUID);
 	const single = !Array.isArray(selection);
@@ -35,7 +38,12 @@ export default function DrillTimer({selection}: Props) {
 	}
 
 	function getScramble(index: number) {
-		const algo = cleanAlgorithm(getAlgorithm(index));
+		const record = getAlgorithm(index);
+		const algo = cleanAlgorithm(record);
+		if (smartTimer && isF2L(algo) && !record.overrides?.scrambles) {
+			const setup = invertAlgorithm(algo.solution ?? '');
+			if (setup) return setup;
+		}
 		const scrambles = algo.scrambles
 			?.split('\n')
 			.map((line) => line.trim())

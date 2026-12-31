@@ -4,7 +4,9 @@ import {
 	Cube,
 	Face,
 	FACES,
+	getIsometricFaces,
 	invertAlg,
+	IsometricFaces,
 	solvedCube,
 	stickerKey,
 	Vec,
@@ -82,8 +84,6 @@ export function getL2ECube(solution: string): Cube | null {
 	return null;
 }
 
-export type IsometricFaces = Record<'U' | 'F' | 'R', string[]>;
-
 export function getL2EDiagram(solution: string): IsometricFaces | null {
 	let cube: Cube | null;
 	try {
@@ -100,35 +100,11 @@ export function getL2EDiagram(solution: string): IsometricFaces | null {
 		),
 	);
 
-	const coord = (i: number) => 1 - SIZE + 2 * i;
-	const faces: IsometricFaces = {U: [], F: [], R: []};
-	for (let row = 0; row < SIZE; row++) {
-		for (let col = 0; col < SIZE; col++) {
-			const cells: Record<keyof IsometricFaces, StickerRef> = {
-				U: [
-					[coord(col), OUTER, coord(row)],
-					[0, 1, 0],
-				],
-				F: [
-					[coord(col), -coord(row), OUTER],
-					[0, 0, 1],
-				],
-				R: [
-					[OUTER, -coord(row), -coord(col)],
-					[1, 0, 0],
-				],
-			};
-			for (const face of ['U', 'F', 'R'] as const) {
-				const [p, n] = cells[face];
-				const key = stickerKey(p, n);
-				const isCenter = p.filter((v) => Math.abs(v) === OUTER).length === 1;
-				faces[face].push(
-					isCenter || highlighted.has(key) ? CUBE_COLORS[colors.get(key)!] : GRAY,
-				);
-			}
-		}
-	}
-	return faces;
+	return getIsometricFaces(SIZE, (p, n) => {
+		const key = stickerKey(p, n);
+		const isCenter = p.filter((v) => Math.abs(v) === OUTER).length === 1;
+		return isCenter || highlighted.has(key) ? CUBE_COLORS[colors.get(key)!] : GRAY;
+	});
 }
 
 export function getAlgorithmL2EDiagram(algo: {event_type: string; solution?: string | null}) {
