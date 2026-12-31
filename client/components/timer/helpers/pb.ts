@@ -34,35 +34,23 @@ export function listenForPbEvents(context: ITimerContext) {
 	// conditionally calling hooks based on a prop that can change between renders of the same
 	// component violates the Rules of Hooks and throws "Rendered fewer/more hooks than during
 	// the previous render", crashing the whole app since there's no error boundary to catch it.
-	useEventListener(
-		'singlePbEvent',
-		(ct) => {
-			if (ignorePbEvents) return;
-			const eventType = getEventTypeInfoById(ct);
-			pbEventCallback(`New ${eventType?.name ?? ct} Single PB!`);
-		},
-		[context.eventType, ignorePbEvents],
-	);
+	useEventListener('singlePbEvent', (ct) => {
+		if (ignorePbEvents) return;
+		const eventType = getEventTypeInfoById(ct);
+		pbEventCallback(`New ${eventType?.name ?? ct} Single PB!`);
+	});
 
-	useEventListener(
-		'avgPbEvent',
-		(ct) => {
-			if (ignorePbEvents) return;
-			const eventType = getEventTypeInfoById(ct);
-			pbEventCallback(`New ${eventType?.name ?? ct} Average of 5 PB!`);
-		},
-		[context.eventType, ignorePbEvents],
-	);
+	useEventListener('avgPbEvent', (ct) => {
+		if (ignorePbEvents) return;
+		const eventType = getEventTypeInfoById(ct);
+		pbEventCallback(`New ${eventType?.name ?? ct} Average of 5 PB!`);
+	});
 
-	useEventListener(
-		'singleAndAvgPbEvent',
-		(ct) => {
-			if (ignorePbEvents) return;
-			const eventType = getEventTypeInfoById(ct);
-			pbEventCallback(`New ${eventType?.name ?? ct} Single and Average of 5 PB!`);
-		},
-		[context.eventType, ignorePbEvents],
-	);
+	useEventListener('singleAndAvgPbEvent', (ct) => {
+		if (ignorePbEvents) return;
+		const eventType = getEventTypeInfoById(ct);
+		pbEventCallback(`New ${eventType?.name ?? ct} Single and Average of 5 PB!`);
+	});
 }
 
 export function triggerConfetti() {

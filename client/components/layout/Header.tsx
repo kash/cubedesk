@@ -11,7 +11,7 @@ interface Props {
 
 const DEFAULT_TITLE = 'CubeDesk';
 const DEFAULT_DESCRIPTION =
-	"CubeDesk is an advanced Rubik's Cube timer that offers 1v1, alg trainer, leaderboards, mini-games, and more.";
+	"Time your Rubik's Cube solves, drill algorithms, track your progress, and race other cubers in 1v1 matches on CubeDesk.";
 const DEFAULT_FEATURED_IMAGE = resourceUri('/images/branding/opengraph-media.png');
 
 export default function Header(props: Props) {

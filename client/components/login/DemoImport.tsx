@@ -93,10 +93,10 @@ export function DemoSolveImportDialog({
 	onComplete: (imported: boolean) => void;
 }) {
 	const counts = new Map<string, number>();
-	let trainerCount = 0;
+	let drillCount = 0;
 	for (const solve of pending.solves) {
 		if (solve.trainer_name) {
-			trainerCount++;
+			drillCount++;
 			continue;
 		}
 		counts.set(solve.event_type, (counts.get(solve.event_type) ?? 0) + 1);
@@ -105,7 +105,7 @@ export function DemoSolveImportDialog({
 	const chooseSession = hasTimerSolves && pending.mode === 'login';
 	const puzzleName = (id: string) => getEventTypeName(id) || id;
 	const summary = Array.from(counts, ([id, count]) => `${count} × ${puzzleName(id)}`);
-	if (trainerCount) summary.push(`${trainerCount} × Trainer`);
+	if (drillCount) summary.push(`${drillCount} × Algorithm drill`);
 	const [name, setName] = useState(() =>
 		counts.size === 1
 			? `Demo ${puzzleName(Array.from(counts.keys())[0])} Session`
@@ -200,9 +200,9 @@ export function DemoSolveImportDialog({
 					}
 				/>
 				<div className="flex flex-col gap-4">
-					{trainerCount > 0 && (
+					{drillCount > 0 && (
 						<p>
-							Trainer solves will be saved with the cases you practiced. Favorites,
+							Drill solves will be saved with the cases you practiced. Favorites,
 							learning progress and edits stay in this browser.
 						</p>
 					)}
@@ -213,7 +213,7 @@ export function DemoSolveImportDialog({
 						<>
 							<Combobox
 								label={
-									trainerCount
+									drillCount
 										? 'Import timer solves into session'
 										: 'Import into session'
 								}

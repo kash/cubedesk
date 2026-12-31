@@ -20,7 +20,7 @@ import {
 } from '@/db/persist/writes';
 import {applySessionChanges, getSessionDb, initSessionDb} from '@/db/sessions/init';
 import {applySolveChanges, getSolveDb, initSolveDb} from '@/db/solves/init';
-import {getLinkedTrainerSolveIds} from '@/db/solves/query';
+import {getLinkedDrillSolveIds} from '@/db/solves/query';
 import {clearAllSolveStatCache} from '@/db/solves/stats/solves/caching';
 import {generateUUID} from '@/shared/code';
 import {Session} from '@/types/session';
@@ -337,7 +337,7 @@ async function syncChanges(
 	locallyChangedSolves.forEach((id) => deleteSolveIds.delete(id));
 	// A solve the server still has was created again after it was deleted
 	putSolves.forEach((solve) => deleteSolveIds.delete(solve.id));
-	for (const id of getLinkedTrainerSolveIds(deleteSolveIds)) deleteSolveIds.add(id);
+	for (const id of getLinkedDrillSolveIds(deleteSolveIds)) deleteSolveIds.add(id);
 
 	// A server change that was skipped in favor of a local one is fetched again next time, in case the local change
 	// doesn't make it to the server

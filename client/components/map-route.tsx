@@ -111,7 +111,11 @@ export function PageRoutes() {
 		}
 
 		if ('redirect' in route) {
-			return <Redirect to={generatePath(route.redirect, match.params)} />;
+			const to =
+				typeof route.redirect === 'function'
+					? route.redirect(current)
+					: generatePath(route.redirect, match.params);
+			return <Redirect to={to} />;
 		}
 
 		return (

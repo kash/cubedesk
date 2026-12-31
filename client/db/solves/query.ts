@@ -32,7 +32,7 @@ export function fetchSingleSolve(
 	return solves[0];
 }
 
-export function getLinkedTrainerSolveIds(sourceIds: ReadonlySet<string>) {
+export function getLinkedDrillSolveIds(sourceIds: ReadonlySet<string>) {
 	const ids: string[] = [];
 	if (!sourceIds.size) return ids;
 	for (const solve of getSolveDb().all()) {
@@ -41,25 +41,25 @@ export function getLinkedTrainerSolveIds(sourceIds: ReadonlySet<string>) {
 	return ids;
 }
 
-let trainerCountsRevision = -1;
-let trainerCounts = new Map<string, Map<string, number>>();
+let drillCountsRevision = -1;
+let drillCounts = new Map<string, Map<string, number>>();
 
-export function fetchTrainerSolveCounts(eventType: string) {
+export function fetchDrillSolveCounts(eventType: string) {
 	const db = getSolveDb();
-	if (trainerCountsRevision !== db.revision) {
-		trainerCounts = new Map();
+	if (drillCountsRevision !== db.revision) {
+		drillCounts = new Map();
 		for (const solve of db.all()) {
 			if (!solve.trainer_name) continue;
-			let counts = trainerCounts.get(solve.event_type);
+			let counts = drillCounts.get(solve.event_type);
 			if (!counts) {
 				counts = new Map();
-				trainerCounts.set(solve.event_type, counts);
+				drillCounts.set(solve.event_type, counts);
 			}
 			counts.set(solve.trainer_name, (counts.get(solve.trainer_name) ?? 0) + 1);
 		}
-		trainerCountsRevision = db.revision;
+		drillCountsRevision = db.revision;
 	}
-	return trainerCounts.get(eventType);
+	return drillCounts.get(eventType);
 }
 
 type EventTypeCount = {

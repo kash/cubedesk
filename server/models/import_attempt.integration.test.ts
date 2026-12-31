@@ -30,7 +30,6 @@ suite('import transactions in PostgreSQL', () => {
 				`CREATE TABLE "${table}" (LIKE public."${table}" INCLUDING ALL)`,
 			);
 		}
-		await db.$executeRawUnsafe('CREATE VIEW bridge_solve AS SELECT * FROM solve');
 		const migration = readFileSync(
 			'prisma/migrations/20260908140000_track_import_attempts/migration.sql',
 			'utf8',

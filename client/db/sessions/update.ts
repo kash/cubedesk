@@ -2,7 +2,7 @@ import {beginOp, LocalChanges, LocalOp} from '@/db/persist/writes';
 import {getSessionDb} from '@/db/sessions/init';
 import {fetchSessionById, fetchSessions} from '@/db/sessions/query';
 import {getSolveDb} from '@/db/solves/init';
-import {getLinkedTrainerSolveIds} from '@/db/solves/query';
+import {getLinkedDrillSolveIds} from '@/db/solves/query';
 import {clearAllSolveStatCache} from '@/db/solves/stats/solves/caching';
 import {Session} from '@/types/session';
 import {emitEvent} from '@/util/event_handler';
@@ -41,7 +41,7 @@ export async function deleteSessionDb(session: Session) {
 		session_id: session.id,
 	});
 	const deletedIds = new Set(removedSolves.map((solve) => solve.id));
-	for (const id of getLinkedTrainerSolveIds(deletedIds)) {
+	for (const id of getLinkedDrillSolveIds(deletedIds)) {
 		getSolveDb().remove(id);
 		deletedIds.add(id);
 	}

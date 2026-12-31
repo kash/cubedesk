@@ -9,7 +9,7 @@ import {Solve, SolveInput} from '@/types/solve';
 import uniqid from 'uniqid';
 
 // Conditions identifying non-trainer solves; combine with OR
-export const trainerExceptions: Prisma.SolveWhereInput[] = [
+export const drillExceptions: Prisma.SolveWhereInput[] = [
 	{
 		trainer_name: null,
 	},
@@ -240,9 +240,9 @@ export async function insertPracticeSolve(
 	input: SolveInput,
 	skipTrainer = false,
 ) {
-	const {solve, trainerCases} = prepareSmartSolve(input);
+	const {solve, algorithmCases} = prepareSmartSolve(input);
 	const saved = await insertSolve(tx, rev, userId, solve);
-	if (!saved.from_timer || saved.dnf || skipTrainer || !trainerCases.length) {
+	if (!saved.from_timer || saved.dnf || skipTrainer || !algorithmCases.length) {
 		return {saved, recordedCases: false};
 	}
 
@@ -254,7 +254,7 @@ export async function insertPracticeSolve(
 
 	const end = Number(saved.ended_at) || saved.created_at.getTime();
 	await tx.solve.createMany({
-		data: trainerCases.map(({endOffsetMs, ...entry}) => ({
+		data: algorithmCases.map(({endOffsetMs, ...entry}) => ({
 			...entry,
 			user_id: userId,
 			source_solve_id: saved.id,

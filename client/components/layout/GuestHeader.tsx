@@ -1,6 +1,7 @@
 import {LogoLockup} from '@/components/common/Logo';
 import AuthDialog from '@/components/login/AuthDialog';
 import {Button} from '@/components/ui/button';
+import {ALGORITHMS_PATH} from '@/shared/algorithms/sets';
 import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useTheme} from '@/util/hooks/useTheme';
@@ -9,11 +10,11 @@ import {Link, useRouteMatch} from 'react-router-dom';
 
 function GuestHeaderBrand({dark}: {dark: boolean}) {
 	const {path} = useRouteMatch();
-	const trainer = path.startsWith('/trainer');
-	const trainerHome = path === '/trainer';
+	const onAlgorithms = path.startsWith(ALGORITHMS_PATH);
+	const algorithmsHome = path === ALGORITHMS_PATH;
 
 	return (
-		<div className="text-text flex shrink-0 items-center gap-2 sm:gap-2.5 lg:gap-3.5">
+		<div className="text-text flex shrink-0 items-center gap-2 max-[380px]:gap-1 sm:gap-2.5 lg:gap-3.5">
 			<Link
 				to="/"
 				aria-label="CubeDesk home"
@@ -23,19 +24,19 @@ function GuestHeaderBrand({dark}: {dark: boolean}) {
 			</Link>
 			<span
 				aria-hidden="true"
-				className={cn('text-text/35 text-lg font-light', {invisible: !trainer})}
+				className={cn('text-text/35 text-lg font-light', {invisible: !onAlgorithms})}
 			>
 				/
 			</span>
-			<div className="font-mono text-[11px] tracking-[0.12em] uppercase *:flex *:min-h-10 *:items-center *:font-normal sm:text-xs sm:tracking-[0.16em]">
-				{trainerHome ? (
-					<span aria-current="page">Trainer</span>
+			<div className="font-mono text-[11px] tracking-[0.12em] uppercase *:flex *:min-h-10 *:items-center *:font-normal max-[380px]:tracking-normal sm:text-xs sm:tracking-[0.16em]">
+				{algorithmsHome ? (
+					<span aria-current="page">Algorithms</span>
 				) : (
 					<Link
-						to="/trainer"
+						to={ALGORITHMS_PATH}
 						className="text-text/65 hover:text-text focus-visible:outline-primary rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
 					>
-						Trainer
+						Algorithms
 					</Link>
 				)}
 			</div>
@@ -74,12 +75,14 @@ export default function GuestHeader({className, left, center, right}: GuestHeade
 				{right}
 				<div className="flex shrink-0 items-center gap-2 max-[380px]:gap-1">
 					<AuthDialog view="login">
-						<Button variant="secondary" size={size}>
+						<Button variant="secondary" size={size} className="max-[380px]:px-2">
 							Log in
 						</Button>
 					</AuthDialog>
 					<AuthDialog view="signup">
-						<Button size={size}>Sign up</Button>
+						<Button size={size} className="max-[380px]:px-2">
+							Sign up
+						</Button>
 					</AuthDialog>
 				</div>
 			</div>

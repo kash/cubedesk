@@ -1,4 +1,5 @@
 import {setGeneral} from '@/actions/general';
+import {getAlgorithmSetName} from '@/components/algorithms/algorithm-data';
 import Banned from '@/components/layout/Banned';
 import Header from '@/components/layout/Header';
 import {initAnonymousAppData, initAppData, setBrowserSessionId} from '@/components/layout/init';
@@ -7,8 +8,7 @@ import {updateThemeColors} from '@/components/layout/themes';
 import TopNav from '@/components/layout/TopNav';
 import Wrapper from '@/components/layout/wrapper/Wrapper';
 import {DemoImportProvider} from '@/components/login/DemoImport';
-import {getTrainerName} from '@/components/trainer/trainer-data';
-import {getTrainerPath, TRAINER_PATH} from '@/shared/trainer/sets';
+import {ALGORITHMS_PATH, getAlgorithmPath} from '@/shared/algorithms/sets';
 import {UserAccount} from '@/types/user';
 import {loadTimerFont} from '@/util/fonts/timer_font';
 import {useGeneral} from '@/util/hooks/useGeneral';
@@ -67,9 +67,10 @@ function AppContent(props: Props) {
 	const me = useMe();
 	const timerFontFamily = useSettings('timer_font_family');
 	const {eventType, algoType} = useRouteMatch<{eventType: string; algoType: string}>().params;
-	const trainerSet = eventType && algoType && getTrainerName(eventType, algoType);
-	const trainerHome = path === TRAINER_PATH;
-	const renderBeforeAppLoad = props.renderBeforeAppLoad && !(me && (trainerSet || trainerHome));
+	const algorithmSet = eventType && algoType && getAlgorithmSetName(eventType, algoType);
+	const algorithmsHome = path === ALGORITHMS_PATH;
+	const renderBeforeAppLoad =
+		props.renderBeforeAppLoad && !(me && (algorithmSet || algorithmsHome));
 
 	useEffect(() => {
 		if (appLoaded) {
@@ -130,32 +131,32 @@ function AppContent(props: Props) {
 		children: null,
 	};
 
-	const pagePath = trainerSet ? getTrainerPath(eventType, algoType) : (path ?? '');
+	const pagePath = algorithmSet ? getAlgorithmPath(eventType, algoType) : (path ?? '');
 
 	return (
 		<>
 			<Header
 				path={pagePath}
 				title={
-					trainerSet
-						? `${trainerSet} Trainer – Algorithms & Practice Timer | CubeDesk`
-						: trainerHome
-							? 'Algorithm Trainer – OLL, PLL, ZBLL, CMLL & More | CubeDesk'
+					algorithmSet
+						? `${algorithmSet} Algorithms & Practice Timer | CubeDesk`
+						: algorithmsHome
+							? 'Algorithms – OLL, PLL, ZBLL, CMLL & More | CubeDesk'
 							: path === '/' && !me
-								? "CubeDesk - Rubik's Cube Timer | 1v1 | Trainer"
+								? "CubeDesk - Rubik's Cube Timer | 1v1 | Algorithms"
 								: undefined
 				}
 				description={
-					trainerSet
-						? `Practice ${trainerSet} algorithms with diagrams, case-specific scrambles and a free timer. Drill individual cases or your favorites without signing up.`
-						: trainerHome
-							? 'Learn and drill speedcubing algorithm sets with diagrams, case-specific scrambles and a free timer: OLL, PLL, COLL, ZBLL, CMLL, ELL and 2x2 CLL.'
+					algorithmSet
+						? `Practice ${algorithmSet} algorithms with diagrams, case-specific scrambles and a free timer. Drill individual cases or your favorites without signing up.`
+						: algorithmsHome
+							? 'Learn and drill speedcubing algorithm sets with diagrams, case-specific scrambles and a free timer. Choose from OLL, PLL, COLL, ZBLL, CMLL, ELL and 2x2 CLL.'
 							: path === '/' && !me
 								? "Time Rubik's Cube solves, track averages and practice algorithms for free. Start without an account or sign up to sync your solves across devices."
 								: undefined
 				}
 			>
-				{(path === '/' || trainerSet || trainerHome) && (
+				{(path === '/' || algorithmSet || algorithmsHome) && (
 					<link rel="canonical" href={`${process.env.BASE_URI}${pagePath}`} />
 				)}
 			</Header>

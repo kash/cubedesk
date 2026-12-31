@@ -107,7 +107,7 @@ export default function ConnectWcaAccount() {
 			<DocParagraph>
 				No. Linking your WCA account is optional and only adds your official results to your
 				profile. Every CubeDesk feature works without it, including the timer, stats,
-				trainer, 1v1 matches, and leaderboards.
+				algorithm drills, 1v1 matches, and leaderboards.
 			</DocParagraph>
 		</>
 	);

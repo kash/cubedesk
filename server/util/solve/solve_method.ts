@@ -344,20 +344,20 @@ export function prepareSmartSolve<
 		is_smart_cube?: boolean | null;
 		smart_turns?: string | null;
 	},
->(solve: T): {solve: T; trainerCases: ReturnType<typeof getTrainerCases>} {
-	if (!solve.is_smart_cube) return {solve, trainerCases: []};
+>(solve: T): {solve: T; algorithmCases: ReturnType<typeof getAlgorithmCases>} {
+	if (!solve.is_smart_cube) return {solve, algorithmCases: []};
 
 	try {
 		const turns = decodeSmartTurns(solve.smart_turns ?? '');
-		const trainerCases = hasSolveSteps(solve.event_type) ? getTrainerCases(turns) : [];
-		return {solve: {...solve, smart_turns: encodeSmartTurns(turns)}, trainerCases};
+		const algorithmCases = hasSolveSteps(solve.event_type) ? getAlgorithmCases(turns) : [];
+		return {solve: {...solve, smart_turns: encodeSmartTurns(turns)}, algorithmCases};
 	} catch (e) {
 		logger.warn('Failed to reconstruct smart cube solve steps', {error: e});
-		return {solve: {...solve, is_smart_cube: false}, trainerCases: []};
+		return {solve: {...solve, is_smart_cube: false}, algorithmCases: []};
 	}
 }
 
-function getTrainerCases(turns: RecordedSmartTurn[]) {
+function getAlgorithmCases(turns: RecordedSmartTurn[]) {
 	const analysis = analyzeSolveSteps(turns);
 	if (!analysis) throw new Error('Smart cube turns do not form a solve');
 

@@ -1,7 +1,7 @@
 export enum TimerModuleType {
 	HISTORY = 'history',
 	LAST_SOLVE = 'last_solve',
-	TRAINER_ALGO = 'trainer_algo',
+	ALGORITHM_CASE = 'trainer_algo',
 	STATS = 'stats',
 	SESSION_STATS = 'session_stats',
 	SCRAMBLE = 'scramble',

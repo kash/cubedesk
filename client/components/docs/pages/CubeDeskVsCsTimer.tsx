@@ -9,6 +9,7 @@ import {
 	DocTitle,
 } from '@/components/docs/prose';
 import {PLAY_PATH} from '@/components/play/helpers/links';
+import {getAlgorithmPath} from '@/shared/algorithms/sets';
 import React from 'react';
 
 const COMPARISON_ROWS = [
@@ -16,7 +17,7 @@ const COMPARISON_ROWS = [
 	['Open source', 'Yes', 'Yes'],
 	[
 		'Account',
-		'Use the timer and trainer without an account. Sign up for free to sync solves.',
+		'Time solves and drill algorithms without an account. Sign up for free to sync solves.',
 		'No account needed',
 	],
 	[
@@ -40,9 +41,9 @@ const COMPARISON_ROWS = [
 		'Very configurable averages and session stats',
 	],
 	[
-		'Algorithm trainer',
-		'Built-in OLL, PLL and CLL trainers, custom trainers, and trainers shared by the community',
-		'Scrambles for specific subsets (like PLL or ZBLL cases), but no case-by-case trainer',
+		'Algorithms',
+		'Built-in OLL, PLL and CLL sets, custom cases, and cases shared by the community',
+		'Scrambles for specific subsets, such as PLL or ZBLL',
 	],
 	[
 		'Playing with others',
@@ -70,7 +71,7 @@ const COMPARISON_ROWS = [
 export default function CubeDeskVsCsTimer() {
 	return (
 		<>
-			<DocTitle lead="csTimer and CubeDesk are both free, open source speedcubing timers. csTimer is the long-time standard with a huge toolbox. CubeDesk is newer and focuses on a clean design, syncing across devices, training, and cubing with other people. Here's how they compare so you can pick the one that fits how you practice.">
+			<DocTitle lead="csTimer and CubeDesk are both free, open source speedcubing timers. csTimer is the long-time standard with a huge toolbox. CubeDesk is newer and focuses on a clean design, syncing across devices, algorithm drills, and cubing with other people. Here's how they compare so you can pick the one that fits how you practice.">
 				CubeDesk vs csTimer
 			</DocTitle>
 
@@ -97,13 +98,13 @@ export default function CubeDeskVsCsTimer() {
 				<DocLink to="/settings/data">export a backup</DocLink> whenever you want.
 			</DocParagraph>
 
-			<DocSubheading>A real algorithm trainer</DocSubheading>
+			<DocSubheading>Drill algorithms by case or set</DocSubheading>
 			<DocParagraph>
-				Try the <DocLink to="/trainer/333/OLL">3x3 OLL trainer</DocLink>,{' '}
-				<DocLink to="/trainer/333/PLL">3x3 PLL trainer</DocLink>, or{' '}
-				<DocLink to="/trainer/222/CLL">2x2 CLL trainer</DocLink> without an account.
+				Try <DocLink to={getAlgorithmPath('333', 'OLL')}>3x3 OLL</DocLink>,{' '}
+				<DocLink to={getAlgorithmPath('333', 'PLL')}>3x3 PLL</DocLink>, or{' '}
+				<DocLink to={getAlgorithmPath('222', 'CLL')}>2x2 CLL</DocLink> without an account.
 				Practice one case, a full set, or your favorites with scrambles made for each case.
-				Sign up to build your own trainer for any set of algorithms.
+				Sign up to create custom cases with your own algorithms.
 			</DocParagraph>
 
 			<DocSubheading>Cubing with other people</DocSubheading>

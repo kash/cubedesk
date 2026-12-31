@@ -161,17 +161,19 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 				let savedSolves = 0;
 				for (let i = 0; i < solves.length; i += INSERT_BATCH_SIZE) {
 					const batch = solves.slice(i, i + INSERT_BATCH_SIZE);
-					const rows = prepareImportedSolves(userId, batch);
+					const rows = prepareImportedSolves(userId, batch).map(
+						({trainer_name, ...solve}) => ({...solve, algorithm_id: trainer_name}),
+					);
 					savedSolves += await tx.$executeRaw`
-						INSERT INTO bridge_solve (
+						INSERT INTO solve (
 							id, user_id, time, raw_time, event_type, scramble, session_id,
-							started_at, ended_at, dnf, plus_two, notes, trainer_name, bulk,
+							started_at, ended_at, dnf, plus_two, notes, algorithm_id, bulk,
 							inspection_time, is_smart_cube, smart_turns, smart_turn_count, phase_splits_ms, from_timer, rev
 						)
 						SELECT id, user_id, time, raw_time, event_type, scramble, session_id,
-							started_at, ended_at, dnf, plus_two, notes, trainer_name, bulk,
+							started_at, ended_at, dnf, plus_two, notes, algorithm_id, bulk,
 							inspection_time, is_smart_cube, smart_turns, smart_turn_count, phase_splits_ms, from_timer, ${rev}
-						FROM json_populate_recordset(NULL::bridge_solve, ${JSON.stringify(rows)}::json)
+						FROM json_populate_recordset(NULL::solve, ${JSON.stringify(rows)}::json)
 					`;
 				}
 				if (savedSolves || sessions.length) await bumpOfflineHash(tx, userId);

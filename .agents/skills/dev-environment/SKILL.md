@@ -1,6 +1,6 @@
 ---
 name: dev-environment
-description: Set up, run, seed and test CubeDesk locally or on a cloud VM. Covers installing Node/pnpm/Postgres/Redis, starting the dev server, the seeded test accounts and password, logging in through the browser or curl, exercising the timer, trainer, 1v1, friends and admin pages, resetting the database, and known local gotchas (email, BASE_URI, IndexedDB cache). Use when you need to run the app, verify a change in the browser or API, seed or reset data, or debug environment problems.
+description: Set up, run, seed and test CubeDesk locally or on a cloud VM. Covers installing Node/pnpm/Postgres/Redis, starting the dev server, the seeded test accounts and password, logging in through the browser or curl, exercising the timer, algorithms, 1v1, friends and admin pages, resetting the database, and known local gotchas (email, BASE_URI, IndexedDB cache). Use when you need to run the app, verify a change in the browser or API, seed or reset data, or debug environment problems.
 ---
 
 # CubeDesk dev environment
@@ -46,8 +46,8 @@ pnpm dev   # http://localhost:3000, one port for pages, /trpc, sockets and Vite 
 
 | Username | What to use it for |
 | --- | --- |
-| `agent` | **Main test account, admin.** 90 days of solves in 4 sessions (3x3, 2x2, 4x4, Pyraminx) plus a custom event ("Relay 2-4"), smart-cube solves, friends, pending requests both ways, unread notifications, 1v1 history, a solo elimination game, custom trainers, trainer favorites and history, published PBs |
-| `alice` | Regular non-admin user, friends with agent, owns a custom trainer that agent has a copy of. Use her to test non-admin behavior (admin APIs return FORBIDDEN) |
+| `agent` | **Main test account, admin.** 90 days of solves in 4 sessions (3x3, 2x2, 4x4, Pyraminx) plus a custom event ("Relay 2-4"), smart-cube solves, friends, pending requests both ways, unread notifications, 1v1 history, a solo elimination game, custom algorithms, algorithm favorites and history, published PBs |
+| `alice` | Regular non-admin user, friends with agent, owns a custom algorithm that agent has a copy of. Use her to test non-admin behavior (admin APIs return FORBIDDEN) |
 | `bob` | Friends with agent |
 | `carol`, `erin` | Sent agent friend requests (Community → Friends → Received) |
 | `dave` | Has a pending request from agent (Sent) |
@@ -61,7 +61,7 @@ Handy fixed URLs:
 - `/solve/seedsmart0` (also `seedsmart1`, `seedsmart2`): a smart-cube solve with CFOP step breakdown.
 - `/play/seed-h2h-alice`: an ended match. Also `seed-h2h-bob`, `seed-h2h-mallory`, and `/play/seed-h2h-friends`.
 - `/user/alice`: a profile with bio, ELO and PBs.
-- `/trainer` lists the trainer sets. `/trainer/333/OLL`, `/trainer/333/PLL`, `/trainer/333/ZBLL` (groups with subgroups), `/trainer/333/CMLL`, `/trainer/222/CLL`, `/trainer/222/OLL`: a 27-case sample of the built-in catalog (`scripts/seed-dev-trainer.ts`). It's only added while the catalog is empty, so CSV imports and edits at `/admin/trainer` survive reseeding.
+- `/algorithms` lists the algorithm sets. `/algorithms/333/OLL`, `/algorithms/333/PLL`, `/algorithms/333/ZBLL` (groups with subgroups), `/algorithms/333/CMLL`, `/algorithms/222/CLL`, `/algorithms/222/OLL`: a 27-case sample of the built-in catalog (`scripts/seed-dev-algorithms.ts`). It's only added while the catalog is empty, so CSV imports and edits at `/admin/algorithms` survive reseeding.
 
 To add solves to an account you created yourself: `pnpm seed:dev --username <name>`. To start over: `pnpm exec prisma migrate reset --force && pnpm seed:dev`.
 
@@ -77,7 +77,7 @@ curl -b /tmp/jar localhost:3000/trpc/user.me
 curl -b /tmp/jar "localhost:3000/trpc/profile.get?input=$(node -p 'encodeURIComponent(JSON.stringify({username:"alice"}))')"
 ```
 
-Procedure names are the router keys in `server/trpc/router.ts` plus the procedure names in `server/trpc/routers/*.ts` (e.g. `friendship.searchRequestsReceived`, `customTrainer.list`, `match.byLinkCode` with `{code}`).
+Procedure names are the router keys in `server/trpc/router.ts` plus the procedure names in `server/trpc/routers/*.ts` (e.g. `friendship.searchRequestsReceived`, `customAlgorithm.list`, `match.byLinkCode` with `{code}`).
 
 ## Exercising features
 

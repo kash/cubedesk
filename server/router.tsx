@@ -283,6 +283,15 @@ export function mapPathToPage() {
 
 function redirectPage(routePath: string, route: RedirectPath) {
 	global.app.get(routePath, (req, res) => {
+		if (typeof route.redirect === 'function') {
+			const queryStart = req.url.indexOf('?');
+			const search = queryStart === -1 ? '' : req.url.slice(queryStart);
+			return res.redirect(
+				route.status,
+				route.redirect({pathname: req.path, search, hash: ''}),
+			);
+		}
+
 		let redirect = route.redirect;
 		const keys = Object.keys(req.params);
 		for (const key of keys) {

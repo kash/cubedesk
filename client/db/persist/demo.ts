@@ -1,4 +1,4 @@
-import type {DemoTrainerSettings} from '@/db/trainer/init';
+import type {DemoAlgorithmSettings} from '@/db/algorithms/init';
 import {CubedeskDb, getDemoDatabase} from '@/db/persist/database';
 import {Solve} from '@/types/solve';
 import {toastError} from '@/util/toast';
@@ -29,18 +29,18 @@ export function clearDemoSolves(): Promise<void> {
 	return runDemoWrite('clear', (db) => db.demoSolves.clear());
 }
 
-export async function loadDemoTrainerSettings(): Promise<DemoTrainerSettings[]> {
+export async function loadDemoAlgorithmSettings(): Promise<DemoAlgorithmSettings[]> {
 	try {
 		return (await getDemoDatabase()?.demoTrainerSettings.toArray()) ?? [];
 	} catch (error) {
-		console.error('Could not load demo trainer settings', error);
+		console.error('Could not load demo algorithm settings', error);
 		return [];
 	}
 }
 
-export function saveDemoTrainerSettings(settings: DemoTrainerSettings) {
+export function saveDemoAlgorithmSettings(settings: DemoAlgorithmSettings) {
 	const {id, overrides, favorite, learning_state, user_solutions} = settings;
-	void runDemoWrite('save trainer settings', (db) =>
+	void runDemoWrite('save algorithm settings', (db) =>
 		db.demoTrainerSettings.put({id, overrides, favorite, learning_state, user_solutions}),
 	);
 }

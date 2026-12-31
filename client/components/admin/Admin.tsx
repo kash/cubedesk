@@ -7,7 +7,7 @@ import React from 'react';
 const TABS = [
 	{id: 'metrics', link: '/admin/metrics', value: 'Metrics'},
 	{id: '1v1', link: '/admin/1v1', value: '1v1'},
-	{id: 'trainer', link: '/admin/trainer', value: 'Trainer'},
+	{id: 'algorithms', link: '/admin/algorithms', value: 'Algorithms'},
 	{
 		id: 'reports',
 		link: '/admin/reports',

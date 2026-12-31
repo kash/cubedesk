@@ -10,20 +10,20 @@ generator client {
 }
 
 model UserAccount {
-  id                            String                  @id @default(uuid())
-  email                         String                  @unique
+  id                            String                    @id @default(uuid())
+  email                         String                    @unique
   password                      String
   join_ip                       String
   join_country                  String
-  admin                         Boolean                 @default(false)
-  created_at                    DateTime                @default(now())
-  username                      String?                 @unique
-  verified                      Boolean                 @default(false)
-  banned_forever                Boolean                 @default(false)
+  admin                         Boolean                   @default(false)
+  created_at                    DateTime                  @default(now())
+  username                      String?                   @unique
+  verified                      Boolean                   @default(false)
+  banned_forever                Boolean                   @default(false)
   banned_until                  DateTime?
   offline_hash                  String?
-  sync_rev                      Int                     @default(0)
-  unsub_id                      String?                 @default(uuid())
+  sync_rev                      Int                       @default(0)
+  unsub_id                      String?                   @default(uuid())
   last_solve_at                 DateTime?
   action_log                    ActionLog[]
   ad_views                      AdView[]
@@ -31,61 +31,61 @@ model UserAccount {
   auth_sessions                 AuthSession[]
   badges                        Badge[]
   badge_type                    BadgeType[]
-  bans                          BanLog[]                @relation("ban_log_banned_user")
-  created_bans                  BanLog[]                @relation("ban_log_created_by")
-  warnings                      WarningLog[]            @relation("warning_log_user")
-  created_warnings              WarningLog[]            @relation("warning_log_created_by")
+  bans                          BanLog[]                  @relation("ban_log_banned_user")
+  created_bans                  BanLog[]                  @relation("ban_log_created_by")
+  warnings                      WarningLog[]              @relation("warning_log_user")
+  created_warnings              WarningLog[]              @relation("warning_log_created_by")
   chat_messages                 ChatMessage[]
-  custom_trainer                CustomTrainer[]
-  custom_trainer_downloads      CustomTrainerDownload[] @relation("custom_trainer_download_creator")
-  custom_trainer_downloaded     CustomTrainerDownload[] @relation("custom_trainer_download_user")
-  custom_trainer_likes          CustomTrainerLike[]     @relation("custom_trainer_like_creator")
-  liked_custom_trainers         CustomTrainerLike[]     @relation("custom_trainer_like_user")
-  elo_log_opponent              EloLog[]                @relation("opponent")
-  elo_log_player                EloLog[]                @relation("player")
+  custom_algorithm              CustomAlgorithm[]
+  custom_algorithm_downloads    CustomAlgorithmDownload[] @relation("custom_algorithm_download_creator")
+  custom_algorithm_downloaded   CustomAlgorithmDownload[] @relation("custom_algorithm_download_user")
+  custom_algorithm_likes        CustomAlgorithmLike[]     @relation("custom_algorithm_like_creator")
+  liked_custom_algorithms       CustomAlgorithmLike[]     @relation("custom_algorithm_like_user")
+  elo_log_opponent              EloLog[]                  @relation("opponent")
+  elo_log_player                EloLog[]                  @relation("player")
   elo_rating                    EloRating?
   email_log                     EmailLog[]
   forgot_password               ForgotPassword[]
-  friendships_other             Friendship[]            @relation("friendship_other_user")
-  friendships                   Friendship[]            @relation("friendship_user")
-  friendship_requests_sent      FriendshipRequest[]     @relation("friendship_request_from_user")
-  friendships_requests_received FriendshipRequest[]     @relation("friendship_request_to_user")
-  challenges_created            FriendChallenge[]       @relation("challenge_host")
-  challenges_joined             FriendChallenge[]       @relation("challenge_friend")
+  friendships_other             Friendship[]              @relation("friendship_other_user")
+  friendships                   Friendship[]              @relation("friendship_user")
+  friendship_requests_sent      FriendshipRequest[]       @relation("friendship_request_from_user")
+  friendships_requests_received FriendshipRequest[]       @relation("friendship_request_to_user")
+  challenges_created            FriendChallenge[]         @relation("challenge_host")
+  challenges_joined             FriendChallenge[]         @relation("challenge_friend")
   game_sessions                 GameSession[]
   image                         Image[]
   integrations                  Integration[]
-  matches_won                   Match[]                 @relation("winner")
+  matches_won                   Match[]                   @relation("winner")
   match_lobbies                 MatchLobby[]
   match_searches                MatchSearch[]
   play_visits                   PlayVisit[]
   daily_attempts                DailyAttempt[]
   match_participations          MatchParticipant[]
   recap_shares                  RecapShare[]
-  match_sessions_created        MatchSession[]          @relation("created_by")
+  match_sessions_created        MatchSession[]            @relation("created_by")
   metric_logs                   MetricLog[]
-  notifications_triggered       Notification[]          @relation("notification_triggering_user")
-  notifications                 Notification[]          @relation("notification_for")
+  notifications_triggered       Notification[]            @relation("notification_triggering_user")
+  notifications                 Notification[]            @relation("notification_for")
   notification_preferences      NotificationPreference?
   profile                       Profile?
-  profile_views                 ProfileView[]           @relation("profile_user")
-  viewed_profiles               ProfileView[]           @relation("viewer")
-  reports_created               Report[]                @relation("report_created_by")
-  reports_for                   Report[]                @relation("report_for")
+  profile_views                 ProfileView[]             @relation("profile_user")
+  viewed_profiles               ProfileView[]             @relation("viewer")
+  reports_created               Report[]                  @relation("report_created_by")
+  reports_for                   Report[]                  @relation("report_for")
   import_attempts               ImportAttempt[]
   sessions                      Session[]
   settings                      Setting?
   smart_device                  SmartDevice[]
   solves                        Solve[]
   sync_tombstones               SyncTombstone[]
-  solve_views                   SolveView[]             @relation("solve_view_user")
-  viewed_solve                  SolveView[]             @relation("solve_view_viewer")
+  solve_views                   SolveView[]               @relation("solve_view_user")
+  viewed_solve                  SolveView[]               @relation("solve_view_viewer")
   timer_background              TimerBackground?
   top_average                   TopAverage[]
   top_solves                    TopSolve[]
-  trainer_favorite              TrainerFavorite[]
-  trainer_progress              TrainerProgress[]
-  trainer_solutions             TrainerSolution[]
+  algorithm_favorite            AlgorithmFavorite[]
+  algorithm_progress            AlgorithmProgress[]
+  algorithm_solutions           AlgorithmSolution[]
   user_feature_state            UserFeatureState?
 
   @@map("user_account")
@@ -378,7 +378,7 @@ model Solve {
   dnf                  Boolean            @default(false)
   plus_two             Boolean            @default(false)
   notes                String?
-  trainer_name         String?
+  trainer_name         String?            @map("algorithm_id")
   created_at           DateTime           @default(now())
   bulk                 Boolean            @default(false)
   inspection_time      Float?
@@ -392,10 +392,10 @@ model Solve {
   share_code           String?            @unique
   from_timer           Boolean            @default(true)
   game_session_id      String?
-  training_session_id  String?
+  training_session_id  String?            @map("drill_session_id")
   source_solve_id      String?
-  source_solve         Solve?             @relation("smart_trainer_solves", fields: [source_solve_id], references: [id], onDelete: Cascade)
-  trainer_solves       Solve[]            @relation("smart_trainer_solves")
+  source_solve         Solve?             @relation("smart_drill_solves", fields: [source_solve_id], references: [id], onDelete: Cascade)
+  drill_solves         Solve[]            @relation("smart_drill_solves")
   rev                  Int                @default(0)
   game_session         GameSession?       @relation(fields: [game_session_id], references: [id], onDelete: Cascade)
   match                Match?             @relation(fields: [match_id], references: [id], onDelete: Cascade)
@@ -412,7 +412,7 @@ model Solve {
   top_average_5        TopAverage[]       @relation("solve_5")
   top_solve            TopSolve[]
 
-  @@unique([source_solve_id, trainer_name], map: "solve_smart_trainer_case_key", where: raw("source_solve_id IS NOT NULL"))
+  @@unique([source_solve_id, trainer_name], map: "solve_smart_algorithm_case_key", where: raw("source_solve_id IS NOT NULL"))
   @@index([created_at])
   // These are empty on almost every solve, so only rows that have one are indexed
   @@index([match_id], map: "solve_match_id_present_idx", where: raw("match_id IS NOT NULL"))
@@ -926,72 +926,72 @@ model SyncTombstone {
   @@map("sync_tombstone")
 }
 
-model CustomTrainer {
-  id            String                  @id @default(uuid())
+model CustomAlgorithm {
+  id            String                    @id @default(uuid())
   colors        String?
   event_type    String
   key           String
   user_id       String
-  created_at    DateTime                @default(now())
+  created_at    DateTime                  @default(now())
   name          String
-  like_count    Int                     @default(0)
-  private       Boolean                 @default(false)
+  like_count    Int                       @default(0)
+  private       Boolean                   @default(false)
   copy_of_id    String?
   description   String?
-  downloaded    Boolean                 @default(false)
+  downloaded    Boolean                   @default(false)
   group_name    String?
   scrambles     String?
   solution      String?
   alt_solutions String?
-  three_d       Boolean                 @default(false)
-  algo_type     String                  @default("Custom")
-  copy_of       CustomTrainer?          @relation("copy_of", fields: [copy_of_id], references: [id], onDelete: SetDefault)
-  copies        CustomTrainer[]         @relation("copy_of")
-  user          UserAccount             @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  download_of   CustomTrainerDownload[] @relation("custom_trainer_download_new_trainer")
-  downloads     CustomTrainerDownload[] @relation("custom_trainer_download_source_trainer")
-  likes         CustomTrainerLike[]
+  three_d       Boolean                   @default(false)
+  algo_type     String                    @default("Custom")
+  copy_of       CustomAlgorithm?          @relation("copy_of", fields: [copy_of_id], references: [id], onDelete: SetDefault)
+  copies        CustomAlgorithm[]         @relation("copy_of")
+  user          UserAccount               @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  download_of   CustomAlgorithmDownload[] @relation("custom_algorithm_download_new_algorithm")
+  downloads     CustomAlgorithmDownload[] @relation("custom_algorithm_download_source_algorithm")
+  likes         CustomAlgorithmLike[]
 
   @@index([user_id])
-  @@map("custom_trainer")
+  @@map("custom_algorithm")
 }
 
-model CustomTrainerLike {
-  id                String        @id @default(uuid())
-  custom_trainer_id String
-  user_id           String
-  created_at        DateTime      @default(now())
-  creator_id        String
-  creator           UserAccount   @relation("custom_trainer_like_creator", fields: [creator_id], references: [id], onDelete: Cascade)
-  custom_trainer    CustomTrainer @relation(fields: [custom_trainer_id], references: [id], onDelete: Cascade)
-  user              UserAccount   @relation("custom_trainer_like_user", fields: [user_id], references: [id], onDelete: Cascade)
+model CustomAlgorithmLike {
+  id                  String          @id @default(uuid())
+  custom_algorithm_id String
+  user_id             String
+  created_at          DateTime        @default(now())
+  creator_id          String
+  creator             UserAccount     @relation("custom_algorithm_like_creator", fields: [creator_id], references: [id], onDelete: Cascade)
+  custom_algorithm    CustomAlgorithm @relation(fields: [custom_algorithm_id], references: [id], onDelete: Cascade)
+  user                UserAccount     @relation("custom_algorithm_like_user", fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([creator_id])
-  @@index([custom_trainer_id])
+  @@index([custom_algorithm_id])
   @@index([user_id])
-  @@map("custom_trainer_like")
+  @@map("custom_algorithm_like")
 }
 
-model CustomTrainerDownload {
-  id                String         @id @default(uuid())
-  user_id           String
-  creator_id        String
-  created_at        DateTime       @default(now())
-  new_trainer_id    String?
-  source_trainer_id String
-  creator           UserAccount    @relation("custom_trainer_download_creator", fields: [creator_id], references: [id], onDelete: Cascade)
-  new_trainer       CustomTrainer? @relation("custom_trainer_download_new_trainer", fields: [new_trainer_id], references: [id], onDelete: Cascade)
-  source_trainer    CustomTrainer  @relation("custom_trainer_download_source_trainer", fields: [source_trainer_id], references: [id], onDelete: Cascade)
-  user              UserAccount    @relation("custom_trainer_download_user", fields: [user_id], references: [id], onDelete: Cascade)
+model CustomAlgorithmDownload {
+  id                  String           @id @default(uuid())
+  user_id             String
+  creator_id          String
+  created_at          DateTime         @default(now())
+  new_algorithm_id    String?
+  source_algorithm_id String
+  creator             UserAccount      @relation("custom_algorithm_download_creator", fields: [creator_id], references: [id], onDelete: Cascade)
+  new_algorithm       CustomAlgorithm? @relation("custom_algorithm_download_new_algorithm", fields: [new_algorithm_id], references: [id], onDelete: Cascade)
+  source_algorithm    CustomAlgorithm  @relation("custom_algorithm_download_source_algorithm", fields: [source_algorithm_id], references: [id], onDelete: Cascade)
+  user                UserAccount      @relation("custom_algorithm_download_user", fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([creator_id])
-  @@index([new_trainer_id])
-  @@index([source_trainer_id])
+  @@index([new_algorithm_id])
+  @@index([source_algorithm_id])
   @@index([user_id])
-  @@map("custom_trainer_download")
+  @@map("custom_algorithm_download")
 }
 
-model TrainerAlgorithm {
+model Algorithm {
   id            String   @id
   name          String
   active        Boolean  @default(true)
@@ -1009,18 +1009,18 @@ model TrainerAlgorithm {
   updated_at    DateTime @updatedAt
 
   @@index([active, event_type, algo_type])
-  @@map("trainer_algorithm")
+  @@map("algorithm")
 }
 
-model TrainerCatalogState {
+model AlgorithmCatalogState {
   id             String    @id
   initialized_at DateTime?
   revision       Int       @default(0)
 
-  @@map("trainer_catalog_state")
+  @@map("algorithm_catalog_state")
 }
 
-model TrainerFavorite {
+model AlgorithmFavorite {
   id         String      @id @default(uuid())
   cube_key   String
   user_id    String
@@ -1028,23 +1028,23 @@ model TrainerFavorite {
   user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
-  @@map("trainer_favorite")
+  @@map("algorithm_favorite")
 }
 
-model TrainerProgress {
-  id             String               @id @default(uuid())
+model AlgorithmProgress {
+  id             String                 @id @default(uuid())
   user_id        String
   cube_key       String
-  learning_state TrainerLearningState
-  created_at     DateTime             @default(now())
-  updated_at     DateTime             @updatedAt
-  user           UserAccount          @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  learning_state AlgorithmLearningState
+  created_at     DateTime               @default(now())
+  updated_at     DateTime               @updatedAt
+  user           UserAccount            @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@unique([user_id, cube_key])
-  @@map("trainer_progress")
+  @@map("algorithm_progress")
 }
 
-model TrainerSolution {
+model AlgorithmSolution {
   id         String      @id @default(uuid())
   user_id    String
   cube_key   String
@@ -1053,7 +1053,7 @@ model TrainerSolution {
   user       UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
 
   @@index([user_id, cube_key])
-  @@map("trainer_solution")
+  @@map("algorithm_solution")
 }
 
 model AlgorithmOverride {
@@ -1128,9 +1128,11 @@ enum MetricLogType {
   DELETE_USER_ACCOUNT
 }
 
-enum TrainerLearningState {
+enum AlgorithmLearningState {
   learning
   learned
+
+  @@map("TrainerLearningState")
 }
 
 enum ImportSource {

@@ -62,10 +62,10 @@ export default function About() {
 			<Paragraph>
 				CubeDesk started as a passion project and remains one to this day. In November 2020,
 				as I was getting back into cubing, I realized there were no good-looking timers on
-				the market. I used Ruwix Timer to time myself and always felt it could be more: a
-				better design, more configuration, persistence, a trainer, etc. I never even
-				bothered with csTimer because of its outdated UI and how difficult it was to
-				configure. So I decided to build one myself.
+				the market. I used Ruwix Timer to time myself and kept wishing for a better design,
+				more settings, saved solves, and a way to drill algorithms. I never even bothered
+				with csTimer because of its outdated UI and how difficult it was to configure. So I
+				decided to build one myself.
 			</Paragraph>
 
 			<Paragraph>

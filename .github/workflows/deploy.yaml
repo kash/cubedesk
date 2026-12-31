@@ -95,7 +95,6 @@ jobs:
                   NODE_OPTIONS: --max-old-space-size=6144
               run: |
                   pnpm run build
-                  test -s generated/bridge.prisma
                   find dist build -name "*.map" -type f -delete
 
             - name: Upload static assets to S3
@@ -131,7 +130,14 @@ jobs:
                   task-definition: task-definition.json
                   container-name: ${{ inputs.CONTAINER_NAME }}
                   image: ${{ steps.image.outputs.uri }}
-                  environment-variables: ALGORITHM_SCHEMA_VERSION=bridge
+                  environment-variables: ALGORITHM_SCHEMA_VERSION=renamed
+
+            - name: Verify the algorithm bridge has finished rolling out
+              env:
+                  CLUSTER: ${{ inputs.ECS_CLUSTER }}
+                  SERVICE: ${{ inputs.ECS_SERVICE }}
+                  CONTAINER: ${{ inputs.CONTAINER_NAME }}
+              run: node scripts/check-algorithm-rollout.mjs
 
             - name: Run database migrations
               run: |

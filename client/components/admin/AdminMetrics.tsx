@@ -20,11 +20,11 @@ const ACTIVITY: MetricsSeries[] = [
 	{key: 'demoSessions', label: 'Active demo sessions', color: '#83a7f5'},
 ];
 const SIGNUPS: MetricsSeries[] = [{key: 'signups', label: 'New accounts', color: '#ad91e3'}];
-const TRAINER_SOLVES: MetricsSeries[] = [
-	{key: 'trainerSolves', label: 'Trainer solves', color: '#e2b65c'},
+const DRILL_SOLVES: MetricsSeries[] = [
+	{key: 'trainerSolves', label: 'Drill solves', color: '#e2b65c'},
 ];
-const TRAINER_SESSIONS: MetricsSeries[] = [
-	{key: 'trainerSessions', label: 'Training sessions', color: '#e2b65c'},
+const DRILL_SESSIONS: MetricsSeries[] = [
+	{key: 'trainerSessions', label: 'Drill sessions', color: '#e2b65c'},
 ];
 const MATCHES: MetricsSeries[] = [{key: 'matches', label: '1v1 games', color: '#e78080'}];
 const MATCH_SESSIONS: MetricsSeries[] = [
@@ -172,15 +172,11 @@ export default function AdminMetrics() {
 						<AdminMetricsChart title="Daily activity" days={days} series={ACTIVITY} />
 						<AdminMetricsChart title="Signups" days={days} series={SIGNUPS} />
 						<AdminMetricsChart
-							title="Training sessions"
+							title="Drill sessions"
 							days={days}
-							series={TRAINER_SESSIONS}
+							series={DRILL_SESSIONS}
 						/>
-						<AdminMetricsChart
-							title="Trainer solves"
-							days={days}
-							series={TRAINER_SOLVES}
-						/>
+						<AdminMetricsChart title="Drill solves" days={days} series={DRILL_SOLVES} />
 						<div className="space-y-2">
 							<AdminMetricsChart title="1v1 games" days={days} series={MATCHES} />
 							<p className="text-text/50 px-2 text-xs">

@@ -22,20 +22,20 @@ export async function publishPublicDeletion() {
 	await getRedisPubClient().set(leaderboardGeneration, randomUUID());
 }
 
-async function reconcileTrainerLikes(tx: Prisma.TransactionClient, userId: string) {
-	const trainers = await tx.$queryRaw<{id: string}[]>`
-		SELECT id FROM bridge_custom_trainer
+async function reconcileAlgorithmLikes(tx: Prisma.TransactionClient, userId: string) {
+	const algorithms = await tx.$queryRaw<{id: string}[]>`
+		SELECT id FROM custom_algorithm
 		WHERE user_id <> ${userId} AND id IN (
-			SELECT custom_trainer_id FROM bridge_custom_trainer_like
+			SELECT custom_algorithm_id FROM custom_algorithm_like
 			WHERE user_id = ${userId} OR creator_id = ${userId}
 		)
 		ORDER BY id FOR NO KEY UPDATE`;
-	if (!trainers.length) return;
+	if (!algorithms.length) return;
 	await tx.$executeRaw`
-		UPDATE bridge_custom_trainer t SET like_count = (
-			SELECT count(*)::int FROM bridge_custom_trainer_like
-			WHERE custom_trainer_id = t.id AND user_id <> ${userId} AND creator_id <> ${userId}
-		) WHERE t.id = ANY(${trainers.map(({id}) => id)})`;
+		UPDATE custom_algorithm t SET like_count = (
+			SELECT count(*)::int FROM custom_algorithm_like
+			WHERE custom_algorithm_id = t.id AND user_id <> ${userId} AND creator_id <> ${userId}
+		) WHERE t.id = ANY(${algorithms.map(({id}) => id)})`;
 }
 
 type RemovedSolves = {registered: bigint; imported: bigint};
@@ -48,7 +48,7 @@ export async function preparePublicDeletion(tx: Prisma.TransactionClient, userId
 				count(*) FILTER (WHERE bulk) AS imported
 			FROM solve WHERE user_id = ${userId} AND source_solve_id IS NULL AND created_at < ${cutoff}`
 		: [{registered: BigInt(0), imported: BigInt(0)}];
-	await reconcileTrainerLikes(tx, userId);
+	await reconcileAlgorithmLikes(tx, userId);
 	return {cutoff, ...removed};
 }
 

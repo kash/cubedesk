@@ -8,6 +8,7 @@ import DemoRestricted from '@/components/layout/wrapper/DemoRestricted';
 import {SolveSyncProvider} from '@/components/layout/wrapper/SolveSyncIndicator';
 import {Toaster} from '@/components/ui/sonner';
 import {RootState} from '@/reducers/reducers';
+import {ALGORITHMS_PATH} from '@/shared/algorithms/sets';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import {useMe} from '@/util/hooks/useMe';
 import {useSettings} from '@/util/hooks/useSettings';
@@ -128,7 +129,7 @@ export default function Wrapper(props: Props) {
 		bodyClasses.push('pt-[55px]');
 	}
 	let guestNav: ReactNode = null;
-	if (showTopNav && match.path.startsWith('/trainer')) {
+	if (showTopNav && match.path.startsWith(ALGORITHMS_PATH)) {
 		guestNav = <GuestHeader className="bg-background fixed top-0 left-0 z-[10000]" />;
 		bodyClasses.push(mobileMode ? 'pt-[55px]' : 'short:pt-15 pt-20');
 	} else if (showTopNav) {

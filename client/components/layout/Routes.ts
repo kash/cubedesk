@@ -1,4 +1,8 @@
 import type {PrefetchData} from '@/util/ssr_prefetch';
+import {
+	prefetchAlgorithmCatalog,
+	prefetchAlgorithmSet,
+} from '@/components/algorithms/algorithm-data';
 import {DOC_PAGES} from '@/components/docs/doc-pages';
 import App from '@/components/layout/App';
 import {isLazyPage, lazyPage} from '@/components/layout/lazy-page';
@@ -13,14 +17,13 @@ import {
 import {prefetchProfileData} from '@/components/profile/profile-data';
 import {prefetchSharedRecap} from '@/components/recap/recap-data';
 import {prefetchSolveData} from '@/components/solve-page/solve-data';
-import {prefetchTrainerCatalog, prefetchTrainerData} from '@/components/trainer/trainer-data';
 import {
-	getTrainerGroupAnchor,
-	getTrainerPath,
+	ALGORITHMS_PATH,
+	getAlgorithmGroupAnchor,
+	getAlgorithmPath,
 	LEGACY_ZBLL_GROUPS,
-	TRAINER_PATH,
 	ZBLL_SET,
-} from '@/shared/trainer/sets';
+} from '@/shared/algorithms/sets';
 import {matchPath} from 'react-router-dom';
 
 // Every page is split into its own chunk so a visit only downloads the code for the page it shows
@@ -57,9 +60,9 @@ const AdminDuels = lazyPage(
 	() => import('@/components/admin/AdminDuels'),
 	'client/components/admin/AdminDuels',
 );
-const AdminTrainer = lazyPage(
-	() => import('@/components/admin/AdminTrainer'),
-	'client/components/admin/AdminTrainer',
+const AdminAlgorithms = lazyPage(
+	() => import('@/components/admin/AdminAlgorithms'),
+	'client/components/admin/AdminAlgorithms',
 );
 const AdminUsers = lazyPage(
 	() => import('@/components/admin/AdminUsers'),
@@ -155,13 +158,13 @@ const DefaultTimer = lazyPage(
 	() => import('@/components/timer/DefaultTimer'),
 	'client/components/timer/DefaultTimer',
 );
-const Trainer = lazyPage(
-	() => import('@/components/trainer/Trainer'),
-	'client/components/trainer/Trainer',
+const AlgorithmSet = lazyPage(
+	() => import('@/components/algorithms/AlgorithmSet'),
+	'client/components/algorithms/AlgorithmSet',
 );
-const TrainerHome = lazyPage(
-	() => import('@/components/trainer/TrainerHome'),
-	'client/components/trainer/TrainerHome',
+const AlgorithmsHome = lazyPage(
+	() => import('@/components/algorithms/AlgorithmsHome'),
+	'client/components/algorithms/AlgorithmsHome',
 );
 const UnsubEmails = lazyPage(
 	() => import('@/components/unsub/UnsubEmails'),
@@ -189,7 +192,7 @@ export interface PageContext extends PageOptions {
 
 export interface RedirectPath {
 	path: string;
-	redirect: string;
+	redirect: string | ((location: {pathname: string; search: string; hash: string}) => string);
 	status: 301 | 302;
 }
 
@@ -239,6 +242,18 @@ function routeRedirect(path: string, redirect: string, status: 301 | 302 = 302):
 	};
 }
 
+function algorithmRedirect(path: string, target?: string, status: 301 | 302 = 301): RedirectPath {
+	return {
+		path,
+		status,
+		redirect: ({pathname, search, hash}) => {
+			const destination = target ?? ALGORITHMS_PATH + pathname.slice('/trainer'.length);
+			const [url, group] = destination.split('#');
+			return url + search + (group ? `#${group}` : hash);
+		},
+	};
+}
+
 const playMatchPath = getMatchPath(':linkCode');
 
 // Order by importance (at least the public routes)
@@ -278,31 +293,31 @@ export const routes: (PageContext | RedirectPath)[] = [
 	),
 	noIndex(route('/unsub-emails', null, App, UnsubEmails, false, true, false, true, false)),
 
-	// Trainers
+	// Algorithms
 	renderBeforeAppLoad(
-		route(TRAINER_PATH, null, App, TrainerHome, false, false, false, false, false, [
-			prefetchTrainerCatalog,
+		route(ALGORITHMS_PATH, null, App, AlgorithmsHome, false, false, false, false, false, [
+			prefetchAlgorithmCatalog,
 		]),
 	),
-	...Object.entries(LEGACY_ZBLL_GROUPS).map(([algoType, groupName]) =>
-		routeRedirect(
-			getTrainerPath('333', algoType),
-			`${getTrainerPath('333', ZBLL_SET)}#${getTrainerGroupAnchor(groupName)}`,
-			301,
-		),
-	),
+	...Object.entries(LEGACY_ZBLL_GROUPS).flatMap(([algoType, groupName]) => {
+		const target = `${getAlgorithmPath('333', ZBLL_SET)}#${getAlgorithmGroupAnchor(groupName)}`;
+		return [
+			algorithmRedirect(`/trainer/333/${algoType}`, target),
+			algorithmRedirect(getAlgorithmPath('333', algoType), target),
+		];
+	}),
 	renderBeforeAppLoad(
 		route(
-			'/trainer/:eventType/:algoType',
+			`${ALGORITHMS_PATH}/:eventType/:algoType`,
 			null,
 			App,
-			Trainer,
+			AlgorithmSet,
 			false,
 			false,
 			false,
 			false,
 			false,
-			[prefetchTrainerData],
+			[prefetchAlgorithmSet],
 		),
 	),
 
@@ -334,15 +349,18 @@ export const routes: (PageContext | RedirectPath)[] = [
 	route('/admin/metrics', App, Admin, AdminMetrics, true, false, true),
 	route('/admin/reports', App, Admin, Reports, true, false, true),
 	route('/admin/users', App, Admin, AdminUsers, true, false, true),
-	route('/admin/trainer', App, Admin, AdminTrainer, true, false, true),
+	route('/admin/algorithms', App, Admin, AdminAlgorithms, true, false, true),
 
 	// OAuth
 	route('/oauth/:integrationType', null, App, OAuthService, true, true, false, true),
 
 	// Redirects
 	routeRedirect('/sessions', '/solves', 301),
-	routeRedirect('/trainer/public-trainers', TRAINER_PATH, 301),
-	routeRedirect('/trainer-3_oll', '/trainer/333/OLL', 301),
+	algorithmRedirect('/trainer', ALGORITHMS_PATH, 302),
+	algorithmRedirect('/trainer/:eventType/:algoType'),
+	algorithmRedirect('/trainer/public-trainers', ALGORITHMS_PATH),
+	algorithmRedirect('/trainer-3_oll', getAlgorithmPath('333', 'OLL')),
+	algorithmRedirect('/admin/trainer', '/admin/algorithms'),
 	routeRedirect('/p/e-:linkCode', ELIMINATION_PATH, 301),
 	routeRedirect(getMatchSharePath(':linkCode'), playMatchPath),
 	routeRedirect('/m/elimination/:linkCode', ELIMINATION_PATH, 301),
@@ -356,17 +374,6 @@ export const routes: (PageContext | RedirectPath)[] = [
 	routeRedirect('/community', '/community/leaderboards'),
 	routeRedirect('/admin', '/admin/metrics'),
 ];
-
-for (const page of [...routes]) {
-	if ('redirect' in page) continue;
-	if (
-		page.path === TRAINER_PATH ||
-		page.path === '/trainer/:eventType/:algoType' ||
-		page.path === '/admin/trainer'
-	) {
-		routes.push(noIndex({...page, path: page.path.replace('/trainer', '/algorithms')}));
-	}
-}
 
 export function findPage(pathname: string): PageContext | undefined {
 	const route = routes.find((page) => matchPath(pathname, {path: page.path, exact: true}));

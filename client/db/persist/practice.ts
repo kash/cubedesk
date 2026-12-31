@@ -14,7 +14,7 @@ import {fetchSessionById, fetchSessions} from '@/db/sessions/query';
 import {getSetting} from '@/db/settings/query';
 import {setCurrentSession} from '@/db/settings/update';
 import {applySolveChanges} from '@/db/solves/init';
-import {getLinkedTrainerSolveIds} from '@/db/solves/query';
+import {getLinkedDrillSolveIds} from '@/db/solves/query';
 import {generateUUID} from '@/shared/code';
 import {
 	appendSmartGyro,
@@ -80,7 +80,7 @@ export async function queuePracticeChange(
 	if (!userId) return;
 	const {id} = solve;
 	const linkedIds =
-		change === 'delete' && solve.is_smart_cube ? getLinkedTrainerSolveIds(new Set([id])) : [];
+		change === 'delete' && solve.is_smart_cube ? getLinkedDrillSolveIds(new Set([id])) : [];
 	if (linkedIds.length) applySolveChanges([], linkedIds);
 	const skipTrainer =
 		change === 'create' && solve.is_smart_cube && !getSetting('record_smart_cube_cases');

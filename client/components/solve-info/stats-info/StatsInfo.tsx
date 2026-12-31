@@ -1,4 +1,4 @@
-import LLTrainer from '@/components/solve-info/stats-info/LLTrainer';
+import LastLayerCases from '@/components/solve-info/stats-info/LastLayerCases';
 import StepPie from '@/components/solve-info/stats-info/StepPie';
 import StepTimeChart from '@/components/solve-info/stats-info/StepTimeChart';
 import {Separator} from '@/components/ui/separator';
@@ -92,7 +92,7 @@ export default function StatsInfo(props: Props) {
 					<StepTimeChart solve={solve} metric="recognition_time" />
 				</>
 			) : null}
-			<LLTrainer solve={solve} />
+			<LastLayerCases solve={solve} />
 		</div>
 	);
 }
