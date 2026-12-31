@@ -9,13 +9,13 @@ import {
 	pendingSolvesFor,
 } from '@/db/persist/database';
 import {SOLVE_SYNC_LOCK, withLock} from '@/db/persist/locks';
-import {refetchSolvesAndSessions, syncRequest} from '@/db/persist/sync';
+import {asLocalSolves, refetchSolvesAndSessions, syncRequest} from '@/db/persist/sync';
 import {enqueueWrite} from '@/db/persist/writes';
 import {fetchSessionById, fetchSessions} from '@/db/sessions/query';
 import {getSetting} from '@/db/settings/query';
 import {setCurrentSession} from '@/db/settings/update';
 import {applySolveChanges} from '@/db/solves/init';
-import {getLinkedDrillSolveIds} from '@/db/solves/query';
+import {fetchSolve, getLinkedDrillSolveIds} from '@/db/solves/query';
 import {generateUUID} from '@/shared/code';
 import {
 	appendSmartGyro,
@@ -124,12 +124,18 @@ export async function queuePracticeChange(
 		const result = await trpc.solve.sync.mutate({
 			id,
 			skipTrainer,
+			includeTrainerSolves: true,
 			deleted: !snapshot,
 			create: change === 'create' ? {...solve, smart_gyro: gyro} : undefined,
 			patch: typeof change === 'string' ? {} : change,
 		});
 		const me = getMe();
-		if (result.refresh && me?.id === userId) await refetchSolvesAndSessions(me);
+		if (me?.id !== userId || getActiveUserId() !== userId) return;
+		if (result.trainerSolves?.length && fetchSolve(id)) {
+			applySolveChanges(asLocalSolves(result.trainerSolves), []);
+			void refreshSmartAlgorithmProgress();
+		}
+		if (result.refresh) await refetchSolvesAndSessions(me);
 	} catch {
 		toastError('Could not save this change on the device or sync it. Keep this tab open.');
 	}
@@ -179,32 +185,52 @@ async function upload(userId: string) {
 			const input = {
 				id,
 				skipTrainer,
+				includeTrainerSolves: true,
 				deleted: !solve,
 				create: create && solve ? {...solve, smart_gyro: gyro} : undefined,
 				patch,
 			};
 			const result = await syncRequest((opts) => trpc.solve.sync.mutate(input, opts));
 			if (!ownsLocalData(userId)) return;
-			if (result.refresh && create && solve?.is_smart_cube && !skipTrainer) {
+			const trainerSolves = asLocalSolves(result.trainerSolves ?? []);
+			if (
+				trainerSolves.length ||
+				(result.refresh && create && solve?.is_smart_cube && !skipTrainer)
+			) {
 				void refreshSmartAlgorithmProgress();
 			}
-			await db.transaction('rw', [db.pendingSolves, db.meta], async () => {
-				if (!ownsLocalData(userId)) return;
-				if ((await db.pendingSolves.get(key))?.version === version) {
-					await db.pendingSolves.delete(key);
-				}
-				const meta = await db.meta.get('sync');
-				if (meta?.userId !== userId) {
-					refresh = true;
-					return;
-				}
-				if (meta.valid && meta.rev === result.rev - 1 && !result.refresh) {
+			const added = await db.transaction(
+				'rw',
+				[db.pendingSolves, db.meta, db.solves],
+				async () => {
+					if (!ownsLocalData(userId)) return;
+					const current = await db.pendingSolves.get(key);
+					if (current?.version === version) {
+						await db.pendingSolves.delete(key);
+					}
+					const meta = await db.meta.get('sync');
+					if (meta?.userId !== userId) {
+						refresh = true;
+						return;
+					}
+					if (!meta.valid || meta.rev !== result.rev - 1 || result.refresh) {
+						await db.meta.update('sync', {valid: false});
+						refresh = true;
+						return;
+					}
 					await db.meta.update('sync', {rev: result.rev, hash: result.hash});
-				} else {
-					await db.meta.update('sync', {valid: false});
-					refresh = true;
-				}
-			});
+					if (!trainerSolves.length || !current?.solve) return;
+					await db.solves.bulkPut(trainerSolves);
+					return true;
+				},
+			);
+			if (added && ownsLocalData(userId)) {
+				applySolveChanges(trainerSolves, []);
+				postChanges(
+					trainerSolves.map((solve) => solve.id),
+					[],
+				);
+			}
 		} catch (error) {
 			if (
 				!(error instanceof TRPCClientError) ||

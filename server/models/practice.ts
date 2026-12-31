@@ -3,6 +3,7 @@ import {SmartTimingSource} from '@/generated/prisma/enums';
 import {insertPracticeSolve} from '@/server/models/solve';
 import {saveSolveGyro, smartGyroInput} from '@/server/models/solve_gyro';
 import {recordDeletions} from '@/server/models/sync';
+import {serializeSolveTimestamps} from '@/server/util/serialize';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 
@@ -10,6 +11,7 @@ export const practiceChange = z.object({
 	id: z.string().min(1),
 	deleted: z.boolean(),
 	skipTrainer: z.boolean().optional(),
+	includeTrainerSolves: z.boolean().optional(),
 	create: z
 		.object({
 			session_id: z.string().nullish(),
@@ -41,7 +43,7 @@ export const practiceChange = z.object({
 export async function syncPracticeChange(
 	db: PrismaClient,
 	userId: string,
-	{id, deleted, create, patch, skipTrainer}: z.infer<typeof practiceChange>,
+	{id, deleted, create, patch, skipTrainer, includeTrainerSolves}: z.infer<typeof practiceChange>,
 ) {
 	const result = await db.$transaction(async (tx) => {
 		const hash = randomUUID();
@@ -120,7 +122,7 @@ export async function syncPracticeChange(
 			}));
 
 		const {smart_gyro: gyro, ...solve} = create;
-		const {saved, recordedCases} = await insertPracticeSolve(
+		const {saved, trainerSolves} = await insertPracticeSolve(
 			tx,
 			rev,
 			userId,
@@ -132,8 +134,19 @@ export async function syncPracticeChange(
 			},
 			skipTrainer,
 		);
-		return {hash, rev, refresh: !session || recordedCases, gyro: saved.is_smart_cube && gyro};
+		return {
+			hash,
+			rev,
+			refresh: !session || (!includeTrainerSolves && trainerSolves.length > 0),
+			trainerSolves: includeTrainerSolves ? trainerSolves : undefined,
+			gyro: saved.is_smart_cube && gyro,
+		};
 	});
 	if (result.gyro) await saveSolveGyro(db, {id, is_smart_cube: true}, result.gyro);
-	return {hash: result.hash, rev: result.rev, refresh: result.refresh};
+	return {
+		hash: result.hash,
+		rev: result.rev,
+		refresh: result.refresh,
+		trainerSolves: result.trainerSolves?.map(serializeSolveTimestamps),
+	};
 }
