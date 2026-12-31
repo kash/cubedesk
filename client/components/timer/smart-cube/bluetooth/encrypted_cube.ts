@@ -1,5 +1,6 @@
 import {SmartCubeConnectionError} from '@/components/timer/smart-cube/bluetooth/smart_cube';
 import TrackedSmartCube from '@/components/timer/smart-cube/bluetooth/tracked_cube';
+import {getCubeName} from '@/util/smart-cube/bluetooth';
 import {SmartCubeConnection} from '@/util/smart-cube/connection';
 import {canReadMacAddress, parseMacAddress} from '@/util/smart-cube/mac';
 import {trpc} from '@/util/trpc';
@@ -87,8 +88,9 @@ export default abstract class EncryptedSmartCube extends TrackedSmartCube {
 	private findSavedMacAddress = async () => {
 		try {
 			const devices = await trpc.smartDevice.list.query();
+			const name = getCubeName(this.device);
 			const macs = devices
-				.filter((device) => device.internal_name === this.device.name)
+				.filter((device) => device.internal_name === name)
 				.map((device) => parseMacAddress(device.device_id))
 				.filter((mac) => mac !== null);
 			return new Set(macs).size === 1 ? macs[0] : null;

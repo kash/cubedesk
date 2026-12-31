@@ -3,7 +3,7 @@ import BluetoothErrorMessage from '@/components/timer/common/BluetoothErrorMessa
 import {endTimer, startTimer} from '@/components/timer/helpers/events';
 import {setTimerParams} from '@/components/timer/helpers/params';
 import {smartCubeMismatched} from '@/components/timer/helpers/util';
-import Connect from '@/components/timer/smart-cube/bluetooth/connect';
+import Connect, {ReconnectHint} from '@/components/timer/smart-cube/bluetooth/connect';
 import {
 	MacAddressRequestReason,
 	MacAddressResponse,
@@ -115,7 +115,7 @@ export default function SmartCube() {
 	);
 	const macAddressResponseRef = useRef<((response: MacAddressResponse) => void) | null>(null);
 	const mountedRef = useRef(true);
-	const [reconnecting, setReconnecting] = useState(false);
+	const [reconnectHint, setReconnectHint] = useState<ReconnectHint>(null);
 	const [hasGyro, setHasGyro] = useState(false);
 	const scrambleCompletedAt = useRef<typeof context.smartTurns | null>(null);
 	const inspectedFrom = useRef<typeof context.smartTurns>([]);
@@ -214,11 +214,7 @@ export default function SmartCube() {
 
 	useEffect(() => {
 		mountedRef.current = true;
-		connection
-			.autoReconnect(() => setReconnecting(true))
-			.finally(() => {
-				if (mountedRef.current) setReconnecting(false);
-			});
+		void connection.autoReconnect(setReconnectHint);
 
 		return () => {
 			connection.disconnect();
@@ -450,6 +446,7 @@ export default function SmartCube() {
 	async function connectBluetooth() {
 		try {
 			if (await isBluetoothAvailable()) {
+				setReconnectHint(null);
 				await connection.connect();
 			} else {
 				setBluetoothErrorMessageDialog({props: {}});
@@ -536,7 +533,7 @@ export default function SmartCube() {
 				canvasRef={canvasRef}
 				menu={dropdown}
 				onConnect={connectBluetooth}
-				reconnecting={reconnecting}
+				reconnectHint={reconnectHint}
 			/>
 			<Dialog
 				open={bluetoothErrorMessageDialog !== null}

@@ -2,12 +2,14 @@ import SmartCube, {
 	SmartCubeCallbacks,
 	SmartCubeConnectionError,
 } from '@/components/timer/smart-cube/bluetooth/smart_cube';
+import {getCubeName} from '@/util/smart-cube/bluetooth';
 import {CubeConnection} from '@/util/smart-cube/connection';
 import {SmartCubeEvent, SmartCubeMoveEvent} from '@/util/smart-cube/protocol';
 import Cube from 'cubejs';
 
 const SOLVED_STATE = new Cube().asString();
 const STATE_TIMEOUT = 5000;
+const BATTERY_RETRY_DELAYS = [2000, 5000];
 
 export type VerifiedConnection = {conn: CubeConnection; facelets: string};
 
@@ -15,7 +17,8 @@ export type VerifiedConnection = {conn: CubeConnection; facelets: string};
 export default abstract class TrackedSmartCube extends SmartCube {
 	private conn: CubeConnection | null = null;
 	private pendingMoves: SmartCubeMoveEvent[] | null = [];
-	private batteryTimer: ReturnType<typeof setInterval> | null = null;
+	private batteryTimer: ReturnType<typeof setTimeout> | null = null;
+	private receivedBattery = false;
 
 	/** How often to ask for the battery level, for cubes that don't report changes on their own */
 	protected batteryPollInterval: number | null = null;
@@ -56,19 +59,14 @@ export default abstract class TrackedSmartCube extends SmartCube {
 		this.conn = conn;
 		conn.events.subscribe(this.handleCubeEvent);
 		// Started before any await, so a disconnect from here on also stops it
-		if (this.batteryPollInterval) {
-			this.batteryTimer = setInterval(() => {
-				conn.sendCubeCommand('REQUEST_BATTERY').catch(() => {});
-			}, this.batteryPollInterval);
-		}
-		await conn.sendCubeCommand('REQUEST_BATTERY');
+		void this.requestBattery();
 
 		console.info('[Smart cube] Cube reported state', facelets);
 		this.alertInitialState(facelets);
 		await this.alertConnected(
 			{
 				device: {
-					name: this.device.name,
+					name: getCubeName(this.device),
 					id: conn.id,
 				},
 			},
@@ -134,8 +132,19 @@ export default abstract class TrackedSmartCube extends SmartCube {
 		if (this.callbacks.isActive()) this.device.gatt?.disconnect();
 	};
 
+	private requestBattery = async (attempt = 0) => {
+		const conn = this.conn;
+		if (!conn || !this.callbacks.isActive()) return;
+		const sent = await conn.sendCubeCommand('REQUEST_BATTERY').catch(() => null);
+		if (sent === false || this.conn !== conn || !this.callbacks.isActive()) return;
+		const delay = this.receivedBattery
+			? this.batteryPollInterval
+			: (BATTERY_RETRY_DELAYS[attempt] ?? 60_000);
+		if (delay) this.batteryTimer = setTimeout(() => this.requestBattery(attempt + 1), delay);
+	};
+
 	private stopBatteryPolling = () => {
-		if (this.batteryTimer) clearInterval(this.batteryTimer);
+		if (this.batteryTimer) clearTimeout(this.batteryTimer);
 		this.batteryTimer = null;
 	};
 
@@ -146,12 +155,15 @@ export default abstract class TrackedSmartCube extends SmartCube {
 				else this.alertTurnCube(event.move, event.completedAt, event.timing);
 				break;
 			case 'BATTERY':
+				this.receivedBattery = true;
+				if (!this.batteryPollInterval) this.stopBatteryPolling();
 				this.alertBatteryLevel(event.batteryLevel);
 				break;
 			case 'GYRO':
 				this.alertOrientation(event.orientation, event.receivedAt);
 				break;
 			case 'DISCONNECT':
+				this.conn = null;
 				this.stopBatteryPolling();
 				this.alertDisconnected();
 				break;

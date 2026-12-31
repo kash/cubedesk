@@ -1,5 +1,6 @@
 // MoYu smart cube connection, protocol details from csTimer (GPL-3.0) by cs0x7f
 import {Moyu32ProtocolDriver} from '@/util/moyu/protocol';
+import {getCubeName} from '@/util/smart-cube/bluetooth';
 import {
 	connectSmartCube,
 	EncryptionKey,
@@ -31,7 +32,7 @@ const MOYU32_ENCRYPTION_KEY: EncryptionKey = {
 };
 
 export function moyuPuzzle(device: BluetoothDevice): SmartPuzzle {
-	return smartCubePuzzleFromName(device.name);
+	return smartCubePuzzleFromName(getCubeName(device));
 }
 
 const MOYU32_PROTOCOL: SmartCubeProtocol = {
@@ -52,7 +53,7 @@ export function readMoyuMacAddress(device: BluetoothDevice) {
  */
 export function guessMoyuMacAddresses(device: BluetoothDevice) {
 	const match = /^WCU_MY(3\d|22)_([0-9A-F]{2})([0-9A-F]{2})$/.exec(
-		device.name?.trim().toUpperCase() ?? '',
+		getCubeName(device).trim().toUpperCase(),
 	);
 	if (!match) return [];
 	const [, model, a, b] = match;

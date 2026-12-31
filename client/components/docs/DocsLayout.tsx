@@ -93,6 +93,8 @@ export default function DocsLayout(props: Props) {
 	useEffect(() => {
 		if (!window.location.hash) {
 			window.scrollTo(0, 0);
+		} else {
+			document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
 		}
 	}, [path]);
 

@@ -44,6 +44,7 @@ export class GattQueue {
 /** Connecting finds the cube far faster while actively scanning, about 2s instead of 5-10s on macOS */
 export async function connectGatt(device: BluetoothDevice) {
 	if (!device.gatt) throw new Error('Bluetooth GATT is unavailable for this device');
+	if (device.gatt.connected) return device.gatt;
 	const scan = new AbortController();
 	if (typeof device.watchAdvertisements === 'function') {
 		watchAdvertisements(device, scan.signal).catch(() => {});
@@ -56,10 +57,15 @@ export async function connectGatt(device: BluetoothDevice) {
 }
 
 /** Resolves true once the device advertises, meaning it's awake and in range, or false if aborted */
-export function waitForAdvertisement(device: BluetoothDevice, signal: AbortSignal) {
+export function waitForAdvertisement(
+	device: BluetoothDevice,
+	signal: AbortSignal,
+	timeout?: number,
+) {
 	return new Promise<boolean>((resolve) => {
 		const watchController = new AbortController();
 		const finish = (advertised: boolean) => {
+			clearTimeout(timer);
 			device.removeEventListener('advertisementreceived', onAdvertisement);
 			signal.removeEventListener('abort', onAbort);
 			watchController.abort();
@@ -69,9 +75,12 @@ export function waitForAdvertisement(device: BluetoothDevice, signal: AbortSigna
 		const onAbort = () => finish(false);
 
 		if (signal.aborted) return resolve(false);
+		const timer = timeout && setTimeout(() => finish(false), timeout);
 		signal.addEventListener('abort', onAbort);
 		device.addEventListener('advertisementreceived', onAdvertisement);
-		watchAdvertisements(device, watchController.signal).catch(() => finish(false));
+		watchAdvertisements(device, watchController.signal).catch(() => {
+			if (!timer) finish(false);
+		});
 	});
 }
 

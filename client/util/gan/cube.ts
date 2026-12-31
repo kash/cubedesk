@@ -5,6 +5,7 @@ import {
 	GanGen3ProtocolDriver,
 	GanGen4ProtocolDriver,
 } from '@/util/gan/protocol';
+import {getCubeName} from '@/util/smart-cube/bluetooth';
 import {
 	connectGatt,
 	connectSmartCube,
@@ -59,7 +60,7 @@ function isGan2x2(device: BluetoothDevice) {
 }
 
 export function ganPuzzle(device: BluetoothDevice): SmartPuzzle {
-	return smartCubePuzzleFromName(device.name);
+	return smartCubePuzzleFromName(getCubeName(device));
 }
 
 const GAN_PROTOCOLS: SmartCubeProtocol[] = [
@@ -70,7 +71,9 @@ const GAN_PROTOCOLS: SmartCubeProtocol[] = [
 		// AiCube is the MoYu AI 2023, which uses the GAN Gen2 protocol with its own key
 		createEncrypter: (device, mac) =>
 			new SaltedCubeEncrypter(
-				device.name?.startsWith('AiCube') ? GAN_ENCRYPTION_KEYS[1] : GAN_ENCRYPTION_KEYS[0],
+				getCubeName(device).startsWith('AiCube')
+					? GAN_ENCRYPTION_KEYS[1]
+					: GAN_ENCRYPTION_KEYS[0],
 				mac,
 			),
 		createDriver: () => new GanGen2ProtocolDriver(),

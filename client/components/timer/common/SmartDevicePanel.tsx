@@ -11,7 +11,7 @@ interface Props extends Omit<PairingControls, 'onConnect'> {
 	visual: ReactNode;
 	/** Status icons and the options menu */
 	controls: ReactNode;
-	reconnectHint?: string;
+	reconnectHint?: ReactNode;
 	/**
 	 * The visual is shorter than the controls. They're centered on it, but with an action button under it they hang
 	 * from its top edge instead, so the button stays close to the visual
@@ -96,11 +96,14 @@ export default function SmartDevicePanel(props: Props) {
 									>
 										{connecting ? 'Connecting...' : 'Connect'}
 									</Button>
-									{!connecting && reconnectHint && (
-										<span className="text-text/60 text-xs whitespace-nowrap">
-											{reconnectHint}
-										</span>
-									)}
+									{!connecting &&
+										(typeof reconnectHint === 'string' ? (
+											<span className="text-text/60 text-xs whitespace-nowrap">
+												{reconnectHint}
+											</span>
+										) : (
+											reconnectHint
+										))}
 								</div>
 							</div>
 						)}
