@@ -17,6 +17,7 @@ import Header from '@/components/layout/Header';
 import {Button} from '@/components/ui/button';
 import {Card} from '@/components/ui/card';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
+import {getF2LSlot} from '@/shared/algorithms/f2l';
 import {
 	ALGORITHM_DRILL_ROUTE,
 	ALGORITHMS_PATH,
@@ -38,10 +39,11 @@ interface OverviewProps {
 }
 
 function CaseDiagram({algo}: {algo: AlgorithmWithProgress}) {
+	const slot = getF2LSlot(algo);
 	const visualSize = algo.three_d ? 142 : DIAGRAM_SIZE;
 	return (
 		<div
-			className="border-tmo-module/10 bg-text/[0.025] relative isolate flex items-center justify-center overflow-hidden border-b p-6 md:border-r md:border-b-0"
+			className="border-tmo-module/10 bg-text/[0.025] relative isolate flex flex-col items-center justify-center gap-5 overflow-hidden border-b p-6 md:border-r md:border-b-0"
 			style={{
 				backgroundImage:
 					'radial-gradient(rgba(var(--text-color),0.12) 0.8px, transparent 0.8px)',
@@ -60,6 +62,11 @@ function CaseDiagram({algo}: {algo: AlgorithmWithProgress}) {
 					isometricSize={DIAGRAM_SIZE}
 				/>
 			</div>
+			{slot && (
+				<p className="text-text/70 max-w-52 text-center text-sm">
+					Insert the green and orange pair into the {slot} slot.
+				</p>
+			)}
 		</div>
 	);
 }

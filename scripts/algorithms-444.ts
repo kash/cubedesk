@@ -16,6 +16,7 @@ import {
 	Vec,
 } from '@/components/algorithms/util/nxn';
 import seedrandom from 'seedrandom';
+import {toAlgorithmCsv} from './algorithms-csv';
 
 const HEX: Record<Face, string> = {
 	U: '#FFFF49',
@@ -453,19 +454,6 @@ export function build444Algorithms(): CatalogAlgorithm[] {
 		);
 	});
 	return rows.map((row, i) => ({...row, sort_order: i + 1}));
-}
-
-function csvCell(value: string | number | boolean) {
-	const text = String(value);
-	return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-export function toAlgorithmCsv(rows: CatalogAlgorithm[]) {
-	const fields = Object.keys(rows[0]) as (keyof CatalogAlgorithm)[];
-	return [
-		fields.join(','),
-		...rows.map((row) => fields.map((f) => csvCell(row[f])).join(',')),
-	].join('\n');
 }
 
 if (require.main === module) {

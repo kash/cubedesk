@@ -1,5 +1,6 @@
 import CubeBuilder from '@/components/algorithms/add-custom/CubeBuilder';
 import AlgoVisual from '@/components/algorithms/AlgoVisual';
+import Cube3D from '@/components/algorithms/Cube3D';
 import {Alert, AlertDescription} from '@/components/ui/alert';
 import {Button} from '@/components/ui/button';
 import {Checkbox} from '@/components/ui/checkbox';
@@ -12,6 +13,7 @@ import {
 	algorithmWarnings,
 	CatalogAlgorithm,
 } from '@/shared/algorithms/catalog';
+import {getF2LDiagram, isF2L} from '@/shared/algorithms/f2l';
 import {EVENT_TYPES} from '@/util/cubes/event_types';
 import {trpc} from '@/util/trpc';
 import React, {useState} from 'react';
@@ -77,6 +79,8 @@ export default function AlgorithmEditor({
 		}
 	}
 	const warnings = algorithmWarnings(algorithm);
+	const f2l = isF2L(algorithm);
+	const faces = getF2LDiagram(algorithm);
 	return (
 		<form onSubmit={save} className="space-y-4">
 			<fieldset disabled={busy} className="space-y-4">
@@ -165,22 +169,28 @@ export default function AlgorithmEditor({
 						}}
 					/>
 				</Label>
-				<Label className="flex-col items-stretch gap-2 leading-5">
-					<span>Rotation (degrees)</span>
-					<Input
-						type="number"
-						step="1"
-						value={algorithm.rotate}
-						onChange={(event) => update('rotate', Number(event.target.value))}
-					/>
-				</Label>
+				{!f2l && (
+					<Label className="flex-col items-stretch gap-2 leading-5">
+						<span>Rotation (degrees)</span>
+						<Input
+							type="number"
+							step="1"
+							value={algorithm.rotate}
+							onChange={(event) => update('rotate', Number(event.target.value))}
+						/>
+					</Label>
+				)}
 				<div className="border-text/15 flex justify-center rounded border p-5">
-					<AlgoVisual
-						eventType={algorithm.event_type}
-						colors={algorithm.colors}
-						rotate={algorithm.rotate}
-						imageLink={algorithm.img_link || undefined}
-					/>
+					{faces ? (
+						<Cube3D faces={faces} size={90} />
+					) : (
+						<AlgoVisual
+							eventType={algorithm.event_type}
+							colors={algorithm.colors}
+							rotate={algorithm.rotate}
+							imageLink={algorithm.img_link || undefined}
+						/>
+					)}
 				</div>
 				{Object.values(EVENT_TYPES).find((cube) => cube.id === algorithm.event_type)
 					?.size && (
@@ -196,7 +206,7 @@ export default function AlgorithmEditor({
 					<CubeBuilder
 						eventType={algorithm.event_type}
 						initColors={algorithm.colors}
-						threeD={false}
+						threeD={f2l}
 						onUpdate={(colors) => update('colors', colors)}
 					/>
 				)}

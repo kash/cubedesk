@@ -131,3 +131,22 @@ export function lastLayerOnly(cube: Cube) {
 export function lastLayerOriented(cube: Cube) {
 	return cube.stickers.every((s) => s.n[1] !== 1 || s.c === 'U');
 }
+
+export type IsometricFaces = Record<'U' | 'F' | 'R', string[]>;
+
+export function getIsometricFaces(
+	size: number,
+	getColor: (p: Vec, n: Vec) => string,
+): IsometricFaces {
+	const outer = size - 1;
+	const coord = (i: number) => 1 - size + 2 * i;
+	const faces: IsometricFaces = {U: [], F: [], R: []};
+	for (let row = 0; row < size; row++) {
+		for (let col = 0; col < size; col++) {
+			faces.U.push(getColor([coord(col), outer, coord(row)], [0, 1, 0]));
+			faces.F.push(getColor([coord(col), -coord(row), outer], [0, 0, 1]));
+			faces.R.push(getColor([outer, -coord(row), -coord(col)], [1, 0, 0]));
+		}
+	}
+	return faces;
+}
