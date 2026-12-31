@@ -9,7 +9,7 @@ const EVENT_ORDER = ['333', '222', '444'];
 
 const SET_ORDER: Record<string, string[]> = {
 	'222': ['CLL', 'OLL', 'EG1', 'EG2'],
-	'333': ['F2L', 'OLL', 'PLL', 'COLL', 'ZBLL', 'CMLL', 'ELL', 'CLL'],
+	'333': ['OLL', 'PLL', 'F2L', 'COLL', 'ZBLL', 'CMLL', 'ELL', 'CLL'],
 };
 
 const SET_DESCRIPTIONS: Record<string, string> = {
