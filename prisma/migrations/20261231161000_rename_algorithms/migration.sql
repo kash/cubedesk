@@ -52,17 +52,29 @@ ALTER TABLE "custom_algorithm_download" RENAME COLUMN "source_trainer_id" TO "so
 ALTER TABLE "solve" RENAME COLUMN "trainer_name" TO "algorithm_id";
 ALTER TABLE "solve" RENAME COLUMN "training_session_id" TO "drill_session_id";
 
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT FROM pg_constraint WHERE conrelid = 'custom_algorithm_download'::regclass AND contype = 'p'
+    ) THEN
+        ALTER TABLE "custom_algorithm_download" RENAME CONSTRAINT "custom_trainer_download_pkey" TO "custom_algorithm_download_pkey";
+    END IF;
+    IF EXISTS (
+        SELECT FROM pg_constraint WHERE conrelid = 'custom_algorithm_like'::regclass AND contype = 'p'
+    ) THEN
+        ALTER TABLE "custom_algorithm_like" RENAME CONSTRAINT "custom_trainer_like_pkey" TO "custom_algorithm_like_pkey";
+    END IF;
+END $$;
+
 ALTER TABLE "custom_algorithm" RENAME CONSTRAINT "custom_trainer_copy_of_id_fkey" TO "custom_algorithm_copy_of_id_fkey";
 ALTER TABLE "custom_algorithm" RENAME CONSTRAINT "custom_trainer_pkey" TO "custom_algorithm_pkey";
 ALTER TABLE "custom_algorithm" RENAME CONSTRAINT "custom_trainer_user_id_fkey" TO "custom_algorithm_user_id_fkey";
 ALTER TABLE "custom_algorithm_download" RENAME CONSTRAINT "custom_trainer_download_creator_id_fkey" TO "custom_algorithm_download_creator_id_fkey";
 ALTER TABLE "custom_algorithm_download" RENAME CONSTRAINT "custom_trainer_download_new_trainer_id_fkey" TO "custom_algorithm_download_new_algorithm_id_fkey";
-ALTER TABLE "custom_algorithm_download" RENAME CONSTRAINT "custom_trainer_download_pkey" TO "custom_algorithm_download_pkey";
 ALTER TABLE "custom_algorithm_download" RENAME CONSTRAINT "custom_trainer_download_source_trainer_id_fkey" TO "custom_algorithm_download_source_algorithm_id_fkey";
 ALTER TABLE "custom_algorithm_download" RENAME CONSTRAINT "custom_trainer_download_user_id_fkey" TO "custom_algorithm_download_user_id_fkey";
 ALTER TABLE "custom_algorithm_like" RENAME CONSTRAINT "custom_trainer_like_creator_id_fkey" TO "custom_algorithm_like_creator_id_fkey";
 ALTER TABLE "custom_algorithm_like" RENAME CONSTRAINT "custom_trainer_like_custom_trainer_id_fkey" TO "custom_algorithm_like_custom_algorithm_id_fkey";
-ALTER TABLE "custom_algorithm_like" RENAME CONSTRAINT "custom_trainer_like_pkey" TO "custom_algorithm_like_pkey";
 ALTER TABLE "custom_algorithm_like" RENAME CONSTRAINT "custom_trainer_like_user_id_fkey" TO "custom_algorithm_like_user_id_fkey";
 ALTER TABLE "algorithm" RENAME CONSTRAINT "trainer_algorithm_pkey" TO "algorithm_pkey";
 ALTER TABLE "algorithm_catalog_state" RENAME CONSTRAINT "trainer_catalog_state_pkey" TO "algorithm_catalog_state_pkey";
