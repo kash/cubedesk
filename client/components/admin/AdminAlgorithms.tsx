@@ -64,7 +64,7 @@ export default function AdminAlgorithms() {
 					<p className="text-text/60 text-sm">
 						{data?.initialized
 							? `PostgreSQL · ${data.catalogTotal} records · ${data.published} published`
-							: 'Awaiting first CSV import · using the legacy cache when available'}
+							: 'Awaiting first CSV import'}
 					</p>
 				</div>
 				<div className="flex gap-3">

@@ -635,7 +635,7 @@ export async function buildWorldSeed(now: Date) {
 		);
 	}
 
-	// Trainer history, favorites and an override on the seeded PLLs
+	// Drill history, favorites and an override on the seeded PLLs
 	const pllIds = SEED_ALGORITHMS.filter((algorithm) => algorithm.algo_type === 'PLL').map(
 		(algorithm) => algorithm.id,
 	);
@@ -674,7 +674,7 @@ export async function buildWorldSeed(now: Date) {
 		}
 	}
 
-	// Custom trainers. 3x3 colors are a 5x5 top-down grid minus corners; #000000 is the primary color
+	// Custom algorithms. 3x3 colors are a 5x5 top-down grid minus corners; #000000 is the primary color
 	const ollColors = (pattern: string) =>
 		pattern
 			.split('')
@@ -708,7 +708,7 @@ export async function buildWorldSeed(now: Date) {
 			created_at: daysAgo(15),
 		});
 	}
-	// Agent downloaded Alice's trainer
+	// Agent downloaded Alice's algorithm
 	const source = customAlgorithms.find((algorithm) => algorithm.id === id('custom-trainer:coll'))!;
 	const copyId = id('custom-trainer:coll:agent-copy');
 	customAlgorithms.push({

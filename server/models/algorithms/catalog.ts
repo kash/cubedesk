@@ -51,7 +51,7 @@ export async function previewCatalogImport(db: Database, csv: string) {
 	};
 }
 
-// Every catalog writer takes this lock. The initial import and source switch are atomic.
+// Every catalog writer takes this lock.
 async function lockCatalog(tx: Prisma.TransactionClient) {
 	await tx.algorithmCatalogState.upsert({
 		where: {id: CATALOG_ID},

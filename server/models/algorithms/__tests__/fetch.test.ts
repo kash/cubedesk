@@ -1,13 +1,7 @@
 import {getPrisma} from '@/server/database';
 import {fetchAlgorithms} from '@/server/models/algorithms/fetch';
-import {getValueFromRedis} from '@/server/services/redis';
 
 jest.mock('@/server/database', () => ({getPrisma: jest.fn()}));
-jest.mock('@/server/services/redis', () => ({
-	getValueFromRedis: jest.fn(),
-	createRedisKey: jest.fn(() => ({key: 'cd:trainerdata#'})),
-	RedisNamespace: {TRAINER_DATA: 'cd:trainerdata'},
-}));
 
 const state = jest.fn();
 const findMany = jest.fn();
@@ -19,40 +13,28 @@ beforeEach(() => {
 	});
 });
 
-test('reads legacy Redis before initialization without writing or refreshing', async () => {
-	state.mockResolvedValue(null);
-	(getValueFromRedis as jest.Mock).mockResolvedValue(
-		JSON.stringify([
-			{
-				id: '333_oll_1',
-				name: '1',
-				cube_type: '333',
-				algo_type: 'OLL',
-				active: true,
-				pro_only: true,
-			},
-		]),
-	);
-	expect(await fetchAlgorithms()).toEqual([
-		expect.objectContaining({id: '333_oll_1', event_type: '333', active: true}),
+test('groups legacy ZBLL sets in the published catalog without changing case IDs', async () => {
+	state.mockResolvedValue({initialized_at: new Date()});
+	findMany.mockResolvedValue([
+		{id: '333_zbll_t_1', name: '1', event_type: '333', algo_type: 'ZBLL-T', active: true},
 	]);
+	expect(await fetchAlgorithms()).toEqual([
+		expect.objectContaining({id: '333_zbll_t_1', algo_type: 'ZBLL', group_name: 'T'}),
+	]);
+});
+
+test('returns an empty catalog until the first import or seed', async () => {
+	state.mockResolvedValueOnce(null).mockResolvedValueOnce({initialized_at: null});
+	expect(await fetchAlgorithms()).toEqual([]);
+	expect(await fetchAlgorithms()).toEqual([]);
 	expect(findMany).not.toHaveBeenCalled();
 });
 
-test('missing Redis produces an empty catalog; Redis failure is surfaced', async () => {
-	state.mockResolvedValue(null);
-	(getValueFromRedis as jest.Mock).mockResolvedValue(null);
-	expect(await fetchAlgorithms()).toEqual([]);
-	(getValueFromRedis as jest.Mock).mockRejectedValue(new Error('Redis unavailable'));
-	await expect(fetchAlgorithms()).rejects.toThrow('Redis unavailable');
-});
-
-test('initialized catalogs never fall back, including zero published rows and database errors', async () => {
+test('reads only published rows and surfaces database errors', async () => {
 	state.mockResolvedValue({initialized_at: new Date()});
 	findMany.mockResolvedValue([]);
 	expect(await fetchAlgorithms()).toEqual([]);
 	expect(findMany).toHaveBeenCalledWith({where: {active: true}, orderBy: {id: 'asc'}});
 	findMany.mockRejectedValue(new Error('PostgreSQL unavailable'));
 	await expect(fetchAlgorithms()).rejects.toThrow('PostgreSQL unavailable');
-	expect(getValueFromRedis).not.toHaveBeenCalled();
 });

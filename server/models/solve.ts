@@ -8,7 +8,7 @@ import {sanitizeSolve} from '@/shared/solve';
 import {Solve, SolveInput} from '@/types/solve';
 import uniqid from 'uniqid';
 
-// Conditions identifying non-trainer solves; combine with OR
+// Conditions identifying non-drill solves; combine with OR
 export const drillExceptions: Prisma.SolveWhereInput[] = [
 	{
 		trainer_name: null,

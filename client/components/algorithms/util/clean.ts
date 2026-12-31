@@ -14,7 +14,7 @@ export function cleanAlgorithm(algo: AlgorithmWithProgress): CleanAlgorithm {
 	};
 
 	// Saved overrides include their own ID and metadata. Only merge editable fields
-	// so actions such as favoriting continue to target the original trainer case.
+	// so actions such as favoriting continue to target the original algorithm case.
 	for (const key of ['name', 'rotate', 'scrambles']) {
 		if (ov[key] !== null && ov[key] !== undefined) {
 			newAlgo[key] = ov[key];

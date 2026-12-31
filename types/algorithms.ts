@@ -61,7 +61,7 @@ export type AlgorithmOverrideInput = {
 	scrambles?: string | null;
 };
 
-// Shape of records in the client's in-memory trainer table, which mixes
+// Shape of records in the client's in-memory algorithm table, which mixes
 // Built-in algorithms (Algorithm) with the user's custom cases
 // (serialized CustomAlgorithmWithUser rows over tRPC) — fields that only one
 // source provides are optional.
@@ -81,7 +81,7 @@ export type AlgorithmRecord = {
 	img_link?: string;
 	subgroup_name?: string;
 	sort_order?: number;
-	// Custom-trainer-only fields
+	// Custom algorithm fields
 	key?: string;
 	user_id?: string;
 	user?: Serialized<CustomAlgorithmWithUser>['user'];
@@ -95,7 +95,7 @@ export type AlgorithmRecord = {
 	created_at?: string;
 };
 
-// The public trainer payload omits database timestamps.
+// The public algorithm payload omits database timestamps.
 export type Algorithm = import('@/shared/algorithms/catalog').CatalogAlgorithm & {
 	popular_solutions?: string[];
 };

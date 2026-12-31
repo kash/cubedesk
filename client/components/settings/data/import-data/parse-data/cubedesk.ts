@@ -55,9 +55,9 @@ function getUpdatedSolves(solves: Solve[], oldNewSessionMap: Record<string, stri
 
 	for (const solve of solves) {
 		const sessionId = solve.session_id;
-		const trainerName = solve.trainer_name;
+		const algorithmId = solve.trainer_name;
 
-		if (!sessionId && !trainerName) {
+		if (!sessionId && !algorithmId) {
 			continue;
 		}
 
@@ -72,7 +72,7 @@ function getUpdatedSolves(solves: Solve[], oldNewSessionMap: Record<string, stri
 			delete legacySolve.cube_type;
 		}
 
-		if (trainerName) {
+		if (algorithmId) {
 			delete (solve as Partial<Solve>).session_id;
 		} else {
 			const newSessionId = sessionId && oldNewSessionMap[sessionId];

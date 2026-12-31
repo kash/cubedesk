@@ -1,4 +1,4 @@
-export type SolveCategory = 'timer' | 'trainer' | '1v1' | 'other';
+export type SolveCategory = 'timer' | 'drill' | '1v1' | 'other';
 
 export interface AdminMetricsDay {
 	date: string;

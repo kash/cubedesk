@@ -57,7 +57,7 @@ function PaginationContent<T>({
 	const prefetch = useRef(prefetchData);
 	prefetch.current = prefetchData;
 	useEffect(() => {
-		// Ancillary trainer likes/downloads are independent of the paginated list.
+		// Ancillary algorithm likes/downloads are independent of the paginated list.
 		void Promise.resolve()
 			.then(() => prefetch.current?.(0, currentTab))
 			.catch(() => {});

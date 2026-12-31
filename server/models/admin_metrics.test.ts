@@ -93,7 +93,7 @@ it('splits timeouts into disjoint ranges and deduplicates users/sessions across 
 				{
 					bulk: false,
 					userId: 'same-user',
-					category: 'trainer',
+					category: 'drill',
 					session: 'same-training',
 					solves: BigInt(1),
 				},

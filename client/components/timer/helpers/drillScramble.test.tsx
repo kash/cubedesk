@@ -43,7 +43,7 @@ jest.mock('@/components/timer/time-display/StartInstructions', () => ({
 }));
 
 // Distinct scrambles make a one-case lag deterministic, without depending on
-// the trainer's random case selection or on a mounted application/database.
+// random case selection or on a mounted application/database.
 const caseScrambles = ["R U R'", "F R F'", "L U L'"];
 
 beforeEach(() => {
@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 it.each(['timer', 'manual'])(
-	'keeps successive trainer cases and scrambles aligned via %s',
+	'keeps successive algorithm cases and scrambles aligned via %s',
 	(mode) => {
 		expect(mockTimerState.scramble).toBe(caseScrambles[0]);
 		for (let index = 0; index < 2; index++) {
