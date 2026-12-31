@@ -365,8 +365,9 @@ export default function Timer(props: TimerProps) {
 		<div
 			className={clsx(
 				'text-text relative mx-auto box-border flex flex-col justify-end pb-[calc(10px_+_env(safe-area-inset-bottom))]',
+				props.onToggleIncognito && 'bg-background',
 				incognito &&
-					'bg-background overflow-hidden rounded-[20px] border-[6px] border-white max-sm:rounded-2xl max-sm:border-4',
+					'overflow-hidden rounded-[20px] border-[6px] border-white max-sm:rounded-2xl max-sm:border-4',
 				showMobileNav
 					? 'h-[calc(100vh_-_55px)] supports-[height:100dvh]:h-[calc(100dvh_-_55px)]'
 					: 'h-screen supports-[height:100dvh]:h-dvh',
