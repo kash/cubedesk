@@ -154,6 +154,16 @@ export default function TimeDisplay() {
 					Solve <span>smart cube</span> to start
 				</StartInstructions>
 			);
+		} else if (context.useSpaceWithSmartCube && (smartCanStart || timeStartedAt)) {
+			bottomInfo = (
+				<StartInstructions>
+					{timeStartedAt
+						? 'Press space to stop'
+						: inspectionOn && !inInspection
+							? 'Press space to inspect'
+							: 'Hold space to start'}
+				</StartInstructions>
+			);
 		} else if (smartCanStart) {
 			bottomInfo = (
 				<StartInstructions>

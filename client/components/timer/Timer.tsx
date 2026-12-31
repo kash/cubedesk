@@ -36,6 +36,7 @@ import React, {
 	useContext,
 	useEffect,
 	useMemo,
+	useRef,
 	useState,
 } from 'react';
 import {shallowEqual, useDispatch, useSelector} from 'react-redux';
@@ -44,6 +45,8 @@ const SmartCube = lazy(() => import('@/components/timer/smart-cube/SmartCube'));
 
 export interface ITimerContext extends TimerProps, TimerStore {
 	timerType: AllSettings['timer_type'];
+	useSpaceWithSmartCube: boolean;
+	stopSmartCube: React.RefObject<(() => void) | null>;
 	manualEntry: boolean;
 	// Where the mobile manual entry numpad is rendered, below the scramble and time
 	mobileNumpadSlot?: HTMLDivElement | null;
@@ -91,10 +94,13 @@ export default function Timer(props: TimerProps) {
 	const hideMobileTimerFooter = props.mobileFooter?.hidden ?? savedFooterHidden;
 	const preferredTimer = useSettings('timer_type');
 	const timerType = props.smartCubeOnly ? 'smart' : preferredTimer;
+	const useSpaceWithSmartCube =
+		useSettings('use_space_with_smart_cube') && timerType === 'smart' && !props.smartCubeOnly;
+	const stopSmartCube = useRef<(() => void) | null>(null);
 	const focusMode = useSettings('focus_mode');
 	const manualEntry =
 		useSettings('manual_entry') &&
-		!props.smartCubeOnly &&
+		timerType !== 'smart' &&
 		!props.headerOptions?.hideManualEntry;
 	const onSwipe =
 		(mobileMode || shortLandscape) && timerType === 'keyboard' && !manualEntry
@@ -137,6 +143,8 @@ export default function Timer(props: TimerProps) {
 			...timerStore,
 			...props,
 			timerType,
+			useSpaceWithSmartCube,
+			stopSmartCube,
 			onSwipe,
 			manualEntry,
 			timerLayout,
@@ -148,6 +156,7 @@ export default function Timer(props: TimerProps) {
 			timerStore,
 			props,
 			timerType,
+			useSpaceWithSmartCube,
 			onSwipe,
 			manualEntry,
 			timerLayout,
