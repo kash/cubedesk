@@ -1,7 +1,7 @@
 import CopyText from '@/components/common/CopyText';
+import NotesInfo from '@/components/solve-info/NotesInfo';
 import {setTimerParams} from '@/components/timer/helpers/params';
 import {Button} from '@/components/ui/button';
-import {AutosizeTextarea} from '@/components/ui/textarea';
 import {fetchSessionById} from '@/db/sessions/query';
 import {getSetting} from '@/db/settings/query';
 import {setEventType} from '@/db/settings/update';
@@ -21,14 +21,11 @@ import {
 	Bluetooth,
 	CaretLeft,
 	CaretRight,
-	Check,
 	Cube,
 	Note,
-	PencilSimple,
 	Trash,
-	UploadSimple,
 } from 'phosphor-react';
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useMemo, useRef} from 'react';
 import {useHistory} from 'react-router-dom';
 import {Replay} from '../replay/replay';
 import ReplayCube from '../replay/ReplayCube';
@@ -48,19 +45,15 @@ interface Props {
 	replay: Replay;
 	onSelect?: (solve: Solve) => void;
 	onClose?: () => void;
-	onShare?: () => void;
-	sharing: boolean;
+	shareLink: React.ReactNode;
 	actions?: {
 		togglePlusTwo: () => void;
 		toggleDnf: () => void;
 		deleteSolve: () => void;
-		toggleEditMode: () => void;
-		editMode: boolean;
-		handleChange: React.ChangeEventHandler<HTMLTextAreaElement>;
 	};
 }
 
-function Header({solve, actions, onShare, sharing, onSelect}: Props) {
+function Header({solve, actions, shareLink, onSelect}: Props) {
 	const {event_type, id} = solve;
 	const session_id = onSelect && solve.session_id;
 	const session = session_id && fetchSessionById(session_id);
@@ -72,7 +65,7 @@ function Header({solve, actions, onShare, sharing, onSelect}: Props) {
 	const previous = index >= 0 ? solves.find((s, i) => i > index && s.is_smart_cube) : undefined;
 	const next = index >= 0 ? solves.findLast((s, i) => i < index && s.is_smart_cube) : undefined;
 	return (
-		<header className="border-tmo-background/10 flex min-h-[62px] flex-wrap items-center gap-x-3 gap-y-2 border-b py-3 pr-14 pl-4">
+		<header className="border-tmo-background/10 flex min-h-[calc(62px-var(--trim))] flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pr-14 pl-4">
 			<div className="flex items-center gap-1">
 				{index >= 0 && (
 					<Button
@@ -137,21 +130,6 @@ function Header({solve, actions, onShare, sharing, onSelect}: Props) {
 						</Button>
 						<Button
 							variant="ghost"
-							size={actions.editMode ? 'sm' : 'icon-sm'}
-							aria-label={actions.editMode ? 'Save' : 'Edit solve'}
-							onClick={actions.toggleEditMode}
-						>
-							{actions.editMode ? (
-								<>
-									<Check />
-									Save
-								</>
-							) : (
-								<PencilSimple />
-							)}
-						</Button>
-						<Button
-							variant="ghost"
 							size="icon-sm"
 							aria-label="Delete solve"
 							onClick={actions.deleteSolve}
@@ -165,13 +143,10 @@ function Header({solve, actions, onShare, sharing, onSelect}: Props) {
 						{solve.dnf && 'DNF'}
 					</>
 				)}
-				{onShare && (
+				{shareLink && (
 					<>
 						<span className="border-tmo-background/20 mx-1 h-4 border-l" />
-						<Button variant="ghost" size="sm" disabled={sharing} onClick={onShare}>
-							<UploadSimple />
-							Share
-						</Button>
+						{shareLink}
 					</>
 				)}
 			</div>
@@ -197,7 +172,7 @@ function Stats({solve, timeline}: {solve: Props['solve']; timeline: Timeline}) {
 		],
 	];
 	return (
-		<div className="border-tmo-background/10 order-3 flex flex-col justify-center gap-4 border-t px-5 py-4 lg:min-h-[200px] lg:px-0">
+		<div className="border-tmo-background/10 order-3 flex flex-col justify-center gap-4 border-t px-5 py-4 lg:min-h-[calc(200px-3*var(--trim))] lg:px-0 lg:py-2">
 			<dl className="grid grid-cols-3 gap-y-4">
 				{metrics.map(([key, value]) => (
 					<div key={key}>
@@ -206,7 +181,7 @@ function Stats({solve, timeline}: {solve: Props['solve']; timeline: Timeline}) {
 					</div>
 				))}
 			</dl>
-			<div className="flex items-center gap-2 text-sm">
+			<div className="mt-2 flex items-center justify-center gap-2 text-center text-sm">
 				<Bluetooth className="text-(--speed)" size={17} />
 				{solve.smart_device?.name || 'Smart cube'}
 			</div>
@@ -230,21 +205,12 @@ function Scramble({solve, actions, onClose}: Pick<Props, 'solve' | 'actions' | '
 		if (history.location.pathname !== '/') history.push('/');
 	}
 	return (
-		<div className="order-5 flex min-h-[70px] items-center px-4 py-3 lg:px-0">
+		<div className="order-5 flex min-h-[calc(70px-2*var(--trim))] items-center px-4 py-3 lg:px-0 lg:py-1">
 			<div className="bg-tmo-background/7 flex w-full flex-wrap items-center gap-2 rounded-lg px-3 py-2.5 text-[13px]">
 				<span className="font-medium opacity-70">Scramble</span>
-				{actions?.editMode ? (
-					<AutosizeTextarea
-						name="scramble"
-						aria-label="Scramble"
-						value={solve.scramble}
-						onChange={actions.handleChange}
-					/>
-				) : (
-					<span className="max-w-full min-w-32 flex-[0_1_auto] font-mono wrap-anywhere">
-						{solve.scramble || '—'}
-					</span>
-				)}
+				<span className="max-w-full min-w-32 flex-[0_1_auto] font-mono wrap-anywhere">
+					{solve.scramble || '—'}
+				</span>
 				{solve.scramble && (
 					<>
 						<CopyText
@@ -256,7 +222,7 @@ function Scramble({solve, actions, onClose}: Pick<Props, 'solve' | 'actions' | '
 								'aria-label': 'Copy scramble',
 							}}
 						/>
-						{actions && !actions.editMode && (
+						{actions && (
 							<Button variant="ghost" size="xs" className="ml-auto" onClick={retry}>
 								<ArrowCounterClockwise />
 								Retry
@@ -271,14 +237,13 @@ function Scramble({solve, actions, onClose}: Pick<Props, 'solve' | 'actions' | '
 
 export default function SmartSolve(props: Props) {
 	const {solve, replay, actions} = props;
-	const [limit, setLimit] = useState(50);
 
 	const online = useOnline();
 	const theme = useTheme('background_color');
 	const timerFont = useSettings('timer_font_family');
 	const compare = !!props.onSelect && !!solve.session_id && !solve.demo_mode && online;
 	const averages = api.solve.smartAverages.useQuery(
-		{id: solve.id, limit},
+		{id: solve.id},
 		{enabled: compare, refetchOnWindowFocus: false, retry: false},
 	);
 	const steps = useMemo(() => getSteps(solve), [solve]);
@@ -294,11 +259,11 @@ export default function SmartSolve(props: Props) {
 		<div
 			data-smart-solve
 			className={cn(
-				'font-roboto text-text overflow-hidden rounded-[17px] bg-(--panel) antialiased [--font-mono:"Roboto_Mono",monospace]',
+				'font-roboto text-text overflow-hidden rounded-[17px] bg-(--panel) antialiased [--font-mono:"Roboto_Mono",monospace] [--trim:0px] lg:[--trim:clamp(0px,(870px_-_100dvh)/16,10px)]',
 				{
-					'[--gain:#78daad] [--monitor:#0b0c0e] [--panel:#111112] [--pause:#ffbe73] [--recognition:#cfc0eb] [--speed:#86bbff]':
+					'[--gain:#78daad] [--monitor:#0b0c0e] [--panel:#111112] [--pause:#ffbe73] [--recognition:#ffac5c] [--speed:#86bbff]':
 						theme.isDark,
-					'[--gain:#087847] [--monitor:#f4f5f8] [--panel:#ffffff] [--pause:#a45400] [--recognition:#705197] [--speed:#2567b8]':
+					'[--gain:#087847] [--monitor:#f4f5f8] [--panel:#ffffff] [--pause:#a45400] [--recognition:#b85508] [--speed:#2567b8]':
 						!theme.isDark,
 				},
 			)}
@@ -309,15 +274,12 @@ export default function SmartSolve(props: Props) {
 				timeline={timeline}
 				steps={steps}
 				comparison={{
-					limit,
-					setLimit,
 					averages: avg?.steps,
-					compare,
 					face: solve.smart_stats?.cross_face,
 					solution: timeline.moves.join(' '),
 				}}
 				result={
-					<div className="flex min-h-24 flex-col items-center justify-center bg-(--monitor) px-3 py-3 lg:min-h-[121px] lg:px-0">
+					<div className="flex min-h-24 flex-col items-center justify-center bg-(--monitor) px-3 py-3 lg:min-h-[calc(121px-2*var(--trim))] lg:px-0 lg:py-1">
 						<div
 							style={{fontFamily: timerFont + ', monospace'}}
 							className={cn('font-medium tracking-[-.045em]', {
@@ -362,34 +324,12 @@ export default function SmartSolve(props: Props) {
 				scramble={<Scramble solve={solve} actions={actions} onClose={props.onClose} />}
 			>
 				<Stats solve={solve} timeline={timeline} />
-				<section className="border-tmo-background/10 order-6 min-h-[109px] border-t px-5 py-4 lg:px-0">
+				<section className="border-tmo-background/10 order-6 flex min-h-[calc(109px-var(--trim))] flex-1 flex-col justify-center border-t px-5 py-2 lg:px-0">
 					<h3 className="mb-2 flex items-center gap-2 text-sm font-medium">
 						<Note size={16} />
 						Notes
-						{actions && (
-							<Button
-								variant="ghost"
-								size="icon-xs"
-								className="ml-auto"
-								aria-label={actions.editMode ? 'Save notes' : 'Edit notes'}
-								onClick={actions.toggleEditMode}
-							>
-								{actions.editMode ? <Check /> : <PencilSimple />}
-							</Button>
-						)}
 					</h3>
-					{actions?.editMode ? (
-						<AutosizeTextarea
-							name="notes"
-							aria-label="Notes"
-							value={solve.notes ?? ''}
-							onChange={actions.handleChange}
-						/>
-					) : (
-						<p className="text-sm wrap-anywhere whitespace-pre-wrap opacity-70">
-							{solve.notes || 'No notes for this solve'}
-						</p>
-					)}
+					<NotesInfo solve={solve} readOnly={!actions} />
 				</section>
 			</ReplayAnalysis>
 		</div>
@@ -416,7 +356,6 @@ function ReplayAnalysis({
 	children,
 }: AnalysisProps) {
 	const player = usePlayback(replay);
-	const [expanded, setExpanded] = useState(false);
 	const monitor = useRef<HTMLDivElement>(null);
 	const {seek} = player;
 	const selectStep = useCallback(
@@ -436,23 +375,14 @@ function ReplayAnalysis({
 	}
 
 	return (
-		<div
-			className={cn('flex flex-col lg:grid lg:grid-cols-[26.57%_minmax(0,1fr)]', {
-				'lg:grid-cols-[40%_minmax(0,1fr)]': expanded,
-			})}
-		>
+		<div className="flex flex-col lg:grid lg:grid-cols-[26.57%_minmax(0,1fr)]">
 			<div className="lg:border-tmo-background/10 contents lg:flex lg:min-w-0 lg:flex-col lg:border-r lg:bg-(--monitor) lg:px-6">
 				{result}
 				<div
 					ref={monitor}
 					className="order-1 flex scroll-mt-4 flex-col justify-center bg-(--monitor) px-4 lg:px-0"
 				>
-					<ReplayCube
-						compact
-						expanded={expanded}
-						replay={replay}
-						cursor={player.position.cursor}
-					/>
+					<ReplayCube compact replay={replay} cursor={player.position.cursor} />
 					<MoveTicker player={player} active={active} timeline={timeline} />
 				</div>
 				{children}
@@ -469,13 +399,7 @@ function ReplayAnalysis({
 							onStep={move}
 						/>
 					)}
-					<PlaybackControls
-						player={player}
-						replay={replay}
-						active={active}
-						expanded={expanded}
-						setExpanded={setExpanded}
-					/>
+					<PlaybackControls player={player} replay={replay} />
 				</div>
 				<div className="order-4 px-4 lg:px-0">
 					<StepComparison

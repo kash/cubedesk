@@ -13,12 +13,10 @@ export default memo(function ReplayCube({
 	replay,
 	cursor,
 	compact,
-	expanded,
 }: {
 	replay: Replay;
 	cursor: number;
 	compact?: boolean;
-	expanded?: boolean;
 }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [motion] = useState(() =>
@@ -80,8 +78,7 @@ export default memo(function ReplayCube({
 					'aspect-square max-w-full cursor-grab touch-none active:cursor-grabbing',
 					{
 						'size-56 @2xl:size-64': !compact,
-						'w-48 scale-[1.13] lg:w-[246px]': compact && !expanded,
-						'w-72 lg:w-[378px]': expanded,
+						'w-48 scale-[1.13] lg:w-[calc(246px-8*var(--trim))]': compact,
 					},
 				)}
 				title="Drag to rotate"

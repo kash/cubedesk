@@ -119,7 +119,7 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 		' seconds between turns.';
 	return (
 		<section aria-label="Turning speed" className="@container/chart select-none">
-			<div className="flex min-h-[53px] items-center gap-2 text-[13px]">
+			<div className="flex min-h-[calc(53px-var(--trim))] items-center gap-2 text-[13px]">
 				<h3 className="text-[19px] font-semibold tracking-tight">Turning speed</h3>
 				<span title={caption} aria-label={caption}>
 					<Info size={16} className="opacity-60" />
@@ -140,7 +140,7 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 				</div>
 			</div>
 			<div className="relative mr-3 ml-6 pt-9 pb-7">
-				<div className="relative h-[145px]">
+				<div className="relative h-[calc(145px-4*var(--trim))]">
 					<Plot timeline={timeline} active={active} />
 					{steps.map((s) => {
 						if (s.start === s.end) return null;
@@ -158,7 +158,7 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 									{
 										'border-(--speed) text-(--speed)': selected,
 										'border-(--speed)/60': !selected && s.slot,
-										'border-violet-400/70 text-(--recognition)':
+										'border-violet-400/70':
 											!selected && s.step_name === 'cross',
 										'border-yellow-400/65': !selected && s.step_name === 'oll',
 										'border-emerald-400/65': !selected && s.step_name === 'pll',
@@ -198,7 +198,7 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 							<div
 								key={s.step_name}
 								style={{left: pct(s.start)}}
-								className="absolute top-0 h-32 border-l border-dashed opacity-15"
+								className="absolute top-0 h-[88.28%] border-l border-dashed opacity-15"
 							/>
 						))}
 					{Array.from({length: Math.ceil(duration / 1000 / tick)}, (_, i) => {
@@ -219,10 +219,10 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 					})}
 					<div
 						style={{left: pct(elapsed)}}
-						className="absolute -top-1 h-[149px] w-0.5 -translate-x-1/2 bg-current"
+						className="absolute -top-1 bottom-0 w-0.5 -translate-x-1/2 bg-current"
 					>
 						<div className="absolute -top-1 left-1/2 size-2 -translate-x-1/2 rounded-xs bg-current" />
-						<div className="bg-background absolute top-[132px] left-1/2 size-2.5 -translate-1/2 rounded-full border-2" />
+						<div className="bg-background absolute bottom-[11.72%] left-1/2 size-2.5 -translate-x-1/2 translate-y-1/2 rounded-full border-2" />
 					</div>
 					<span
 						style={{left: 'clamp(4px,' + pct(elapsed) + ',100% - 16px)'}}

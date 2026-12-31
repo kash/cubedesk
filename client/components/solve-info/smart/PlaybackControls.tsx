@@ -2,70 +2,30 @@ import {Button} from '@/components/ui/button';
 import {NativeSelect} from '@/components/ui/native-select';
 import {cn} from '@/util/cn';
 import {getTimeString} from '@/util/time';
-import {
-	ArrowsIn,
-	ArrowsOut,
-	CaretLeft,
-	CaretRight,
-	Pause,
-	Play,
-	Repeat,
-	SkipBack,
-	SkipForward,
-} from 'phosphor-react';
+import {CaretLeft, CaretRight, Pause, Play, SkipBack, SkipForward} from 'phosphor-react';
 import React from 'react';
-import {Replay, START} from '../replay/replay';
+import {Replay} from '../replay/replay';
 import {usePlayback} from '../replay/usePlayback';
 import {Step, Timeline} from './timeline';
 
 interface Controls {
 	player: ReturnType<typeof usePlayback>;
 	replay: Replay;
-	active?: Step;
-	expanded: boolean;
-	setExpanded: (value: boolean) => void;
 }
 
-export function PlaybackControls({player, replay, active, expanded, setExpanded}: Controls) {
-	const {
-		playing,
-		elapsed,
-		speed,
-		changeSpeed,
-		current,
-		finished,
-		next,
-		step,
-		togglePlay,
-		loop,
-		toggleLoop,
-	} = player;
-	const start = active?.start || START.time;
-	const end = active?.end ?? replay.duration;
+export function PlaybackControls({player, replay}: Controls) {
+	const {playing, elapsed, speed, changeSpeed, current, finished, next, step, togglePlay} =
+		player;
 	return (
 		<div className="@container/controls">
-			<div className="border-tmo-background/10 grid grid-cols-2 items-center gap-y-2 border-b pb-2 @min-[580px]/controls:min-h-[55px] @min-[580px]/controls:grid-cols-[1fr_auto_1fr]">
-				<div className="flex items-center gap-1 font-mono text-[13px] @min-[680px]/controls:gap-3">
+			<div className="border-tmo-background/10 grid grid-cols-2 items-center gap-y-2 border-b pb-2 @min-[580px]/controls:min-h-[calc(55px-var(--trim))] @min-[580px]/controls:grid-cols-[1fr_auto_1fr]">
+				<div className="flex items-center text-[13px]">
 					<span className="font-mono">
 						{getTimeString(elapsed / 1000, 2)}{' '}
 						<span className="font-mono opacity-70">
 							/ {getTimeString(replay.duration / 1000, 2)}
 						</span>
 					</span>
-					<div className="w-[74px]">
-						<NativeSelect
-							aria-label="Playback speed"
-							className="h-7 border-0 bg-transparent px-1 py-0 text-[13px] shadow-none"
-							value={speed}
-							onChange={(e) => changeSpeed(Number(e.target.value))}
-						>
-							{[0.25, 0.5, 0.75, 1, 1.5, 2].map((v) => (
-								<option key={v} value={v}>
-									{v}×
-								</option>
-							))}
-						</NativeSelect>
-					</div>
 				</div>
 				<div className="order-first col-span-full flex items-center justify-center gap-1 @min-[580px]/controls:order-none @min-[580px]/controls:col-auto">
 					<Button
@@ -113,26 +73,19 @@ export function PlaybackControls({player, replay, active, expanded, setExpanded}
 						<SkipForward />
 					</Button>
 				</div>
-				<div className="flex items-center justify-end gap-1">
-					<Button
-						size="sm"
-						variant="ghost"
-						aria-pressed={!!loop}
-						disabled={end <= start}
-						className="aria-pressed:text-background bg-(--speed)/15 text-[13px] text-(--speed) hover:bg-(--speed)/25 aria-pressed:bg-(--speed)"
-						onClick={() => toggleLoop(start, end)}
+				<div className="w-[74px] justify-self-end">
+					<NativeSelect
+						aria-label="Playback speed"
+						className="h-7 border-0 bg-transparent px-1 py-0 text-[13px] shadow-none"
+						value={speed}
+						onChange={(e) => changeSpeed(Number(e.target.value))}
 					>
-						<Repeat />
-						{loop ? 'Stop loop' : 'Loop ' + (active?.name ?? 'solve')}
-					</Button>
-					<Button
-						size="icon-sm"
-						variant="ghost"
-						aria-label={expanded ? 'Collapse replay' : 'Expand replay'}
-						onClick={() => setExpanded(!expanded)}
-					>
-						{expanded ? <ArrowsIn /> : <ArrowsOut />}
-					</Button>
+						{[0.25, 0.5, 0.75, 1, 1.5, 2].map((v) => (
+							<option key={v} value={v}>
+								{v}×
+							</option>
+						))}
+					</NativeSelect>
 				</div>
 			</div>
 		</div>
@@ -154,7 +107,7 @@ export function MoveTicker({
 	const pause = timeline.pauses.find((p) => p.start <= elapsed && p.end > elapsed);
 	const start = Math.max(0, Math.min(current - 4, moves.length - 8));
 	return (
-		<div className="flex h-[92px] flex-col items-center justify-center gap-2">
+		<div className="flex h-[calc(92px-2*var(--trim))] flex-col items-center justify-center gap-2">
 			<div className="flex w-full items-center justify-center font-mono text-sm">
 				{moves.slice(start, start + 8).map((turn, j) => {
 					const i = start + j;

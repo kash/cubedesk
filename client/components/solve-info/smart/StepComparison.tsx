@@ -1,8 +1,6 @@
 import CopyText from '@/components/common/CopyText';
 import AlgoVisual from '@/components/trainer/AlgoVisual';
-import {NativeSelect} from '@/components/ui/native-select';
 import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
-import {SMART_PAUSE_MS} from '@/shared/smart_turns';
 import {cn} from '@/util/cn';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {Cube} from 'phosphor-react';
@@ -80,10 +78,10 @@ interface Props {
 	solution: string;
 	onSeek: (ms: number) => void;
 	averages?: Record<string, number>;
-	limit: number;
-	setLimit: (n: number) => void;
-	compare: boolean;
 }
+
+const recognitionPattern =
+	'bg-(--recognition)/20 [background-image:repeating-linear-gradient(115deg,var(--recognition)_0_2px,transparent_2px_5px)]';
 
 const rowClass =
 	'grid w-full items-center gap-x-2 px-2 text-right text-[13px] grid-cols-[1fr_auto_auto] @min-[650px]/table:grid-cols-[15%_1fr_24%_6%_6%_7%_9%]';
@@ -95,9 +93,6 @@ export default memo(function StepComparison({
 	solution,
 	onSeek,
 	averages,
-	limit,
-	setLimit,
-	compare,
 }: Props) {
 	useTrainerDb();
 	const max = Math.max(...steps.map((s) => s.total_time ?? 0), 0.01);
@@ -114,36 +109,20 @@ export default memo(function StepComparison({
 	);
 	return (
 		<section className="@container/table min-w-0">
-			<div className="flex min-h-[49px] flex-wrap items-center gap-3 py-2">
+			<div className="flex min-h-[calc(49px-var(--trim))] flex-wrap items-center gap-3 py-2">
 				<h3 className="mr-auto text-lg font-semibold tracking-tight">
 					{steps.length ? 'Step comparison' : 'Solution'}
 				</h3>
 				{steps.length > 0 && (
 					<div className="order-last flex items-center gap-3 text-[13px] @min-[605px]/table:order-none">
 						<span className="flex items-center gap-1.5">
-							<span className="size-2.5 rounded-xs bg-[#b399e5]" />
+							<span className={cn('h-2.5 w-4 rounded-xs', recognitionPattern)} />
 							Recognition
 						</span>
 						<span className="flex items-center gap-1.5">
-							<span className="size-2.5 rounded-xs bg-[#6ca8e9]" />
+							<span className="h-2.5 w-4 rounded-xs bg-[#6ca8e9]" />
 							Execution
 						</span>
-					</div>
-				)}
-				{compare && (
-					<div className="w-[132px]">
-						<NativeSelect
-							aria-label="Compare with previous smart solves"
-							value={limit}
-							onChange={(e) => setLimit(Number(e.target.value))}
-							className="bg-tmo-background/8 h-8 rounded-lg border-0 py-1 text-[13px]"
-						>
-							{[5, 12, 50].map((n) => (
-								<option key={n} value={n}>
-									Last {n} solves
-								</option>
-							))}
-						</NativeSelect>
 					</div>
 				)}
 				<span className={cn({'@min-[650px]/table:hidden': steps.length > 0})}>{copy}</span>
@@ -204,9 +183,9 @@ export default memo(function StepComparison({
 								onClick={() => onSeek(s.start)}
 								className={cn(
 									rowClass,
-									'border-tmo-background/10 text-text min-h-[44px] gap-y-2 border-b py-2 text-[14px] last:border-0 disabled:opacity-55 @min-[650px]/table:py-1 [&>span:not(:first-child)]:font-mono',
+									'border-tmo-background/10 text-text relative min-h-[calc(44px-var(--trim))] gap-y-2 border-b py-2 text-[14px] last:border-0 disabled:opacity-55 @min-[650px]/table:py-0.5 [&>span:not(:first-child)]:font-mono',
 									{
-										'rounded-lg border-transparent bg-(--speed)/15 shadow-[inset_3px_0_0_var(--speed)]':
+										'before:absolute before:inset-y-2 before:-left-0.5 before:w-[3px] before:rounded-full before:bg-(--speed)':
 											selected,
 										'enabled:hover:bg-tmo-background/5': !selected,
 									},
@@ -226,20 +205,14 @@ export default memo(function StepComparison({
 									{empty ? 'Skipped' : s.turns}
 								</span>
 								<span className="order-1 col-span-full flex items-center justify-between gap-1.5 text-[13px] @min-[650px]/table:order-none @min-[650px]/table:col-span-1">
-									<span
-										className={cn('min-w-8 font-mono text-(--recognition)', {
-											'text-(--pause)':
-												selected &&
-												s.recognition_time * 1000 >= SMART_PAUSE_MS,
-										})}
-									>
+									<span className="min-w-8 font-mono text-(--recognition)">
 										{empty || s.step_name === 'cross'
 											? '—'
 											: s.recognition_time.toFixed(2)}
 									</span>
 									<span className="bg-tmo-background/10 flex h-2.5 flex-1 overflow-hidden rounded-xs">
 										<span
-											className="bg-[#b399e5]"
+											className={recognitionPattern}
 											style={{width: (s.recognition_time / max) * 100 + '%'}}
 										/>
 										<span

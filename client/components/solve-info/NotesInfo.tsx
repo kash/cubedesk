@@ -1,41 +1,63 @@
-import {AutosizeTextarea} from '@/components/ui/textarea';
+import {fetchSolve} from '@/db/solves/query';
+import {updateSolveDb} from '@/db/solves/update';
 import {Solve} from '@/types/solve';
-import {useInput} from '@/util/hooks/useInput';
-import React from 'react';
+import {cn} from '@/util/cn';
+import React, {useCallback, useEffect, useRef} from 'react';
 
 interface Props {
-	editMode?: boolean;
-	solve: Pick<Solve, 'notes'>;
-	handleChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+	solve: Pick<Solve, 'id' | 'notes'>;
+	readOnly: boolean;
 }
 
-export default function NotesInfo(props: Props) {
-	const {solve, editMode, handleChange} = props;
+export default function NotesInfo({solve: {id, notes}, readOnly}: Props) {
+	const pending = useRef<{timer: number; value: string} | null>(null);
+	const save = useCallback(() => {
+		if (!pending.current) return;
+		const {timer, value} = pending.current;
+		window.clearTimeout(timer);
+		pending.current = null;
+		const solve = fetchSolve(id);
+		if (solve && (solve.notes ?? '') !== value) void updateSolveDb(solve, {notes: value});
+	}, [id]);
 
-	const [notes, setNotes] = useInput(solve.notes);
+	useEffect(() => {
+		window.addEventListener('pagehide', save);
+		return () => {
+			window.removeEventListener('pagehide', save);
+			save();
+		};
+	}, [save]);
 
-	let notesBody = <p className="text-text my-[7px] w-full p-0 text-left opacity-90">{notes}</p>;
-	if (!notes) {
-		notesBody = (
-			<i className="text-text w-full text-center opacity-70">No notes for this solve</i>
-		);
+	function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
+		window.clearTimeout(pending.current?.timer);
+		pending.current = {value: e.currentTarget.value, timer: window.setTimeout(save, 350)};
 	}
 
 	return (
-		<div className="flex w-full justify-center">
-			{editMode ? (
-				<AutosizeTextarea
-					value={notes || ''}
-					name="notes"
-					onChange={(e) => {
-						setNotes(e);
-						handleChange(e);
-					}}
-					aria-label={'Notes'}
-				/>
-			) : (
-				notesBody
-			)}
+		<div className="relative">
+			<textarea
+				name="notes"
+				aria-label="Notes"
+				placeholder="No notes"
+				defaultValue={notes ?? ''}
+				readOnly={readOnly}
+				onChange={handleChange}
+				onBlur={save}
+				rows={2}
+				className={cn(
+					'peer text-text block h-14 w-full resize-none rounded-md border border-transparent bg-transparent px-2 py-1.5 text-sm leading-5 transition-[border-color,background-color] duration-150 placeholder:text-transparent',
+					{
+						'hover:border-tmo-background/15 focus:border-tmo-background/40 focus:bg-tmo-background/3':
+							!readOnly,
+					},
+				)}
+			/>
+			<span
+				aria-hidden
+				className="text-text/40 pointer-events-none absolute inset-0 hidden items-center justify-center text-sm italic transition-opacity duration-150 peer-placeholder-shown:flex peer-focus:opacity-0"
+			>
+				No notes
+			</span>
 		</div>
 	);
 }

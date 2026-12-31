@@ -91,6 +91,7 @@ export function DialogHeader({
 export interface DialogContentProps extends ComponentProps<typeof Primitive.Content> {
 	width?: number;
 	fullSize?: boolean;
+	centered?: boolean;
 	noPadding?: boolean;
 	overflowHidden?: boolean;
 	hideCloseButton?: boolean;
@@ -107,6 +108,7 @@ function OpenDialogContent({
 	className,
 	width,
 	fullSize,
+	centered,
 	noPadding,
 	overflowHidden,
 	hideCloseButton,
@@ -148,7 +150,10 @@ function OpenDialogContent({
 	return (
 		<Primitive.Portal>
 			<Primitive.Overlay
-				className="fixed inset-0 overflow-y-auto bg-black/80 data-[state=open]:animate-in data-[state=open]:fade-in-0 duration-200 motion-reduce:animate-none"
+				className={cn(
+					'data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 overflow-y-auto bg-black/80 duration-200 motion-reduce:animate-none',
+					{'flex flex-col py-2': centered},
+				)}
 				style={{zIndex: 1000000 + order}}
 			>
 				<Primitive.Content
@@ -165,6 +170,7 @@ function OpenDialogContent({
 						'data-[state=open]:animate-in data-[state=open]:fade-in-0 duration-200 motion-reduce:animate-none',
 						{
 							'data-[state=open]:zoom-in-95': !fullSize,
+							'my-auto shrink-0': centered,
 							'm-0 h-full w-full max-w-none rounded-none': !!fullSize,
 							'overflow-hidden': !!overflowHidden,
 							'p-0': !!noPadding,

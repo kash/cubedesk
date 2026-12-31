@@ -35,7 +35,6 @@ export const practiceChange = z.object({
 		dnf: z.boolean().optional(),
 		plus_two: z.boolean().optional(),
 		notes: z.string().nullable().optional(),
-		scramble: z.string().optional(),
 	}),
 });
 

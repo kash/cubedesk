@@ -28,8 +28,9 @@ export default function SolveInfoDialog({
 	return (
 		<Dialog open={solve !== null} onOpenChange={onOpenChange}>
 			<DialogContent
+				centered
 				focusFallbackRef={focusFallbackRef}
-				className="has-[[data-smart-solve]]:border-tmo-background/20 has-[[data-smart-solve]]:my-[max(12px,calc((100dvh-832px)/2))] has-[[data-smart-solve]]:max-w-[1184px] has-[[data-smart-solve]]:rounded-[18px] has-[[data-smart-solve]]:p-0 has-[[data-smart-solve]]:shadow-[0_22px_74px_#0008]"
+				className="has-[[data-smart-solve]]:border-tmo-background/20 has-[[data-smart-solve]]:max-w-[1184px] has-[[data-smart-solve]]:rounded-[18px] has-[[data-smart-solve]]:p-0 has-[[data-smart-solve]]:shadow-[0_22px_74px_#0008]"
 			>
 				<DialogTitle className="sr-only">Solve details</DialogTitle>
 				{solve &&

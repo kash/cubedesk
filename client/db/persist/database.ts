@@ -18,7 +18,7 @@ export interface PendingSolve {
 	attempted: boolean;
 	skipTrainer?: boolean;
 	gyro?: string | null;
-	patch: Partial<Pick<Solve, 'dnf' | 'plus_two' | 'notes' | 'scramble'>>;
+	patch: Partial<Pick<Solve, 'dnf' | 'plus_two' | 'notes'>>;
 }
 
 export interface SyncMeta {

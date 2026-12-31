@@ -111,7 +111,7 @@ export function getOwnedSolve(id: string, userId: string) {
 	});
 }
 
-export async function getSmartSolveHistory(id: string, userId: string, limit: number) {
+export async function getSmartSolveHistory(id: string, userId: string) {
 	const db = getPrisma();
 	const solve = await db.solve.findUnique({
 		where: {id, user_id: userId, is_smart_cube: true},
@@ -139,7 +139,7 @@ export async function getSmartSolveHistory(id: string, userId: string, limit: nu
 			time: true,
 		},
 		orderBy: {started_at: 'desc'},
-		take: limit,
+		take: 50,
 	});
 }
 

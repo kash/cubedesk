@@ -9,9 +9,9 @@ import SolutionInfo from '@/components/solve-info/SolutionInfo';
 import StatsInfo from '@/components/solve-info/stats-info/StatsInfo';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
+import {Tooltip} from '@/components/ui/tooltip';
 import {toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
 import {fetchSolve} from '@/db/solves/query';
-import {updateSolveDb} from '@/db/solves/update';
 import {Solve} from '@/types/solve';
 import {api} from '@/util/api';
 import {cn} from '@/util/cn';
@@ -22,7 +22,7 @@ import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
 import {toastError, toastSuccess} from '@/util/toast';
-import {Bluetooth, Copy, Cube} from 'phosphor-react';
+import {Bluetooth, Cube, LinkSimple} from 'phosphor-react';
 import React, {ReactNode, useState} from 'react';
 import SmartSolve from './smart/SmartSolve';
 
@@ -53,8 +53,6 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 	const deletion = useSolveDeletion(onComplete);
 	const timerFontFamily = useSettings('timer_font_family');
 
-	const [editingScramble, setEditingScramble] = useState<string | null>(null);
-	const editMode = editingScramble !== null;
 	useSolveDb();
 	const dbSolve = props.localOnly ? null : fetchSolve(solveId);
 	const localSolve = dbSolve ?? props.solve;
@@ -68,7 +66,7 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 	const user = solve?.user;
 	const replay = useReplay(
 		solve?.event_type,
-		editingScramble ?? solve?.scramble,
+		solve?.scramble,
 		solve?.is_smart_cube ? (solve.smart_turns ?? details.data?.smart_turns) : null,
 	);
 	const share = api.solve.share.useMutation();
@@ -102,24 +100,6 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 		if (dbSolve) {
 			deletion.requestDelete(dbSolve);
 		}
-	}
-
-	function handleChange(e: React.ChangeEvent<HTMLTextAreaElement>) {
-		if (!dbSolve) {
-			return;
-		}
-
-		updateSolveDb(dbSolve, {
-			[e.target.name]: e.target.value,
-		});
-	}
-
-	function toggleEditMode() {
-		if (editMode && !demoSolve && online) {
-			void details.refetch();
-		}
-
-		setEditingScramble(editMode ? null : (solve?.scramble ?? ''));
 	}
 
 	if (
@@ -159,45 +139,37 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 
 	const time = getTimeString(effSolve.time);
 
-	const childBody = {
-		editMode,
-		solve: {...solve, event_type: eventType, scramble: solve.scramble ?? ''},
-		handleChange,
-	};
+	const normalized = {...solve, event_type: eventType, scramble: solve.scramble ?? ''};
+	const canEdit = !disabled && !!dbSolve;
+	const shareLink = !demoSolve && online && (
+		<Tooltip title="Copy share link">
+			<Button
+				variant="ghost"
+				size="icon-sm"
+				aria-label="Copy share link"
+				onClick={copyShareLink}
+				disabled={share.isPending}
+			>
+				<LinkSimple weight="bold" />
+			</Button>
+		</Tooltip>
+	);
 
 	if (replay) {
 		return (
 			<>
 				<SmartSolve
-					solve={childBody.solve}
+					solve={normalized}
 					replay={replay}
 					onSelect={props.localOnly ? undefined : props.onSelect}
 					onClose={onComplete}
-					onShare={!demoSolve && online ? copyShareLink : undefined}
-					sharing={share.isPending}
-					actions={
-						!disabled && dbSolve
-							? {
-									togglePlusTwo,
-									toggleDnf,
-									deleteSolve,
-									handleChange,
-									toggleEditMode,
-									editMode,
-								}
-							: undefined
-					}
+					shareLink={shareLink}
+					actions={canEdit ? {togglePlusTwo, toggleDnf, deleteSolve} : undefined}
 				/>
 				<DeleteSolveDialog {...deletion.dialogProps} />
 			</>
 		);
 	}
-
-	let editButton: ReactNode = (
-		<Button variant={editMode ? 'default' : 'secondary'} onClick={toggleEditMode}>
-			{editMode ? 'Save' : 'Edit'}
-		</Button>
-	);
 
 	let plusTwoButton: ReactNode = (
 		<Button
@@ -229,7 +201,6 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 
 	if (disabled || props.localOnly) {
 		deleteButton = null;
-		editButton = null;
 		plusTwoButton = null;
 		dnfButton = null;
 
@@ -249,13 +220,6 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 		}
 	}
 
-	const shareLink = !demoSolve && online && (
-		<Button variant="secondary" onClick={copyShareLink} disabled={share.isPending}>
-			Share Link
-			<Copy weight="bold" aria-hidden="true" />
-		</Button>
-	);
-
 	const eventTypeInfo = getEventTypeInfoById(eventType);
 
 	return (
@@ -263,10 +227,7 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 			<div className="relative pt-5">
 				<div className="absolute top-0 right-[45px] flex w-[calc(100%_-_45px)] flex-row items-center justify-between">
 					<div className="flex flex-row gap-2.5">{shareLink}</div>
-					<div className="flex flex-row gap-2.5">
-						{deleteButton}
-						{editButton}
-					</div>
+					{deleteButton}
 				</div>
 				<div>
 					<h2
@@ -314,16 +275,16 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 						</div>
 					</div>
 					<div className="flex flex-col gap-6">
-						<ScrambleInfo {...childBody} />
+						<ScrambleInfo solve={normalized} />
 						{isSmartCube && solve.smart_stats && (
 							<>
-								<SolutionInfo {...childBody} />
-								<StatsInfo {...childBody} />
+								<SolutionInfo solve={normalized} />
+								<StatsInfo solve={normalized} />
 							</>
 						)}
 						<section className="border-button border-t pt-4">
 							<h3 className="mb-2 font-medium">Notes</h3>
-							<NotesInfo {...childBody} />
+							<NotesInfo solve={normalized} readOnly={!canEdit} />
 						</section>
 					</div>
 				</div>

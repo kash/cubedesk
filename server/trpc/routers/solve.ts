@@ -180,9 +180,9 @@ export const solveRouter = router({
 	}),
 
 	smartAverages: protectedProcedure
-		.input(z.object({id: z.string(), limit: z.int().min(1).max(50)}))
+		.input(z.object({id: z.string()}))
 		.query(async ({ctx, input}) =>
-			getSmartAverages(await getSmartSolveHistory(input.id, ctx.user.id, input.limit)),
+			getSmartAverages(await getSmartSolveHistory(input.id, ctx.user.id)),
 		),
 
 	gyro: protectedProcedure
@@ -233,7 +233,7 @@ export const solveRouter = router({
 		.input(
 			z.object({
 				id: z.string(),
-				input: solveInputSchema,
+				input: solveInputSchema.omit({scramble: true}),
 			}),
 		)
 		.mutation(async ({ctx, input}) => {
