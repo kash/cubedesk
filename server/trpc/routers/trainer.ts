@@ -45,14 +45,14 @@ async function getAlgorithmOverride(prisma: PrismaClient, userId: string, algoKe
 	return res[0];
 }
 
-export const trainerRouter = router({
-	algorithms: publicProcedure.query(async () =>
-		(await fetchTrainerAlgorithms()).map((algorithm) => ({
-			...algorithm,
-			popular_solutions: getPopularSolutions(algorithm),
-		}))
-	),
+const catalog = publicProcedure.query(async () =>
+	(await fetchTrainerAlgorithms()).map((algorithm) => ({
+		...algorithm,
+		popular_solutions: getPopularSolutions(algorithm),
+	})),
+);
 
+const procedures = {
 	listFavorites: protectedProcedure.query(({ctx}) =>
 		ctx.prisma.trainerFavorite.findMany({
 			where: {
@@ -290,4 +290,7 @@ export const trainerRouter = router({
 
 			return result;
 		}),
-});
+};
+
+export const trainerRouter = router({algorithms: catalog, ...procedures});
+export const algorithmsRouter = router({catalog, ...procedures});

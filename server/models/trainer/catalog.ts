@@ -58,7 +58,7 @@ async function lockCatalog(tx: Prisma.TransactionClient) {
 		create: {id: CATALOG_ID},
 		update: {},
 	});
-	await tx.$queryRaw`SELECT id FROM trainer_catalog_state WHERE id = ${CATALOG_ID} FOR UPDATE`;
+	await tx.$queryRaw`SELECT id FROM bridge_trainer_catalog_state WHERE id = ${CATALOG_ID} FOR UPDATE`;
 	return await tx.trainerCatalogState.findUniqueOrThrow({where: {id: CATALOG_ID}});
 }
 

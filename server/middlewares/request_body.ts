@@ -28,6 +28,8 @@ const largeRequests = new Map([
 	['/trpc/timerBackground.upload', image],
 	['/trpc/adminTrainer.previewImport', csv],
 	['/trpc/adminTrainer.confirmImport', csv],
+	['/trpc/adminAlgorithms.previewImport', csv],
+	['/trpc/adminAlgorithms.confirmImport', csv],
 ]);
 
 function rejectBody(res: Response, code: TRPCError['code'], message: string) {

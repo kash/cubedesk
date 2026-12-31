@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import {getPrisma} from '@/server/database';
 import {initSocket} from '@/server/match/init';
 import {moderationRoute} from '@/server/mcp/route';
 import {parseRequestBody} from '@/server/middlewares/request_body';
@@ -134,6 +135,19 @@ function createServer() {
 }
 
 (async () => {
+	if (process.env.ALGORITHM_SCHEMA_VERSION === 'bridge') {
+		const [access] = await getPrisma().$queryRaw<{ready: boolean}[]>`
+			SELECT bool_and(has_table_privilege(relation, privilege)) AS ready
+			FROM unnest(ARRAY[
+				'bridge_solve', 'bridge_trainer_algorithm', 'bridge_trainer_catalog_state',
+				'bridge_trainer_favorite', 'bridge_trainer_progress', 'bridge_trainer_solution',
+				'bridge_custom_trainer', 'bridge_custom_trainer_like', 'bridge_custom_trainer_download'
+			]) AS relations(relation)
+			CROSS JOIN unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) AS privileges(privilege)
+		`;
+		if (!access.ready) throw new Error('Insufficient access to the algorithm bridge');
+	}
+
 	const server = createServer();
 
 	app.use(
@@ -148,7 +162,7 @@ function createServer() {
 					type === 'query' &&
 					!errors.length &&
 					paths?.length === 1 &&
-					paths[0] === 'trainer.algorithms'
+					(paths[0] === 'trainer.algorithms' || paths[0] === 'algorithms.catalog')
 				) {
 					return {
 						headers: {

@@ -357,6 +357,17 @@ export const routes: (PageContext | RedirectPath)[] = [
 	routeRedirect('/admin', '/admin/metrics'),
 ];
 
+for (const page of [...routes]) {
+	if ('redirect' in page) continue;
+	if (
+		page.path === TRAINER_PATH ||
+		page.path === '/trainer/:eventType/:algoType' ||
+		page.path === '/admin/trainer'
+	) {
+		routes.push(noIndex({...page, path: page.path.replace('/trainer', '/algorithms')}));
+	}
+}
+
 export function findPage(pathname: string): PageContext | undefined {
 	const route = routes.find((page) => matchPath(pathname, {path: page.path, exact: true}));
 	return route && !('redirect' in route) ? route : undefined;
