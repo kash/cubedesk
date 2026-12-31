@@ -111,6 +111,7 @@ jobs:
               run: |
                   docker run --detach --name smoke --publish 3000:3000 --env ENV=${{ inputs.ENV }} ${{ steps.image.outputs.uri }}
                   trap 'docker rm --force smoke >/dev/null' EXIT
+                  docker cp smoke:/etc/ssl/certs/rds-us-west-2.pem "$RUNNER_TEMP/rds-us-west-2.pem"
                   if ! curl --fail --silent --output /dev/null --retry 20 --retry-delay 1 --retry-all-errors http://localhost:3000/health; then
                       echo "::error::The image failed its startup health check."
                       exit 1
@@ -148,6 +149,8 @@ jobs:
                   fi
                   echo "::add-mask::$DATABASE_URL"
                   export DATABASE_URL
+                  NODE_EXTRA_CA_CERTS="$RUNNER_TEMP/rds-us-west-2.pem" \
+                      pnpm exec ts-node --transpile-only scripts/recover-algorithm-rename.ts 2026-12-31T16:26:53.344036Z
                   if ! pnpm exec prisma migrate deploy >/dev/null 2>&1; then
                       echo "::error::Database migration failed. Check the migration history in the production database."
                       exit 1
