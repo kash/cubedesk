@@ -5,7 +5,7 @@ import {getSetting} from '@/db/settings/query';
 import {RootState} from '@/reducers/reducers';
 import {Solve} from '@/types/solve';
 import {GeneralAllParams, useGeneral} from '@/util/hooks/useGeneral';
-import {Detective} from 'phosphor-react';
+import {Ghost} from 'phosphor-react';
 import {useStore} from 'react-redux';
 
 export function useIncognito(savedEventType: string) {
@@ -35,7 +35,7 @@ export function useIncognito(savedEventType: string) {
 		});
 		if (!session) {
 			displayTimerAlert({
-				icon: Detective,
+				icon: Ghost,
 				text: 'Practice solves stay out of your stats and disappear on exit or refresh.',
 				duration: 4500,
 			});

@@ -28,10 +28,10 @@ import {
 	Bluetooth,
 	CrosshairSimple,
 	Cube,
-	Detective,
 	DotsThree,
 	FrameCorners,
 	GearSix,
+	Ghost,
 	HandPointing,
 	Keyboard,
 	MagnifyingGlassPlus,
@@ -135,7 +135,7 @@ export default function HeaderControl() {
 					onClick={onToggleIncognito}
 					disabled={timing}
 				>
-					<Detective />
+					<Ghost />
 				</ModeButton>
 			)}
 			{!focusMode && inspection && !headerOptions.hideInspection && (
@@ -247,7 +247,7 @@ export default function HeaderControl() {
 					hidden: !onToggleIncognito,
 					disabled: timing,
 					onClick: onToggleIncognito,
-					icon: <Detective />,
+					icon: <Ghost />,
 				},
 				{
 					text: 'Inspection',
