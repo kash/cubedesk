@@ -130,6 +130,7 @@ jobs:
                   task-definition: task-definition.json
                   container-name: ${{ inputs.CONTAINER_NAME }}
                   image: ${{ steps.image.outputs.uri }}
+                  environment-variables: ALGORITHM_SCHEMA_VERSION=bridge
 
             - name: Run database migrations
               run: |
