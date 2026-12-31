@@ -31,6 +31,7 @@ const MENU_ORDER: AlgorithmLearningStateValue[] = ['learning', 'learned', 'not_s
 interface Props {
 	algoExt: AlgorithmWithProgress;
 	className?: string;
+	showLabel?: boolean;
 }
 
 function isLearningState(value: string): value is AlgorithmLearningStateValue {
@@ -42,6 +43,7 @@ export default function LearningStateMenu(props: Props) {
 	const algo = fetchAlgorithmById(props.algoExt.id) ?? props.algoExt;
 	const state = algo.learning_state;
 	const tracked = state === 'not_started' ? null : TRACKED_STATES[state];
+	const Icon = tracked?.Icon ?? CircleDashed;
 
 	function selectState(value: string) {
 		if (!isLearningState(value)) return;
@@ -50,16 +52,19 @@ export default function LearningStateMenu(props: Props) {
 
 	return (
 		<DropdownMenu>
-			{tracked ? (
+			{tracked || props.showLabel ? (
 				<DropdownMenuTrigger
 					className={cn(
-						badgeVariants({variant: tracked.variant, size: 'sm'}),
+						badgeVariants({
+							variant: tracked?.variant ?? 'outline',
+							size: props.showLabel ? 'default' : 'sm',
+						}),
 						'focus-visible:outline-primary cursor-pointer gap-1 focus-visible:outline-2',
 						props.className,
 					)}
 					aria-label={`Learning progress: ${ALGORITHM_LEARNING_STATE_LABELS[state]}`}
 				>
-					<tracked.Icon weight="fill" className="!size-3.5" aria-hidden />
+					<Icon weight={tracked ? 'fill' : 'regular'} className="!size-3.5" aria-hidden />
 					{ALGORITHM_LEARNING_STATE_LABELS[state]}
 					<CaretDown className="!size-3" aria-hidden />
 				</DropdownMenuTrigger>

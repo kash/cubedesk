@@ -20,8 +20,15 @@ export const prefetchAlgorithmSet: PrefetchData = async (store, req, caller) => 
 	if (store.getState().account.me) return;
 
 	const algorithms = await caller.algorithms.catalog();
-	const {eventType, algoType} = req.params;
-	if (!algorithms.some((algo) => algo.event_type === eventType && algo.algo_type === algoType)) {
+	const {eventType, algoType, caseId} = req.params;
+	if (
+		!algorithms.some(
+			(algo) =>
+				algo.event_type === eventType &&
+				algo.algo_type === algoType &&
+				(!caseId || algo.id === caseId),
+		)
+	) {
 		throw new TRPCError({code: 'NOT_FOUND'});
 	}
 

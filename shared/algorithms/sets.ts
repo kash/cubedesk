@@ -1,6 +1,9 @@
 import type {Algorithm} from '@/types/algorithms';
 
 export const ALGORITHMS_PATH = '/algorithms';
+export const ALGORITHM_SET_ROUTE = `${ALGORITHMS_PATH}/:eventType/:algoType`;
+export const ALGORITHM_CASE_ROUTE = `${ALGORITHM_SET_ROUTE}/:caseId`;
+export const ALGORITHM_DRILL_ROUTE = `${ALGORITHM_CASE_ROUTE}/drill`;
 
 const EVENT_ORDER = ['333', '222', '444'];
 
@@ -50,9 +53,12 @@ export function getAlgorithmGroupAnchor(groupName: string) {
 		.replace(/^-|-$/g, '');
 }
 
-export function getAlgorithmPath(eventType: string, algoType: string, caseId?: string) {
-	const path = `${ALGORITHMS_PATH}/${encodeURIComponent(eventType)}/${encodeURIComponent(algoType)}`;
-	return caseId ? path + '?case=' + encodeURIComponent(caseId) : path;
+export function getAlgorithmPath(eventType: string, algoType: string) {
+	return `${ALGORITHMS_PATH}/${encodeURIComponent(eventType)}/${encodeURIComponent(algoType)}`;
+}
+
+export function getAlgorithmCasePath(algo: Pick<Algorithm, 'event_type' | 'algo_type' | 'id'>) {
+	return `${getAlgorithmPath(algo.event_type, algo.algo_type)}/${encodeURIComponent(algo.id)}`;
 }
 
 export function getAlgorithmSetDescription(eventType: string, algoType: string) {

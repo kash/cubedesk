@@ -16,8 +16,18 @@ interface Props {
 export default function DrillSessionEdit({getAlgorithm}: Props) {
 	const {sessionSolveCount, timeStartedAt, inInspection} = useTimerContext();
 	useAlgorithmDb();
-	const [editing, setEditing] = useState<AlgorithmWithProgress | null>(null);
 	const algo = getAlgorithm(sessionSolveCount);
+	return <EditAlgorithmButton algo={algo} disabled={!!timeStartedAt || inInspection} />;
+}
+
+export function EditAlgorithmButton({
+	algo,
+	disabled,
+}: {
+	algo: AlgorithmWithProgress;
+	disabled?: boolean;
+}) {
+	const [editing, setEditing] = useState<AlgorithmWithProgress | null>(null);
 	const close = () => setEditing(null);
 
 	return (
@@ -26,7 +36,8 @@ export default function DrillSessionEdit({getAlgorithm}: Props) {
 				variant="secondary"
 				size="icon"
 				aria-label="Edit algorithm"
-				disabled={!algo || !!timeStartedAt || inInspection}
+				title="Edit algorithm"
+				disabled={disabled}
 				onClick={() => setEditing(algo)}
 			>
 				<Pencil />
