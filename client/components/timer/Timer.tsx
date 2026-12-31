@@ -365,6 +365,7 @@ export default function Timer(props: TimerProps) {
 		<div
 			className={clsx(
 				'text-text relative mx-auto box-border flex flex-col justify-end pb-[calc(10px_+_env(safe-area-inset-bottom))]',
+				{'timer-with-background': !!backgroundPath},
 				props.onToggleIncognito && 'bg-background',
 				incognito && 'overflow-hidden rounded-[20px] border-white max-sm:rounded-2xl',
 				incognito &&

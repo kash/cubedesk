@@ -106,7 +106,7 @@ function TimerFooter({timerStarted, mobileFooter}: Props) {
 	let body: ReactNode = (
 		<div
 			className={cn(
-				'bg-module border-tmo-module/10 divide-tmo-module/10 box-border h-[inherit] overflow-hidden rounded-[15px] border',
+				'timer-surface bg-module border-tmo-module/10 divide-tmo-module/10 box-border h-[inherit] overflow-hidden rounded-[15px] border',
 				{
 					'grid auto-rows-[0] grid-cols-[repeat(auto-fit,minmax(300px,1fr))] grid-rows-[auto] divide-x':
 						timerLayout === 'bottom',

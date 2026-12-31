@@ -198,7 +198,7 @@ export default function TimeDisplay() {
 				}}
 				className={clsx(
 					timeColor,
-					"m-0 font-['Roboto_Mono',monospace] font-medium [text-shadow:0_1px_7px_rgba(0,0,0,0.2)]",
+					"timer-text-shadow m-0 font-['Roboto_Mono',monospace] font-medium",
 					{
 						'mb-2.5': !hangBottomInfo,
 						// Trims the box to the digits so its center is theirs, for whichever font and size. The padding gives
