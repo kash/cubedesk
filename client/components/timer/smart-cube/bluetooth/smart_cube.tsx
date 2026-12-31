@@ -2,6 +2,7 @@ import {turnSmartCube} from '@/actions/timer';
 import {getStore} from '@/components/store';
 // @ts-nocheck
 import {setTimerParams} from '@/components/timer/helpers/params';
+import {getCubeName} from '@/util/smart-cube/bluetooth';
 import {hostNow, hostToWallClock, SmartTurnTiming} from '@/util/smart-cube/clock';
 import {SmartCubeOrientation} from '@/util/smart-cube/protocol';
 import {SmartPuzzle} from '@/util/smart-cube/puzzle';
@@ -75,7 +76,7 @@ export default class SmartCube {
 		let dev;
 		const exists = await this.smartCubeInDb(server);
 		if (!exists) {
-			dev = await this.addSmartCubeToDb(server.device.name, server.device.id);
+			dev = await this.addSmartCubeToDb(getCubeName(server.device), server.device.id);
 		} else {
 			dev = exists;
 		}

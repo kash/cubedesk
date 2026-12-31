@@ -1,6 +1,7 @@
 // QiYi smart cube connection, protocol details from csTimer (GPL-3.0) by cs0x7f and qiyi_smartcube_protocol by Flying-Toast
 import {QiyiProtocolDriver} from '@/util/qiyi/protocol';
 import Aes128 from '@/util/smart-cube/aes';
+import {getCubeName} from '@/util/smart-cube/bluetooth';
 import {connectSmartCube, MessageEncrypter, SmartCubeProtocol} from '@/util/smart-cube/connection';
 
 /** Bluetooth name prefixes, QY-QYSC-S-XXXX for the QiYi AI and XMD-TornadoV4-i-XXXX for the X-Man Tornado V4 AI */
@@ -60,7 +61,7 @@ const MAC_PREFIXES: Record<string, string[]> = {
 export function guessQiyiMacAddresses(device: BluetoothDevice) {
 	// Tornado names end with a space
 	const match = /^(QY-QYSC-A|QY-QYSC-S|XMD-TornadoV4-i)-([0-9A-Fa-f]{4})$/.exec(
-		device.name?.trim() ?? '',
+		getCubeName(device).trim(),
 	);
 	if (!match) return [];
 	const [, model, suffix] = match;

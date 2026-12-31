@@ -13,10 +13,11 @@ import {MOYU_CIC_LIST, MOYU_NAME_PREFIXES, MOYU32_SERVICE} from '@/util/moyu/cub
 import {MHC_NAME_PREFIX, MHC_SERVICE} from '@/util/moyu/mhc';
 import {isQiyiCube, QIYI_NAME_PREFIXES, QIYI_SERVICE} from '@/util/qiyi/cube';
 import {QIYI_CIC_LIST} from '@/util/qiyi/shared';
-import {findPermittedDevice, waitForAdvertisement} from '@/util/smart-cube/connection';
+import {getCubeName, readLastCube, rememberCube} from '@/util/smart-cube/bluetooth';
+import {connectGatt, findPermittedDevice, waitForAdvertisement} from '@/util/smart-cube/connection';
 import {toastError} from '@/util/toast';
 
-const LAST_DEVICE_KEY = 'smart_cube_last_device_id';
+const RECONNECT_DELAYS = [1500, 4000];
 
 const REQUEST_DEVICE_OPTIONS: RequestDeviceOptions = {
 	filters: [
@@ -80,9 +81,10 @@ const REQUEST_DEVICE_OPTIONS: RequestDeviceOptions = {
 };
 
 type Attempt = {isActive: () => boolean; callbacks: SmartCubeCallbacks};
+export type ReconnectHint = 'wake' | 'setup' | 'reload' | null;
 
 function createCube(device: BluetoothDevice, callbacks: SmartCubeCallbacks) {
-	const name = device.name ?? '';
+	const name = getCubeName(device);
 	if (name.startsWith('Gi') || name.startsWith('Mi Smart Magic Cube') || name.startsWith('Hi-')) {
 		return new Giiker(device, callbacks);
 	}
@@ -106,23 +108,6 @@ function createCube(device: BluetoothDevice, callbacks: SmartCubeCallbacks) {
 		return new QiYi(device, callbacks);
 	}
 	return null;
-}
-
-function readLastDeviceId() {
-	try {
-		return localStorage.getItem(LAST_DEVICE_KEY);
-	} catch {
-		return null;
-	}
-}
-
-function writeLastDeviceId(id: string | null) {
-	try {
-		if (id) localStorage.setItem(LAST_DEVICE_KEY, id);
-		else localStorage.removeItem(LAST_DEVICE_KEY);
-	} catch {
-		// Storage can be unavailable, auto-reconnect just won't happen
-	}
 }
 
 export default class Connect extends SmartCube {
@@ -165,38 +150,55 @@ export default class Connect extends SmartCube {
 			.catch((error) => this.handleFailure(error, attempt));
 	};
 
-	/**
-	 * Reconnect to the last connected cube without the device picker. onWaiting is called if there's a cube
-	 * to wait for, and the promise resolves once connecting starts or the reconnect is cancelled.
-	 */
-	autoReconnect = async (onWaiting: () => void) => {
+	autoReconnect = async (setHint: (hint: ReconnectHint) => void) => {
+		const id = readLastCube()?.id;
+		if (!id) return;
 		const generation = this.generation;
-		const device = await findPermittedDevice(readLastDeviceId());
+		const device = await findPermittedDevice(id);
 		// Skip if the user started connecting or left while looking up the device
-		if (!device || generation !== this.generation || !this.callbacks.isActive()) return;
+		if (generation !== this.generation || !this.callbacks.isActive()) return;
+		if (!device) {
+			setHint('setup');
+			return;
+		}
+		if (!getCubeName(device)) {
+			rememberCube(null);
+			setHint('reload');
+			return;
+		}
 
-		onWaiting();
-		await this.reconnect(device);
-	};
-
-	/**
-	 * Connect without the device picker once the cube is awake and in range. Resolves when the connection
-	 * starts, or when it's cancelled by connect(), disconnect(), or the cube being unreachable.
-	 */
-	private reconnect = async (device: BluetoothDevice) => {
 		const attempt = this.beginAttempt();
 		const controller = new AbortController();
 		this.reconnectController = controller;
+		setHint('wake');
 
-		const advertised =
-			typeof device.watchAdvertisements !== 'function' ||
-			(await waitForAdvertisement(device, controller.signal));
-		if (!advertised || !attempt.isActive()) return;
+		const cancel = () => device.gatt?.disconnect();
+		controller.signal.addEventListener('abort', cancel);
+		try {
+			for (let i = 0; attempt.isActive(); i++) {
+				try {
+					await connectGatt(device);
+					break;
+				} catch {
+					if (!attempt.isActive()) return;
+					const delay = RECONNECT_DELAYS[i];
+					const awake = await waitForAdvertisement(device, controller.signal, delay);
+					if (awake) break;
+					if (!delay) return;
+				}
+			}
+		} finally {
+			controller.signal.removeEventListener('abort', cancel);
+			if (attempt.isActive()) {
+				this.reconnectController = null;
+				setHint(null);
+			}
+		}
 
-		this.reconnectController = null;
+		if (!attempt.isActive()) return;
 		// Reconnecting after a reload shouldn't interrupt with the solved confirmation
 		const callbacks = {...attempt.callbacks, confirmSolved: async () => true};
-		this.startCube(device, {...attempt, callbacks}).catch((error) =>
+		await this.startCube(device, {...attempt, callbacks}).catch((error) =>
 			this.handleFailure(error, attempt),
 		);
 	};
@@ -207,11 +209,19 @@ export default class Connect extends SmartCube {
 		this.alertConnecting();
 
 		const cube = createCube(device, callbacks);
-		if (!cube) throw new SmartCubeConnectionError("This smart cube isn't supported yet.");
+		if (!cube) {
+			device.gatt?.disconnect();
+			if (!getCubeName(device)) {
+				throw new SmartCubeConnectionError(
+					"Couldn't read the cube's name. Reload the page and select your cube again.",
+				);
+			}
+			throw new SmartCubeConnectionError("This smart cube isn't supported yet.");
+		}
 		this.cube = cube;
 
 		await cube.init();
-		if (isActive()) writeLastDeviceId(device.id);
+		if (isActive()) rememberCube(device);
 	};
 
 	private handleFailure = (error: unknown, {isActive}: Attempt) => {
@@ -233,7 +243,7 @@ export default class Connect extends SmartCube {
 
 	/** Stop auto-reconnecting to the last cube, for when the user disconnects it on purpose */
 	forgetDevice = () => {
-		writeLastDeviceId(null);
+		rememberCube(null);
 	};
 
 	disconnect = () => {

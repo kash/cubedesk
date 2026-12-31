@@ -52,9 +52,9 @@ export default function BluetoothTroubleshooting() {
 					<strong>Smart Timer</strong> if you&apos;re using a Bluetooth timer.
 				</li>
 				<li>
-					Switch the event type to <strong>3x3</strong> or <strong>2x2</strong>. Smart Cube
-					mode only works with those two. When a cube connects, CubeDesk switches to its
-					event type for you.
+					Switch the event type to <strong>3x3</strong> or <strong>2x2</strong>. Smart
+					Cube mode only works with those two. When a cube connects, CubeDesk switches to
+					its event type for you.
 				</li>
 				<li>
 					Click <strong>Connect</strong> under the 3D cube and choose your cube from the
@@ -95,14 +95,15 @@ export default function BluetoothTroubleshooting() {
 				</li>
 			</DocList>
 
-			<DocHeading id="gan-mac-address">GAN and MoYu cubes ask for a MAC address</DocHeading>
+			<DocHeading id="auto-reconnect">Reconnect automatically after a refresh</DocHeading>
 			<DocParagraph>
-				GAN and MoYu cubes encrypt their data, and CubeDesk needs the cube&apos;s MAC
-				address to read it. CubeDesk remembers the address after the first time a cube
-				connects. For a new cube, it tries to read the address from the cube automatically,
-				but most browsers block this by default. When that happens, you&apos;ll see{' '}
-				<strong>&quot;Turn on automatic cube detection&quot;</strong>. You only need to do
-				this once:
+				After a refresh, click <strong>Connect</strong> and choose your cube again. Chrome
+				requires this by default, even if CubeDesk remembers your cube&apos;s name or MAC
+				address.
+			</DocParagraph>
+			<DocParagraph>
+				To skip the device list after a refresh, you can enable an optional browser flag
+				that lets Chrome remember your Bluetooth permission for CubeDesk.
 			</DocParagraph>
 			<DocList ordered>
 				<li>
@@ -116,13 +117,25 @@ export default function BluetoothTroubleshooting() {
 					<strong>Enabled</strong>.
 				</li>
 				<li>
-					Click <strong>Relaunch</strong>, then connect your cube again.
+					Click <strong>Relaunch</strong>, then return to CubeDesk and choose your cube
+					once more using <strong>Connect</strong>.
 				</li>
 			</DocList>
 			<DocParagraph>
-				With this setting on, CubeDesk also reconnects your cube automatically after you
-				reload the page. WeiLong V10 AI and V11 AI cubes can often connect without it,
-				because CubeDesk can usually work out their address from the cube&apos;s name.
+				Next time you load the timer in <strong>Smart Cube</strong> mode, CubeDesk tries to
+				reconnect to the last cube you used. If it&apos;s asleep, turn any face to wake it
+				up. Leaving the timer page disconnects the cube. Choosing{' '}
+				<strong>Disconnect</strong> from the menu also stops automatic reconnection until
+				you connect manually again.
+			</DocParagraph>
+
+			<DocHeading id="gan-mac-address">GAN and MoYu cubes ask for a MAC address</DocHeading>
+			<DocParagraph>
+				GAN and MoYu cubes encrypt their data, and CubeDesk needs the cube&apos;s MAC
+				address to read it. If you see <strong>Turn on automatic cube detection</strong>,
+				the <DocLink to="#auto-reconnect">optional auto-reconnect flag</DocLink> also lets
+				CubeDesk read the address directly from your cube. For WeiLong V10 AI and V11 AI
+				cubes, CubeDesk can often work out the address from the cube&apos;s name.
 			</DocParagraph>
 
 			<DocSubheading>Entering the MAC address manually</DocSubheading>
@@ -199,23 +212,6 @@ export default function BluetoothTroubleshooting() {
 				</li>
 			</DocList>
 
-			<DocHeading id="auto-reconnect">
-				My cube doesn&apos;t reconnect after reloading
-			</DocHeading>
-			<DocParagraph>
-				CubeDesk can reconnect the last cube you used without opening the device list. This
-				needs the same browser setting described in{' '}
-				<DocLink to="#gan-mac-address">GAN and MoYu cubes ask for a MAC address</DocLink>.
-				When the page loads, you&apos;ll see{' '}
-				<strong>&quot;Turn your cube to reconnect&quot;</strong>. Turn any face to wake the
-				cube up and it will connect.
-			</DocParagraph>
-			<DocParagraph>
-				Choosing <strong>Disconnect</strong> from the menu makes CubeDesk forget the cube,
-				so it won&apos;t reconnect on its own until you click <strong>Connect</strong>{' '}
-				again. Leaving the timer page also disconnects the cube.
-			</DocParagraph>
-
 			<DocHeading id="disconnects">My cube keeps disconnecting</DocHeading>
 			<DocList>
 				<li>
@@ -231,15 +227,15 @@ export default function BluetoothTroubleshooting() {
 
 			<DocHeading id="smart-timers">Smart timers</DocHeading>
 			<DocParagraph>
-				Set <strong>Timer input type</strong> to <strong>Smart Timer</strong>, turn the timer
-				on, then click <strong>Connect</strong> under the timer picture and choose your timer
-				from the list. CubeDesk works out which brand it is on its own. Times come straight
-				from the timer, so what you see on its display is what gets saved.
+				Set <strong>Timer input type</strong> to <strong>Smart Timer</strong>, turn the
+				timer on, then click <strong>Connect</strong> under the timer picture and choose
+				your timer from the list. CubeDesk works out which brand it is on its own. Times
+				come straight from the timer, so what you see on its display is what gets saved.
 			</DocParagraph>
 			<DocParagraph>
 				The pads in the timer picture light up while your hands are on the timer, and turn
-				green once lifting them will start it. If you have inspection turned on,
-				pressing reset on the GAN Smart Timer starts inspection. Pressing reset during a solve
+				green once lifting them will start it. If you have inspection turned on, pressing
+				reset on the GAN Smart Timer starts inspection. Pressing reset during a solve
 				cancels it without saving.
 			</DocParagraph>
 			<DocParagraph>
@@ -247,7 +243,7 @@ export default function BluetoothTroubleshooting() {
 				you&apos;ll see <strong>&quot;Turn on your timer to reconnect&quot;</strong> while
 				it waits. Waiting for the timer and reconnecting after a reload need the browser
 				setting described in{' '}
-				<DocLink to="#gan-mac-address">GAN and MoYu cubes ask for a MAC address</DocLink>.
+				<DocLink to="#auto-reconnect">Reconnect automatically after a refresh</DocLink>.
 				Without it, CubeDesk tries once more a few seconds after the timer drops out.
 			</DocParagraph>
 

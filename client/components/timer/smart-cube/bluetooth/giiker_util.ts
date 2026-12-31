@@ -1,5 +1,6 @@
 import {GIIKER_FACES, GiikerState, readGiikerReport} from '@/util/giiker/protocol';
 import {eventHostTime, hostToWallClock} from '@/util/smart-cube/clock';
+import {connectGatt} from '@/util/smart-cube/connection';
 import EventStream from '@/util/smart-cube/events';
 
 const SERVICE_UUID = '0000aadb-0000-1000-8000-00805f9b34fb';
@@ -91,8 +92,7 @@ export default class GiikerUtil {
 	constructor(private _device: BluetoothDevice) {}
 
 	async connect() {
-		if (!this._device.gatt) throw new Error('Bluetooth GATT is unavailable for this device');
-		const server = await this._device.gatt.connect();
+		const server = await connectGatt(this._device);
 		const service = await server.getPrimaryService(SERVICE_UUID);
 		const characteristic = await service.getCharacteristic(CHARACTERISTIC_UUID);
 		await characteristic.startNotifications();

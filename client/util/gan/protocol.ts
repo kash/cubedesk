@@ -497,7 +497,8 @@ export class GanGen4ProtocolDriver extends GanBufferedProtocolDriver {
 			case 0xec:
 				return [gyroEvent(msg, 16)];
 			case 0xef:
-				return [batteryEvent(msg.bits(8 + dataLength * 8, 8))];
+				if (!dataLength || dataLength + 1 >= message.length) return [];
+				return [batteryEvent(message[dataLength + 1])];
 			case 0xea:
 				await conn.disconnect();
 				return [];
