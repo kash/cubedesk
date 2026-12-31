@@ -1,10 +1,13 @@
 import CopyText from '@/components/common/CopyText';
 import AlgoVisual from '@/components/trainer/AlgoVisual';
+import {TrainerAlgorithmExtended} from '@/db/trainer/init';
 import {fetchTrainerAlgorithmById} from '@/db/trainer/query';
+import {getTrainerPath} from '@/shared/trainer/sets';
 import {cn} from '@/util/cn';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {Cube} from 'phosphor-react';
 import React, {memo} from 'react';
+import {Link} from 'react-router-dom';
 import {Step} from './timeline';
 
 const colors: Record<string, string> = {
@@ -24,7 +27,15 @@ const faces: Record<string, string> = {
 	L: 'Orange',
 };
 
-function StepIcon({step, face}: {step: Step; face?: string | null}) {
+function StepIcon({
+	step,
+	face,
+	algorithm,
+}: {
+	step: Step;
+	face?: string | null;
+	algorithm: TrainerAlgorithmExtended | null;
+}) {
 	if (step.slot) {
 		const [a, b] = step.slot;
 		return (
@@ -55,8 +66,6 @@ function StepIcon({step, face}: {step: Step; face?: string | null}) {
 				))}
 			</span>
 		);
-	const key = step.oll_case_key ?? step.pll_case_key;
-	const algorithm = key && fetchTrainerAlgorithmById(key);
 	if (!algorithm || !algorithm.colors) return <Cube size={17} className="shrink-0 opacity-70" />;
 	return (
 		<span className="relative size-4 shrink-0">
@@ -157,50 +166,58 @@ export default memo(function StepComparison({
 							s.step_name === 'cross'
 								? faces[face ?? '']
 								: s.slot || (s.skipped && s.turn_count ? 'AUF' : s.case_name);
+						const disabled = empty || s.end <= s.start;
+						const caseId = s.oll_case_key ?? s.pll_case_key;
+						const algorithm =
+							caseId && !s.skipped ? fetchTrainerAlgorithmById(caseId) : null;
+						const label = (
+							<>
+								<StepIcon step={s} face={face} algorithm={algorithm} />
+								<span className="shrink-0">{s.name}</span>
+								<span
+									className="truncate text-[13px] font-normal opacity-70"
+									title={detail ?? undefined}
+								>
+									{detail}
+								</span>
+							</>
+						);
+						const labelClass =
+							'font-roboto flex min-w-0 items-center gap-2 text-left font-medium';
 						return (
-							<button
+							<div
 								key={s.step_name}
-								type="button"
-								aria-label={'Replay ' + s.name}
-								aria-description={
-									empty
-										? 'Skipped'
-										: [
-												detail,
-												s.turns,
-												s.turn_count + ' turns',
-												s.recognition_time.toFixed(2) +
-													' seconds recognition',
-												s.execution_time.toFixed(2) + ' seconds execution',
-												s.tps?.toFixed(2) + ' TPS',
-												s.total_time?.toFixed(2) + ' seconds total',
-											]
-												.filter(Boolean)
-												.join(', ')
-								}
-								aria-current={selected ? 'step' : undefined}
-								disabled={empty || s.end <= s.start}
-								onClick={() => onSeek(s.start)}
 								className={cn(
 									rowClass,
-									'border-tmo-background/10 text-text relative min-h-[calc(44px-var(--trim))] gap-y-2 border-b py-2 text-[14px] last:border-0 disabled:opacity-55 @min-[650px]/table:py-0.5 [&>span:not(:first-child)]:font-mono',
+									'border-tmo-background/10 text-text relative isolate min-h-[calc(44px-var(--trim))] gap-y-2 border-b py-2 text-[14px] last:border-0 @min-[650px]/table:py-0.5 [&>span:not(:first-child)]:font-mono',
 									{
 										'before:absolute before:inset-y-2 before:-left-0.5 before:w-[3px] before:rounded-full before:bg-(--speed)':
 											selected,
-										'enabled:hover:bg-tmo-background/5': !selected,
+										'hover:bg-tmo-background/5': !selected && !disabled,
+										'opacity-55': disabled,
 									},
 								)}
 							>
-								<span className="font-roboto flex min-w-0 items-center gap-2 text-left font-medium">
-									<StepIcon step={s} face={face} />
-									<span className="shrink-0">{s.name}</span>
-									<span
-										className="truncate text-[13px] font-normal opacity-70"
-										title={detail ?? undefined}
+								{algorithm ? (
+									<Link
+										className={cn(
+											labelClass,
+											'text-text relative z-10 w-fit max-w-full underline-offset-4 hover:underline focus-visible:underline',
+										)}
+										to={getTrainerPath(
+											algorithm.event_type,
+											algorithm.algo_type,
+											algorithm.id,
+										)}
+										aria-label={
+											'Train ' + s.name + ' ' + (detail ?? algorithm.name)
+										}
 									>
-										{detail}
-									</span>
-								</span>
+										{label}
+									</Link>
+								) : (
+									<span className={labelClass}>{label}</span>
+								)}
 								<span className="order-2 col-span-full text-left text-[13px] leading-[17px] break-words opacity-85 @min-[650px]/table:order-none @min-[650px]/table:col-span-1">
 									{empty ? 'Skipped' : s.turns}
 								</span>
@@ -239,20 +256,48 @@ export default memo(function StepComparison({
 									{empty ? '—' : s.total_time?.toFixed(2)}
 									{!empty && <span className="@min-[650px]/table:hidden">s</span>}
 								</span>
-								<span
-									title={
-										ref == null
-											? 'No comparable splits'
-											: 'Average ' + ref.toFixed(2) + 's'
+								<button
+									type="button"
+									aria-label={'Replay ' + s.name}
+									aria-description={
+										empty
+											? 'Skipped'
+											: [
+													detail,
+													s.turns,
+													s.turn_count + ' turns',
+													s.recognition_time.toFixed(2) +
+														' seconds recognition',
+													s.execution_time.toFixed(2) +
+														' seconds execution',
+													s.tps?.toFixed(2) + ' TPS',
+													s.total_time?.toFixed(2) + ' seconds total',
+												]
+													.filter(Boolean)
+													.join(', ')
 									}
-									className={cn('font-medium', {
-										'text-(--gain)': diff != null && diff < 0,
-										'text-(--pause)': diff != null && diff > 0,
-									})}
+									aria-current={selected ? 'step' : undefined}
+									disabled={disabled}
+									onClick={() => onSeek(s.start)}
+									className="text-text p-0 text-right text-[14px] after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-(--speed) disabled:cursor-default"
 								>
-									{diff == null ? '—' : (diff > 0 ? '+' : '') + diff.toFixed(2)}
-								</span>
-							</button>
+									<span
+										title={
+											ref == null
+												? 'No comparable splits'
+												: 'Average ' + ref.toFixed(2) + 's'
+										}
+										className={cn('relative z-10 font-mono font-medium', {
+											'text-(--gain)': diff != null && diff < 0,
+											'text-(--pause)': diff != null && diff > 0,
+										})}
+									>
+										{diff == null
+											? '—'
+											: (diff > 0 ? '+' : '') + diff.toFixed(2)}
+									</span>
+								</button>
+							</div>
 						);
 					})}
 				</>

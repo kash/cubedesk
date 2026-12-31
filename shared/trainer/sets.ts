@@ -1,7 +1,8 @@
 import type {TrainerAlgorithm} from '@/types/trainer';
 
-export function getTrainerPath(eventType: string, algoType: string) {
-	return `/trainer/${encodeURIComponent(eventType)}/${encodeURIComponent(algoType)}`;
+export function getTrainerPath(eventType: string, algoType: string, caseId?: string) {
+	const path = `/trainer/${encodeURIComponent(eventType)}/${encodeURIComponent(algoType)}`;
+	return caseId ? path + '?case=' + encodeURIComponent(caseId) : path;
 }
 
 export function getTrainerSets(algorithms: Pick<TrainerAlgorithm, 'event_type' | 'algo_type'>[]) {

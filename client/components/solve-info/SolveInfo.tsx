@@ -23,7 +23,7 @@ import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {getTimeString} from '@/util/time';
 import {toastError, toastSuccess} from '@/util/toast';
 import {Bluetooth, Cube, LinkSimple} from 'phosphor-react';
-import React, {ReactNode, useState} from 'react';
+import React, {ReactNode} from 'react';
 import SmartSolve from './smart/SmartSolve';
 
 interface Props {
@@ -35,20 +35,6 @@ interface Props {
 }
 
 export default function SolveInfo(props: Props) {
-	const [selected, setSelected] = useState<Solve>();
-	const solveId = selected?.id ?? props.solveId;
-	return (
-		<OwnedSolve
-			key={solveId}
-			{...props}
-			solveId={solveId}
-			solve={selected ?? props.solve}
-			onSelect={setSelected}
-		/>
-	);
-}
-
-function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 	const {solveId, disabled, onComplete} = props;
 	const deletion = useSolveDeletion(onComplete);
 	const timerFontFamily = useSettings('timer_font_family');
@@ -161,7 +147,7 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 				<SmartSolve
 					solve={normalized}
 					replay={replay}
-					onSelect={props.localOnly ? undefined : props.onSelect}
+					localOnly={props.localOnly}
 					onClose={onComplete}
 					shareLink={shareLink}
 					actions={canEdit ? {togglePlusTwo, toggleDnf, deleteSolve} : undefined}
@@ -173,7 +159,7 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 
 	let plusTwoButton: ReactNode = (
 		<Button
-			variant="secondary"
+			variant="ghost"
 			aria-pressed={plusTwo}
 			className={cn({'text-warning': plusTwo})}
 			disabled={disabled}
@@ -184,7 +170,7 @@ function OwnedSolve(props: Props & {onSelect: (solve: Solve) => void}) {
 	);
 	let dnfButton: ReactNode = (
 		<Button
-			variant="secondary"
+			variant="ghost"
 			aria-pressed={dnf}
 			className={cn({'text-error': dnf})}
 			disabled={disabled}

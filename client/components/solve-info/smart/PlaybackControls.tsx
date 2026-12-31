@@ -73,10 +73,10 @@ export function PlaybackControls({player, replay}: Controls) {
 						<SkipForward />
 					</Button>
 				</div>
-				<div className="w-[74px] justify-self-end">
+				<div className="w-[76px] justify-self-end">
 					<NativeSelect
 						aria-label="Playback speed"
-						className="h-7 border-0 bg-transparent px-1 py-0 text-[13px] shadow-none"
+						className="h-7 border-0 bg-transparent py-0 pr-8 pl-1 text-right text-[13px] shadow-none [text-align-last:right]"
 						value={speed}
 						onChange={(e) => changeSpeed(Number(e.target.value))}
 					>

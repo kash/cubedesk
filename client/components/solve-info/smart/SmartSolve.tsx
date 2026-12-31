@@ -16,15 +16,7 @@ import {useTheme} from '@/util/hooks/useTheme';
 import {getTimerStore} from '@/util/store/getTimer';
 import {getTimeString} from '@/util/time';
 import {toastError} from '@/util/toast';
-import {
-	ArrowCounterClockwise,
-	Bluetooth,
-	CaretLeft,
-	CaretRight,
-	Cube,
-	Note,
-	Trash,
-} from 'phosphor-react';
+import {ArrowCounterClockwise, Bluetooth, Cube, Note, Trash} from 'phosphor-react';
 import React, {useCallback, useMemo, useRef} from 'react';
 import {useHistory} from 'react-router-dom';
 import {Replay} from '../replay/replay';
@@ -43,7 +35,7 @@ interface Props {
 			'id' | 'session_id' | 'notes' | 'demo_mode' | 'source_solve_id' | 'phase_splits_ms'
 		> & {smart_device?: {name: string | null} | null};
 	replay: Replay;
-	onSelect?: (solve: Solve) => void;
+	localOnly?: boolean;
 	onClose?: () => void;
 	shareLink: React.ReactNode;
 	actions?: {
@@ -53,46 +45,19 @@ interface Props {
 	};
 }
 
-function Header({solve, actions, shareLink, onSelect}: Props) {
+function Header({solve, actions, shareLink, localOnly}: Props) {
 	const {event_type, id} = solve;
-	const session_id = onSelect && solve.session_id;
+	const session_id = localOnly ? null : solve.session_id;
 	const session = session_id && fetchSessionById(session_id);
-	const solves = useMemo(
-		() => (session_id ? fetchSolves({session_id, event_type}) : []),
-		[session_id, event_type],
-	);
-	const index = solves.findIndex((s) => s.id === id);
-	const previous = index >= 0 ? solves.find((s, i) => i > index && s.is_smart_cube) : undefined;
-	const next = index >= 0 ? solves.findLast((s, i) => i < index && s.is_smart_cube) : undefined;
+	const number = useMemo(() => {
+		if (!session_id) return null;
+		const solves = fetchSolves({session_id, event_type});
+		const index = solves.findIndex((s) => s.id === id);
+		return index >= 0 ? solves.length - index : null;
+	}, [id, session_id, event_type]);
 	return (
-		<header className="border-tmo-background/10 flex min-h-[calc(62px-var(--trim))] flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pr-14 pl-4">
-			<div className="flex items-center gap-1">
-				{index >= 0 && (
-					<Button
-						size="icon-xs"
-						variant="ghost"
-						aria-label="Previous smart solve"
-						disabled={!previous}
-						onClick={() => previous && onSelect?.(previous)}
-					>
-						<CaretLeft />
-					</Button>
-				)}
-				<h2 className="text-[17px] font-semibold">
-					Solve{index >= 0 ? ' #' + (solves.length - index) : ''}
-				</h2>
-				{index >= 0 && (
-					<Button
-						size="icon-xs"
-						variant="ghost"
-						aria-label="Next smart solve"
-						disabled={!next}
-						onClick={() => next && onSelect?.(next)}
-					>
-						<CaretRight />
-					</Button>
-				)}
-			</div>
+		<header className="border-tmo-background/10 flex min-h-[calc(62px-var(--trim))] flex-wrap items-center gap-x-3 gap-y-2 border-b py-2 pr-14 pl-6">
+			<h2 className="text-[17px] font-semibold">Solve{number && ' #' + number}</h2>
 			<div className="text-text/80 sm:border-tmo-background/15 flex min-w-0 flex-wrap items-center gap-2 text-sm sm:border-l sm:pl-3">
 				<Cube size={17} />
 				{getEventTypeInfoById(event_type)?.name ?? event_type}
@@ -115,7 +80,7 @@ function Header({solve, actions, shareLink, onSelect}: Props) {
 							size="sm"
 							aria-pressed={solve.plus_two}
 							onClick={actions.togglePlusTwo}
-							className="bg-tmo-background/8 aria-pressed:text-warning"
+							className="aria-pressed:text-warning"
 						>
 							+2
 						</Button>
@@ -124,7 +89,7 @@ function Header({solve, actions, shareLink, onSelect}: Props) {
 							size="sm"
 							aria-pressed={solve.dnf}
 							onClick={actions.toggleDnf}
-							className="bg-tmo-background/8 aria-pressed:text-error"
+							className="aria-pressed:text-error"
 						>
 							DNF
 						</Button>
@@ -205,33 +170,36 @@ function Scramble({solve, actions, onClose}: Pick<Props, 'solve' | 'actions' | '
 		if (history.location.pathname !== '/') history.push('/');
 	}
 	return (
-		<div className="order-5 flex min-h-[calc(70px-2*var(--trim))] items-center px-4 py-3 lg:px-0 lg:py-1">
-			<div className="bg-tmo-background/7 flex w-full flex-wrap items-center gap-2 rounded-lg px-3 py-2.5 text-[13px]">
-				<span className="font-medium opacity-70">Scramble</span>
-				<span className="max-w-full min-w-32 flex-[0_1_auto] font-mono wrap-anywhere">
-					{solve.scramble || '—'}
-				</span>
+		<section className="order-5 flex min-h-[calc(84px-2*var(--trim))] flex-col justify-center gap-1 px-4 py-2 lg:px-0">
+			<div className="flex items-center gap-1.5">
+				<h3 className="text-base font-semibold tracking-tight">Scramble</h3>
 				{solve.scramble && (
-					<>
-						<CopyText
-							text={solve.scramble}
-							buttonProps={{
-								variant: 'ghost',
-								size: 'icon-xs',
-								title: 'Copy scramble',
-								'aria-label': 'Copy scramble',
-							}}
-						/>
-						{actions && (
-							<Button variant="ghost" size="xs" className="ml-auto" onClick={retry}>
-								<ArrowCounterClockwise />
-								Retry
-							</Button>
-						)}
-					</>
+					<CopyText
+						text={solve.scramble}
+						buttonProps={{
+							variant: 'ghost',
+							size: 'icon-xs',
+							title: 'Copy scramble',
+							'aria-label': 'Copy scramble',
+						}}
+					/>
+				)}
+				{solve.scramble && actions && (
+					<Button
+						variant="ghost"
+						size="sm"
+						className="ml-auto gap-1.5 rounded-lg bg-(--speed)/10 px-3 font-medium text-(--speed) hover:bg-(--speed)/20"
+						onClick={retry}
+					>
+						<ArrowCounterClockwise weight="bold" />
+						Retry
+					</Button>
 				)}
 			</div>
-		</div>
+			<p className="text-text/85 font-mono text-sm leading-5 wrap-anywhere">
+				{solve.scramble || '—'}
+			</p>
+		</section>
 	);
 }
 
@@ -241,7 +209,7 @@ export default function SmartSolve(props: Props) {
 	const online = useOnline();
 	const theme = useTheme('background_color');
 	const timerFont = useSettings('timer_font_family');
-	const compare = !!props.onSelect && !!solve.session_id && !solve.demo_mode && online;
+	const compare = !props.localOnly && !!solve.session_id && !solve.demo_mode && online;
 	const averages = api.solve.smartAverages.useQuery(
 		{id: solve.id},
 		{enabled: compare, refetchOnWindowFocus: false, retry: false},
@@ -259,7 +227,7 @@ export default function SmartSolve(props: Props) {
 		<div
 			data-smart-solve
 			className={cn(
-				'font-roboto text-text overflow-hidden rounded-[17px] bg-(--panel) antialiased [--font-mono:"Roboto_Mono",monospace] [--trim:0px] lg:[--trim:clamp(0px,(870px_-_100dvh)/16,10px)]',
+				'font-roboto text-text overflow-hidden rounded-[17px] bg-(--panel) antialiased [--font-mono:"Roboto_Mono",monospace] [--trim:0px] lg:[--trim:clamp(0px,(880px_-_100dvh)/14,11px)]',
 				{
 					'[--gain:#78daad] [--monitor:#0b0c0e] [--panel:#111112] [--pause:#ffbe73] [--recognition:#ffac5c] [--speed:#86bbff]':
 						theme.isDark,

@@ -46,8 +46,16 @@ import {useToggle} from '@/util/hooks/useToggle';
 import {useTrainerDb} from '@/util/hooks/useTrainerDb';
 import {clsx} from 'clsx';
 import {List, LockSimple, Plus, SquaresFour, Star, X} from 'phosphor-react';
-import React, {createContext, ReactNode, useContext, useEffect, useMemo, useState} from 'react';
-import {Link, useHistory, useParams} from 'react-router-dom';
+import React, {
+	createContext,
+	ReactNode,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useState,
+} from 'react';
+import {Link, useHistory, useLocation, useParams} from 'react-router-dom';
 import seedrandom from 'seedrandom';
 
 export type TrainerView = 'grid' | 'list';
@@ -127,6 +135,7 @@ export default function Trainer() {
 	> | null>(null);
 
 	const history = useHistory();
+	const caseId = new URLSearchParams(useLocation().search).get('case');
 	const {eventType = DEFAULT_ALGO_EVENT_TYPE, algoType = DEFAULT_ALGO_TYPE} = useParams<{
 		eventType: string;
 		algoType: string;
@@ -174,124 +183,126 @@ export default function Trainer() {
 		};
 	}, [catalog, loadAttempt]);
 
-	const filter: FilterTrainerOptions = {
-		event_type: eventType,
-		algo_type: algoType,
-	};
-
-	if (favsOnly) {
-		filter.favorite = true;
-	}
-
-	if (stateFilter !== 'all') {
-		filter.learning_state = stateFilter;
-	}
-
-	function openTrainer(
-		trainingSessionType: TrainingSessionType,
-		algo?: TrainerAlgorithmExtended,
-	) {
-		const sessionFilter = {
-			...filter,
-		};
-
-		const sessionId = generateUUID();
-		let solvesFilter: Partial<Solve> = {
+	const filter = useMemo<FilterTrainerOptions>(
+		() => ({
 			event_type: eventType,
-			training_session_id: sessionId,
-		};
+			algo_type: algoType,
+			...(favsOnly ? {favorite: true} : {}),
+			...(stateFilter !== 'all' ? {learning_state: stateFilter} : {}),
+		}),
+		[eventType, algoType, favsOnly, stateFilter],
+	);
 
-		if (algo) {
-			sessionFilter.id = algo.id;
-		}
+	const demoMode = !me;
+	const openTrainer = useCallback(
+		(trainingSessionType: TrainingSessionType, algo?: TrainerAlgorithmExtended) => {
+			const sessionFilter: FilterTrainerOptions = algo ? {id: algo.id} : {...filter};
 
-		if (trainingSessionType === 'single') {
-			solvesFilter = {
+			const sessionId = generateUUID();
+			let solvesFilter: Partial<Solve> = {
 				event_type: eventType,
-				trainer_name: algo?.id,
+				training_session_id: sessionId,
 			};
-		} else if (trainingSessionType === 'favorites') {
-			sessionFilter.favorite = true;
-		} else if (trainingSessionType === 'learning') {
-			sessionFilter.learning_state = 'learning';
-		}
 
-		// Keep this session's selection stable as favorites and names are edited.
-		// Resolve each ID again so the editor, module, and scrambles use fresh data.
-		const algorithmIds = fetchTrainerAlgorithms(sessionFilter).map((algorithm) => algorithm.id);
-		if (!algorithmIds.length) return;
+			if (trainingSessionType === 'single') {
+				solvesFilter = {
+					event_type: eventType,
+					trainer_name: algo?.id,
+				};
+			} else if (trainingSessionType === 'favorites') {
+				sessionFilter.favorite = true;
+			} else if (trainingSessionType === 'learning') {
+				sessionFilter.learning_state = 'learning';
+			}
 
-		function getCurrentTrainerAlgo(index: number) {
-			const random = seedrandom(sessionId + index);
-			const randomIndex = Math.floor(random() * algorithmIds.length);
-			return fetchTrainerAlgorithmById(algorithmIds[randomIndex])!;
-		}
+			// Keep this session's selection stable as favorites and names are edited.
+			// Resolve each ID again so the editor, module, and scrambles use fresh data.
+			const algorithmIds = fetchTrainerAlgorithms(sessionFilter).map(
+				(algorithm) => algorithm.id,
+			);
+			if (!algorithmIds.length) return;
 
-		function getCustomScramble(index: number) {
-			const currentAlgo = getCurrentTrainerAlgo(index);
-			const scrambles = (
-				currentAlgo.overrides?.scrambles ??
-				currentAlgo.scrambles ??
-				''
-			).split('\n');
-			return scrambles[Math.floor(Math.random() * scrambles.length)];
-		}
+			function getCurrentTrainerAlgo(index: number) {
+				const random = seedrandom(sessionId + index);
+				const randomIndex = Math.floor(random() * algorithmIds.length);
+				return fetchTrainerAlgorithmById(algorithmIds[randomIndex])!;
+			}
 
-		const solvesOverride = (context: ITimerContext): Partial<Solve> => ({
-			training_session_id: sessionId,
-			trainer_name: getCurrentTrainerAlgo(context.sessionSolveCount).id,
-		});
+			function getCustomScramble(index: number) {
+				const currentAlgo = getCurrentTrainerAlgo(index);
+				const scrambles = (
+					currentAlgo.overrides?.scrambles ??
+					currentAlgo.scrambles ??
+					''
+				).split('\n');
+				return scrambles[Math.floor(Math.random() * scrambles.length)];
+			}
 
-		setTimerDialog({
-			props: {
-				demoMode: !me,
-				ignorePbEvents: true,
-				inDialog: true,
-				headerOptions: {
-					hideEventType: true,
-					hideNewSession: true,
-					hideSessionSelector: true,
-					hideTimerType: true,
-					customHeadersRight: (
-						<>
-							<TrainerSessionEdit getAlgorithm={getCurrentTrainerAlgo} />
-							<DialogClose asChild>
-								<Button variant="ghost" size="icon" aria-label="Close trainer">
-									<X aria-hidden="true" />
-								</Button>
-							</DialogClose>
-						</>
-					),
-				},
-				timerCustomFooterModules: [
-					{
-						moduleType: TimerModuleType.HISTORY,
-						hideAllOptions: true,
+			const solvesOverride = (context: ITimerContext): Partial<Solve> => ({
+				training_session_id: sessionId,
+				trainer_name: getCurrentTrainerAlgo(context.sessionSolveCount).id,
+			});
+
+			setTimerDialog({
+				props: {
+					demoMode,
+					ignorePbEvents: true,
+					inDialog: true,
+					headerOptions: {
+						hideEventType: true,
+						hideNewSession: true,
+						hideSessionSelector: true,
+						hideTimerType: true,
+						customHeadersRight: (
+							<>
+								<TrainerSessionEdit getAlgorithm={getCurrentTrainerAlgo} />
+								<DialogClose asChild>
+									<Button variant="ghost" size="icon" aria-label="Close trainer">
+										<X aria-hidden="true" />
+									</Button>
+								</DialogClose>
+							</>
+						),
 					},
-					{
-						moduleType: TimerModuleType.STATS,
-						hideAllOptions: true,
-					},
-					{
-						customBody: (context) => {
-							const ag = getCurrentTrainerAlgo(context.sessionSolveCount);
-							return {
-								module: <AlgoModule algoExt={ag} />,
-							};
+					timerCustomFooterModules: [
+						{
+							moduleType: TimerModuleType.HISTORY,
+							hideAllOptions: true,
 						},
-						hideAllOptions: true,
-					},
-				],
-				scrambleLocked: true,
-				hideScrambleActions: true,
-				eventType: eventType,
-				solvesFilter: solvesFilter,
-				solvesSaveOverride: solvesOverride,
-				customScrambleFunc: (context) => getCustomScramble(context.sessionSolveCount),
-			},
-			fullSize: true,
-		});
-	}
+						{
+							moduleType: TimerModuleType.STATS,
+							hideAllOptions: true,
+						},
+						{
+							customBody: (context) => {
+								const ag = getCurrentTrainerAlgo(context.sessionSolveCount);
+								return {
+									module: <AlgoModule algoExt={ag} />,
+								};
+							},
+							hideAllOptions: true,
+						},
+					],
+					scrambleLocked: true,
+					hideScrambleActions: true,
+					eventType: eventType,
+					solvesFilter: solvesFilter,
+					solvesSaveOverride: solvesOverride,
+					customScrambleFunc: (context) => getCustomScramble(context.sessionSolveCount),
+				},
+				fullSize: true,
+			});
+		},
+		[eventType, filter, demoMode],
+	);
+
+	useEffect(() => {
+		if (!loaded || !caseId || timerDialog) return;
+		const algo = fetchTrainerAlgorithmById(caseId);
+		if (algo?.event_type === eventType && algo.algo_type === algoType) {
+			openTrainer('single', algo);
+		}
+	}, [loaded, caseId, timerDialog, eventType, algoType, openTrainer]);
 
 	const eventTypes = fetchTrainerAlgorithmEventTypes(db);
 	const algoTypes = fetchTrainerAlgorithmTypes({event_type: eventType}, db);
@@ -556,6 +567,7 @@ export default function Trainer() {
 				onOpenChange={(open) => {
 					if (!open) {
 						setTimerDialog(null);
+						if (caseId) history.replace(getTrainerPath(eventType, algoType));
 					}
 				}}
 			>

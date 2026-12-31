@@ -1,7 +1,6 @@
-import {SMART_PAUSE_MS} from '@/shared/smart_turns';
 import {cn} from '@/util/cn';
 import {getTimeString} from '@/util/time';
-import {Info, Pause} from 'phosphor-react';
+import {Pause} from 'phosphor-react';
 import React, {memo, useId, useMemo} from 'react';
 import {speedCurve, Step, Timeline} from './timeline';
 
@@ -113,17 +112,10 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 	const tick =
 		[0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300].find((n) => duration <= n * 8000) ??
 		Math.ceil(duration / 8000);
-	const caption =
-		'Turning speed in turns per second. Stripes show gaps of at least ' +
-		SMART_PAUSE_MS / 1000 +
-		' seconds between turns.';
 	return (
 		<section aria-label="Turning speed" className="@container/chart select-none">
 			<div className="flex min-h-[calc(53px-var(--trim))] items-center gap-2 text-[13px]">
 				<h3 className="text-[19px] font-semibold tracking-tight">Turning speed</h3>
-				<span title={caption} aria-label={caption}>
-					<Info size={16} className="opacity-60" />
-				</span>
 				<div className="ml-auto flex items-center gap-3 text-xs @lg/chart:text-[13px]">
 					<span className="hidden items-center gap-1.5 @lg/chart:flex">
 						<span className="w-4 border-t-2 border-(--speed)" />
