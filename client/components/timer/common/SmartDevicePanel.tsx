@@ -5,7 +5,8 @@ import {cn} from '@/util/cn';
 import {useGeneral} from '@/util/hooks/useGeneral';
 import React, {ReactNode} from 'react';
 
-interface Props extends PairingControls {
+interface Props extends Omit<PairingControls, 'onConnect'> {
+	onConnect?: PairingControls['onConnect'];
 	/** Live picture of the device */
 	visual: ReactNode;
 	/** Status icons and the options menu */
@@ -77,7 +78,7 @@ export default function SmartDevicePanel(props: Props) {
 				 * visual is centered on the time beside it, so the action takes no height either
 				 */}
 				{deviceSetup && deviceSetup.input !== 'stackmat'
-					? deviceSetup.renderControls({connected, connecting, onConnect})
+					? onConnect && deviceSetup.renderControls({connected, connecting, onConnect})
 					: !connected && (
 							<div
 								className={cn('flex justify-center *:shrink-0', {
@@ -90,7 +91,7 @@ export default function SmartDevicePanel(props: Props) {
 								<div className="flex flex-col items-center gap-1.5">
 									<Button
 										variant="secondary"
-										disabled={connecting}
+										disabled={connecting || !onConnect}
 										onClick={onConnect}
 									>
 										{connecting ? 'Connecting...' : 'Connect'}

@@ -1,11 +1,8 @@
 import ActionMenu from '@/components/common/inputs/ActionMenu';
 import BluetoothErrorMessage from '@/components/timer/common/BluetoothErrorMessage';
-import SmartDevicePanel from '@/components/timer/common/SmartDevicePanel';
 import {endTimer, startTimer} from '@/components/timer/helpers/events';
 import {setTimerParams} from '@/components/timer/helpers/params';
 import {smartCubeMismatched} from '@/components/timer/helpers/util';
-import Battery from '@/components/timer/smart-cube/battery/Battery';
-import BluetoothStatus from '@/components/timer/smart-cube/bluetooth-status/BluetoothStatus';
 import Connect from '@/components/timer/smart-cube/bluetooth/connect';
 import {
 	MacAddressRequestReason,
@@ -15,8 +12,9 @@ import {
 import MacAddressPrompt from '@/components/timer/smart-cube/mac-address/MacAddressPrompt';
 import ManageSmartCubes from '@/components/timer/smart-cube/manage-smart-cubes/ManageSmartCubes';
 import {preflightChecks} from '@/components/timer/smart-cube/preflight';
+import SmartCubePanel from '@/components/timer/smart-cube/SmartCubePanel';
 import SolveCheck from '@/components/timer/smart-cube/solve-check/SolveCheck';
-import {RubiksCube} from '@/components/timer/smart-cube/visual/core/RubiksCube';
+import RubiksCube, {materials} from '@/components/timer/smart-cube/visual';
 import {useTimerContext} from '@/components/timer/Timer';
 import {Dialog, DialogContent, DialogHeader} from '@/components/ui/dialog';
 import {appendGyroTail} from '@/db/persist/practice';
@@ -25,8 +23,6 @@ import {setEventType, setSetting} from '@/db/settings/update';
 import {generateUUID} from '@/shared/code';
 import {encodeSmartGyro, smartGyroToBase64} from '@/shared/smart_gyro';
 import {encodeSmartTurns} from '@/shared/smart_turns';
-import {cn} from '@/util/cn';
-import {useGeneral} from '@/util/hooks/useGeneral';
 import {useSettings} from '@/util/hooks/useSettings';
 import {isBluetoothAvailable} from '@/util/smart-cube/bluetooth';
 import {turnTimes} from '@/util/smart-cube/clock';
@@ -103,7 +99,8 @@ export default function SmartCube() {
 						setMacAddressRequest(null);
 						setHasGyro(false);
 					}
-					cube.current?.resetOrientation();
+					cube.current?.dispose();
+					cube.current = null;
 					cubejs.current = new Cube();
 					lastAppliedTurn.current = null;
 					scrambleCompletedAt.current = null;
@@ -133,13 +130,10 @@ export default function SmartCube() {
 	);
 
 	const useSpaceWithSmartCube = useSettings('use_space_with_smart_cube') && !smartCubeOnly;
-	const mobileMode = useGeneral('mobile_mode');
 	const {
 		scramble,
 		smartTurns,
 		smartDeviceId,
-		smartCubeConnecting,
-		smartCubeBatteryLevel,
 		smartSolvedState,
 		smartCubeConnected,
 		smartCubeNeedsSolve,
@@ -148,14 +142,8 @@ export default function SmartCube() {
 	} = context;
 	const puzzle = SMART_PUZZLES[smartCubePuzzle ?? '333'];
 
-	const initVisualCube = useCallback(async (state: string = SOLVED_STATE, size = 3) => {
-		const {default: RubiksCube, materials} =
-			await import('@/components/timer/smart-cube/visual');
-
+	const initVisualCube = useCallback((state: string, size: number) => {
 		if (canvasRef.current) {
-			canvasRef.current.width = 200;
-			canvasRef.current.height = 200;
-
 			// Keep the gyroscope calibration when the cube is rebuilt
 			const orientationBasis = cube.current?.orientationBasis ?? null;
 			cube.current?.dispose();
@@ -163,8 +151,8 @@ export default function SmartCube() {
 				canvasRef.current,
 				materials.classic,
 				window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 80,
-				'400px',
-				'400px',
+				'100%',
+				'100%',
 				state,
 				size,
 			);
@@ -174,7 +162,6 @@ export default function SmartCube() {
 
 	useEffect(() => {
 		mountedRef.current = true;
-		initVisualCube();
 		connection
 			.autoReconnect(() => setReconnecting(true))
 			.finally(() => {
@@ -184,10 +171,8 @@ export default function SmartCube() {
 		return () => {
 			connection.disconnect();
 			mountedRef.current = false;
-			cube.current?.dispose();
-			cube.current = null;
 		};
-	}, [connection, initVisualCube]);
+	}, [connection]);
 
 	useEffect(() => {
 		if (scrambleCompletedAt.current === null) return;
@@ -493,45 +478,14 @@ export default function SmartCube() {
 			]}
 		/>
 	);
+
 	return (
 		<>
-			<SmartDevicePanel
-				visual={
-					<div
-						className={cn('short:[zoom:0.25] mt-[-8%] mb-[-8%]', {
-							'[zoom:0.4]': !mobileMode,
-							'[zoom:0.26]': mobileMode,
-						})}
-					>
-						<canvas
-							width="200px"
-							height="200px"
-							ref={canvasRef}
-							className={cn('transition-[filter,opacity] duration-300', {
-								'opacity-50 grayscale': !smartCubeConnected,
-							})}
-						/>
-					</div>
-				}
-				controls={
-					<>
-						{smartCubeConnected && <Battery level={smartCubeBatteryLevel ?? 0} />}
-						<BluetoothStatus
-							status={
-								smartCubeConnecting
-									? 'connecting'
-									: smartCubeConnected
-										? 'connected'
-										: 'disconnected'
-							}
-						/>
-						{dropdown}
-					</>
-				}
-				connected={smartCubeConnected}
-				connecting={smartCubeConnecting}
+			<SmartCubePanel
+				canvasRef={canvasRef}
+				menu={dropdown}
 				onConnect={connectBluetooth}
-				reconnectHint={reconnecting ? 'Turn your cube to reconnect' : undefined}
+				reconnecting={reconnecting}
 			/>
 			<Dialog
 				open={bluetoothErrorMessageDialog !== null}
