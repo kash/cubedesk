@@ -79,6 +79,7 @@ export function createCubeScene(canvas: HTMLCanvasElement, turns: string[], size
 	camera.position.z = (13 * size) / 3;
 	const scene = new Scene();
 	const orbit = new Group();
+	const initialView = orbit.quaternion.clone();
 	const cube = new Group();
 	scene.add(orbit);
 	orbit.add(cube);
@@ -183,9 +184,10 @@ export function createCubeScene(canvas: HTMLCanvasElement, turns: string[], size
 			orbit.rotateOnWorldAxis(faces.U.normal, dx * scale);
 			orbit.rotateOnWorldAxis(faces.R.normal, dy * scale);
 			render();
+			return orbit.quaternion.angleTo(initialView) > 0.001;
 		},
 		resetView() {
-			orbit.quaternion.identity();
+			orbit.quaternion.copy(initialView);
 			render();
 		},
 		dispose() {

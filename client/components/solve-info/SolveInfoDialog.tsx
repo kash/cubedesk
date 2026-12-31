@@ -27,16 +27,25 @@ export default function SolveInfoDialog({
 
 	return (
 		<Dialog open={solve !== null} onOpenChange={onOpenChange}>
-			<DialogContent focusFallbackRef={focusFallbackRef}>
+			<DialogContent
+				centered
+				focusFallbackRef={focusFallbackRef}
+				className="has-[[data-smart-solve]]:border-tmo-background/20 has-[[data-smart-solve]]:max-w-[1184px] has-[[data-smart-solve]]:rounded-[18px] has-[[data-smart-solve]]:p-0 has-[[data-smart-solve]]:shadow-[0_22px_74px_#0008]"
+			>
 				<DialogTitle className="sr-only">Solve details</DialogTitle>
 				{solve &&
-					(localOnly || publicUser || isOpponent || !('id' in solve) ? (
+					((localOnly && !('smart_turns' in solve && solve.smart_turns)) ||
+					publicUser ||
+					isOpponent ||
+					!('id' in solve) ? (
 						<SharedSolveInfo solve={solve} user={publicUser} />
 					) : (
 						<SolveInfo
+							key={solve.id}
 							solveId={solve.id}
 							solve={'session_id' in solve ? solve : undefined}
 							disabled={disabled}
+							localOnly={localOnly}
 							onComplete={() => onOpenChange(false)}
 						/>
 					))}

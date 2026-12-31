@@ -1,4 +1,4 @@
-import {positionAt, Replay, START} from '@/components/solve-info/replay/replay';
+import {Replay} from '@/components/solve-info/replay/replay';
 import ReplayCube from '@/components/solve-info/replay/ReplayCube';
 import {Button} from '@/components/ui/button';
 import {NativeSelect} from '@/components/ui/native-select';
@@ -6,7 +6,8 @@ import {Slider} from '@/components/ui/slider';
 import {cn} from '@/util/cn';
 import {getTimeString} from '@/util/time';
 import {ArrowCounterClockwise, Pause, Play, SkipBack, SkipForward} from 'phosphor-react';
-import React, {memo, useCallback, useEffect, useRef, useState} from 'react';
+import React, {memo, useEffect, useRef} from 'react';
+import {usePlayback} from './usePlayback';
 
 const TurnMarkers = memo(function TurnMarkers({replay}: {replay: Replay}) {
 	if (!replay.duration) return null;
@@ -77,53 +78,20 @@ const MoveList = memo(function MoveList({
 
 export default function SolveReplay({replay}: {replay: Replay}) {
 	const {turns, duration} = replay;
-	const [position, setPosition] = useState(START);
-	const [playingFrom, setPlayingFrom] = useState<number | null>(null);
-	const [speed, setSpeed] = useState(1);
-	const playing = playingFrom !== null;
-	const current = Math.ceil(position.cursor);
-	const next = Math.floor(position.cursor) + 1;
-	const finished = position.cursor === turns.length;
-	const elapsed = Math.max(0, position.time);
-
-	useEffect(() => {
-		if (playingFrom === null) return;
-		const from = playingFrom;
-		const start = performance.now();
-		let frame = requestAnimationFrame(tick);
-
-		function tick(now: number) {
-			const time = Math.min(duration, from + Math.max(0, now - start) * speed);
-			setPosition(positionAt(turns, time));
-			if (time === duration) setPlayingFrom(null);
-			else frame = requestAnimationFrame(tick);
-		}
-
-		return () => cancelAnimationFrame(frame);
-	}, [playingFrom, speed, duration, turns]);
-
-	const step = useCallback(
-		(index: number) => {
-			setPlayingFrom(null);
-			setPosition(index === 0 ? START : {time: turns[index - 1].completedAt, cursor: index});
-		},
-		[turns],
-	);
-
-	function seek(value: number) {
-		if (!duration || value === 0) return step(value);
-		setPlayingFrom(null);
-		setPosition(positionAt(turns, value));
-	}
-
-	function togglePlay() {
-		if (playing) {
-			setPlayingFrom(null);
-		} else {
-			if (finished) setPosition(START);
-			setPlayingFrom(finished ? START.time : position.time);
-		}
-	}
+	const {
+		position,
+		playing,
+		current,
+		next,
+		finished,
+		elapsed,
+		step,
+		seek,
+		togglePlay,
+		speed,
+		changeSpeed,
+		pause,
+	} = usePlayback(replay);
 
 	return (
 		<div className="text-text @container w-full" role="group" aria-label="Solve replay">
@@ -157,7 +125,7 @@ export default function SolveReplay({replay}: {replay: Replay}) {
 										if (event.key === 'ArrowRight' && !finished) step(next);
 									}
 								}}
-								onPointerDown={() => setPlayingFrom(null)}
+								onPointerDown={pause}
 								onValueChange={([value]) => seek(value)}
 							/>
 						</div>
@@ -208,10 +176,7 @@ export default function SolveReplay({replay}: {replay: Replay}) {
 									aria-label="Playback speed"
 									className="h-8 pr-7 pl-2 text-sm"
 									value={speed}
-									onChange={(event) => {
-										if (playing) setPlayingFrom(position.time);
-										setSpeed(Number(event.target.value));
-									}}
+									onChange={(event) => changeSpeed(Number(event.target.value))}
 								>
 									{[0.25, 0.5, 0.75, 1, 1.5, 2].map((rate) => (
 										<option key={rate} value={rate}>

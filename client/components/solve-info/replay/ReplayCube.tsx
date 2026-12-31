@@ -4,11 +4,20 @@ import Loading from '@/components/common/Loading';
 import ScrambleVisual from '@/components/modules/scramble/ScrambleVisual';
 import {Replay} from '@/components/solve-info/replay/replay';
 import {Button} from '@/components/ui/button';
+import {cn} from '@/util/cn';
 import {SMART_PUZZLES} from '@/util/smart-cube/puzzle';
 import {ArrowsLeftRight, Cube} from 'phosphor-react';
 import React, {memo, useEffect, useRef, useState} from 'react';
 
-export default memo(function ReplayCube({replay, cursor}: {replay: Replay; cursor: number}) {
+export default memo(function ReplayCube({
+	replay,
+	cursor,
+	compact,
+}: {
+	replay: Replay;
+	cursor: number;
+	compact?: boolean;
+}) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [motion] = useState(() =>
 		typeof window === 'undefined'
@@ -16,6 +25,7 @@ export default memo(function ReplayCube({replay, cursor}: {replay: Replay; curso
 			: window.matchMedia('(prefers-reduced-motion: reduce)'),
 	);
 	const [scene, setScene] = useState<ReturnType<typeof createCubeScene>>();
+	const [rotated, setRotated] = useState(false);
 	const {moves, turns, event} = replay;
 	const {size} = SMART_PUZZLES[event];
 	const position = moves.length - turns.length + cursor;
@@ -28,6 +38,7 @@ export default memo(function ReplayCube({replay, cursor}: {replay: Replay; curso
 				if (cancelled || !canvas.current) return;
 				model = createCubeScene(canvas.current, moves, size);
 				model?.cube.rotation.set(0.49, -0.68, 0);
+				setRotated(false);
 				setScene(model);
 			})
 			.catch(() => {
@@ -65,22 +76,38 @@ export default memo(function ReplayCube({replay, cursor}: {replay: Replay; curso
 			<CubeCanvas
 				ref={canvas}
 				aria-label={`${size}×${size} cube at turn ${Math.floor(cursor)}`}
-				className="size-56 max-w-full cursor-grab touch-none active:cursor-grabbing @2xl:size-64"
-				onRotate={(dx, dy) => scene?.rotate(dx, dy)}
+				className={cn(
+					'aspect-square max-w-full cursor-grab touch-none active:cursor-grabbing',
+					{
+						'size-56 @2xl:size-64': !compact,
+						'w-48 scale-[1.13] lg:w-[calc(246px-8*var(--trim))]': compact,
+					},
+				)}
+				title="Drag to rotate"
+				onRotate={(dx, dy) => {
+					if (scene) setRotated(scene.rotate(dx, dy));
+				}}
 			/>
-			<span className="text-text/60 flex items-center gap-1.5 text-xs">
-				<ArrowsLeftRight aria-hidden /> Drag to rotate
-			</span>
-			<Button
-				size="icon-sm"
-				variant="ghost"
-				className="absolute top-0 right-0"
-				aria-label="Reset view"
-				title="Reset view"
-				onClick={() => scene?.resetView()}
-			>
-				<Cube />
-			</Button>
+			{!compact && (
+				<span className="text-text/60 flex items-center gap-1.5 text-xs">
+					<ArrowsLeftRight aria-hidden /> Drag to rotate
+				</span>
+			)}
+			{rotated && (
+				<Button
+					size="icon-sm"
+					variant="ghost"
+					className="absolute top-0 right-0"
+					aria-label="Reset view"
+					title="Reset view"
+					onClick={() => {
+						scene?.resetView();
+						setRotated(false);
+					}}
+				>
+					<Cube />
+				</Button>
+			)}
 		</div>
 	);
 });

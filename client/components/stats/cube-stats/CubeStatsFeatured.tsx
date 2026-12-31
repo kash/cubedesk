@@ -1,9 +1,8 @@
 import ScrambleVisual from '@/components/modules/scramble/ScrambleVisual';
-import SolveInfo from '@/components/solve-info/SolveInfo';
+import SolveInfoDialog from '@/components/solve-info/SolveInfoDialog';
 import NumberBlock from '@/components/stats/common/NumberBlock';
 import StatsGrid from '@/components/stats/common/StatsGrid';
 import {useStatsContext} from '@/components/stats/Stats';
-import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {getTotalSolveCount, getTotalSolveTime} from '@/db/solves/stats/count';
 import {getSinglePB} from '@/db/solves/stats/solves/single/single-pb';
 import {Solve} from '@/types/solve';
@@ -14,9 +13,7 @@ import {CalendarBlank, Hash, Timer, Trophy} from 'phosphor-react';
 import React, {useMemo} from 'react';
 
 export default function CubeStatsFeatured() {
-	const [solveInfoDialog, setSolveInfoDialog] = React.useState<React.ComponentProps<
-		typeof SolveInfo
-	> | null>(null);
+	const [selectedSolve, setSelectedSolve] = React.useState<Solve | null>(null);
 
 	const context = useStatsContext();
 
@@ -40,10 +37,6 @@ export default function CubeStatsFeatured() {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [context.filterOptions, solveUpdate]);
 
-	function openSolve(solve: Solve) {
-		setSolveInfoDialog({solveId: solve.id});
-	}
-
 	const pbSolve = singlePb?.solve;
 	const pbDate = new Date(pbSolve?.started_at ?? NaN);
 
@@ -52,7 +45,7 @@ export default function CubeStatsFeatured() {
 			<div className="stats-cube-featured">
 				<NumberBlock
 					large
-					onClick={pbSolve ? () => openSolve(pbSolve) : undefined}
+					onClick={pbSolve ? () => setSelectedSolve(pbSolve) : undefined}
 					icon={<Trophy weight="bold" />}
 					title="Single PB"
 					value={getTimeString(singlePb?.time)}
@@ -103,28 +96,12 @@ export default function CubeStatsFeatured() {
 					/>
 				</StatsGrid>
 			</div>
-			<Dialog
-				open={solveInfoDialog !== null}
+			<SolveInfoDialog
+				solve={selectedSolve}
 				onOpenChange={(open) => {
-					if (!open) {
-						setSolveInfoDialog(null);
-					}
+					if (!open) setSelectedSolve(null);
 				}}
-			>
-				{solveInfoDialog && (
-					<DialogContent>
-						<DialogTitle className="sr-only">Solve details</DialogTitle>
-						<SolveInfo
-							{...solveInfoDialog}
-							onComplete={() => {
-								setSolveInfoDialog((current) =>
-									current === solveInfoDialog ? null : current,
-								);
-							}}
-						/>
-					</DialogContent>
-				)}
-			</Dialog>
+			/>
 		</>
 	);
 }

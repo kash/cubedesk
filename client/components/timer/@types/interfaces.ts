@@ -124,6 +124,7 @@ export interface TimerStore {
 	/** Cube connected in an unsolved state, so the scramble is hidden until it's solved */
 	smartCubeNeedsSolve: boolean;
 	previousScramble?: string;
+	retryScramble?: {eventType: string; scramble: string};
 	// Also exist on TimerProps (props override the store in ITimerContext),
 	// so they stay optional to keep the two interfaces compatible
 	scramble?: string;

@@ -1,3 +1,4 @@
+import type {PendingSolve} from '@/db/persist/database';
 import {getStore} from '@/components/store';
 import {deleteDemoSolve, saveDemoSolve} from '@/db/persist/demo';
 import {queuePracticeChange} from '@/db/persist/practice';
@@ -95,8 +96,8 @@ export async function updateSoloGameSolve(solve: MatchSolve, input: Partial<Matc
 	await saveSolveUpdate(solve.id, input, solve.time);
 }
 
-export async function updateSolveDb(solve: Solve, input: Partial<Solve> = {}) {
-	updateSolveTime(solve);
+export async function updateSolveDb(solve: Solve, input: PendingSolve['patch']) {
+	if (input.dnf !== undefined || input.plus_two !== undefined) updateSolveTime(solve);
 
 	let op: LocalOp | null = null;
 	const updated = getSolveDb().update({

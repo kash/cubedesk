@@ -111,6 +111,38 @@ export function getOwnedSolve(id: string, userId: string) {
 	});
 }
 
+export async function getSmartSolveHistory(id: string, userId: string) {
+	const db = getPrisma();
+	const solve = await db.solve.findUnique({
+		where: {id, user_id: userId, is_smart_cube: true},
+		select: {session_id: true, event_type: true, started_at: true, trainer_name: true},
+	});
+	if (!solve?.started_at || !solve.session_id) return [];
+
+	return db.solve.findMany({
+		where: {
+			user_id: userId,
+			session_id: solve.session_id,
+			event_type: solve.event_type,
+			trainer_name: solve.trainer_name,
+			started_at: {lt: solve.started_at},
+			is_smart_cube: true,
+			smart_turns: {not: null},
+			dnf: false,
+			time: {gt: 0},
+		},
+		select: {
+			event_type: true,
+			is_smart_cube: true,
+			smart_turns: true,
+			source_solve_id: true,
+			time: true,
+		},
+		orderBy: {started_at: 'desc'},
+		take: 50,
+	});
+}
+
 export async function shareSolve(id: string, userId: string) {
 	const where = {id, user_id: userId};
 	const db = getPrisma();
