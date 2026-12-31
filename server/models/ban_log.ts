@@ -49,7 +49,7 @@ export async function banUser(adminId: string, user: EmailableUser, input: BanUs
 				banned_until,
 				refunded_match_ids: input.refundMatchIds,
 			},
-			select: {id: true},
+			select: {id: true, refunded_match_ids: true},
 		});
 		return {ban, notifications};
 	});

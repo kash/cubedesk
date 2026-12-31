@@ -99,6 +99,7 @@ export async function getRefundableMatches(userId: string, cursor?: string) {
 			spectateCode: match.spectate_code,
 			reported: match.reports.length > 0,
 			opponent: loser.player.username,
+			opponentId: loser.player_id,
 			eventType: winner.event_type,
 			gain: winner.elo_change,
 			loss: -loser.elo_change,
@@ -116,7 +117,7 @@ export async function refundElo(
 	const conflict = new TRPCError({
 		code: 'CONFLICT',
 		message:
-			'One or more matches are no longer eligible. Reopen the dialog and select the matches again.',
+			'Invalid, duplicate or already refunded match. Refresh the eligible matches and select again.',
 	});
 	if (wins.length !== matchIds.length) throw conflict;
 

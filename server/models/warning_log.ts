@@ -7,7 +7,7 @@ import {EmailableUser} from '@/types/user';
 import {TRPCError} from '@trpc/server';
 
 const subject = 'A warning about your CubeDesk account';
-const deliverySelect = {id: true, email_status: true} as const;
+const deliverySelect = {id: true, email_status: true, refunded_match_ids: true} as const;
 
 function communityRulesUrl() {
 	return `${process.env.BASE_URI}/terms#community-rules`;
