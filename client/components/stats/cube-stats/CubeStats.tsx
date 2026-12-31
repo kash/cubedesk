@@ -1,4 +1,3 @@
-import TimeChart from '@/components/modules/time-chart/TimeChart';
 import SessionAnalytics from '@/components/sessions/SessionAnalytics';
 import ActivityChart from '@/components/stats/common/ActivityChart';
 import StatModule from '@/components/stats/common/StatModule';
@@ -10,9 +9,7 @@ import {useStatsContext} from '@/components/stats/Stats';
 import React from 'react';
 
 export default function CubeStats() {
-	const {filterOptions, eventTypes} = useStatsContext();
-	const sessionCount =
-		eventTypes.find(({event_type}) => event_type === filterOptions.event_type)?.count ?? 0;
+	const {filterOptions} = useStatsContext();
 	return (
 		<div className="stats-dashboard">
 			<div className="stats-main-grid">
@@ -35,18 +32,8 @@ export default function CubeStats() {
 					<CubeStatAverages />
 				</StatSection>
 			</div>
-			<StatSection
-				title="Solve times"
-				description="Completed solves, oldest to latest · Grouped means for longer histories"
-				className="stats-panel"
-			>
-				{filterOptions.session_id && sessionCount > 1 ? (
-					<SessionAnalytics filterOptions={filterOptions} />
-				) : (
-					<StatModule className="stats-chart">
-						<TimeChart filterOptions={filterOptions} />
-					</StatModule>
-				)}
+			<StatSection title="Solve times" className="stats-panel">
+				<SessionAnalytics filterOptions={filterOptions} />
 			</StatSection>
 			<StatSection
 				title="The details"

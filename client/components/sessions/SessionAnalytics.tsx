@@ -1,3 +1,4 @@
+import TimeChart from '@/components/modules/time-chart/TimeChart';
 import {
 	Select,
 	SelectContent,
@@ -7,78 +8,98 @@ import {
 } from '@/components/ui/select';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {fetchSolves, FilterSolvesOptions} from '@/db/solves/query';
-import {getChartData} from '@/db/solves/stats/chart';
+import {getRunningAverageData, groupRunningAverages} from '@/db/solves/stats/chart';
+import {Solve} from '@/types/solve';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
-import {getTimeString} from '@/util/time';
+import {getNumberToDecimalPoints, getTimeString} from '@/util/time';
 import {ParentSize} from '@visx/responsive';
 import {scaleLinear} from '@visx/scale';
-import {ChartBar, ChartLine} from 'phosphor-react';
-import React, {useId, useMemo, useState} from 'react';
+import {LinePath} from '@visx/shape';
+import React, {useMemo, useState} from 'react';
+
+const AVERAGE_SIZE = 50;
+const PIXELS_PER_POINT = 7;
+
+function formatAverage(value: number) {
+	return getTimeString(getNumberToDecimalPoints(value, 3));
+}
 
 export default function SessionAnalytics({filterOptions}: {filterOptions: FilterSolvesOptions}) {
 	const revision = useSolveDb();
-	const [chart, setChart] = useState('times');
+	const [view, setView] = useState('average');
 	const [bucketCount, setBucketCount] = useState(6);
-	const {progress, buckets, mean, grouped} = useMemo(() => {
-		const progress = getChartData(filterOptions);
-		const solves = fetchSolves({...filterOptions, dnf: false, time: {$gt: 0}});
-		const times = solves.map((solve) => solve.time);
-		const low = times.reduce((min, time) => Math.min(min, time), Infinity);
-		const high = times.reduce((max, time) => Math.max(max, time), 0);
-		const start = Math.floor(low);
-		const end = Math.max(start + 1, Math.ceil(high));
-		const interval = (end - start) / bucketCount;
-		const buckets = times.length
-			? Array.from({length: bucketCount}, (_, index) => ({
-					low: start + index * interval,
-					high: start + (index + 1) * interval,
-					count: 0,
-				}))
-			: [];
-		for (const time of times) {
-			buckets[Math.min(bucketCount - 1, Math.floor((time - start) / interval))].count++;
-		}
+	const {solves, progress, times, mean} = useMemo(() => {
+		const solves = fetchSolves(filterOptions, {sortBy: 'started_at'});
+		const allTimes = solves.map((solve) => solve.time);
+		const progress = getRunningAverageData(allTimes, AVERAGE_SIZE);
+		const times = allTimes.filter((time) => time > 0);
 		const mean = times.length ? times.reduce((sum, time) => sum + time, 0) / times.length : 0;
-		return {progress, buckets, mean, grouped: times.length > progress.length};
+		return {solves, progress, times, mean};
 		// The mutable solve database's revision invalidates these queries.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [filterOptions, bucketCount, revision]);
+	}, [filterOptions, revision]);
 
-	if (progress.length < 2) return null;
+	const hasAverage = progress.bestIndex >= 0;
+	const hasDistribution = !!filterOptions.session_id && times.length > 1;
+	const chart =
+		(view === 'average' && !hasAverage) || (view === 'distribution' && !hasDistribution)
+			? 'dates'
+			: view;
+	const {values, bestIndex} = progress;
 
 	return (
-		<section className="@container/detail" aria-label="Session charts">
+		<div>
 			<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-				<ToggleGroup
-					type="single"
-					size="sm"
-					value={chart}
-					onValueChange={(value) => {
-						if (value) setChart(value);
-					}}
-					aria-label="Chart type"
-					className="bg-tmo-module/5 rounded-lg p-1"
-				>
-					<ToggleGroupItem
-						className="data-[state=off]:text-text/60 gap-1.5 text-xs @md/detail:text-sm"
-						value="times"
+				{(hasAverage || hasDistribution) && (
+					<ToggleGroup
+						type="single"
+						size="sm"
+						value={chart}
+						onValueChange={(value) => {
+							if (value) setView(value);
+						}}
+						aria-label="Chart type"
+						className="bg-tmo-module/5 [&_button[data-state=off]]:text-text/60 flex-wrap rounded-lg p-1 [&_button]:text-xs"
 					>
-						<ChartLine /> Solve times
-					</ToggleGroupItem>
-					<ToggleGroupItem
-						className="data-[state=off]:text-text/60 gap-1.5 text-xs @md/detail:text-sm"
-						value="distribution"
-					>
-						<ChartBar /> Distribution
-					</ToggleGroupItem>
-				</ToggleGroup>
-				{chart === 'times' ? (
+						{hasAverage && (
+							<ToggleGroupItem value="average">Running Ao50</ToggleGroupItem>
+						)}
+						<ToggleGroupItem value="dates">By date</ToggleGroupItem>
+						{hasDistribution && (
+							<ToggleGroupItem value="distribution">Distribution</ToggleGroupItem>
+						)}
+					</ToggleGroup>
+				)}
+				{chart === 'average' ? (
+					<div className="text-text/60 flex flex-wrap gap-x-5 gap-y-1 text-xs tabular-nums">
+						<span className="flex items-center gap-1.5">
+							<span className="size-2 rounded-full bg-[#83cbb6]" />
+							Current{' '}
+							<strong className="text-text">
+								{formatAverage(values[values.length - 1])}
+							</strong>
+						</span>
+						<span className="flex items-center gap-1.5">
+							<span className="size-2 rounded-full bg-[#f6b75b]" />
+							Best{' '}
+							<strong className="text-text">
+								{formatAverage(values[bestIndex])}
+							</strong>
+							· #{(bestIndex + AVERAGE_SIZE).toLocaleString()}
+						</span>
+					</div>
+				) : chart === 'dates' ? (
 					<div className="text-text/60 text-xs">
-						{grouped && <span>Grouped averages · </span>}
-						Mean{' '}
-						<strong className="text-text ml-1 font-medium tabular-nums">
-							{getTimeString(mean)}
-						</strong>
+						Completed solves · Grouped means for longer histories
+						{times.length > 0 && (
+							<>
+								{' '}
+								· Mean{' '}
+								<strong className="text-text tabular-nums">
+									{getTimeString(mean)}
+								</strong>
+							</>
+						)}
 					</div>
 				) : (
 					<Select
@@ -101,18 +122,34 @@ export default function SessionAnalytics({filterOptions}: {filterOptions: Filter
 					</Select>
 				)}
 			</div>
-			<div className="stats-chart min-w-0 text-[#83cbb6] tabular-nums [&_svg]:block [&_svg]:overflow-visible [&_text]:text-[11px] [&_text:not(.fill-text)]:fill-(--stats-muted)">
-				<ParentSize>
-					{({width, height}) =>
-						chart === 'times' ? (
-							<Trend data={progress} width={width} height={height} />
-						) : (
-							<Distribution buckets={buckets} width={width} height={height} />
-						)
-					}
-				</ParentSize>
-			</div>
-		</section>
+			{chart === 'dates' ? (
+				<div className="stats-chart">
+					<TimeChart filterOptions={filterOptions} />
+				</div>
+			) : (
+				<div className="stats-chart min-w-0 text-[#83cbb6] tabular-nums [&_svg]:block [&_svg]:overflow-visible [&_text]:text-[11px] [&_text:not(.fill-text)]:fill-(--stats-muted)">
+					<ParentSize>
+						{({width, height}) =>
+							chart === 'average' ? (
+								<Trend
+									data={progress}
+									solves={solves}
+									width={width}
+									height={height}
+								/>
+							) : (
+								<Distribution
+									times={times}
+									bucketCount={bucketCount}
+									width={width}
+									height={height}
+								/>
+							)
+						}
+					</ParentSize>
+				</div>
+			)}
+		</div>
 	);
 }
 
@@ -121,42 +158,65 @@ interface ChartSize {
 	height: number;
 }
 
-function Trend({data, width, height}: ChartSize & {data: ReturnType<typeof getChartData>}) {
-	const gradient = useId();
+interface TrendProps extends ChartSize {
+	data: ReturnType<typeof getRunningAverageData>;
+	solves: Solve[];
+}
+
+function Trend({data, solves, width, height}: TrendProps) {
 	const [hover, setHover] = useState<number | null>(null);
-	const low = Math.min(...data.map((point) => point.value));
-	const high = Math.max(...data.map((point) => point.value));
+	const {values, bestIndex, high} = data;
+	const low = values[bestIndex];
 	const padding = Math.max(0.05, (high - low) * 0.12);
-	const left = high >= 60 ? 60 : 40;
-	const right = width - 10;
-	const bottom = height - 30;
-	const y = scaleLinear({
-		domain: [Math.max(0, low - padding), high + padding],
-		range: [bottom, 10],
-		nice: 4,
-	});
-	const last = data.length - 1;
-	const x = (i: number) => left + (i / last) * (right - left);
-	const points = data.map((point, i) => `${x(i)},${y(point.value)}`).join(' ');
-	const start = data[0].timestamp;
-	const end = data[last].timestamp;
-	const sameDay = start && end && new Date(start).toDateString() === new Date(end).toDateString();
-	const date = new Intl.DateTimeFormat(
-		undefined,
-		sameDay
-			? {
-					hour: 'numeric',
-					minute: '2-digit',
-					second: end - start < 60_000 ? '2-digit' : undefined,
-				}
-			: {month: 'short', day: 'numeric'},
+	const left = high >= 60 ? 60 : 42;
+	const right = width - 12;
+	const bottom = height - 32;
+	const last = values.length - 1;
+	const total = solves.length;
+	const x = useMemo(
+		() => scaleLinear({domain: [AVERAGE_SIZE, total], range: [left, right]}),
+		[total, left, right],
 	);
-	const ticks = Math.min(last, Math.max(1, Math.floor((right - left) / 125)));
-	const active = hover !== null && data[hover] ? hover : last;
-	const activeX = x(active);
-	const activeY = y(data[active].value);
-	const tooltipX = Math.min(right - 46, Math.max(left + 46, activeX));
+	const y = useMemo(
+		() =>
+			scaleLinear({
+				domain: [Math.max(0, low - padding), high + padding],
+				range: [bottom, 10],
+				nice: 4,
+			}),
+		[bottom, high, low, padding],
+	);
+	const groupSize = Math.max(
+		1,
+		Math.round((values.length * PIXELS_PER_POINT) / Math.max(1, right - left)),
+	);
+	const line = useMemo(
+		() => (
+			<LinePath
+				data={groupRunningAverages(data, groupSize)}
+				defined={(point) => point.value > 0}
+				x={(point) => x(point.index + AVERAGE_SIZE)}
+				y={(point) => y(point.value)}
+				stroke="currentColor"
+				strokeWidth={2}
+				strokeLinejoin="round"
+				strokeLinecap="round"
+			/>
+		),
+		[data, groupSize, x, y],
+	);
+
+	const ticks = x
+		.ticks(Math.min(last, Math.floor((right - left) / 90)))
+		.filter((n) => Number.isInteger(n) && x(n) > left + 65 && x(n) < right - 65);
+	ticks.unshift(AVERAGE_SIZE);
+	if (last > 0) ticks.push(total);
+	const active = hover !== null && hover <= last ? hover : last;
+	const activeX = x(active + AVERAGE_SIZE);
+	const activeY = values[active] > 0 ? y(values[active]) : bottom;
+	const tooltipX = Math.min(right - 60, Math.max(left + 60, activeX));
 	const tooltipY = activeY < 58 ? activeY + 12 : activeY - 56;
+	const timestamp = solves[active + AVERAGE_SIZE - 1].started_at;
 	if (right <= left || bottom <= 10) return null;
 
 	return (
@@ -164,25 +224,18 @@ function Trend({data, width, height}: ChartSize & {data: ReturnType<typeof getCh
 			width={width}
 			height={height}
 			role="img"
-			aria-label="Completed solve times from oldest to newest"
+			aria-label={
+				groupSize > 1
+					? `Running average of 50 by solve number, grouped in sets of up to ${groupSize}`
+					: 'Running average of 50 by solve number'
+			}
 			onPointerMove={(event) => {
 				const offset = event.clientX - event.currentTarget.getBoundingClientRect().left;
-				setHover(
-					Math.min(
-						last,
-						Math.max(0, Math.round(((offset - left) / (right - left)) * last)),
-					),
-				);
+				setHover(Math.min(last, Math.max(0, Math.round(x.invert(offset)) - AVERAGE_SIZE)));
 			}}
 			onPointerLeave={() => setHover(null)}
 			onPointerCancel={() => setHover(null)}
 		>
-			<defs>
-				<linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-					<stop stopColor="currentColor" stopOpacity=".23" />
-					<stop offset="1" stopColor="currentColor" stopOpacity=".01" />
-				</linearGradient>
-			</defs>
 			{y.ticks(4).map((value) => (
 				<g key={value}>
 					<line
@@ -198,44 +251,43 @@ function Trend({data, width, height}: ChartSize & {data: ReturnType<typeof getCh
 					</text>
 				</g>
 			))}
-			<polygon
-				points={`${left},${bottom} ${points} ${right},${bottom}`}
-				fill={`url(#${gradient})`}
+			{line}
+			{ticks.map((n) => (
+				<text
+					key={n}
+					x={x(n)}
+					y={height - 4}
+					textAnchor={
+						!last
+							? 'middle'
+							: n === AVERAGE_SIZE
+								? 'start'
+								: n === total
+									? 'end'
+									: 'middle'
+					}
+				>
+					{n === AVERAGE_SIZE && 'Solve '}#{n.toLocaleString()}
+				</text>
+			))}
+			<circle
+				cx={x(bestIndex + AVERAGE_SIZE)}
+				cy={y(low)}
+				r="5"
+				fill="#f6b75b"
+				className="stroke-module"
+				strokeWidth="1.5"
 			/>
-			<polyline
-				points={points}
-				fill="none"
-				stroke="currentColor"
-				strokeWidth="2.25"
-				strokeLinejoin="round"
-				strokeLinecap="round"
-			/>
-			{data.length < 20 &&
-				data.map((point, i) => (
-					<circle key={i} cx={x(i)} cy={y(point.value)} r="3" fill="currentColor" />
-				))}
-			{Array.from({length: ticks + 1}, (_, tick) => {
-				const i = Math.round((tick * last) / ticks);
-				const timestamp = data[i].timestamp;
-				const label =
-					timestamp && start !== end
-						? date.format(timestamp)
-						: i === 0
-							? 'Oldest'
-							: i === last
-								? 'Latest'
-								: '';
-				return (
-					<text
-						key={i}
-						x={x(i)}
-						y={height - 3}
-						textAnchor={i === 0 ? 'start' : i === last ? 'end' : 'middle'}
-					>
-						{label}
-					</text>
-				);
-			})}
+			{values[last] > 0 && (
+				<circle
+					cx={x(total)}
+					cy={y(values[last])}
+					r={bestIndex === last ? 7 : 4}
+					fill={bestIndex === last ? 'none' : 'currentColor'}
+					stroke="currentColor"
+					strokeWidth="2"
+				/>
+			)}
 			{hover !== null && (
 				<g>
 					<line
@@ -247,36 +299,53 @@ function Trend({data, width, height}: ChartSize & {data: ReturnType<typeof getCh
 						strokeOpacity=".4"
 						strokeDasharray="3 4"
 					/>
+					{values[active] > 0 && (
+						<circle cx={activeX} cy={activeY} r="4" fill="currentColor" />
+					)}
 					<g transform={`translate(${tooltipX},${tooltipY})`}>
 						<rect
-							x="-46"
-							width="92"
+							x="-60"
+							width="120"
 							height="44"
 							rx="7"
 							className="fill-module stroke-text/20"
 						/>
 						<text y="17" textAnchor="middle" className="fill-text font-semibold">
-							{getTimeString(data[active].value)}
+							#{(active + AVERAGE_SIZE).toLocaleString()} ·{' '}
+							{formatAverage(values[active])}
 						</text>
 						<text y="33" textAnchor="middle">
-							{data[active].timestamp ? date.format(data[active].timestamp) : null}
+							{timestamp ? new Date(timestamp).toLocaleDateString() : null}
 						</text>
 					</g>
 				</g>
 			)}
-			<circle cx={activeX} cy={activeY} r="9" fill="currentColor" opacity=".18" />
-			<circle cx={activeX} cy={activeY} r="4" fill="currentColor" />
 		</svg>
 	);
 }
 
-interface Bucket {
-	low: number;
-	high: number;
-	count: number;
-}
-
-function Distribution({buckets, width, height}: ChartSize & {buckets: Bucket[]}) {
+function Distribution({
+	times,
+	bucketCount,
+	width,
+	height,
+}: ChartSize & {times: number[]; bucketCount: number}) {
+	const buckets = useMemo(() => {
+		const low = times.reduce((min, time) => Math.min(min, time), Infinity);
+		const high = times.reduce((max, time) => Math.max(max, time), 0);
+		const start = Math.floor(low);
+		const end = Math.max(start + 1, Math.ceil(high));
+		const interval = (end - start) / bucketCount;
+		const buckets = Array.from({length: bucketCount}, (_, index) => ({
+			low: start + index * interval,
+			high: start + (index + 1) * interval,
+			count: 0,
+		}));
+		for (const time of times) {
+			buckets[Math.min(bucketCount - 1, Math.floor((time - start) / interval))].count++;
+		}
+		return buckets;
+	}, [times, bucketCount]);
 	const max = Math.max(1, ...buckets.map((bucket) => bucket.count));
 	const slot = width / buckets.length;
 	const bottom = height - 30;
