@@ -37,7 +37,7 @@ export function saveSolve(
 			: context.solvesSaveOverride;
 
 	// Base values for every required Solve column. The spreads below layer on
-	// whatever each timer flow provides (session, game, trainer and smart-cube
+	// whatever each timer flow provides (session, game, drill and smart-cube
 	// data) and sanitizeSolve normalizes the rest before the solve is stored.
 	const solveObject: Solve = {
 		scramble,

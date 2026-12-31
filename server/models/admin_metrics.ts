@@ -47,11 +47,11 @@ export function adminMetricsRangeQueries(start: Date, end: Date) {
 			WHERE created_at >= ${start} AND created_at < ${end}`,
 		accountTotal: Prisma.sql`SELECT count(*) AS count FROM user_account
 			WHERE created_at >= ${start} AND created_at < ${end}`,
-		// Reduce solves to user/activity/training session groups once. The same rows supply
-		// volume, DAU/WAU/MAU and trainer usage, without overlapping scans
+		// Reduce solves to user/activity/drill session groups once. The same rows supply
+		// volume, DAU/WAU/MAU and drill usage, without overlapping scans
 		// or DISTINCT sorts over 90 days of raw solves. Imports need only one group.
 		solves: Prisma.sql`SELECT bulk, "userId", category,
-			CASE WHEN category = 'trainer' THEN session END AS session,
+			CASE WHEN category = 'drill' THEN session END AS session,
 			count(*) AS solves
 			FROM (SELECT bulk,
 				CASE WHEN NOT bulk THEN user_id END AS "userId",
@@ -59,7 +59,7 @@ export function adminMetricsRangeQueries(start: Date, end: Date) {
 				CASE WHEN bulk THEN NULL
 					WHEN match_id IS NOT NULL THEN '1v1'
 					WHEN NULLIF(algorithm_id, '') IS NOT NULL
-						OR NULLIF(drill_session_id, '') IS NOT NULL THEN 'trainer'
+						OR NULLIF(drill_session_id, '') IS NOT NULL THEN 'drill'
 					WHEN from_timer THEN 'timer' ELSE 'other' END AS category
 				FROM solve WHERE source_solve_id IS NULL AND created_at >= ${start} AND created_at < ${end}) AS grouped
 			GROUP BY 1, 2, 3, 4`,
@@ -266,7 +266,7 @@ export async function buildAdminMetrics(
 		// Keep only one day's identities, plus distinct users for the rolling
 		// windows. Dedupe across split batches, puzzles, and activities as well.
 		const dailyUsers = new Set<string>();
-		const dailyTrainerSessions = new Set<string>();
+		const dailyDrillSessions = new Set<string>();
 		for await (const rows of rangeQuery<SolveGroup>('solves', from, end)) {
 			for (const row of rows) {
 				if (row.bulk) {
@@ -275,13 +275,13 @@ export async function buildAdminMetrics(
 				}
 				day.solves = count(day.solves + count(row.solves));
 				if (row.userId !== null) dailyUsers.add(row.userId);
-				if (row.category !== 'trainer') continue;
+				if (row.category !== 'drill') continue;
 				day.trainerSolves = count(day.trainerSolves + count(row.solves));
-				if (row.session !== null) dailyTrainerSessions.add(row.session);
+				if (row.session !== null) dailyDrillSessions.add(row.session);
 			}
 		}
 		day.activeUsers = dailyUsers.size;
-		day.trainerSessions = dailyTrainerSessions.size;
+		day.trainerSessions = dailyDrillSessions.size;
 		const demoSessions = new Set<string>();
 		for await (const rows of rangeQuery<{session: string | null; solves: bigint}>(
 			'demos',

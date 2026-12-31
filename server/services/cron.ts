@@ -8,14 +8,14 @@ import {processUploadCleanup} from '@/server/services/upload_cleanup';
 const SECOND = 1000;
 const HOUR = 60 * 60 * SECOND;
 
-function scheduleEvery(intervalMs: number, task: () => void) {
+function scheduleEvery(intervalMs: number, task: () => void, offsetMs = 0) {
 	const runAtNextBoundary = () => {
 		setTimeout(
 			() => {
 				task();
 				runAtNextBoundary();
 			},
-			intervalMs - (Date.now() % intervalMs),
+			intervalMs - ((Date.now() - offsetMs) % intervalMs),
 		);
 	};
 	runAtNextBoundary();
@@ -24,8 +24,7 @@ function scheduleEvery(intervalMs: number, task: () => void) {
 export function initCronJobs() {
 	void processUploadCleanup();
 	scheduleEvery(60 * SECOND, processUploadCleanup);
-	void runRetention();
-	scheduleEvery(24 * HOUR, runRetention);
+	scheduleEvery(HOUR, runRetention, 15 * 60 * SECOND);
 	void refreshAdminMetrics();
 	scheduleEvery(6 * HOUR, () => {
 		void refreshAdminMetrics();

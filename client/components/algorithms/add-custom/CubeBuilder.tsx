@@ -10,7 +10,7 @@ const COLORS = ['#FF9826', '#43FF43', '#FF4343', '#246BFD', '#FFFF49', '#FFFFFF'
 
 interface Props {
 	eventType: string;
-	// Null when the trainer being edited has no stored colors
+	// Null when the algorithm being edited has no stored colors
 	initColors: string | null;
 	threeD: boolean;
 	onUpdate: (colors: string) => void;

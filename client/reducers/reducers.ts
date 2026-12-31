@@ -1,5 +1,4 @@
 import account from '@/reducers/account';
-import algorithms from '@/reducers/algorithms';
 import general from '@/reducers/general';
 import help from '@/reducers/help';
 import ssr from '@/reducers/ssr';
@@ -9,7 +8,6 @@ import {combineReducers} from 'redux';
 
 const rootReducer = combineReducers({
 	timer,
-	algorithms,
 	stats,
 	help,
 	ssr,

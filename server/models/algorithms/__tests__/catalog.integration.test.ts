@@ -10,7 +10,10 @@ import {catalogCsv} from '@/server/models/algorithms/test-fixtures/catalog-csv';
 import {PrismaPg} from '@prisma/adapter-pg';
 
 // Opt-in: real PostgreSQL transactions in an isolated schema, never the app catalog.
-const suite = process.env.TRAINER_DB_TESTS === '1' ? describe : describe.skip;
+const suite =
+	(process.env.ALGORITHM_DB_TESTS ?? process.env.TRAINER_DB_TESTS) === '1'
+		? describe
+		: describe.skip;
 suite('algorithm catalog PostgreSQL integration', () => {
 	const schema = `algorithm_catalog_test_${process.pid}_${Date.now()}`;
 	let setupDb: PrismaClient;

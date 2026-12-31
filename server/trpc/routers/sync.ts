@@ -22,26 +22,30 @@ export const syncRouter = router({
 			const changed = {user_id: userId, rev: {gt: input.since}};
 
 			// One snapshot, so the counts describe exactly the state the changes lead to
-			const [user, solves, sessions, tombstones, solveCount, sessionCount] =
+			const {user, solves, sessions, tombstones, solveCount, sessionCount} =
 				await ctx.prisma.$transaction(
-					[
-						ctx.prisma.userAccount.findUniqueOrThrow({
+					async (tx) => {
+						await tx.$executeRaw`SET LOCAL statement_timeout = '25s'`;
+						const user = await tx.userAccount.findUniqueOrThrow({
 							where: {id: userId},
 							select: {sync_rev: true},
-						}),
-						ctx.prisma.solve.findMany({
+						});
+						const solves = await tx.solve.findMany({
 							where: {...changed, game_session_id: null},
 							select: miniSolveSelect,
-						}),
-						ctx.prisma.session.findMany({where: changed}),
-						ctx.prisma.syncTombstone.findMany({
+						});
+						const sessions = await tx.session.findMany({where: changed});
+						const tombstones = await tx.syncTombstone.findMany({
 							where: changed,
 							select: {kind: true, record_id: true},
-						}),
-						ctx.prisma.solve.count({where: {user_id: userId, game_session_id: null}}),
-						ctx.prisma.session.count({where: {user_id: userId}}),
-					],
-					{isolationLevel: 'RepeatableRead'},
+						});
+						const solveCount = await tx.solve.count({
+							where: {user_id: userId, game_session_id: null},
+						});
+						const sessionCount = await tx.session.count({where: {user_id: userId}});
+						return {user, solves, sessions, tombstones, solveCount, sessionCount};
+					},
+					{isolationLevel: 'RepeatableRead', timeout: 30_000},
 				);
 
 			const deletedIds = (kind: string) =>
