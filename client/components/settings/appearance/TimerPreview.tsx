@@ -175,7 +175,7 @@ function TimerScreen({viewport}: {viewport: Viewport}) {
 							lineHeight: scrambleSize * (mobileMode ? 1.8 : 1.6) + 'px',
 						}}
 					>
-						<div className="m-auto box-border w-[calc(100%_-_20px)] min-w-[100px] border-2 border-transparent p-[7px] text-center [font-family:inherit] [font-size:inherit] [line-height:inherit] [overflow-wrap:break-word] whitespace-pre-wrap [text-shadow:0_1px_7px_rgba(0,0,0,0.2)]">
+						<div className="timer-text-shadow m-auto box-border w-[calc(100%_-_20px)] min-w-[100px] border-2 border-transparent p-[7px] text-center [font-family:inherit] [font-size:inherit] [line-height:inherit] [overflow-wrap:break-word] whitespace-pre-wrap">
 							{SAMPLE_SCRAMBLE}
 						</div>
 					</div>
@@ -189,7 +189,7 @@ function TimerScreen({viewport}: {viewport: Viewport}) {
 				</div>
 				<div className="relative z-[1] flex w-full flex-col items-center justify-center p-0">
 					<h1
-						className="text-text m-0 mb-2.5 font-['Roboto_Mono',monospace] font-medium [text-shadow:0_1px_7px_rgba(0,0,0,0.2)]"
+						className="text-text timer-text-shadow m-0 mb-2.5 font-['Roboto_Mono',monospace] font-medium"
 						style={{
 							fontSize: timeSize + 'px',
 							fontFamily: timerFontFamily + ', monospace',
@@ -217,7 +217,9 @@ function TimerScreen({viewport}: {viewport: Viewport}) {
 						'justify-center': footerHidden,
 					})}
 				>
-					{!footerHidden && <div className="bg-tmo-background/10 h-9 w-24 rounded-md" />}
+					{!footerHidden && (
+						<div className="timer-surface bg-tmo-background/10 h-9 w-24 rounded-md" />
+					)}
 					<div className="flex size-9 items-center justify-center">
 						<div className="bg-tmo-background/20 size-4 rounded-[5px]" />
 					</div>
@@ -226,7 +228,7 @@ function TimerScreen({viewport}: {viewport: Viewport}) {
 			{!footerHidden && (
 				<div
 					className={cn(
-						'bg-module border-tmo-module/10 divide-tmo-module/10 box-border h-[inherit] overflow-hidden rounded-[15px] border',
+						'timer-surface bg-module border-tmo-module/10 divide-tmo-module/10 box-border h-[inherit] overflow-hidden rounded-[15px] border',
 						{
 							'grid auto-rows-[0] grid-cols-[repeat(auto-fit,minmax(300px,1fr))] grid-rows-[auto] divide-x':
 								!sideLayout,
@@ -280,7 +282,12 @@ function TimerScreen({viewport}: {viewport: Viewport}) {
 					</div>
 				</div>
 			)}
-			<div className="relative box-border flex min-h-0 min-w-0 flex-col justify-end overflow-hidden pb-2.5">
+			<div
+				className={cn(
+					'relative box-border flex min-h-0 min-w-0 flex-col justify-end overflow-hidden pb-2.5',
+					{'timer-with-background': !!backgroundUrl},
+				)}
+			>
 				<div
 					className={cn('top-0 z-30 box-border grid w-full grid-cols-3 p-5', {
 						'relative shrink-0': mobileMode,
@@ -290,22 +297,28 @@ function TimerScreen({viewport}: {viewport: Viewport}) {
 				>
 					<div className="flex flex-row items-center justify-start gap-2.5">
 						<div
-							className={cn('bg-tmo-background/10 h-9 shrink-0 rounded-md', {
-								'w-[168px]': !mobileMode,
-								'w-40': mobileMode,
-							})}
+							className={cn(
+								'timer-surface bg-tmo-background/10 h-9 shrink-0 rounded-md',
+								{
+									'w-[168px]': !mobileMode,
+									'w-40': mobileMode,
+								},
+							)}
 						/>
 						<div
-							className={cn('bg-tmo-background/10 h-9 shrink-0 rounded-md', {
-								'w-[78px]': !mobileMode,
-								'w-[68px]': mobileMode,
-							})}
+							className={cn(
+								'timer-surface bg-tmo-background/10 h-9 shrink-0 rounded-md',
+								{
+									'w-[78px]': !mobileMode,
+									'w-[68px]': mobileMode,
+								},
+							)}
 						/>
 					</div>
 					<div />
 					<div className="flex flex-row items-start justify-end gap-2.5">
 						{!mobileMode && (
-							<div className="bg-tmo-background/10 h-9 w-[106px] shrink-0 rounded-md" />
+							<div className="timer-surface bg-tmo-background/10 h-9 w-[106px] shrink-0 rounded-md" />
 						)}
 						<div className="bg-tmo-background/10 size-9 shrink-0 rounded-md" />
 					</div>
