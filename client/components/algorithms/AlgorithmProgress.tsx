@@ -1,3 +1,4 @@
+import {countLearningStates} from '@/components/algorithms/util/groups';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
 import React from 'react';
 
@@ -11,15 +12,12 @@ const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export default function AlgorithmProgress({algos}: Props) {
-	const total = algos.length;
-	const learned = algos.filter((algo) => algo.learning_state === 'learned').length;
-	const learning = algos.filter((algo) => algo.learning_state === 'learning').length;
-
-	if (!total || !(learned + learning)) return null;
+	const {learned, notLearned, total} = countLearningStates(algos);
+	if (!total || !(learned + notLearned)) return null;
 
 	const learnedLength = (learned / total) * CIRCUMFERENCE;
-	const learningLength = (learning / total) * CIRCUMFERENCE;
-	const label = `${learned} of ${total} learned, ${learning} learning`;
+	const notLearnedLength = (notLearned / total) * CIRCUMFERENCE;
+	const label = `${learned} of ${total} learned, ${notLearned} not learned`;
 
 	return (
 		<div className="flex items-center gap-2" role="img" aria-label={label} title={label}>
@@ -38,7 +36,7 @@ export default function AlgorithmProgress({algos}: Props) {
 					r={RADIUS}
 					fill="none"
 					strokeWidth={STROKE}
-					strokeDasharray={`${learningLength} ${CIRCUMFERENCE}`}
+					strokeDasharray={`${notLearnedLength} ${CIRCUMFERENCE}`}
 					strokeDashoffset={-learnedLength}
 					className="stroke-amber-500"
 				/>

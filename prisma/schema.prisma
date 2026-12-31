@@ -107,6 +107,7 @@ model UserFeatureState {
   received_welcome_screen Boolean     @default(false)
   import_prompt_hidden    Boolean     @default(false)
   discord_prompt_hidden   Boolean     @default(false)
+  algorithm_progress_rev  Int         @default(-1)
   updated_at              DateTime    @updatedAt
   created_at              DateTime    @default(now())
   user                    UserAccount @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -1036,6 +1037,7 @@ model AlgorithmProgress {
   user_id        String
   cube_key       String
   learning_state AlgorithmLearningState
+  is_manual      Boolean                @default(true)
   created_at     DateTime               @default(now())
   updated_at     DateTime               @updatedAt
   user           UserAccount            @relation(fields: [user_id], references: [id], onDelete: Cascade)
@@ -1131,6 +1133,8 @@ enum MetricLogType {
 enum AlgorithmLearningState {
   learning
   learned
+  not_learned
+  no_data
 
   @@map("TrainerLearningState")
 }

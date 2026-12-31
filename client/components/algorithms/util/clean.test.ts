@@ -36,7 +36,7 @@ it.each([false, true])('toggles favorite=%s after reloading saved overrides', (f
 		algo_type: 'OLL',
 		favorite,
 		overrides: savedOverride,
-		learning_state: 'not_started',
+		learning_state: 'no_data',
 		user_solutions: [],
 	});
 	const clean = cleanAlgorithm(algo);

@@ -41,27 +41,6 @@ export function getLinkedDrillSolveIds(sourceIds: ReadonlySet<string>) {
 	return ids;
 }
 
-let drillCountsRevision = -1;
-let drillCounts = new Map<string, Map<string, number>>();
-
-export function fetchDrillSolveCounts(eventType: string) {
-	const db = getSolveDb();
-	if (drillCountsRevision !== db.revision) {
-		drillCounts = new Map();
-		for (const solve of db.all()) {
-			if (!solve.trainer_name) continue;
-			let counts = drillCounts.get(solve.event_type);
-			if (!counts) {
-				counts = new Map();
-				drillCounts.set(solve.event_type, counts);
-			}
-			counts.set(solve.trainer_name, (counts.get(solve.trainer_name) ?? 0) + 1);
-		}
-		drillCountsRevision = db.revision;
-	}
-	return drillCounts.get(eventType);
-}
-
 type EventTypeCount = {
 	event_type: string;
 	count: number;

@@ -21,8 +21,8 @@ export interface AlgorithmWithProgress extends AlgorithmRecord {
 
 export type DemoAlgorithmSettings = Pick<
 	AlgorithmWithProgress,
-	'id' | 'overrides' | 'favorite' | 'learning_state' | 'user_solutions'
->;
+	'id' | 'overrides' | 'favorite' | 'user_solutions'
+> & {learning_state: AlgorithmLearningStateValue | 'learning' | 'not_started'};
 
 let algorithmDb: MemoryTable<AlgorithmWithProgress> | null = null;
 
@@ -34,15 +34,25 @@ export function initDemoAlgorithmDb(algos: Algorithm[], settings: DemoAlgorithmS
 	algorithmDb = createDemoAlgorithmDb(algos, settings);
 }
 
+function normalizeLearningState(
+	state?: DemoAlgorithmSettings['learning_state'],
+): AlgorithmLearningStateValue {
+	if (state === 'learning' || state === 'not_learned') return 'not_learned';
+	return state === 'learned' ? 'learned' : 'no_data';
+}
+
 export function createDemoAlgorithmDb(algos: Algorithm[], settings: DemoAlgorithmSettings[]) {
 	const byId = new Map(settings.map((row) => [row.id, row]));
 	const table = new MemoryTable<AlgorithmWithProgress>();
 	for (const algo of algos) {
+		const saved = byId.get(algo.id);
+		const state = saved?.learning_state;
 		table.insert({
 			...algo,
-			learning_state: 'not_started',
 			user_solutions: [],
-			...byId.get(algo.id),
+			...saved,
+			favorite: state === 'learning' || saved?.favorite,
+			learning_state: normalizeLearningState(state),
 			demo_mode: true,
 		});
 	}
@@ -82,7 +92,7 @@ export function initAlgorithmDb(
 			...algo,
 			overrides: null,
 			favorite: false,
-			learning_state: learningStates.get(algo.id) ?? 'not_started',
+			learning_state: normalizeLearningState(learningStates.get(algo.id)),
 			user_solutions: solutionsByKey.get(algo.id) ?? [],
 		};
 

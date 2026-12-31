@@ -1,11 +1,11 @@
-export const ALGORITHM_LEARNING_STATES = ['not_started', 'learning', 'learned'] as const;
+export const ALGORITHM_LEARNING_STATES = ['learned', 'not_learned', 'no_data'] as const;
 
 export type AlgorithmLearningStateValue = (typeof ALGORITHM_LEARNING_STATES)[number];
 
 export const ALGORITHM_LEARNING_STATE_LABELS: Record<AlgorithmLearningStateValue, string> = {
-	not_started: 'Not tracked',
-	learning: 'Learning',
 	learned: 'Learned',
+	not_learned: 'Not Learned',
+	no_data: 'No Data',
 };
 
 export const MAX_ALGORITHM_SOLUTION_LENGTH = 1000;

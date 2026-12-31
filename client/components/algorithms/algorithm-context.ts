@@ -5,7 +5,6 @@ export type AlgorithmView = 'grid' | 'list';
 
 export interface IAlgorithmContext {
 	view: AlgorithmView;
-	solveCounts?: Map<string, number>;
 	drillCases: (algos: AlgorithmWithProgress[]) => void;
 }
 

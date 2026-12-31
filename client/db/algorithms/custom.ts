@@ -30,7 +30,7 @@ export async function createCustomAlgorithmDb(algorithm: CustomAlgorithmInput) {
 
 	getAlgorithmDb()?.insert({
 		...newAlgorithm,
-		learning_state: 'not_started',
+		learning_state: 'no_data',
 		user_solutions: [],
 	} as unknown as AlgorithmWithProgress);
 
