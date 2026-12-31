@@ -95,6 +95,7 @@ jobs:
                   NODE_OPTIONS: --max-old-space-size=6144
               run: |
                   pnpm run build
+                  test -s generated/bridge.prisma
                   find dist build -name "*.map" -type f -delete
 
             - name: Upload static assets to S3
