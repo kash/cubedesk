@@ -19,6 +19,7 @@ export interface BaseLayout {
 	slots: F2LSlot[];
 	firstTwoLayers: number[];
 	topFace: number[];
+	topEdges: number[];
 	lastLayer: number[];
 	lastLayerSides: number[];
 }
@@ -248,6 +249,7 @@ function buildLayout(base: number): BaseLayout {
 		slots,
 		firstTwoLayers: [...cross, ...slots.flatMap((slot) => slot.stickers)],
 		topFace: lastLayer.filter((index) => STICKER_FACE[index] === top),
+		topEdges: EDGES.flat().filter((index) => STICKER_FACE[index] === top),
 		lastLayer,
 		lastLayerSides: lastLayer.filter((index) => STICKER_FACE[index] !== top),
 	};
