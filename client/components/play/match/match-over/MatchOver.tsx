@@ -80,6 +80,7 @@ export default function MatchOver({
 	const requestFrom = rematchPlayers.find((player) => player.id !== playerId);
 	const opponent = duel?.players.find(({player}) => player.user_id !== playerId)?.player.user;
 	const detail = resultDetail(match);
+	const reversed = match.elo_log?.some((log) => log.player_id === playerId && log.refunded_at);
 	const isWinner = isPlayer && winner?.user_id === playerId;
 	const title = cancelled
 		? played
@@ -136,7 +137,14 @@ export default function MatchOver({
 				</>
 			) : (
 				<>
-					{!cancelled && <EloChange userId={playerId} eloLogs={match.elo_log ?? []} />}
+					{!cancelled &&
+						(reversed ? (
+							<p className="text-text/65 mt-3 text-sm">
+								{isWinner ? 'Elo gain reversed' : 'Elo refunded'}
+							</p>
+						) : (
+							<EloChange userId={playerId} eloLogs={match.elo_log ?? []} />
+						))}
 					<div className="my-6 grid w-full grid-cols-2 gap-3">
 						{participants.map((player) => (
 							<div

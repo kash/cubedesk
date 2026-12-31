@@ -1,13 +1,8 @@
 import {getUserAccountForAdmin} from '@/server/models/admin';
-import {createBanLog, deactivateAllBanLogs} from '@/server/models/ban_log';
-import {refundElo} from '@/server/models/elo_log';
-import {resolveReportsOfUserId} from '@/server/models/report';
-import {deleteAllPublishedSolves} from '@/server/models/top_solve';
+import {banUser, deactivateAllBanLogs} from '@/server/models/ban_log';
+import {getRefundableMatches} from '@/server/models/elo_log';
 import {
-	banUserAccountForever,
-	banUserAccountUntil,
 	getUserById,
-	isUserBanned,
 	unbanUserAccount,
 	updateUserAccountWithParams,
 } from '@/server/models/user_account';
@@ -19,6 +14,7 @@ import {adminProcedure, router} from '@/server/trpc/trpc';
 import {clearExpiredBan} from '@/server/util/auth';
 import {getPaginatedResponse} from '@/server/util/pagination/paginated_response';
 import {generateUUID} from '@/shared/code';
+import {MAX_REFUND_MATCHES} from '@/shared/match/consts';
 import {PublicUser, publicUserSelect} from '@/types/user';
 import {TRPCError} from '@trpc/server';
 import {z} from 'zod';
@@ -26,6 +22,11 @@ import {z} from 'zod';
 const userIdInput = z.object({
 	userId: z.string(),
 });
+
+const refundMatchIds = z
+	.array(z.string().min(1).max(100))
+	.max(MAX_REFUND_MATCHES)
+	.transform((ids) => ids.sort());
 
 async function getUserOrThrow(userId: string) {
 	const user = await getUserById(userId);
@@ -47,7 +48,7 @@ export const adminRouter = router({
 				page: z.number().int().min(0).default(0),
 				pageSize: z.number().int().min(1).max(100).default(25),
 				searchQuery: z.string().max(250).default(''),
-			})
+			}),
 		)
 		.query(({input}) =>
 			getPaginatedResponse<PublicUser>({
@@ -72,7 +73,7 @@ export const adminRouter = router({
 					},
 					select: publicUserSelect,
 				},
-			})
+			}),
 		),
 
 	getUser: adminProcedure.input(userIdInput).query(async ({input}) => {
@@ -85,16 +86,27 @@ export const adminRouter = router({
 		return userForAdmin;
 	}),
 
+	getRefundableMatches: adminProcedure
+		.input(userIdInput.extend({cursor: z.string().optional()}))
+		.query(({input}) => getRefundableMatches(input.userId, input.cursor)),
+
 	warnUser: adminProcedure
 		.input(
 			userIdInput.extend({
 				warningId: z.uuid().default(generateUUID),
+				refundMatchIds: refundMatchIds.default([]),
 				reason: z.string().trim().min(1).max(1000),
 			}),
 		)
 		.mutation(async ({ctx, input}) => {
 			const user = await getUserOrThrow(input.userId);
-			return createWarning(user, ctx.user.id, input.warningId, input.reason);
+			return createWarning(
+				user,
+				ctx.user.id,
+				input.warningId,
+				input.reason,
+				input.refundMatchIds,
+			);
 		}),
 
 	retryWarningEmail: adminProcedure
@@ -109,39 +121,13 @@ export const adminRouter = router({
 				// Set to -1 for forever
 				minutes: z.number().int(),
 				delete_published_solves: z.boolean(),
-				cheating_in_1v1: z.boolean(),
-			})
+				refundMatchIds,
+			}),
 		)
 		.mutation(async ({ctx, input}) => {
 			const targetUser = await getUserOrThrow(input.user_id);
 			await clearExpiredBan(targetUser);
-
-			if (await isUserBanned(targetUser, true)) {
-				throw new TRPCError({code: 'FORBIDDEN', message: 'This user is already banned'});
-			}
-
-			let forever = false;
-			let min = -1;
-			let res;
-			if (input.minutes > 0) {
-				min = input.minutes;
-				res = await banUserAccountUntil(targetUser, input.minutes);
-			} else {
-				forever = true;
-				res = await banUserAccountForever(targetUser);
-			}
-
-			if (input.delete_published_solves) {
-				await deleteAllPublishedSolves(targetUser);
-			}
-
-			if (input.cheating_in_1v1) {
-				await refundElo(targetUser.id);
-			}
-
-			await resolveReportsOfUserId(targetUser.id);
-			const banLog = await createBanLog(ctx.user, targetUser, input.reason, min, forever, res.banned_until);
-			return {id: banLog.id};
+			return banUser(ctx.user.id, targetUser, input);
 		}),
 
 	unbanUser: adminProcedure.input(userIdInput).mutation(async ({input}) => {
@@ -157,7 +143,7 @@ export const adminRouter = router({
 		.input(
 			userIdInput.extend({
 				verified: z.boolean(),
-			})
+			}),
 		)
 		.mutation(async ({input}) => {
 			const targetUser = await getUserOrThrow(input.userId);

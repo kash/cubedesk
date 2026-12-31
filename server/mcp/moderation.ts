@@ -123,7 +123,7 @@ export function createModerationServer(ctx: AdminContext, allowWrites: boolean) 
 				reason,
 				minutes: minutes === 'forever' ? -1 : minutes,
 				delete_published_solves: false,
-				cheating_in_1v1: false,
+				refundMatchIds: [],
 			});
 			return {userId, banId: ban.id, minutes};
 		},

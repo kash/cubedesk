@@ -1,5 +1,6 @@
 import {NotificationType} from '@/server/@types/enums';
 import {getPrisma} from '@/server/database';
+import {refundElo, sendRefundEmails} from '@/server/models/elo_log';
 import {reportError} from '@/server/services/errors';
 import {sendEmailWithTemplate} from '@/server/services/ses';
 import {EmailableUser} from '@/types/user';
@@ -36,19 +37,29 @@ export async function createWarning(
 	adminId: string,
 	id: string,
 	reason: string,
+	refundMatchIds: string[],
 ) {
-	const existing = await getPrisma().$transaction(async (tx) => {
-		const data = {id, user_id: user.id, created_by_id: adminId, reason};
+	const result = await getPrisma().$transaction(async (tx) => {
+		const data = {
+			id,
+			user_id: user.id,
+			created_by_id: adminId,
+			reason,
+			refunded_match_ids: refundMatchIds,
+		};
 		const created = await tx.warningLog.createMany({data, skipDuplicates: true});
 		if (!created.count) {
-			const warning = await tx.warningLog.findUnique({where: data, select: deliverySelect});
+			const warning = await tx.warningLog.findUnique({
+				where: {...data, refunded_match_ids: {equals: refundMatchIds}},
+				select: deliverySelect,
+			});
 			if (!warning) {
 				throw new TRPCError({
 					code: 'CONFLICT',
 					message: 'This warning ID is already in use.',
 				});
 			}
-			return warning;
+			return {existing: warning};
 		}
 
 		await tx.notification.create({
@@ -64,10 +75,15 @@ export async function createWarning(
 				link_text: 'Review the community rules →',
 			},
 		});
-		return null;
+		return {notifications: await refundElo(tx, user, refundMatchIds)};
 	});
 
-	return existing ?? sendWarningEmail(id, user, reason);
+	if (result.existing) return result.existing;
+	const [warning] = await Promise.all([
+		sendWarningEmail(id, user, reason),
+		sendRefundEmails(result.notifications),
+	]);
+	return warning;
 }
 
 export async function retryWarningEmail(id: string) {

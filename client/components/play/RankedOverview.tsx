@@ -263,8 +263,8 @@ function MatchRow({match}: {match: RecentMatch}) {
 			</td>
 			<td className="text-right align-middle">
 				{refunded ? (
-					<span title="Elo refunded" className="text-text/60 text-xs">
-						Refund
+					<span title={won ? 'Elo gain reversed' : 'Elo refunded'} className="text-text/60 text-xs">
+						{won ? 'Reversed' : 'Refund'}
 					</span>
 				) : eloChange === null ? (
 					'—'

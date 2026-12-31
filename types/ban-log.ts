@@ -20,5 +20,5 @@ export interface BanUserInput {
 	// Set to -1 for forever
 	minutes: number;
 	delete_published_solves: boolean;
-	cheating_in_1v1: boolean;
+	refundMatchIds: string[];
 }
