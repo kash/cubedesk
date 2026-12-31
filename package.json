@@ -9,7 +9,7 @@
 	"scripts": {
 		"preinstall": "npx only-allow pnpm",
 		"postinstall": "DATABASE_URL=${DATABASE_URL:-postgresql://placeholder} prisma generate",
-		"build": "pnpm run \"/^build:(client|server)$/\" && cp dist/.vite/manifest.json build/server/client-manifest.json",
+		"build": "node scripts/generate-bridge-client.mjs && pnpm run \"/^build:(client|server)$/\" && cp dist/.vite/manifest.json build/server/client-manifest.json",
 		"build:client": "NODE_ENV=production vite build --bypass-lock",
 		"build:server": "NODE_ENV=production vite build --ssr --bypass-lock",
 		"start": "node build/server/app.cjs",

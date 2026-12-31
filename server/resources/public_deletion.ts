@@ -24,16 +24,16 @@ export async function publishPublicDeletion() {
 
 async function reconcileTrainerLikes(tx: Prisma.TransactionClient, userId: string) {
 	const trainers = await tx.$queryRaw<{id: string}[]>`
-		SELECT id FROM custom_trainer
+		SELECT id FROM bridge_custom_trainer
 		WHERE user_id <> ${userId} AND id IN (
-			SELECT custom_trainer_id FROM custom_trainer_like
+			SELECT custom_trainer_id FROM bridge_custom_trainer_like
 			WHERE user_id = ${userId} OR creator_id = ${userId}
 		)
 		ORDER BY id FOR NO KEY UPDATE`;
 	if (!trainers.length) return;
 	await tx.$executeRaw`
-		UPDATE custom_trainer t SET like_count = (
-			SELECT count(*)::int FROM custom_trainer_like
+		UPDATE bridge_custom_trainer t SET like_count = (
+			SELECT count(*)::int FROM bridge_custom_trainer_like
 			WHERE custom_trainer_id = t.id AND user_id <> ${userId} AND creator_id <> ${userId}
 		) WHERE t.id = ANY(${trainers.map(({id}) => id)})`;
 }

@@ -148,7 +148,7 @@ function createServer() {
 					type === 'query' &&
 					!errors.length &&
 					paths?.length === 1 &&
-					paths[0] === 'trainer.algorithms'
+					(paths[0] === 'trainer.algorithms' || paths[0] === 'algorithms.catalog')
 				) {
 					return {
 						headers: {

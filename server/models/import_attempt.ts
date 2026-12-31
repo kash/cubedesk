@@ -163,7 +163,7 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 					const batch = solves.slice(i, i + INSERT_BATCH_SIZE);
 					const rows = prepareImportedSolves(userId, batch);
 					savedSolves += await tx.$executeRaw`
-						INSERT INTO solve (
+						INSERT INTO bridge_solve (
 							id, user_id, time, raw_time, event_type, scramble, session_id,
 							started_at, ended_at, dnf, plus_two, notes, trainer_name, bulk,
 							inspection_time, is_smart_cube, smart_turns, smart_turn_count, phase_splits_ms, from_timer, rev
@@ -171,7 +171,7 @@ export async function runImport(userId: string, input: ImportInput, db = getPris
 						SELECT id, user_id, time, raw_time, event_type, scramble, session_id,
 							started_at, ended_at, dnf, plus_two, notes, trainer_name, bulk,
 							inspection_time, is_smart_cube, smart_turns, smart_turn_count, phase_splits_ms, from_timer, ${rev}
-						FROM json_populate_recordset(NULL::solve, ${JSON.stringify(rows)}::json)
+						FROM json_populate_recordset(NULL::bridge_solve, ${JSON.stringify(rows)}::json)
 					`;
 				}
 				if (savedSolves || sessions.length) await bumpOfflineHash(tx, userId);

@@ -28,13 +28,14 @@ import {solveRouter} from '@/server/trpc/routers/solve';
 import {statsRouter} from '@/server/trpc/routers/stats';
 import {syncRouter} from '@/server/trpc/routers/sync';
 import {timerBackgroundRouter} from '@/server/trpc/routers/timer_background';
-import {trainerRouter} from '@/server/trpc/routers/trainer';
+import {algorithmsRouter, trainerRouter} from '@/server/trpc/routers/trainer';
 import {userRouter} from '@/server/trpc/routers/user';
 import {router} from '@/server/trpc/trpc';
 
 export const appRouter = router({
 	imports: importsRouter,
 	adminTrainer: adminTrainerRouter,
+	adminAlgorithms: adminTrainerRouter,
 	auth: authRouter,
 	session: sessionRouter,
 	setting: settingRouter,
@@ -46,6 +47,8 @@ export const appRouter = router({
 	user: userRouter,
 	notificationPref: notificationPrefRouter,
 	customTrainer: customTrainerRouter,
+	customAlgorithm: customTrainerRouter,
+	algorithms: algorithmsRouter,
 	trainer: trainerRouter,
 	friendship: friendshipRouter,
 	leaderboards: leaderboardsRouter,

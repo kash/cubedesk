@@ -61,7 +61,7 @@ export function adminMetricsRangeQueries(start: Date, end: Date) {
 					WHEN NULLIF(trainer_name, '') IS NOT NULL
 						OR NULLIF(training_session_id, '') IS NOT NULL THEN 'trainer'
 					WHEN from_timer THEN 'timer' ELSE 'other' END AS category
-				FROM solve WHERE source_solve_id IS NULL AND created_at >= ${start} AND created_at < ${end}) AS grouped
+				FROM bridge_solve WHERE source_solve_id IS NULL AND created_at >= ${start} AND created_at < ${end}) AS grouped
 			GROUP BY 1, 2, 3, 4`,
 		demos: Prisma.sql`SELECT NULLIF(demo_session_id, '') AS session, count(*) AS solves
 			FROM demo_solve WHERE created_at >= ${start} AND created_at < ${end}

@@ -45,6 +45,8 @@ suite('trainer catalog PostgreSQL integration', () => {
 		// The add_event_type migration also touches tables this schema doesn't have, so only its effect here is applied
 		await db.$executeRawUnsafe('ALTER TABLE "trainer_algorithm" RENAME COLUMN "cube_type" TO "event_type"');
 		await runMigration('_trainer_subgroups');
+		await db.$executeRawUnsafe('CREATE VIEW bridge_trainer_catalog_state AS SELECT * FROM trainer_catalog_state');
+		await db.$executeRawUnsafe('CREATE VIEW bridge_trainer_algorithm AS SELECT * FROM trainer_algorithm');
 	}, 30000);
 	afterAll(async () => {
 		await db?.$disconnect();
