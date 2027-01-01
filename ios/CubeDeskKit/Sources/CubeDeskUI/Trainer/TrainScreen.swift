@@ -46,12 +46,13 @@ struct TrainScreen: View {
 			.accessibilityLabel("Train section")
 			.frame(maxWidth: .infinity)
 			.background {
+				let fadeHeight = Spacing.m
 				VStack(spacing: 0) {
 					LinearGradient(colors: [.clear, Palette.canvas], startPoint: .top, endPoint: .bottom)
-						.frame(height: Spacing.l)
+						.frame(height: fadeHeight)
 					Palette.canvas
 				}
-				.padding(.top, -Spacing.l)
+				.padding(.top, -fadeHeight)
 				.ignoresSafeArea(edges: .bottom)
 				.allowsHitTesting(false)
 			}
