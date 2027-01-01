@@ -36,7 +36,6 @@ interface TimerTouch {
 	canSwipe: boolean;
 }
 
-const HOLD_TOLERANCE = 14;
 const SWIPE_DISTANCE = 48;
 const DELETE_DISTANCE = 80;
 const SWIPE_TIMEOUT = 500;
@@ -143,11 +142,11 @@ export default function KeyWatcher(props: Props) {
 
 	function touchMove(e: TouchEvent) {
 		const touch = activeTouch.current;
-		if (!touch?.holding || !onSwipe) return;
+		if (!touch?.holding || !touch.canSwipe || !onSwipe) return;
 		const current = e.changedTouches[0];
 		const dx = current.clientX - touch.start.clientX;
 		const dy = current.clientY - touch.start.clientY;
-		if (Math.hypot(dx, dy) > HOLD_TOLERANCE) {
+		if (Math.hypot(dx, dy) >= SWIPE_DISTANCE) {
 			touch.holding = false;
 			clearHold();
 		}
@@ -258,6 +257,9 @@ export default function KeyWatcher(props: Props) {
 			setTimer(
 				START_TIMEOUT,
 				setTimeout(() => {
+					if (touch && freezeTime > 0 && activeTouch.current?.holding) {
+						activeTouch.current.canSwipe = false;
+					}
 					setTimerParams({
 						canStart: true,
 					});
