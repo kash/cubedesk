@@ -11,6 +11,7 @@ struct ModulePanel: View {
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 
 	private var isOpen: Bool { target ?? savedIsOpen }
+	private var showsContent: Bool { isOpen || drag != 0 || isSettling }
 
 	private var progress: CGFloat {
 		min(1, max(0, (isOpen ? 1 : 0) - drag / contentHeight))
@@ -19,21 +20,23 @@ struct ModulePanel: View {
 	var body: some View {
 		VStack(spacing: 0) {
 			GeometryReader { frame in
-				ZStack(alignment: .trailing) {
+				ZStack(alignment: .leading) {
 					handle
-					ModulePicker()
-						.padding(.trailing, ModuleBox.inset - ModulePicker.padding)
-						.offset(x: reduceMotion ? 0 : (progress - 1) * 24)
-						.opacity(progress)
-						.allowsHitTesting(isOpen)
-						.accessibilityHidden(!isOpen)
+					if showsContent {
+						ModulePicker()
+							.padding(.leading, ModuleBox.inset - ModulePicker.padding)
+							.offset(x: reduceMotion ? 0 : (1 - progress) * 24)
+							.opacity(progress)
+							.allowsHitTesting(isOpen)
+							.accessibilityHidden(!isOpen)
+					}
 					caret
-						.offset(x: -(frame.size.width - ControlHeight.compact) * (1 + progress) / 2)
+						.offset(x: (frame.size.width - ControlHeight.compact) * (1 + progress) / 2)
 				}
 			}
 			.frame(height: ControlHeight.small)
 			ZStack {
-				if isOpen || drag != 0 || isSettling {
+				if showsContent {
 					ModuleBox(model: model)
 						.frame(height: contentHeight)
 						.transition(.identity)
