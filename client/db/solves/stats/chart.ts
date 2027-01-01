@@ -61,7 +61,7 @@ export function getRunningAverageData(times: number[], count: number) {
 		high = Math.max(high, average);
 	});
 
-	return {values, bestIndex, high};
+	return {size: count, values, bestIndex, high};
 }
 
 export function groupRunningAverages(
