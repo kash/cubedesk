@@ -1,30 +1,26 @@
-import Avatar from '@/components/common/avatar/Avatar';
 import {copyText} from '@/components/common/CopyText';
 import Loading from '@/components/common/Loading';
 import DeleteSolveDialog, {useSolveDeletion} from '@/components/solve-info/DeleteSolveDialog';
 import NotesInfo from '@/components/solve-info/NotesInfo';
 import {useReplay} from '@/components/solve-info/replay/replay';
-import ScrambleInfo from '@/components/solve-info/ScrambleInfo';
 import SolutionInfo from '@/components/solve-info/SolutionInfo';
+import SolveDetails from '@/components/solve-info/SolveDetails';
 import StatsInfo from '@/components/solve-info/stats-info/StatsInfo';
 import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {Tooltip} from '@/components/ui/tooltip';
 import {toggleDnfSolveDb, togglePlusTwoSolveDb} from '@/db/solves/operations';
 import {fetchSolve} from '@/db/solves/query';
+import {updateSolveDb} from '@/db/solves/update';
 import {Solve} from '@/types/solve';
 import {api} from '@/util/api';
-import {cn} from '@/util/cn';
-import {getEventTypeInfoById} from '@/util/cubes/util';
-import {getFullFormattedDate} from '@/util/dates';
 import {useOnline} from '@/util/hooks/useOnline';
-import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
 import {isSmartCubeEvent} from '@/util/smart-cube/puzzle';
 import {getTimeString} from '@/util/time';
 import {toastError, toastSuccess} from '@/util/toast';
-import {Bluetooth, Cube, LinkSimple} from 'phosphor-react';
-import React, {ReactNode} from 'react';
+import {Bluetooth, LinkSimple} from 'phosphor-react';
+import React from 'react';
 import SmartSolve from './smart/SmartSolve';
 
 interface Props {
@@ -38,7 +34,6 @@ interface Props {
 export default function SolveInfo(props: Props) {
 	const {solveId, disabled, onComplete} = props;
 	const deletion = useSolveDeletion(onComplete);
-	const timerFontFamily = useSettings('timer_font_family');
 
 	useSolveDb();
 	const dbSolve = props.localOnly ? null : fetchSolve(solveId);
@@ -108,20 +103,10 @@ export default function SolveInfo(props: Props) {
 		);
 	}
 
-	const effSolve = dbSolve || solve;
-	if (!effSolve || !solve) {
-		return null;
-	}
+	if (!solve) return null;
 
-	const plusTwo = effSolve.plus_two;
-	const dnf = effSolve.dnf;
 	const eventType = solve.event_type ?? '';
-	const endedAt = new Date(Number(solve.ended_at));
 	const isSmartCube = solve.is_smart_cube;
-	const smartDevice = solve.smart_device;
-
-	const time = getTimeString(effSolve.time);
-
 	const normalized = {...solve, event_type: eventType, scramble: solve.scramble ?? ''};
 	const canEdit = !disabled && !!dbSolve;
 	const shareLink = !demoSolve && online && (
@@ -162,124 +147,55 @@ export default function SolveInfo(props: Props) {
 		);
 	}
 
-	let plusTwoButton: ReactNode = (
-		<Button
-			variant="ghost"
-			aria-pressed={plusTwo}
-			className={cn({'text-warning': plusTwo})}
-			disabled={disabled}
-			onClick={togglePlusTwo}
-		>
-			{'+2'}
-		</Button>
-	);
-	let dnfButton: ReactNode = (
-		<Button
-			variant="ghost"
-			aria-pressed={dnf}
-			className={cn({'text-error': dnf})}
-			disabled={disabled}
-			onClick={toggleDnf}
-		>
-			{'DNF'}
-		</Button>
-	);
-	let deleteButton: ReactNode = (
-		<Button variant="secondary" title="Delete solve" onClick={deleteSolve}>
-			{'Delete'}
-		</Button>
-	);
-
-	if (disabled || props.localOnly) {
-		deleteButton = null;
-		plusTwoButton = null;
-		dnfButton = null;
-
-		if (plusTwo) {
-			plusTwoButton = (
-				<Badge size="button" variant="warning">
-					+2
-				</Badge>
-			);
-		}
-		if (dnf) {
-			dnfButton = (
-				<Badge size="button" variant="destructive">
-					DNF
-				</Badge>
-			);
-		}
-	}
-
-	const eventTypeInfo = getEventTypeInfoById(eventType);
-
 	return (
 		<>
-			<div className="relative pt-5">
-				<div className="absolute top-0 right-[45px] flex w-[calc(100%_-_45px)] flex-row items-center justify-between">
-					<div className="flex flex-row gap-2.5">{shareLink}</div>
-					{deleteButton}
-				</div>
-				<div>
-					<h2
-						className="text-text mt-5 mb-0 w-full text-center text-[4.3rem] font-medium"
-						style={{fontFamily: timerFontFamily + ', monospace'}}
-					>
-						{time}
-					</h2>
-					{solve.source_solve_id && (
-						<p className="text-text/70 text-center text-sm">
-							Recorded during a 3×3 smart cube solve
-						</p>
-					)}
-					{solve.phase_splits_ms?.length && solve.raw_time != null ? (
-						<div className="text-text/75 text-center text-sm tabular-nums">
-							Phases{' '}
-							{[...solve.phase_splits_ms, Math.round(solve.raw_time * 1000)]
-								.map((end, i, times) =>
-									getTimeString((end - (times[i - 1] ?? 0)) / 1000, 3),
-								)
-								.join(' + ')}
-						</div>
-					) : null}
-					<div className="border-button mx-auto mt-5 mb-[25px] flex w-full flex-col items-center border-b-2 pb-[25px]">
-						{!demoSolve && user && <Avatar small user={user} hideBadges />}
-						<div className="mt-[15px] flex flex-row items-center gap-2.5">
-							{isSmartCube ? (
-								<Badge size="button" variant="info" title="Smart cube">
-									{smartDevice?.name}
-									<Bluetooth />
-								</Badge>
-							) : null}
-
-							<Badge variant="secondary" size="button">
-								{eventTypeInfo?.name ?? eventType}
-								<Cube weight="bold" />
-							</Badge>
-							{plusTwoButton}
-							{dnfButton}
-						</div>
-						<div className="w-full pt-5">
-							<span className="text-text/60 m-auto table text-sm">
-								{getFullFormattedDate(endedAt)}
-							</span>
-						</div>
+			<SolveDetails
+				solve={normalized}
+				user={demoSolve ? undefined : user}
+				shareLink={shareLink}
+				actions={
+					canEdit
+						? {
+								deleteSolve,
+								setPenalty: (penalty) =>
+									void updateSolveDb({...dbSolve, ...penalty}, penalty),
+							}
+						: undefined
+				}
+			>
+				{solve.source_solve_id && (
+					<p className="text-text/70 mb-4 text-center text-sm">
+						Recorded during a 3×3 smart cube solve
+					</p>
+				)}
+				{solve.phase_splits_ms?.length && solve.raw_time != null ? (
+					<div className="text-text/75 mb-4 text-center text-sm tabular-nums">
+						Phases{' '}
+						{[...solve.phase_splits_ms, Math.round(solve.raw_time * 1000)]
+							.map((end, i, times) =>
+								getTimeString((end - (times[i - 1] ?? 0)) / 1000, 3),
+							)
+							.join(' + ')}
 					</div>
-					<div className="flex flex-col gap-6">
-						<ScrambleInfo solve={normalized} />
-						{isSmartCube && solve.smart_stats && (
+				) : null}
+				{isSmartCube && (
+					<div className="mb-6 flex flex-col gap-6">
+						<Badge className="self-center" variant="info" title="Smart cube">
+							{solve.smart_device?.name}
+							<Bluetooth />
+						</Badge>
+						{solve.smart_stats && (
 							<>
 								<SolutionInfo solve={normalized} />
 								<StatsInfo solve={normalized} />
 							</>
 						)}
-						<section className="border-button border-t pt-4">
-							<h3 className="mb-2 font-medium">Notes</h3>
-							<NotesInfo solve={normalized} readOnly={!canEdit} />
-						</section>
 					</div>
-				</div>
-			</div>
+				)}
+				{(canEdit || normalized.notes) && (
+					<NotesInfo solve={normalized} readOnly={!canEdit} inline />
+				)}
+			</SolveDetails>
 			<DeleteSolveDialog {...deletion.dialogProps} />
 		</>
 	);

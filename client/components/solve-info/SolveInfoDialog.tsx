@@ -1,4 +1,4 @@
-import SharedSolveInfo from '@/components/solve-info/SharedSolveInfo';
+import SolveDetails from '@/components/solve-info/SolveDetails';
 import SolveInfo from '@/components/solve-info/SolveInfo';
 import {Dialog, DialogContent, DialogTitle} from '@/components/ui/dialog';
 import {MatchSolve, PublishedSolve, Solve} from '@/types/solve';
@@ -30,7 +30,17 @@ export default function SolveInfoDialog({
 			<DialogContent
 				centered
 				focusFallbackRef={focusFallbackRef}
-				className="has-[[data-smart-solve]]:border-tmo-background/20 has-[[data-smart-solve]]:max-w-[1184px] has-[[data-smart-solve]]:rounded-[18px] has-[[data-smart-solve]]:p-0 has-[[data-smart-solve]]:shadow-[0_22px_74px_#0008]"
+				onOpenAutoFocus={(event) => {
+					const dialog = event.currentTarget;
+					if (
+						dialog instanceof HTMLElement &&
+						dialog.querySelector('[data-solve-details]')
+					) {
+						event.preventDefault();
+						dialog.focus();
+					}
+				}}
+				className="border-tmo-background/20 max-w-[650px] rounded-[15px] has-[[data-smart-solve]]:max-w-[1184px] has-[[data-smart-solve]]:rounded-[18px] has-[[data-smart-solve]]:p-0 has-[[data-smart-solve]]:shadow-[0_22px_74px_#0008] has-[[data-solve-details]]:p-0"
 			>
 				<DialogTitle className="sr-only">Solve details</DialogTitle>
 				{solve &&
@@ -38,7 +48,7 @@ export default function SolveInfoDialog({
 					publicUser ||
 					isOpponent ||
 					!('id' in solve) ? (
-						<SharedSolveInfo solve={solve} user={publicUser} />
+						<SolveDetails solve={solve} user={publicUser} />
 					) : (
 						<SolveInfo
 							key={solve.id}
