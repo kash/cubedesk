@@ -165,12 +165,27 @@ class SmartTimerConnector {
 
 			this.connection = connection;
 			writeLastDeviceId(device.id);
+			let running = false;
 			connection.events.subscribe((event) => {
 				if (!isActive()) return;
+				if (event.type === 'RUNNING') {
+					if (running) return;
+					running = true;
+				} else if (event.type === 'STOPPED') {
+					if (!running || !Number.isSafeInteger(event.time) || event.time <= 0) return;
+					running = false;
+				} else if (event.type === 'RESET') {
+					running = false;
+				}
+
 				this.events.emit(event);
 				if (event.type === 'DISCONNECT') {
 					this.connection = null;
-					toastError('Smart timer disconnected');
+					toastError(
+						running
+							? "Smart timer disconnected. Your time wasn't saved."
+							: 'Smart timer disconnected',
+					);
 					this.reconnect(device);
 				}
 			});

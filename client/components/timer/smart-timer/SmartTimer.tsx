@@ -123,11 +123,17 @@ export default function SmartTimer() {
 				startTimer();
 				break;
 			case 'STOPPED':
+				if (!solving) return;
 				setPhase('stopped');
 				setTimerParams({spaceTimerStarted: 0, canStart: false});
 				// A quick tap stops the timer before the start has rendered into the context
 				endTimer(
-					{...contextRef.current, timeStartedAt: getTimerStore('timeStartedAt')},
+					{
+						...contextRef.current,
+						timeStartedAt: getTimerStore('timeStartedAt'),
+						addTwoToSolve: getTimerStore('addTwoToSolve'),
+						dnfTime: getTimerStore('dnfTime'),
+					},
 					event.time,
 				);
 				break;
