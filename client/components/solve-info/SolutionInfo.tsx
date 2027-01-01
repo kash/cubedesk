@@ -74,10 +74,14 @@ export default function SolutionInfo(props: Props) {
 		);
 	}
 
+	const moves = solve.smart_stats?.moves;
 	let solution = '';
 	try {
-		solution =
-			'solution' in solve
+		solution = moves?.length
+			? [solve.smart_stats?.orientation, ...processSmartTurns(moves, true)]
+					.filter(Boolean)
+					.join(' ')
+			: 'solution' in solve
 				? solve.solution
 				: processSmartTurns(decodeSmartTurns(solve.smart_turns ?? ''), true).join(' ');
 	} catch {

@@ -6,7 +6,7 @@ import {fetchSessionById} from '@/db/sessions/query';
 import {getSetting} from '@/db/settings/query';
 import {setEventType} from '@/db/settings/update';
 import {fetchSolves} from '@/db/solves/query';
-import {Solve, SolveAnalysis, SolveSummary} from '@/types/solve';
+import {Solve, SolveAnalysis, SolveMethod, SolverMove, SolveSummary} from '@/types/solve';
 import {api} from '@/util/api';
 import {cn} from '@/util/cn';
 import {getEventTypeInfoById} from '@/util/cubes/util';
@@ -214,8 +214,22 @@ export default function SmartSolve(props: Props) {
 		{id: solve.id},
 		{enabled: compare, refetchOnWindowFocus: false, retry: false},
 	);
+	const utils = api.useUtils();
+	const {mutate, isPending, variables} = api.solve.setMethod.useMutation({
+		onSuccess: (_, {id}) =>
+			Promise.all([
+				utils.solve.get.invalidate({id}),
+				utils.solve.smartAverages.invalidate({id}),
+			]),
+		onError: (error) => toastError(error),
+	});
+	const changeMethod = useCallback(
+		(method: SolveMethod) => mutate({id: solve.id, method}),
+		[mutate, solve.id],
+	);
 	const steps = useMemo(() => getSteps(solve), [solve]);
-	const timeline = useMemo(() => getTimeline(replay), [replay]);
+	const stats = solve.smart_stats;
+	const timeline = useMemo(() => getTimeline(replay, stats?.moves), [replay, stats?.moves]);
 	const time = getTimeString(solve.time);
 
 	return (
@@ -236,10 +250,15 @@ export default function SmartSolve(props: Props) {
 				replay={replay}
 				timeline={timeline}
 				steps={steps}
+				solverMoves={stats?.moves}
+				orientation={stats?.orientation}
 				comparison={{
 					averages: averages.data?.steps,
-					face: solve.smart_stats?.cross_face,
-					solution: timeline.moves.join(' '),
+					face: stats?.cross_face,
+					method: isPending ? variables.method : stats?.method,
+					methods: stats?.methods,
+					onMethodChange: actions && changeMethod,
+					solution: [stats?.orientation, ...timeline.moves].filter(Boolean).join(' '),
 				}}
 				result={
 					<div className="flex min-h-24 flex-col items-center justify-center bg-(--monitor) px-3 py-3 lg:min-h-[calc(121px-2*var(--trim))] lg:px-0 lg:py-1">
@@ -286,6 +305,8 @@ interface AnalysisProps {
 	replay: Replay;
 	timeline: Timeline;
 	steps: ReturnType<typeof getSteps>;
+	solverMoves?: SolverMove[] | null;
+	orientation?: string | null;
 	comparison: Omit<React.ComponentProps<typeof StepComparison>, 'active' | 'steps' | 'onSeek'>;
 	result: React.ReactNode;
 	scramble: React.ReactNode;
@@ -296,6 +317,8 @@ function ReplayAnalysis({
 	replay,
 	timeline,
 	steps,
+	solverMoves,
+	orientation,
 	comparison,
 	result,
 	scramble,
@@ -315,9 +338,13 @@ function ReplayAnalysis({
 	const stages = useMemo(() => steps.filter((s) => s.end > s.start), [steps]);
 	const stageIndex = stages.findLastIndex((s) => s.start <= player.elapsed);
 	const active = stages[stageIndex];
+	const stops = solverMoves?.length ? timeline.turnEnds : null;
 	function move(direction: number) {
-		if (direction === 1 && !player.finished) player.step(player.next);
-		if (direction === -1 && player.current) player.step(player.current - 1);
+		const {current, next, finished, step} = player;
+		if (direction === 1 && !finished) step(stops?.find((stop) => stop >= next) ?? next);
+		if (direction === -1 && current) {
+			step(stops ? (stops.findLast((stop) => stop < current) ?? 0) : current - 1);
+		}
 	}
 
 	return (
@@ -328,7 +355,13 @@ function ReplayAnalysis({
 					ref={monitor}
 					className="order-1 flex scroll-mt-4 flex-col justify-center bg-(--monitor) px-4 lg:px-0"
 				>
-					<ReplayCube compact replay={replay} cursor={player.position.cursor} />
+					<ReplayCube
+						compact
+						replay={replay}
+						cursor={player.position.cursor}
+						solverMoves={solverMoves}
+						orientation={orientation}
+					/>
 					<MoveTicker player={player} active={active} timeline={timeline} />
 				</div>
 				{children}
@@ -350,6 +383,7 @@ function ReplayAnalysis({
 						replay={replay}
 						previousStage={stages[stageIndex - 1]}
 						nextStage={stages[stageIndex + 1]}
+						onStep={move}
 					/>
 				</div>
 				<div className="order-4 px-4 lg:px-0">

@@ -13,6 +13,21 @@ interface Props {
 	onStep: (direction: number) => void;
 }
 
+const tones: Record<string, string> = {
+	cross: 'border-violet-400/70',
+	eoline: 'border-violet-400/70',
+	eocross: 'border-violet-400/70',
+	fb: 'border-violet-400/70',
+	sb: 'border-(--speed)/60',
+	oll: 'border-yellow-400/65',
+	cmll: 'border-yellow-400/65',
+	zbll: 'border-yellow-400/65',
+	pll: 'border-emerald-400/65',
+	lse_eo: 'border-emerald-400/65',
+	lse_ulur: 'border-teal-400/65',
+	lse_l4e: 'border-emerald-400/65',
+};
+
 const Plot = memo(function Plot({timeline, active}: Pick<Props, 'timeline' | 'active'>) {
 	const id = useId();
 	const {path, scale} = useMemo(() => speedCurve(timeline), [timeline]);
@@ -138,10 +153,7 @@ export default function SpeedGraph({timeline, steps, elapsed, active, onSeek, on
 									{
 										'border-(--speed) text-(--speed)': selected,
 										'border-(--speed)/60': !selected && s.slot,
-										'border-violet-400/70':
-											!selected && s.step_name === 'cross',
-										'border-yellow-400/65': !selected && s.step_name === 'oll',
-										'border-emerald-400/65': !selected && s.step_name === 'pll',
+										[tones[s.step_name] ?? '']: !selected && !s.slot,
 									},
 								)}
 								style={{

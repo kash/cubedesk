@@ -6,7 +6,8 @@ export function stepLabel(
 	crossFace?: string | null,
 ) {
 	const name = STEP_NAME_MAP[step.step_name] ?? step.step_name;
-	const detail = step.step_name === 'cross' ? crossFace : (step.slot ?? step.case_name);
+	const base = ['cross', 'eocross', 'eoline'].includes(step.step_name);
+	const detail = base ? crossFace : (step.slot ?? step.case_name);
 	return detail ? `${name} · ${detail}` : name;
 }
 

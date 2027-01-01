@@ -13,11 +13,11 @@ interface Controls {
 	replay: Replay;
 	previousStage?: Step;
 	nextStage?: Step;
+	onStep: (direction: number) => void;
 }
 
-export function PlaybackControls({player, replay, previousStage, nextStage}: Controls) {
-	const {playing, elapsed, speed, changeSpeed, current, finished, next, step, seek, togglePlay} =
-		player;
+export function PlaybackControls({player, replay, previousStage, nextStage, onStep}: Controls) {
+	const {playing, elapsed, speed, changeSpeed, current, finished, seek, togglePlay} = player;
 	const hasStages = !!(previousStage || nextStage);
 	return (
 		<div className="@container/controls">
@@ -48,7 +48,7 @@ export function PlaybackControls({player, replay, previousStage, nextStage}: Con
 						variant="ghost"
 						size="icon-sm"
 						disabled={!current}
-						onClick={() => step(current - 1)}
+						onClick={() => onStep(-1)}
 					>
 						<CaretLeft weight="bold" />
 					</Button>
@@ -65,7 +65,7 @@ export function PlaybackControls({player, replay, previousStage, nextStage}: Con
 						variant="ghost"
 						size="icon-sm"
 						disabled={finished}
-						onClick={() => step(next)}
+						onClick={() => onStep(1)}
 					>
 						<CaretRight weight="bold" />
 					</Button>

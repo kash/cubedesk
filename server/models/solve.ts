@@ -2,10 +2,14 @@ import {Prisma} from '@/generated/prisma/client';
 import {getPrisma} from '@/server/database';
 import {BULK_SYNC_TX, recordDeletions, withSyncRev} from '@/server/models/sync';
 import {publicUserInclude} from '@/server/models/user_account';
-import {prepareSmartSolve} from '@/server/util/solve/solve_method';
+import {
+	getHistoryMethod,
+	needsMethodHistory,
+	prepareSmartSolve,
+} from '@/server/util/solve/solve_method';
 import {generateId, generateUUID} from '@/shared/code';
 import {sanitizeSolve} from '@/shared/solve';
-import {Solve, SolveInput} from '@/types/solve';
+import {Solve, SolveInput, SolveMethod} from '@/types/solve';
 import uniqid from 'uniqid';
 
 // Conditions identifying non-drill solves; combine with OR
@@ -81,9 +85,13 @@ export function getSolveByShareCode(shareCode: string) {
 			source_solve_id: true,
 			id: true,
 			user_id: true,
+			session_id: true,
+			trainer_name: true,
+			started_at: true,
 			is_smart_cube: true,
 			raw_time: true,
 			smart_turns: true,
+			smart_method: true,
 			smart_turn_count: true,
 			inspection_time: true,
 			user: {
@@ -111,21 +119,23 @@ export function getOwnedSolve(id: string, userId: string) {
 	});
 }
 
-export async function getSmartSolveHistory(id: string, userId: string) {
-	const db = getPrisma();
-	const solve = await db.solve.findUnique({
-		where: {id, user_id: userId, is_smart_cube: true},
-		select: {session_id: true, event_type: true, started_at: true, trainer_name: true},
-	});
-	if (!solve?.started_at || !solve.session_id) return [];
+const METHOD_HISTORY_SIZE = 50;
 
-	return db.solve.findMany({
+type SessionSolve = Pick<
+	Prisma.SolveGetPayload<object>,
+	'user_id' | 'session_id' | 'event_type' | 'trainer_name' | 'started_at'
+>;
+
+function findSessionSmartSolves(solve: SessionSolve, direction: 'lt' | 'gt', take: number) {
+	if (!solve.started_at || !solve.session_id) return [];
+
+	return getPrisma().solve.findMany({
 		where: {
-			user_id: userId,
+			user_id: solve.user_id,
 			session_id: solve.session_id,
 			event_type: solve.event_type,
 			trainer_name: solve.trainer_name,
-			started_at: {lt: solve.started_at},
+			started_at: {[direction]: solve.started_at},
 			is_smart_cube: true,
 			smart_turns: {not: null},
 			dnf: false,
@@ -135,12 +145,54 @@ export async function getSmartSolveHistory(id: string, userId: string) {
 			event_type: true,
 			is_smart_cube: true,
 			smart_turns: true,
+			smart_method: true,
 			source_solve_id: true,
 			time: true,
 		},
-		orderBy: {started_at: 'desc'},
-		take: 50,
+		orderBy: {started_at: direction === 'lt' ? 'desc' : 'asc'},
+		take,
 	});
+}
+
+type SessionSmartSolves = Awaited<ReturnType<typeof findSessionSmartSolves>>;
+
+async function getSessionMethod(solve: SessionSolve, earlier?: SessionSmartSolves) {
+	const before = earlier ?? (await findSessionSmartSolves(solve, 'lt', METHOD_HISTORY_SIZE));
+	const missing = METHOD_HISTORY_SIZE - before.length;
+	const after = missing > 0 ? await findSessionSmartSolves(solve, 'gt', missing) : [];
+	return getHistoryMethod([...before, ...after]);
+}
+
+export async function getUsualSolveMethod(
+	solve: SessionSolve & Parameters<typeof needsMethodHistory>[0],
+) {
+	return needsMethodHistory(solve) ? getSessionMethod(solve) : null;
+}
+
+export async function getSmartSolveHistory(id: string, userId: string) {
+	const solve = await getPrisma().solve.findUnique({
+		where: {id, user_id: userId, is_smart_cube: true},
+		select: {
+			user_id: true,
+			session_id: true,
+			event_type: true,
+			started_at: true,
+			trainer_name: true,
+			smart_method: true,
+		},
+	});
+	if (!solve) return {solves: [], usual: null};
+
+	const solves = await findSessionSmartSolves(solve, 'lt', METHOD_HISTORY_SIZE);
+	return {solves, usual: solve.smart_method ?? (await getSessionMethod(solve, solves))};
+}
+
+export async function setSolveMethod(id: string, userId: string, method: SolveMethod) {
+	const {count} = await getPrisma().solve.updateMany({
+		where: {id, user_id: userId, is_smart_cube: true},
+		data: {smart_method: method},
+	});
+	return count > 0;
 }
 
 export async function shareSolve(id: string, userId: string) {

@@ -3,10 +3,11 @@ import ReplayCube from '@/components/solve-info/replay/ReplayCube';
 import {Button} from '@/components/ui/button';
 import {NativeSelect} from '@/components/ui/native-select';
 import {Slider} from '@/components/ui/slider';
+import {SolverMove} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {getTimeString} from '@/util/time';
 import {ArrowCounterClockwise, Pause, Play, SkipBack, SkipForward} from 'phosphor-react';
-import React, {memo, useEffect, useRef} from 'react';
+import React, {memo, useEffect, useMemo, useRef} from 'react';
 import {usePlayback} from './usePlayback';
 
 const TurnMarkers = memo(function TurnMarkers({replay}: {replay: Replay}) {
@@ -25,10 +26,12 @@ const TurnMarkers = memo(function TurnMarkers({replay}: {replay: Replay}) {
 });
 
 const MoveList = memo(function MoveList({
+	moves,
 	turns,
 	current,
 	onStep,
 }: {
+	moves: SolverMove[];
 	turns: Replay['turns'];
 	current: number;
 	onStep: (index: number) => void;
@@ -52,11 +55,11 @@ const MoveList = memo(function MoveList({
 			ref={list}
 			className="bg-button/50 relative grid max-h-[120px] grid-cols-[repeat(auto-fill,minmax(2rem,1fr))] gap-1 overflow-y-auto rounded-lg p-2"
 		>
-			{turns.map(({turn, completedAt}, i) => (
+			{moves.map(({turn, end}, i) => (
 				<button
 					key={i}
 					type="button"
-					title={getTimeString(completedAt / 1000, 3)}
+					title={getTimeString(turns[end - 1].completedAt / 1000, 3)}
 					aria-label={`Turn ${i + 1}: ${turn}`}
 					aria-current={current === i + 1 ? 'step' : undefined}
 					className={cn(
@@ -67,7 +70,7 @@ const MoveList = memo(function MoveList({
 							'text-text/55': current > i + 1,
 						},
 					)}
-					onClick={() => onStep(i + 1)}
+					onClick={() => onStep(end)}
 				>
 					{turn}
 				</button>
@@ -76,7 +79,13 @@ const MoveList = memo(function MoveList({
 	);
 });
 
-export default function SolveReplay({replay}: {replay: Replay}) {
+interface Props {
+	replay: Replay;
+	solverMoves?: SolverMove[] | null;
+	orientation?: string | null;
+}
+
+export default function SolveReplay({replay, solverMoves, orientation}: Props) {
 	const {turns, duration} = replay;
 	const {
 		position,
@@ -92,16 +101,31 @@ export default function SolveReplay({replay}: {replay: Replay}) {
 		changeSpeed,
 		pause,
 	} = usePlayback(replay);
+	const moves = useMemo(
+		() => (solverMoves?.length ? solverMoves : turns.map(({turn}, i) => ({turn, end: i + 1}))),
+		[solverMoves, turns],
+	);
+	const done = moves.findLastIndex(({end}) => end <= current) + 1;
+
+	function move(direction: number) {
+		if (direction === 1 && !finished) step(moves.find(({end}) => end >= next)?.end ?? next);
+		if (direction === -1 && current) step(moves.findLast(({end}) => end < current)?.end ?? 0);
+	}
 
 	return (
 		<div className="text-text @container w-full" role="group" aria-label="Solve replay">
 			<div className="grid items-center gap-5 @2xl:grid-cols-[16rem_1fr] @2xl:gap-10">
-				<ReplayCube replay={replay} cursor={position.cursor} />
+				<ReplayCube
+					replay={replay}
+					cursor={position.cursor}
+					solverMoves={solverMoves}
+					orientation={orientation}
+				/>
 				<div className="flex min-w-0 flex-col gap-4">
 					<div>
 						<div className="flex items-baseline justify-between text-sm font-medium tabular-nums">
 							<span>
-								Turn {current} of {turns.length}
+								Turn {done} of {moves.length}
 							</span>
 							<span>
 								{getTimeString(elapsed / 1000, 2)}
@@ -121,8 +145,7 @@ export default function SolveReplay({replay}: {replay: Replay}) {
 								onKeyDown={(event) => {
 									if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
 										event.preventDefault();
-										if (event.key === 'ArrowLeft' && current) step(current - 1);
-										if (event.key === 'ArrowRight' && !finished) step(next);
+										move(event.key === 'ArrowLeft' ? -1 : 1);
 									}
 								}}
 								onPointerDown={pause}
@@ -148,7 +171,7 @@ export default function SolveReplay({replay}: {replay: Replay}) {
 									title="Previous turn"
 									aria-label="Previous turn"
 									disabled={!current}
-									onClick={() => step(current - 1)}
+									onClick={() => move(-1)}
 								>
 									<SkipBack weight="fill" />
 								</Button>
@@ -166,7 +189,7 @@ export default function SolveReplay({replay}: {replay: Replay}) {
 									title="Next turn"
 									aria-label="Next turn"
 									disabled={finished}
-									onClick={() => step(next)}
+									onClick={() => move(1)}
 								>
 									<SkipForward weight="fill" />
 								</Button>
@@ -187,7 +210,7 @@ export default function SolveReplay({replay}: {replay: Replay}) {
 							</div>
 						</div>
 					</div>
-					<MoveList turns={turns} current={current} onStep={step} />
+					<MoveList moves={moves} turns={turns} current={done} onStep={step} />
 				</div>
 			</div>
 		</div>

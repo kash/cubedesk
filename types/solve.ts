@@ -91,12 +91,23 @@ export interface SolveAnalysis extends Pick<
 	solve_method_steps?: SolveStepSummary[];
 }
 
+export type SolveMethod = 'cfop' | 'roux' | 'zz';
+
+export interface SolverMove {
+	turn: string;
+	end: number;
+}
+
 export interface SmartSolveStats {
 	turn_count: number;
 	quarter_turn_count: number;
 	duration: number;
 	tps: number;
 	cross_face: string | null;
+	method?: SolveMethod | null;
+	methods?: SolveMethod[] | null;
+	orientation?: string | null;
+	moves?: SolverMove[] | null;
 	recognition_time: number | null;
 	execution_time: number | null;
 	pause_count: number;
@@ -115,10 +126,12 @@ export interface SolveStepSummary {
 	recognition_time: number;
 	oll_case_key: string | null;
 	pll_case_key: string | null;
+	case_key?: string | null;
 	case_name: string | null;
 	parent_name: string | null;
 	step_name: string;
 	slot: string | null;
+	block?: string | null;
 	skipped: boolean;
 }
 

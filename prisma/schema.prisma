@@ -365,6 +365,12 @@ enum SmartTimingSource {
   mixed
 }
 
+enum SolveMethod {
+  cfop
+  roux
+  zz
+}
+
 model Solve {
   id                   String             @id @default(uuid())
   user_id              String
@@ -387,6 +393,7 @@ model Solve {
   smart_turns          String?
   smart_turn_count     Int?
   smart_timing_source  SmartTimingSource?
+  smart_method         SolveMethod?
   smart_device_id      String?
   match_id             String?
   match_participant_id String?

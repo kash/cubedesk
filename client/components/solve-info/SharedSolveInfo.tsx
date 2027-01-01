@@ -25,7 +25,21 @@ export default function SharedSolveInfo({solve, user, analysis}: Props) {
 	const smartSolve = analysis && {...analysis, time: solve.time};
 	const replay = useReplay(solve.event_type, solve.scramble, analysis?.smart_turns);
 	const sections = [
-		...(replay ? [{id: 'replay', title: 'Replay', body: <SolveReplay replay={replay} />}] : []),
+		...(replay
+			? [
+					{
+						id: 'replay',
+						title: 'Replay',
+						body: (
+							<SolveReplay
+								replay={replay}
+								solverMoves={analysis?.smart_stats?.moves}
+								orientation={analysis?.smart_stats?.orientation}
+							/>
+						),
+					},
+				]
+			: []),
 		{id: 'scramble', title: 'Scramble', body: <ScrambleInfo solve={solve} fullPage />},
 		...(smartSolve
 			? [
