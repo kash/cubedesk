@@ -1,12 +1,20 @@
 import type {Solve} from '@/generated/prisma/client';
-import type {SmartSolveStats, SolveMethodStep, SolveStepSummary} from '@/types/solve';
+import type {
+	SmartSolveStats,
+	SolveMethod,
+	SolveMethodStep,
+	SolverMove,
+	SolveStepSummary,
+} from '@/types/solve';
 import {logger} from '@/server/services/logger';
 import {
 	getLastLayerCaseName,
 	getOllCaseKey,
 	getPllCaseKey,
+	getZbllCaseKey,
 	matchesLastLayerSolution,
 } from '@/server/util/solve/ll_states';
+import {findRouxSolve} from '@/server/util/solve/roux';
 import {
 	applyFaceTurn,
 	BASE_LAYOUTS,
@@ -17,6 +25,7 @@ import {
 	parseFaceTurn,
 	SOLVED_STATE,
 } from '@/server/util/solve/turns';
+import {findZZSolve} from '@/server/util/solve/zz';
 import {
 	decodeSmartTurns,
 	encodeSmartTurns,
@@ -26,9 +35,7 @@ import {
 import {isTwo, processSmartTurns, reverseScramble} from '@/util/smart_scramble';
 
 const SLOT_STEPS = ['f2l_1', 'f2l_2', 'f2l_3', 'f2l_4'] as const;
-const LEAF_STEPS = ['cross', ...SLOT_STEPS, 'oll', 'pll'] as const;
-
-export type SolveStepName = 'cross' | 'f2l' | 'oll' | 'pll' | (typeof SLOT_STEPS)[number];
+const METHOD_HISTORY_SHARE = 0.5;
 
 export interface SolveStepData {
 	index: number;
@@ -45,20 +52,29 @@ export interface SolveStepData {
 	endTurnIndex: number;
 	time: number;
 	slot: string | null;
+	block: string | null;
 	ollCaseKey?: string;
 	pllCaseKey?: string;
+	caseKey?: string;
 }
 
 export interface SolveStepAnalysis {
+	method: SolveMethod;
+	shapes: SolveMethod[];
+	settled: boolean;
 	crossFace: string;
-	steps: Record<SolveStepName, SolveStepData>;
+	orientation: string | null;
+	moves: SolverMove[] | null;
+	steps: Record<string, SolveStepData>;
 }
 
 interface StepExtras {
 	skipped?: boolean;
 	slot?: string;
+	block?: string;
 	ollCaseKey?: string;
 	pllCaseKey?: string;
+	caseKey?: string;
 }
 
 function countQuarterTurns(turns: string[]) {
@@ -242,11 +258,34 @@ export function getAlgorithmCaseStates(key: string, recording: string) {
 	return [];
 }
 
-export function analyzeSolveSteps(turns: RecordedSmartTurn[]): SolveStepAnalysis | null {
+export function analyzeSolveSteps(
+	turns: RecordedSmartTurn[],
+	usual: SolveMethod | null = null,
+	chosen: SolveMethod | null = null,
+): SolveStepAnalysis | null {
 	const solve = reconstructSolve(turns);
 	if (!solve) return null;
-	const {states, layout, cross, f2l, oll, pll} = solve;
-	const slots = getSlotEnds(states, layout, cross, f2l);
+	const {states, faceTurns, layout, cross, f2l, oll, pll} = solve;
+	const roux = findRouxSolve(
+		states,
+		faceTurns,
+		turns.map(({completedAt}) => completedAt),
+	);
+	const blocksFirst = !roux.lineHeld;
+	const rouxSettled = blocksFirst && roux.corners < Math.min(f2l, roux.finalRun);
+	const zz = rouxSettled ? null : findZZSolve(states, layout, f2l);
+	const shapes: SolveMethod[] = [];
+	if (blocksFirst) shapes.push('roux');
+	if (zz) shapes.push('zz');
+	const picked = chosen === 'cfop' || (chosen && shapes.includes(chosen)) ? chosen : null;
+	const method: SolveMethod =
+		picked ??
+		(rouxSettled || (blocksFirst && usual === 'roux')
+			? 'roux'
+			: zz && usual === 'zz'
+				? 'zz'
+				: 'cfop');
+	const notation = method === 'roux' ? roux.notation() : null;
 
 	function step(
 		index: number,
@@ -256,7 +295,12 @@ export function analyzeSolveSteps(turns: RecordedSmartTurn[]): SolveStepAnalysis
 		extras: StepExtras = {},
 	): SolveStepData {
 		const moves = turns.slice(from, to).map(({turn}) => turn);
-		const displayed = processSmartTurns(moves, true);
+		const displayed = processSmartTurns(
+			notation
+				? notation.moves.filter(({end}) => end > from && end <= to).map(({turn}) => turn)
+				: moves,
+			true,
+		);
 		const startedAt = turns[Math.max(from - 1, 0)].completedAt;
 		const timeMs = moves.length ? turns[to - 1].completedAt - startedAt : 0;
 		const recognitionMs = moves.length ? turns[from].completedAt - startedAt : 0;
@@ -277,21 +321,64 @@ export function analyzeSolveSteps(turns: RecordedSmartTurn[]): SolveStepAnalysis
 			endTurnIndex: to - 1,
 			time,
 			slot: extras.slot ?? null,
+			block: extras.block ?? null,
 			ollCaseKey: extras.ollCaseKey,
 			pllCaseKey: extras.pllCaseKey,
+			caseKey: extras.caseKey,
 		};
 	}
 
+	const analysis = {
+		method,
+		shapes,
+		settled: !!picked || rouxSettled || !shapes.length,
+		crossFace: FACES[layout.base],
+		orientation: notation?.orientation ?? null,
+		moves: notation?.moves ?? null,
+	};
+
+	if (method === 'roux') {
+		const {firstBlock, blocks, corners, sliceEdges, sideEdges, bottomFace} = roux;
+		return {
+			...analysis,
+			crossFace: bottomFace,
+			steps: {
+				fb: step(0, null, 0, firstBlock, {block: roux.leftFace + bottomFace}),
+				sb: step(1, null, firstBlock, blocks, {block: roux.rightFace + bottomFace}),
+				cmll: step(2, null, blocks, corners, {caseKey: roux.cmllKey}),
+				lse: step(3, null, corners, turns.length),
+				lse_eo: step(0, 'lse', corners, sliceEdges),
+				lse_ulur: step(1, 'lse', sliceEdges, sideEdges),
+				lse_l4e: step(2, 'lse', sideEdges, turns.length),
+			},
+		};
+	}
+
+	const start = method === 'zz' ? zz!.start : cross;
+	const slots = method === 'zz' ? zz!.slots : getSlotEnds(states, layout, cross, f2l);
 	const slotStep = (i: number) =>
-		step(i, 'f2l', i ? slots[i - 1].end : cross, slots[i].end, {slot: slots[i].name});
+		step(i, 'f2l', i ? slots[i - 1].end : start, slots[i].end, {slot: slots[i].name});
+	const lastLayer: Record<string, SolveStepData> =
+		method === 'zz' && pll.skipped && oll.to > f2l
+			? {
+					zbll: step(2, null, f2l, turns.length, {
+						caseKey: getZbllCaseKey(states[f2l], layout),
+					}),
+				}
+			: {
+					oll: step(2, null, oll.from, oll.to, {ollCaseKey: oll.key}),
+					pll: step(3, null, pll.from, pll.to, {
+						skipped: pll.skipped,
+						pllCaseKey: pll.key,
+					}),
+				};
 
 	return {
-		crossFace: FACES[layout.base],
+		...analysis,
 		steps: {
-			cross: step(0, null, 0, cross),
-			f2l: step(1, null, cross, f2l),
-			oll: step(2, null, oll.from, oll.to, {ollCaseKey: oll.key}),
-			pll: step(3, null, pll.from, pll.to, {skipped: pll.skipped, pllCaseKey: pll.key}),
+			[method === 'zz' ? zz!.variant : 'cross']: step(0, null, 0, start),
+			f2l: step(1, null, start, f2l),
+			...lastLayer,
 			f2l_1: slotStep(0),
 			f2l_2: slotStep(1),
 			f2l_3: slotStep(2),
@@ -305,7 +392,10 @@ export function getSmartTurnStats(
 	analysis: SolveStepAnalysis | null = null,
 ): SmartSolveStats {
 	const moves = turns.map(({turn}) => turn);
-	const turnCount = processSmartTurns(moves, true).length;
+	const turnCount = processSmartTurns(
+		analysis?.moves?.map(({turn}) => turn) ?? moves,
+		true,
+	).length;
 	const durationMs = turns.length
 		? turns[turns.length - 1].completedAt - turns[0].completedAt
 		: 0;
@@ -322,7 +412,11 @@ export function getSmartTurnStats(
 		longestPauseMs = Math.max(longestPauseMs, gap);
 	}
 
-	const leafSteps = analysis ? LEAF_STEPS.map((name) => analysis.steps[name]) : null;
+	const steps = analysis ? Object.entries(analysis.steps) : null;
+	const leafSteps =
+		steps
+			?.filter(([name]) => !steps.some(([, step]) => step.parentName === name))
+			.map(([, step]) => step) ?? null;
 	const sumSeconds = (pick: (step: SolveStepData) => number) =>
 		leafSteps
 			? Math.round(leafSteps.reduce((sum, step) => sum + pick(step), 0) * 1000) / 1000
@@ -334,6 +428,10 @@ export function getSmartTurnStats(
 		duration: durationMs / 1000,
 		tps: durationMs > 0 ? Math.floor((turnCount / (durationMs / 1000)) * 100) / 100 : 0,
 		cross_face: analysis?.crossFace ?? null,
+		method: analysis?.method ?? null,
+		methods: analysis ? ['cfop', ...analysis.shapes] : null,
+		orientation: analysis?.orientation ?? null,
+		moves: analysis?.moves ?? null,
 		recognition_time: sumSeconds((step) => step.recognitionTime),
 		execution_time: sumSeconds((step) => step.executionTime),
 		pause_count: pauseCount,
@@ -344,7 +442,7 @@ export function getSmartTurnStats(
 	};
 }
 
-// Step detection is CFOP, so other smart cube puzzles only get their full solution
+// Step detection covers 3x3 methods, so other smart cube puzzles only get their full solution
 function hasSolveSteps(eventType: string | null | undefined) {
 	return eventType === '333';
 }
@@ -361,8 +459,10 @@ function stepSummary(name: string, step: SolveStepData): SolveStepSummary {
 		recognition_time: step.recognitionTime,
 		oll_case_key: step.ollCaseKey || null,
 		pll_case_key: step.pllCaseKey || null,
-		case_name: getLastLayerCaseName(step.ollCaseKey ?? step.pllCaseKey),
+		case_key: step.caseKey || null,
+		case_name: getLastLayerCaseName(step.ollCaseKey ?? step.pllCaseKey ?? step.caseKey),
 		slot: step.slot,
+		block: step.block,
 		skipped: step.skipped,
 		step_name: name,
 	};
@@ -370,20 +470,21 @@ function stepSummary(name: string, step: SolveStepData): SolveStepSummary {
 
 type SmartRecording = Pick<
 	Solve,
-	'event_type' | 'is_smart_cube' | 'smart_turns' | 'source_solve_id'
+	'event_type' | 'is_smart_cube' | 'smart_turns' | 'smart_method' | 'source_solve_id'
 >;
 
-function analyzeRecording(solve: SmartRecording) {
+function analyzeRecording(solve: SmartRecording, usual: SolveMethod | null = null) {
 	if (!solve.is_smart_cube || !solve.smart_turns) return null;
 
 	try {
 		const turns = decodeSmartTurns(solve.smart_turns);
 		const analysis =
 			!solve.source_solve_id && hasSolveSteps(solve.event_type)
-				? analyzeSolveSteps(turns)
+				? analyzeSolveSteps(turns, usual, solve.smart_method)
 				: null;
 		return {
 			turns,
+			analysis,
 			steps: Object.entries(analysis?.steps ?? {}),
 			stats: getSmartTurnStats(turns, analysis),
 		};
@@ -392,12 +493,27 @@ function analyzeRecording(solve: SmartRecording) {
 	}
 }
 
-export function getSmartAverages(solves: (SmartRecording & {time: number | null})[]) {
+export function needsMethodHistory(solve: SmartRecording) {
+	return analyzeRecording(solve)?.analysis?.settled === false;
+}
+
+export function getHistoryMethod(history: SmartRecording[]): SolveMethod | null {
+	const analyzed = history.flatMap((solve) => analyzeRecording(solve)?.analysis ?? []);
+	const share = (method: SolveMethod) =>
+		analyzed.filter(({shapes}) => shapes.includes(method)).length / (analyzed.length || 1);
+	const method = share('roux') >= share('zz') ? 'roux' : 'zz';
+	return share(method) >= METHOD_HISTORY_SHARE ? method : null;
+}
+
+export function getSmartAverages(
+	solves: (SmartRecording & {time: number | null})[],
+	usual: SolveMethod | null = null,
+) {
 	const steps = new Map<string, {total: number; count: number}>();
 	let total = 0;
 	let count = 0;
 	for (const solve of solves) {
-		const recording = analyzeRecording(solve);
+		const recording = analyzeRecording(solve, usual);
 		if (!recording || !solve.time) continue;
 		total += solve.time;
 		count++;
@@ -420,8 +536,9 @@ export function getSmartAverages(solves: (SmartRecording & {time: number | null}
 
 export function getSharedSolveAnalysis(
 	solve: SmartRecording & Pick<Solve, 'smart_turn_count' | 'raw_time' | 'inspection_time'>,
+	usual: SolveMethod | null = null,
 ) {
-	const recording = analyzeRecording(solve);
+	const recording = analyzeRecording(solve, usual);
 	if (!recording) return null;
 	const {turns, steps, stats} = recording;
 	return {
@@ -436,13 +553,16 @@ export function getSharedSolveAnalysis(
 }
 
 // Steps are derived on read rather than stored, since they're fully determined by the recorded turns
-export function getOwnedSolveAnalysis(solve: SmartRecording & Pick<Solve, 'id' | 'created_at'>) {
-	const recording = analyzeRecording(solve);
+export function getOwnedSolveAnalysis(
+	solve: SmartRecording & Pick<Solve, 'id' | 'created_at'>,
+	usual: SolveMethod | null = null,
+) {
+	const recording = analyzeRecording(solve, usual);
 	const steps: SolveMethodStep[] = (recording?.steps ?? []).map(([name, step]) => ({
 		id: `${solve.id}:${name}`,
 		solve_id: solve.id,
 		...stepSummary(name, step),
-		method_name: 'cfop',
+		method_name: recording?.analysis?.method ?? 'cfop',
 		step_index: step.index,
 		created_at: solve.created_at,
 	}));
@@ -473,6 +593,7 @@ export function prepareSmartSolve<
 function getAlgorithmCases(turns: RecordedSmartTurn[]) {
 	const solve = reconstructSolve(turns);
 	if (!solve) throw new Error('Smart cube turns do not form a solve');
+	if (analyzeSolveSteps(turns)?.method === 'roux') return [];
 
 	const cases = [...getAlgorithmStepCases(solve, 'oll'), ...getAlgorithmStepCases(solve, 'pll')];
 	return cases.flatMap(({key, from, to}) => {

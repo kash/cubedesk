@@ -1,6 +1,6 @@
 export const FACES = 'URFDLB';
 
-type Vector = [number, number, number];
+export type Vector = [number, number, number];
 
 export interface FaceTurn {
 	face: number;
@@ -91,6 +91,12 @@ for (let face = 0; face < 6; face += 1) {
 
 export const SOLVED_STATE: readonly number[] = STICKER_FACE;
 
+export function selectStickers(test: (position: Vector, normal: Vector) => boolean) {
+	return POSITIONS.flatMap((position, index) =>
+		test(position, NORMALS[STICKER_FACE[index]]) ? [index] : [],
+	);
+}
+
 function layerTurn(axisFace: number, layers: number[]) {
 	const axis = NORMALS[axisFace];
 	return POSITIONS.map((position, index) => {
@@ -131,8 +137,18 @@ function quartersOf(suffix: string) {
 	return suffix === "'" ? 3 : 1;
 }
 
-function oppositeFace(face: number) {
+export function oppositeFace(face: number) {
 	return NORMALS.findIndex((normal) => dot(normal, NORMALS[face]) === -1);
+}
+
+export const CUBE_ROTATIONS: number[][] = [POSITIONS.map((_, index) => index)];
+for (const rotation of CUBE_ROTATIONS) {
+	for (const name of Object.keys(ROTATIONS)) {
+		const next = rotation.map((to) => TURNS[name][0][to]);
+		if (!CUBE_ROTATIONS.some((known) => known.every((to, index) => to === next[index]))) {
+			CUBE_ROTATIONS.push(next);
+		}
+	}
 }
 
 export function parseFaceTurn(turn: string): FaceTurn | null {
@@ -203,7 +219,7 @@ function piecesWith(count: number) {
 	return [...pieces.values()].filter((stickers) => stickers.length === count);
 }
 
-const EDGES = piecesWith(2);
+export const EDGES = piecesWith(2);
 const CORNERS = piecesWith(3);
 const CANONICAL_LAST_LAYER = POSITIONS.flatMap((position, index) =>
 	position[1] === 1 ? [index] : [],

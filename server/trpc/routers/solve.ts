@@ -1,6 +1,6 @@
 import type {PrismaClient} from '@/generated/prisma/client';
 import type {SolveInput} from '@/types/solve';
-import {SmartTimingSource} from '@/generated/prisma/enums';
+import {SmartTimingSource, SolveMethod} from '@/generated/prisma/enums';
 import {writeMatchSolve} from '@/server/match/update/solve';
 import {practiceChange, syncPracticeChange} from '@/server/models/practice';
 import {
@@ -10,7 +10,9 @@ import {
 	getOwnedSolve,
 	getSmartSolveHistory,
 	getSolveByShareCode,
+	getUsualSolveMethod,
 	miniSolveSelect,
+	setSolveMethod,
 	shareSolve,
 	updateSolve,
 } from '@/server/models/solve';
@@ -175,15 +177,24 @@ export const solveRouter = router({
 
 		return {
 			...serializeSolveTimestamps(solve),
-			...getOwnedSolveAnalysis(solve),
+			...getOwnedSolveAnalysis(solve, await getUsualSolveMethod(solve)),
 		};
 	}),
 
 	smartAverages: protectedProcedure
 		.input(z.object({id: z.string()}))
-		.query(async ({ctx, input}) =>
-			getSmartAverages(await getSmartSolveHistory(input.id, ctx.user.id)),
-		),
+		.query(async ({ctx, input}) => {
+			const {solves, usual} = await getSmartSolveHistory(input.id, ctx.user.id);
+			return getSmartAverages(solves, usual);
+		}),
+
+	setMethod: protectedProcedure
+		.input(z.object({id: z.string(), method: z.enum(SolveMethod)}))
+		.mutation(async ({ctx, input}) => {
+			if (!(await setSolveMethod(input.id, ctx.user.id, input.method))) {
+				throw new TRPCError({code: 'NOT_FOUND'});
+			}
+		}),
 
 	gyro: protectedProcedure
 		.input(z.object({id: z.string()}))
@@ -225,7 +236,7 @@ export const solveRouter = router({
 				plus_two: solve.plus_two,
 				ended_at: solve.ended_at === null ? null : Number(solve.ended_at),
 				user: solve.user,
-				analysis: getSharedSolveAnalysis(solve),
+				analysis: getSharedSolveAnalysis(solve, await getUsualSolveMethod(solve)),
 			};
 		}),
 

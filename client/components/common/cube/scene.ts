@@ -24,6 +24,15 @@ const faces = {
 	L: {normal: new Vector3(-1, 0, 0), color: '#ff772c'},
 };
 
+const LAYERS: Record<string, {face: keyof typeof faces; from: number; to: number}> = {
+	M: {face: 'L', from: 0, to: 0},
+	E: {face: 'D', from: 0, to: 0},
+	S: {face: 'F', from: 0, to: 0},
+	x: {face: 'R', from: -Infinity, to: Infinity},
+	y: {face: 'U', from: -Infinity, to: Infinity},
+	z: {face: 'F', from: -Infinity, to: Infinity},
+};
+
 function studioMaterial(color: string, body = false) {
 	return new ShaderMaterial({
 		uniforms: {pigment: {value: new Color(color)}, body: {value: body}},
@@ -91,13 +100,22 @@ export function createCubeScene(canvas: HTMLCanvasElement, turns: string[], size
 		normal,
 		material: studioMaterial(color),
 	}));
-	const moves = turns.map((token) => ({
-		axis: faces[token[0] as keyof typeof faces].normal,
-		angle: ((token.endsWith('2') ? -2 : token.endsWith("'") ? 1 : -1) * Math.PI) / 2,
-	}));
+	const outer = (size - 1) / 2;
+	const moves = turns.map((token) => {
+		const face = token[0].toUpperCase() as keyof typeof faces;
+		const layers = LAYERS[token[0]] ?? {
+			face,
+			from: token[0] === face ? outer : outer - 1,
+			to: outer,
+		};
+		return {
+			...layers,
+			axis: faces[layers.face].normal,
+			angle: ((token.endsWith('2') ? -2 : token.endsWith("'") ? 1 : -1) * Math.PI) / 2,
+		};
+	});
 	const pieces: {home: Vector3; piece: Mesh; states: Quaternion[]}[] = [];
 	const zAxis = faces.F.normal;
-	const outer = (size - 1) / 2;
 	for (let i = 0; i < size ** 3; i++) {
 		const home = new Vector3(
 			(i % size) - outer,
@@ -117,9 +135,10 @@ export function createCubeScene(canvas: HTMLCanvasElement, turns: string[], size
 
 		const states = [new Quaternion()];
 		const position = home.clone();
-		for (const {axis, angle} of moves) {
+		for (const {axis, angle, from, to} of moves) {
 			const previous = states[states.length - 1];
-			if (axis.dot(position) === outer) {
+			const layer = axis.dot(position);
+			if (layer >= from && layer <= to) {
 				const next = new Quaternion().setFromAxisAngle(axis, angle).multiply(previous);
 				states.push(next);
 				position

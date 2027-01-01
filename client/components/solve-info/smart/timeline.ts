@@ -1,8 +1,19 @@
 import {SMART_PAUSE_MS} from '@/shared/smart_turns';
-import {SolveAnalysis} from '@/types/solve';
+import {SolveAnalysis, SolverMove} from '@/types/solve';
 import {processSmartTurns} from '@/util/smart_scramble';
 import {Replay} from '../replay/replay';
 import {getSolveStepsWithoutParents} from '../util/solution';
+
+const STEP_NAMES: Record<string, string> = {
+	cross: 'Cross',
+	fb: 'FB',
+	sb: 'SB',
+	lse_eo: 'EO',
+	lse_ulur: 'UL/UR',
+	lse_l4e: 'L4E',
+	eoline: 'EOLine',
+	eocross: 'EOCross',
+};
 
 export function getSteps(solve: SolveAnalysis) {
 	let end = 0;
@@ -12,28 +23,29 @@ export function getSteps(solve: SolveAnalysis) {
 		const pair = step.step_name.startsWith('f2l_');
 		const name = pair
 			? 'Pair ' + step.step_name.slice(-1)
-			: step.step_name === 'cross'
-				? 'Cross'
-				: step.step_name.toUpperCase();
+			: (STEP_NAMES[step.step_name] ?? step.step_name.toUpperCase());
 		return {...step, start, end, name};
 	});
 }
 
 export type Step = ReturnType<typeof getSteps>[number];
 
-export function getTimeline({turns, duration}: Replay) {
+export function getTimeline({turns, duration}: Replay, solverMoves?: SolverMove[] | null) {
 	const pauses = turns.flatMap(({completedAt}, i) => {
 		const start = turns[i - 1]?.completedAt ?? 0;
 		const length = completedAt - start;
 		return length >= SMART_PAUSE_MS ? [{start, end: completedAt, length, index: i}] : [];
 	});
 	const pauseTime = pauses.reduce((sum, p) => sum + p.length, 0);
-	const moves = processSmartTurns(turns, true);
+	const sequence = solverMoves?.length
+		? solverMoves
+		: turns.map(({turn}, i) => ({turn, end: i + 1}));
+	const moves = processSmartTurns(sequence, true);
 	const turnEnds: number[] = [];
 	let index = 0;
 	for (const move of moves) {
-		if (turns[index].turn !== move) index++;
-		turnEnds.push(++index);
+		if (sequence[index].turn !== move) index++;
+		turnEnds.push(sequence[index++].end);
 	}
 	const stamps = turnEnds.map((end) => turns[end - 1].completedAt);
 	const tps = duration ? Math.floor((moves.length * 100000) / duration) / 100 : 0;

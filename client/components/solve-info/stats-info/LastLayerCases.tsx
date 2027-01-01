@@ -12,9 +12,9 @@ interface Props {
 export default function LastLayerCases({solve}: Props) {
 	useAlgorithmDb();
 	const cases = solve.solve_method_steps?.flatMap((step) => {
-		const key = step.oll_case_key ?? step.pll_case_key;
+		const key = step.oll_case_key ?? step.pll_case_key ?? step.case_key;
 		const algorithm = key && fetchAlgorithmById(key);
-		return algorithm ? [{title: step.oll_case_key ? 'OLL' : 'PLL', algorithm}] : [];
+		return algorithm ? [{title: step.step_name.toUpperCase(), algorithm}] : [];
 	});
 	if (!cases?.length) return null;
 

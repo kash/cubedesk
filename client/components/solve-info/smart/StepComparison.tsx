@@ -1,9 +1,11 @@
 import AlgoVisual from '@/components/algorithms/AlgoVisual';
 import CopyText from '@/components/common/CopyText';
+import {NativeSelect} from '@/components/ui/native-select';
 import {Skeleton} from '@/components/ui/skeleton';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
 import {fetchAlgorithmById} from '@/db/algorithms/query';
 import {getAlgorithmCasePath} from '@/shared/algorithms/sets';
+import {SolveMethod} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {useAlgorithmDb} from '@/util/hooks/useAlgorithmDb';
 import {Cube} from 'phosphor-react';
@@ -28,6 +30,13 @@ const faces: Record<string, string> = {
 	L: 'Orange',
 };
 
+const methodNames: Record<SolveMethod, string> = {cfop: 'CFOP', roux: 'Roux', zz: 'ZZ'};
+const baseEdges: Record<string, number[]> = {
+	cross: [1, 3, 5, 7],
+	eocross: [1, 3, 5, 7],
+	eoline: [1, 7],
+};
+
 function StepIcon({
 	step,
 	face,
@@ -37,8 +46,9 @@ function StepIcon({
 	face?: string | null;
 	algorithm: AlgorithmWithProgress | null;
 }) {
-	if (step.slot) {
-		const [a, b] = step.slot;
+	const pair = step.slot ?? step.block;
+	if (pair) {
+		const [a, b] = pair;
 		return (
 			<span
 				className="size-4 shrink-0 rounded-[3px]"
@@ -53,7 +63,8 @@ function StepIcon({
 			/>
 		);
 	}
-	if (step.step_name === 'cross')
+	const edges = baseEdges[step.step_name];
+	if (edges)
 		return (
 			<span className="grid size-4 shrink-0 grid-cols-3 gap-px">
 				{Array.from({length: 9}, (_, i) => (
@@ -61,7 +72,8 @@ function StepIcon({
 						key={i}
 						className="bg-tmo-background/25 rounded-[1px]"
 						style={{
-							backgroundColor: i === 4 || i % 2 ? colors[face ?? 'U'] : undefined,
+							backgroundColor:
+								i === 4 || edges.includes(i) ? colors[face ?? 'U'] : undefined,
 						}}
 					/>
 				))}
@@ -85,6 +97,9 @@ interface Props {
 	steps: Step[];
 	active?: Step;
 	face?: string | null;
+	method?: SolveMethod | null;
+	methods?: SolveMethod[] | null;
+	onMethodChange?: (method: SolveMethod) => void;
 	solution?: string;
 	loadingSteps: boolean;
 	onSeek: (ms: number) => void;
@@ -129,6 +144,9 @@ export default memo(function StepComparison({
 	steps,
 	active,
 	face,
+	method,
+	methods,
+	onMethodChange,
 	solution,
 	loadingSteps,
 	onSeek,
@@ -151,9 +169,38 @@ export default memo(function StepComparison({
 	return (
 		<section className="@container/table min-w-0">
 			<div className="flex min-h-[calc(49px-var(--trim))] flex-wrap items-center gap-3 py-2">
-				<h3 className="mr-auto mb-0 text-lg font-semibold tracking-tight">
-					{showSteps ? 'Step comparison' : 'Solution'}
-				</h3>
+				<div className="mr-auto flex items-center gap-2.5">
+					<h3 className="mb-0 text-lg font-semibold tracking-tight">
+						{showSteps ? 'Step comparison' : 'Solution'}
+					</h3>
+					{steps.length > 0 && method && onMethodChange && (methods?.length ?? 0) > 1 ? (
+						<div className="w-[86px]">
+							<NativeSelect
+								aria-label="Solving method"
+								className="border-tmo-background/15 hover:bg-tmo-background/5 h-7 bg-transparent py-0 pr-8 pl-2 text-[13px] shadow-none"
+								value={method}
+								onChange={(e) => {
+									const picked = methods?.find(
+										(option) => option === e.target.value,
+									);
+									if (picked) onMethodChange(picked);
+								}}
+							>
+								{methods?.map((option) => (
+									<option key={option} value={option}>
+										{methodNames[option]}
+									</option>
+								))}
+							</NativeSelect>
+						</div>
+					) : (
+						steps.length > 0 &&
+						method &&
+						method !== 'cfop' && (
+							<span className="text-[13px] opacity-70">{methodNames[method]}</span>
+						)
+					)}
+				</div>
 				{showSteps && (
 					<div className="order-last flex items-center gap-3 text-[13px] @min-[605px]/table:order-none">
 						<span className="flex items-center gap-1.5">
@@ -203,13 +250,20 @@ export default memo(function StepComparison({
 								? null
 								: Number(((s.total_time ?? 0) - ref).toFixed(2));
 						const empty = !s.turn_count;
-						const detail =
-							s.step_name === 'cross'
-								? faces[face ?? '']
-								: s.slot || (s.skipped && s.turn_count ? 'AUF' : s.case_name);
+						const first = s.step_name in baseEdges || s.step_name === 'fb';
 						const disabled = empty || s.end <= s.start;
-						const caseId = s.oll_case_key ?? s.pll_case_key;
+						const caseId = s.oll_case_key ?? s.pll_case_key ?? s.case_key;
 						const algorithm = caseId && !s.skipped ? fetchAlgorithmById(caseId) : null;
+						const caseName =
+							s.case_key && algorithm && /[a-z]/i.test(algorithm.name)
+								? algorithm.name.replace(new RegExp('^' + s.name + '\\s+', 'i'), '')
+								: s.case_name;
+						const detail =
+							s.step_name in baseEdges
+								? faces[face ?? '']
+								: s.block
+									? faces[s.block[0]] + '/' + faces[s.block[1]]
+									: s.slot || (s.skipped && s.turn_count ? 'AUF' : caseName);
 						const label = (
 							<>
 								<StepIcon step={s} face={face} algorithm={algorithm} />
@@ -259,9 +313,7 @@ export default memo(function StepComparison({
 								</span>
 								<span className="order-1 col-span-full flex items-center justify-between gap-1.5 text-[13px] @min-[650px]/table:order-none @min-[650px]/table:col-span-1">
 									<span className="min-w-8 font-mono text-(--recognition)">
-										{empty || s.step_name === 'cross'
-											? '—'
-											: s.recognition_time.toFixed(2)}
+										{empty || first ? '—' : s.recognition_time.toFixed(2)}
 									</span>
 									<span className="bg-tmo-background/10 flex h-2.5 flex-1 overflow-hidden rounded-xs">
 										<span

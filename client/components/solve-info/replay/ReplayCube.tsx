@@ -4,19 +4,24 @@ import Loading from '@/components/common/Loading';
 import ScrambleVisual from '@/components/modules/scramble/ScrambleVisual';
 import {Replay} from '@/components/solve-info/replay/replay';
 import {Button} from '@/components/ui/button';
+import {SolverMove} from '@/types/solve';
 import {cn} from '@/util/cn';
 import {SMART_PUZZLES} from '@/util/smart-cube/puzzle';
 import {ArrowsLeftRight, Cube} from 'phosphor-react';
-import React, {memo, useEffect, useRef, useState} from 'react';
+import React, {memo, useEffect, useMemo, useRef, useState} from 'react';
 
 export default memo(function ReplayCube({
 	replay,
 	cursor,
 	compact,
+	solverMoves,
+	orientation,
 }: {
 	replay: Replay;
 	cursor: number;
 	compact?: boolean;
+	solverMoves?: SolverMove[] | null;
+	orientation?: string | null;
 }) {
 	const canvas = useRef<HTMLCanvasElement>(null);
 	const [motion] = useState(() =>
@@ -26,9 +31,27 @@ export default memo(function ReplayCube({
 	);
 	const [scene, setScene] = useState<ReturnType<typeof createCubeScene>>();
 	const [rotated, setRotated] = useState(false);
-	const {moves, turns, event} = replay;
+	const {turns, event} = replay;
 	const {size} = SMART_PUZZLES[event];
-	const position = moves.length - turns.length + cursor;
+	const setup = replay.moves.length - turns.length;
+	const view = useMemo(() => {
+		if (!solverMoves?.length) return null;
+		const start = replay.moves
+			.slice(0, setup)
+			.concat(orientation?.split(' ').filter(Boolean) ?? []);
+		return {start: start.length, moves: start.concat(solverMoves.map(({turn}) => turn))};
+	}, [replay.moves, setup, solverMoves, orientation]);
+	const moves = view?.moves ?? replay.moves;
+	let position = setup + cursor;
+	if (view && solverMoves) {
+		const next = solverMoves.findIndex(({end}) => end > cursor);
+		const from = solverMoves[next - 1]?.end ?? 0;
+		position =
+			view.start +
+			(next === -1
+				? solverMoves.length
+				: next + Math.max(0, cursor - from) / (solverMoves[next].end - from));
+	}
 
 	useEffect(() => {
 		let cancelled = false;
@@ -59,7 +82,7 @@ export default memo(function ReplayCube({
 			<div className="mx-auto w-full max-w-60 py-4">
 				<ScrambleVisual
 					eventType={event}
-					scramble={moves.slice(0, position).join(' ')}
+					scramble={replay.moves.slice(0, setup + cursor).join(' ')}
 					compact
 				/>
 			</div>

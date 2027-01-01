@@ -4,6 +4,7 @@ import {
 	BASE_LAYOUTS,
 	BaseLayout,
 	FACES,
+	selectStickers,
 	SOLVED_STATE,
 } from '@/server/util/solve/turns';
 import {getPopularSolutions} from '@/shared/algorithms/popular-solutions';
@@ -17,6 +18,12 @@ interface LLCase {
 }
 
 const CANONICAL_LAYOUT = BASE_LAYOUTS[FACES.indexOf('D')];
+const ZBLL_SETS = ['t', 'u', 'l', 'h', 'pi', 's', 'as'] as const;
+const DIAGRAM_CASES: Record<string, {name: string; colors: string}> = Object.assign(
+	{},
+	algorithms['3_cmll'],
+	...ZBLL_SETS.map((set) => algorithms[`3_zbll_${set}`]),
+);
 const CASES: Record<string, LLCase & {name: string}> = {
 	...algorithms['3_oll'],
 	...algorithms['3_pll'],
@@ -24,7 +31,39 @@ const CASES: Record<string, LLCase & {name: string}> = {
 export const LAST_LAYER_CASE_KEYS = Object.keys(CASES);
 
 export function getLastLayerCaseName(key: string | undefined) {
-	return key ? (CASES[key]?.name ?? null) : null;
+	if (!key) return null;
+	const name = (CASES[key] ?? DIAGRAM_CASES[key])?.name ?? null;
+	const set = /^333_zbll-([a-z]+)_/.exec(key)?.[1];
+	if (!set || !name) return name;
+	return (set === 'pi' ? 'Pi' : set.toUpperCase()) + ' ' + name;
+}
+
+const clamp = (value: number) => Math.max(-1, Math.min(1, value));
+const DIAGRAM = [-2, -1, 0, 1, 2].flatMap((z) =>
+	[-2, -1, 0, 1, 2].flatMap((x) =>
+		selectStickers(
+			(position, normal) =>
+				Math.abs(x * z) < 4 &&
+				position[1] === 1 &&
+				position[0] === clamp(x) &&
+				position[2] === clamp(z) &&
+				normal[0] === x - clamp(x) &&
+				normal[2] === z - clamp(z),
+		),
+	),
+);
+const DIAGRAM_CORNERS = [0, 2, 3, 4, 6, 7, 13, 14, 16, 17, 18, 20];
+
+export function getDiagramStates(key: string) {
+	const cells = DIAGRAM_CASES[key].colors.split(',');
+	const corners = DIAGRAM_CORNERS.map((cell) => cells[cell]);
+	const top = corners.find((color) => corners.filter((other) => other === color).length > 2);
+	const state: number[] = new Array(SOLVED_STATE.length).fill(-1);
+	cells.forEach((color, i) => {
+		state[DIAGRAM[i]] =
+			color === top ? CANONICAL_LAYOUT.top : cells.indexOf(color) + FACES.length;
+	});
+	return ['', 'U', 'U2', "U'"].map((turn) => applyAlgorithm(state, turn));
 }
 
 let ollCases: Map<string, string> | null = null;
@@ -67,6 +106,34 @@ function buildCases(cases: Record<string, LLCase>, pattern: CasePattern) {
 	}
 
 	return output;
+}
+
+function zbllPattern(state: readonly number[], layout: BaseLayout) {
+	const colors: number[] = [];
+	return layout.lastLayer
+		.map((index) => {
+			if (state[index] === layout.top) return 'T';
+			if (!colors.includes(state[index])) colors.push(state[index]);
+			return colors.indexOf(state[index]);
+		})
+		.join('');
+}
+
+let zbllCases: Map<string, string> | null = null;
+
+export function getZbllCaseKey(state: readonly number[], layout: BaseLayout) {
+	if (!zbllCases) {
+		zbllCases = new Map();
+		for (const set of ZBLL_SETS) {
+			for (const key of Object.keys(algorithms[`3_zbll_${set}`])) {
+				for (const turned of getDiagramStates(key)) {
+					const pattern = zbllPattern(turned, CANONICAL_LAYOUT);
+					if (!zbllCases.has(pattern)) zbllCases.set(pattern, key);
+				}
+			}
+		}
+	}
+	return zbllCases.get(zbllPattern(state, layout));
 }
 
 export function initLLStates() {
