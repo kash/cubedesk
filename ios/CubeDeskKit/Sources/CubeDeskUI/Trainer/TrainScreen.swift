@@ -7,6 +7,8 @@ struct TrainScreen: View {
 	@State private var path: [AlgorithmPage] = []
 	@State private var practice: PracticeSession?
 	@Environment(AppModel.self) private var model
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+	@Namespace private var indicator
 
 	var body: some View {
 		VStack(spacing: 0) {
@@ -23,8 +25,10 @@ struct TrainScreen: View {
 								switch page {
 								case .set(let set):
 									AlgorithmSetScreen(set: set, create: created, practice: start) { path.append(.study($0)) }
+										.accessibilityHidden(!showsAlgorithms)
 								case .study(let id):
 									TrainerStudy(id: id, practice: start)
+										.accessibilityHidden(!showsAlgorithms)
 								}
 							}
 					}
@@ -33,22 +37,21 @@ struct TrainScreen: View {
 					.accessibilityHidden(!showsAlgorithms)
 				}
 			}
-			Picker("Train section", selection: $showsAlgorithms) {
-				Text("Train").tag(false)
-				Text("Algorithms").tag(true)
+			HStack(spacing: 0) {
+				sectionButton("Train", algorithms: false)
+				sectionButton("Algorithms", algorithms: true)
 			}
-			.pickerStyle(.segmented)
-			.frame(maxWidth: 360)
-			.padding(.horizontal, Spacing.margin)
-			.padding(.vertical, Spacing.m)
+			.animation(reduceMotion ? nil : Motion.snappy, value: showsAlgorithms)
+			.accessibilityElement(children: .contain)
+			.accessibilityLabel("Train section")
 			.frame(maxWidth: .infinity)
 			.background {
 				VStack(spacing: 0) {
 					LinearGradient(colors: [.clear, Palette.canvas], startPoint: .top, endPoint: .bottom)
-						.frame(height: 32)
+						.frame(height: Spacing.l)
 					Palette.canvas
 				}
-				.padding(.top, -36)
+				.padding(.top, -Spacing.l)
 				.ignoresSafeArea(edges: .bottom)
 				.allowsHitTesting(false)
 			}
@@ -58,6 +61,29 @@ struct TrainScreen: View {
 		.task(id: showsAlgorithms) {
 			if showsAlgorithms { await model.environment.trainer.load() }
 		}
+	}
+
+	private func sectionButton(_ title: String, algorithms: Bool) -> some View {
+		let selected = showsAlgorithms == algorithms
+		return Button { showsAlgorithms = algorithms } label: {
+			Text(title)
+				.font(.body.weight(selected ? .semibold : .medium))
+				.foregroundStyle(selected ? Color.white : Palette.secondaryText)
+				.padding(.bottom, 7)
+				.overlay(alignment: .bottom) {
+					if selected {
+						Capsule()
+							.fill(.white)
+							.frame(width: Spacing.xl, height: 3)
+							.matchedGeometryEffect(id: "section", in: indicator)
+					}
+				}
+				.padding(.horizontal, Spacing.l)
+				.frame(minHeight: ControlHeight.compact)
+				.contentShape(.rect)
+		}
+		.buttonStyle(PressFadeStyle())
+		.accessibilityAddTraits(selected ? .isSelected : [])
 	}
 
 	private func created(_ id: String) {
