@@ -7,12 +7,18 @@ struct TrainerDiagram: View {
 	private let rotate: Int
 	private let drawing: TrainerDrawing?
 
-	init(algorithm: TrainerCase, rotate: Int? = nil) {
+	init(algorithm: TrainerCase, rotate: Int? = nil, cornersOnly: Bool = false) {
 		eventType = algorithm.eventType
 		self.rotate = rotate ?? algorithm.rotate
 		drawing = TrainerMoves.cubeSize(for: eventType).map { size in
-			TrainerDrawing(
-				size: size, colors: algorithm.colors, threeD: algorithm.threeD, solution: algorithm.baseSolution,
+			var colors = algorithm.colors
+			if cornersOnly && size == 3 && !algorithm.threeD {
+				for index in [1, 8, 12, 19] where colors.indices.contains(index) {
+					colors[index] = TrainerDrawing.blank
+				}
+			}
+			return TrainerDrawing(
+				size: size, colors: colors, threeD: algorithm.threeD, solution: algorithm.baseSolution,
 				checkPermutation: !algorithm.isCustom && (size == 4 || algorithm.algoType == "PLL")
 			)
 		}

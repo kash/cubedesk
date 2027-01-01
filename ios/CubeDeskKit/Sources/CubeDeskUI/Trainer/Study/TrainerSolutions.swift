@@ -14,6 +14,7 @@ struct TrainerSolutions: View {
 		VStack(alignment: .leading, spacing: Spacing.s) {
 			HStack {
 				Text("Solutions").font(.headline)
+				Text("\(algorithm.solutions.count)").font(.subheadline).foregroundStyle(Palette.secondaryText)
 				Spacer()
 				Button("Add solution", systemImage: "plus") { isAdding = true }
 					.labelStyle(.iconOnly)

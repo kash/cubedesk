@@ -62,7 +62,7 @@ struct TabIcon {
 			for (x, top): (CGFloat, CGFloat) in [(8.4, 14.6), (13, 8.35), (17.6, 11.45)] {
 				line(.init(x: x, y: 17.7), .init(x: x, y: top))
 			}
-		case .trainer:
+		case .train:
 			let tiles = CGMutablePath()
 			for (x, y) in [
 				(11.51, 6.99),
@@ -89,7 +89,7 @@ extension AppTab {
 		case .timer: "Timer"
 		case .play: "1v1"
 		case .stats: "Stats"
-		case .trainer: "Trainer"
+		case .train: "Train"
 		case .settings: "Settings"
 		}
 	}

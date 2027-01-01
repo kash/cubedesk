@@ -8,16 +8,16 @@ struct TrainerStudy: View {
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
 	@Environment(\.dynamicTypeSize) private var typeSize
+	@State private var selectedID: String?
 	@State private var isEditing = false
 	@State private var confirmsDelete = false
-	@State private var history = false
 	@State private var actions = TrainerActions()
 
 	private var store: TrainerStore { model.environment.trainer }
 
 	var body: some View {
 		Group {
-			if let item = store.caseByID(id) {
+			if let item = store.caseByID(selectedID ?? id) {
 				page(item)
 			} else {
 				ContentUnavailableView("Case unavailable", systemImage: "square.dashed")
@@ -29,43 +29,29 @@ struct TrainerStudy: View {
 	}
 
 	private func page(_ item: TrainerCase) -> some View {
-		let filter = SolveFilter.trainer(caseID: id)
-		return GeometryReader { proxy in
+		GeometryReader { proxy in
 			let wide = proxy.size.width >= 580 && !typeSize.isAccessibilitySize
 			let layout = wide
-				? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xxl))
-				: AnyLayout(VStackLayout(spacing: Spacing.xl))
+				? AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.xl))
+				: AnyLayout(VStackLayout(spacing: Spacing.l))
 			ScrollView {
-				layout {
-					overview(item, wide: wide)
-						.frame(maxWidth: wide ? proxy.size.width * 0.37 : .infinity)
-					VStack(spacing: Spacing.xl) {
-						TrainerSolutions(algorithm: item, actions: actions)
-						if item.setups.isEmpty {
-							Button("Add a scramble", systemImage: "plus") { isEditing = true }
-								.buttonStyle(.secondary)
+				VStack(spacing: Spacing.m) {
+					navigation(item)
+					layout {
+						overview(item)
+							.frame(maxWidth: wide ? proxy.size.width * 0.37 : .infinity)
+						VStack(spacing: Spacing.l) {
+							TrainerSolutions(algorithm: item, actions: actions)
+							if let moves = item.setup { setup(moves) }
+							AlgorithmStats(item: item)
 						}
-						if model.library.count(filter) > 0 {
-							Button { history = true } label: {
-								VStack(alignment: .leading, spacing: Spacing.l) {
-									HStack {
-										Text("Practice history").font(.headline)
-										Spacer()
-										Image(systemName: "chevron.right").font(.footnote)
-									}
-									PracticeFigures(filter: filter)
-								}
-								.padding(Spacing.l)
-								.panel()
-							}
-							.buttonStyle(PressFadeStyle())
-						}
+						.frame(maxWidth: .infinity)
 					}
-					.frame(maxWidth: .infinity)
 				}
 				.padding(.horizontal, Spacing.margin)
-				.padding(.vertical, Spacing.l)
+				.padding(.bottom, Spacing.xl)
 			}
+			.id(item.id)
 		}
 		.navigationTitle(item.title)
 		.toolbar {
@@ -85,20 +71,14 @@ struct TrainerStudy: View {
 				} label: { Label("Case options", systemImage: "ellipsis") }
 			}
 		}
-		.safeAreaInset(edge: .bottom, spacing: 0) {
-			PracticeButton(cases: [item], single: true, start: practice)
-		}
 		.sheet(isPresented: $isEditing) {
 			TrainerEditor(eventType: item.eventType, item: item)
-		}
-		.sheet(isPresented: $history) {
-			PracticeHistory(title: item.title, filter: filter)
 		}
 		.alert("Delete \(item.title)?", isPresented: $confirmsDelete) {
 			Button("Cancel", role: .cancel) {}
 			Button("Delete", role: .destructive) {
 				actions.perform {
-					try await store.deleteCustom(id)
+					try await store.deleteCustom(item.id)
 					dismiss()
 				}
 			}
@@ -107,22 +87,71 @@ struct TrainerStudy: View {
 		}
 	}
 
-	private func overview(_ item: TrainerCase, wide: Bool) -> some View {
-		let size: CGFloat = wide ? 126 : 150
-		return VStack(spacing: Spacing.m) {
+	private func navigation(_ item: TrainerCase) -> some View {
+		let cases = store.groups(in: item.set).flatMap(\.cases)
+		let group = [item.groupName, item.subgroupName].filter { !$0.isEmpty }.joined(separator: " · ")
+		return HStack(spacing: Spacing.s) {
+			Text(group.isEmpty ? item.set.title : group).font(.subheadline.weight(.medium))
+			Spacer(minLength: 0)
+			if cases.count > 1, let index = cases.firstIndex(where: { $0.id == item.id }) {
+				IconButton("Previous case", systemImage: "chevron.left") {
+					selectedID = cases[(index + cases.count - 1) % cases.count].id
+				}
+				Text("\(index + 1) of \(cases.count)").font(.footnote.monospacedDigit()).fixedSize()
+				IconButton("Next case", systemImage: "chevron.right") {
+					selectedID = cases[(index + 1) % cases.count].id
+				}
+			}
+		}
+		.foregroundStyle(Palette.secondaryText)
+	}
+
+	private func overview(_ item: TrainerCase) -> some View {
+		VStack(spacing: Spacing.l) {
 			TrainerDiagram(algorithm: item)
-				.frame(width: size, height: size)
-				.padding(.vertical, Spacing.s)
-			if !item.groupName.isEmpty {
-				Text(item.groupName).font(.headline)
+				.frame(width: 146, height: 146)
+				.padding(.top, Spacing.s)
+			if let slot = item.slot {
+				Text("Insert the green and orange pair into the \(slot) slot.")
+					.font(.subheadline).foregroundStyle(Palette.secondaryText)
 			}
 			if !item.description.isEmpty {
 				Text(item.description).font(.callout).foregroundStyle(Palette.secondaryText)
 			}
-			LearningMenu(algorithm: item, actions: actions)
-				.padding(.horizontal, Spacing.l)
-				.background(Palette.surface, in: .capsule)
+			let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: Spacing.m))
+			layout {
+				LearningMenu(algorithm: item, actions: actions)
+					.frame(maxWidth: .infinity)
+				if item.setups.isEmpty {
+					Button("Add scramble", systemImage: "plus") { isEditing = true }
+						.buttonStyle(.secondary)
+				} else {
+					Button("Drill", systemImage: "play.fill") { practice([item]) }
+						.buttonStyle(.primary)
+				}
+			}
 		}
 		.multilineTextAlignment(.center)
+		.padding(Spacing.l)
+		.panel()
+	}
+
+	private func setup(_ moves: String) -> some View {
+		HStack(spacing: Spacing.m) {
+			VStack(alignment: .leading, spacing: Spacing.s) {
+				Text("Setup").font(.subheadline.weight(.medium)).foregroundStyle(Palette.secondaryText)
+				Text(moves)
+					.font(.system(.callout, design: .monospaced))
+					.lineSpacing(4)
+					.textSelection(.enabled)
+			}
+			Spacer(minLength: 0)
+			IconButton("Copy setup", systemImage: "doc.on.doc") {
+				UIPasteboard.general.string = moves
+				Haptics.shared.succeed()
+			}
+		}
+		.padding(Spacing.l)
+		.panel()
 	}
 }

@@ -1,14 +1,14 @@
 import Foundation
 
 public enum TrainerLearningState: String, Codable, CaseIterable, Sendable {
-	case notStarted = "not_started"
-	case learning
 	case learned
+	case notLearned = "not_learned"
+	case noData = "no_data"
 
 	public var title: String {
 		switch self {
-		case .notStarted: "Not tracked"
-		case .learning: "Learning"
+		case .noData: "No Data"
+		case .notLearned: "Not Learned"
 		case .learned: "Learned"
 		}
 	}
@@ -34,6 +34,8 @@ public struct TrainerCase: Identifiable, Hashable, Sendable {
 	public let name: String
 	public let baseName: String
 	public let groupName: String
+	public let subgroupName: String
+	public let sortOrder: Int
 	public let description: String
 	public let solution: String
 	public let baseSolution: String
@@ -58,7 +60,9 @@ public struct TrainerCase: Identifiable, Hashable, Sendable {
 		algoType = record.algo_type
 		name = overrides?.name ?? record.name
 		baseName = record.name
-		groupName = record.group_name ?? ""
+		groupName = record.group_name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+		subgroupName = record.subgroup_name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+		sortOrder = record.sort_order ?? 0
 		description = record.description ?? ""
 		baseScrambles = (record.scrambles ?? "").trainerLines
 		scrambles = overrides?.scrambles?.trainerLines ?? baseScrambles
@@ -66,10 +70,10 @@ public struct TrainerCase: Identifiable, Hashable, Sendable {
 		colors = colorText.isEmpty ? [] : colorText.split(separator: ",", omittingEmptySubsequences: false)
 			.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
 		rotate = overrides?.rotate ?? record.rotate ?? 0
-		threeD = record.three_d ?? false
+		threeD = record.three_d == true || (eventType == "333" && algoType == "F2L" && colors.count == 27)
 		imageLink = record.img_link ?? ""
 		isFavorite = preferences.favorites.contains(record.id)
-		learningState = preferences.progress[record.id] ?? .notStarted
+		learningState = preferences.progress[record.id].flatMap(TrainerLearningState.init(rawValue:)) ?? .noData
 		hasOverrides = overrides?.name != nil || overrides?.rotate != nil || overrides?.scrambles != nil
 
 		let defaults = (record.solution ?? "").trainerLines

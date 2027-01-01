@@ -206,7 +206,7 @@ extension TimerModel {
 		smartTimer.acceptsEvents = { [weak self] in
 			guard let self else { return false }
 			if app.tab == .play { return engine.isActive || ranked?.canStart == true }
-			return engine.isActive || (practice.map { !$0.isPresenting } ?? (app.tab != .trainer))
+			return engine.isActive || (practice.map { !$0.isPresenting } ?? (app.tab != .train))
 		}
 		smartTimer.inspects = { [settings] in settings.inspection }
 		smartTimer.isShowingTime = { [weak self] in self?.ranked == nil && self?.latest.solve != nil }

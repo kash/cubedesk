@@ -103,8 +103,13 @@ public final class TrainerStore {
 	public func setLearningState(_ state: TrainerLearningState, for id: String) async throws {
 		guard let item = caseByID(id), item.learningState != state else { return }
 		try await change { client, preferences in
-			try await client?.mutate("trainer.setLearningState", ["cubeKey": id, "state": state.rawValue])
-			preferences.progress[id] = state == .notStarted ? nil : state
+			let value = switch state {
+			case .notLearned where preferences.legacyProgress == true: "learning"
+			case .noData where preferences.legacyProgress == true: "not_started"
+			default: state.rawValue
+			}
+			try await client?.mutate("trainer.setLearningState", ["cubeKey": id, "state": value])
+			preferences.progress[id] = state == .noData ? nil : state.rawValue
 			return id
 		}
 	}

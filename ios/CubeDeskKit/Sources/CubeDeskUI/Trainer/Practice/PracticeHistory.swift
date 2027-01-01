@@ -44,6 +44,7 @@ struct PracticeHistory: View {
 
 	var body: some View {
 		let solves = model.library.solves(filter)
+		let best = model.library.statistics(filter, averages: [5, 12]).value?.bestSingle?.time
 		NavigationStack {
 			List {
 				Section {
@@ -51,7 +52,7 @@ struct PracticeHistory: View {
 				}
 				Section("Attempts") {
 					ForEach(solves) { solve in
-						row(solve)
+						row(solve, best: best)
 					}
 				}
 			}
@@ -75,7 +76,7 @@ struct PracticeHistory: View {
 		}
 	}
 
-	private func row(_ solve: Solve) -> some View {
+	private func row(_ solve: Solve, best: Double?) -> some View {
 		let item = solve.trainerName.flatMap(model.environment.trainer.caseByID)
 		let isExpanded = expanded == solve.id
 		return VStack(alignment: .leading, spacing: Spacing.s) {
@@ -92,6 +93,14 @@ struct PracticeHistory: View {
 						}
 					}
 					Spacer()
+					if solve.isSmartCube {
+						Image(systemName: "cube").font(.footnote).foregroundStyle(Palette.blue)
+							.accessibilityLabel("Smart cube")
+					}
+					if !solve.dnf && solve.time == best {
+						Image(systemName: "trophy.fill").font(.footnote).foregroundStyle(Palette.yellow)
+							.accessibilityLabel("Best time")
+					}
 					if solve.plusTwo { Text("+2").font(.footnote).foregroundStyle(Palette.orange) }
 					Text(TimeFormat.string(solve.time, decimals: model.settings.timerDecimalPoints))
 						.numerals(18, relativeTo: .body)

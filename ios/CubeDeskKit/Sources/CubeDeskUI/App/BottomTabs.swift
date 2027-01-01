@@ -33,7 +33,7 @@ struct BottomTabs: View {
 						.init(color: .black, location: 0.3)
 					], startPoint: .top, endPoint: .bottom)
 				}
-				.padding(.top, selection == .trainer || selection == .play ? -Spacing.s : -Spacing.xl)
+				.padding(.top, selection == .train || selection == .play ? -Spacing.s : -Spacing.xl)
 				.ignoresSafeArea(edges: [.horizontal, .bottom])
 		}
 	}

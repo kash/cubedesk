@@ -62,7 +62,7 @@ struct LearningMenu: View {
 			Picker("Progress", selection: Binding(get: { state }, set: { choice in
 				actions.perform { try await store.setLearningState(choice, for: algorithm.id) }
 			})) {
-				ForEach([TrainerLearningState.notStarted, .learning, .learned], id: \.self) { choice in
+				ForEach(TrainerLearningState.allCases, id: \.self) { choice in
 					Label(choice.title, systemImage: choice.symbol).tag(choice)
 				}
 			}
@@ -85,7 +85,6 @@ struct LearningMenu: View {
 
 struct PracticeButton: View {
 	let cases: [TrainerCase]
-	var single = false
 	let start: ([TrainerCase]) -> Void
 
 	var body: some View {
@@ -110,8 +109,7 @@ struct PracticeButton: View {
 	}
 
 	private func title(_ count: Int) -> String {
-		if single { return count == 0 ? "No scramble" : "Practice this case" }
 		if count == 0 { return cases.isEmpty ? "Select cases" : "No scrambles" }
-		return count == 1 ? "Practice 1 case" : "Practice \(count) cases"
+		return count == 1 ? "Drill 1 case" : "Drill \(count) cases"
 	}
 }

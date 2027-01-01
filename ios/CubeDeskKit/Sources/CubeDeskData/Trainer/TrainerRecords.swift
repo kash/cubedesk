@@ -6,6 +6,8 @@ struct TrainerRecord: Codable, Sendable {
 	let event_type: String
 	let algo_type: String
 	var group_name: String?
+	var subgroup_name: String?
+	var sort_order: Int?
 	var solution: String?
 	var alt_solutions: String?
 	var popular_solutions: [String]?
@@ -35,8 +37,20 @@ struct TrainerPreferences: Codable, Sendable {
 	var custom: [String: TrainerRecord] = [:]
 	var overrides: [String: TrainerOverride] = [:]
 	var favorites: Set<String> = []
-	var progress: [String: TrainerLearningState] = [:]
+	var progress: [String: String] = [:]
 	var solutions: [String: [SavedSolution]] = [:]
+	var legacyProgress: Bool?
+
+	mutating func migrateProgress() {
+		for (id, state) in progress {
+			if state == "learning" {
+				favorites.insert(id)
+				progress[id] = TrainerLearningState.notLearned.rawValue
+			} else if state == "not_started" {
+				progress[id] = nil
+			}
+		}
+	}
 
 	static func load(using client: APIClient) async throws -> TrainerPreferences {
 		struct Favorite: Decodable, Sendable {
@@ -44,20 +58,31 @@ struct TrainerPreferences: Codable, Sendable {
 		}
 		struct Progress: Decodable, Sendable {
 			let cube_key: String
-			let learning_state: TrainerLearningState
+			let learning_state: String
+		}
+		struct ProgressSnapshot: Decodable, Sendable {
+			let favorites: [Favorite]
+			let progress: [Progress]
 		}
 
 		async let custom: [TrainerRecord] = client.query("customTrainer.list")
 		async let overrides: [TrainerOverride] = client.query("trainer.listAlgorithmOverrides")
-		async let favorites: [Favorite] = client.query("trainer.listFavorites")
-		async let progress: [Progress] = client.query("trainer.listProgress")
 		async let solutions: [SavedSolution] = client.query("trainer.listSolutions")
 
 		var preferences = TrainerPreferences()
+		let snapshot: ProgressSnapshot
+		do {
+			snapshot = try await client.mutate("trainer.syncProgress", [String: String]())
+		} catch APIError.rejected(code: "NOT_FOUND", message: _) {
+			async let favorites: [Favorite] = client.query("trainer.listFavorites")
+			async let progress: [Progress] = client.query("trainer.listProgress")
+			snapshot = try await ProgressSnapshot(favorites: favorites, progress: progress)
+			preferences.legacyProgress = true
+		}
 		for record in try await custom { preferences.custom[record.id] = record }
 		for record in try await overrides { preferences.overrides[record.cube_key] = record }
-		for record in try await favorites { preferences.favorites.insert(record.cube_key) }
-		for record in try await progress { preferences.progress[record.cube_key] = record.learning_state }
+		for record in snapshot.favorites { preferences.favorites.insert(record.cube_key) }
+		for record in snapshot.progress { preferences.progress[record.cube_key] = record.learning_state }
 		preferences.solutions = Dictionary(grouping: try await solutions, by: \.cube_key)
 		return preferences
 	}
@@ -71,6 +96,7 @@ struct TrainerIndex: Sendable {
 
 	init(_ catalog: [TrainerRecord] = [], preferences: TrainerPreferences = TrainerPreferences()) {
 		self.preferences = preferences
+		self.preferences.migrateProgress()
 		for record in catalog where records[record.id] == nil {
 			records[record.id] = record
 			update(record.id)

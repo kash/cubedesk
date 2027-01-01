@@ -37,7 +37,7 @@ enum LaunchOptions {
 		)
 		if let tab = environment["CUBEDESK_TAB"] {
 			if tab == "solves" { model.showSolves() }
-			else if let selection = AppTab(rawValue: tab) { model.tab = selection }
+			else if let selection = AppTab(rawValue: tab == "trainer" ? "train" : tab) { model.tab = selection }
 		}
 		return model
 	}

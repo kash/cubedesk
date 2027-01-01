@@ -56,9 +56,9 @@ struct MainTabs: View {
 		@Bindable var model = model
 		return TabView(selection: $model.tab) {
 			tab(.timer) { TimerView(model: timer) }
+			tab(.train) { TrainScreen(timer: timer).id(model.account.account?.id) }
 			tab(.play) { PlayScreen(timer: timer).id(model.account.account?.id) }
 			tab(.stats) { StatsScreen(feed: statsFeed) }
-			tab(.trainer) { TrainerScreen(timer: timer).id(model.account.account?.id) }
 			tab(.settings) { SettingsScreen() }
 		}
 	}
