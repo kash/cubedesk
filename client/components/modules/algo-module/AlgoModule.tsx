@@ -10,6 +10,7 @@ import {Badge} from '@/components/ui/badge';
 import {Button} from '@/components/ui/button';
 import {AlgorithmWithProgress} from '@/db/algorithms/init';
 import {fetchAlgorithmById} from '@/db/algorithms/query';
+import {getF2LDiagram} from '@/shared/algorithms/f2l';
 import {getEventTypeInfoById} from '@/util/cubes/util';
 import {useAlgorithmDb} from '@/util/hooks/useAlgorithmDb';
 import {useToggle} from '@/util/hooks/useToggle';
@@ -28,7 +29,10 @@ export default function AlgoModule(props: Props) {
 	const algo = cleanAlgorithm(algoExt);
 	const eventType = getEventTypeInfoById(algoExt.event_type);
 	const pllDiagram = useMemo(() => getAlgorithmPllDiagram(algoExt), [algoExt]);
-	const l2eDiagram = useMemo(() => getAlgorithmL2EDiagram(algoExt), [algoExt]);
+	const faces = useMemo(
+		() => getF2LDiagram(algoExt) ?? getAlgorithmL2EDiagram(algoExt),
+		[algoExt],
+	);
 
 	return (
 		<>
@@ -46,8 +50,8 @@ export default function AlgoModule(props: Props) {
 							{showSolution && <p>{algo.solution}</p>}
 						</div>
 						<div>
-							{l2eDiagram ? (
-								<Cube3D faces={l2eDiagram} size={90} />
+							{faces ? (
+								<Cube3D faces={faces} size={90} />
 							) : algo.three_d ? (
 								<div className="flex min-h-[90px] min-w-[90px] justify-center">
 									<CustomVisual

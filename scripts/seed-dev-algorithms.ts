@@ -1,5 +1,6 @@
 import type {CatalogAlgorithm} from '@/shared/algorithms/catalog';
 import {build444Algorithms} from './algorithms-444';
+import {buildF2LAlgorithms} from './algorithms-f2l';
 
 // A sample of the built-in algorithm catalog (3x3 OLL/PLL/ZBLL/CMLL, 2x2 CLL/OLL, 4x4 L2E/parity) with real
 // solutions and cube colors, enough to exercise drills. The full catalog is imported at
@@ -431,5 +432,6 @@ export const SEED_ALGORITHMS: CatalogAlgorithm[] = [
 		sort_order: 4,
 		active: true,
 	},
+	...buildF2LAlgorithms(),
 	...build444Algorithms(),
 ];

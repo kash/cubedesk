@@ -2,6 +2,7 @@ import CopyText from '@/components/common/CopyText';
 import NotesInfo from '@/components/solve-info/NotesInfo';
 import {setTimerParams} from '@/components/timer/helpers/params';
 import {Button} from '@/components/ui/button';
+import {Skeleton} from '@/components/ui/skeleton';
 import {fetchSessionById} from '@/db/sessions/query';
 import {getSetting} from '@/db/settings/query';
 import {setEventType} from '@/db/settings/update';
@@ -34,7 +35,8 @@ interface Props {
 			Solve,
 			'id' | 'session_id' | 'notes' | 'demo_mode' | 'source_solve_id' | 'phase_splits_ms'
 		> & {smart_device?: {name: string | null} | null};
-	replay: Replay;
+	replay: Replay | null;
+	loadingSteps: boolean;
 	localOnly?: boolean;
 	onClose?: () => void;
 	shareLink: React.ReactNode;
@@ -119,18 +121,20 @@ function Header({solve, actions, shareLink, localOnly}: Props) {
 	);
 }
 
-function Stats({solve, timeline}: {solve: Props['solve']; timeline: Timeline}) {
-	const {duration, tps, moves, pauses, pauseTime} = timeline;
+function Stats({solve, timeline}: {solve: Props['solve']; timeline: Timeline | null}) {
 	const stats = solve.smart_stats;
 	const metrics = [
-		['Avg. TPS', duration ? (stats?.tps ?? tps).toFixed(2) : '—'],
-		['Turns', stats?.turn_count ?? moves.length],
+		['Avg. TPS', timeline?.duration ? (stats?.tps ?? timeline.tps).toFixed(2) : '—'],
+		['Turns', stats?.turn_count ?? timeline?.moves.length],
 		[
 			'Fluency',
-			duration ? Math.round(100 * (stats?.fluency ?? 1 - pauseTime / duration)) + '%' : '—',
+			timeline?.duration
+				? Math.round(100 * (stats?.fluency ?? 1 - timeline.pauseTime / timeline.duration)) +
+					'%'
+				: '—',
 		],
-		['Pauses', stats?.pause_count ?? pauses.length],
-		['Paused', (pauseTime / 1000).toFixed(2) + 's'],
+		['Pauses', stats?.pause_count ?? timeline?.pauses.length],
+		['Paused', timeline && (timeline.pauseTime / 1000).toFixed(2) + 's'],
 		[
 			'Inspection',
 			solve.inspection_time == null ? '—' : solve.inspection_time.toFixed(2) + 's',
@@ -142,7 +146,9 @@ function Stats({solve, timeline}: {solve: Props['solve']; timeline: Timeline}) {
 				{metrics.map(([key, value]) => (
 					<div key={key}>
 						<dt className="text-[13px] opacity-70">{key}</dt>
-						<dd className="font-mono text-[18px] font-medium">{value}</dd>
+						<dd className="flex h-[1.5em] items-center font-mono text-[18px] font-medium">
+							{timeline ? value : <Skeleton className="h-4 w-12" />}
+						</dd>
 					</div>
 				))}
 			</dl>
@@ -209,7 +215,8 @@ export default function SmartSolve(props: Props) {
 	const online = useOnline();
 	const theme = useTheme('background_color');
 	const timerFont = useSettings('timer_font_family');
-	const compare = !props.localOnly && !!solve.session_id && !solve.demo_mode && online;
+	const compare =
+		!!replay && !props.localOnly && !!solve.session_id && !solve.demo_mode && online;
 	const averages = api.solve.smartAverages.useQuery(
 		{id: solve.id},
 		{enabled: compare, refetchOnWindowFocus: false, retry: false},
@@ -229,7 +236,10 @@ export default function SmartSolve(props: Props) {
 	);
 	const steps = useMemo(() => getSteps(solve), [solve]);
 	const stats = solve.smart_stats;
-	const timeline = useMemo(() => getTimeline(replay, stats?.moves), [replay, stats?.moves]);
+	const timeline = useMemo(
+		() => replay && getTimeline(replay, stats?.moves),
+		[replay, stats?.moves],
+	);
 	const time = getTimeString(solve.time);
 
 	return (
@@ -258,7 +268,10 @@ export default function SmartSolve(props: Props) {
 					method: isPending ? variables.method : stats?.method,
 					methods: stats?.methods,
 					onMethodChange: actions && changeMethod,
-					solution: [stats?.orientation, ...timeline.moves].filter(Boolean).join(' '),
+					solution: timeline
+						? [stats?.orientation, ...timeline.moves].filter(Boolean).join(' ')
+						: undefined,
+					loadingSteps: props.loadingSteps,
 				}}
 				result={
 					<div className="flex min-h-24 flex-col items-center justify-center bg-(--monitor) px-3 py-3 lg:min-h-[calc(121px-2*var(--trim))] lg:px-0 lg:py-1">
@@ -301,9 +314,27 @@ export default function SmartSolve(props: Props) {
 	);
 }
 
+function PlaybackSkeleton() {
+	return (
+		<div className="border-tmo-background/10 @container/controls border-b">
+			<div className="flex min-h-[calc(53px-var(--trim))] items-center">
+				<h3 className="mb-0 text-[19px] font-semibold tracking-tight">Turning speed</h3>
+			</div>
+			<div className="pt-9 pb-7">
+				<Skeleton className="h-[calc(145px-4*var(--trim))]" />
+			</div>
+			<div className="flex h-[80px] items-center justify-between pb-2 @min-[580px]/controls:h-[calc(54px-var(--trim))]">
+				<Skeleton className="h-4 w-20" />
+				<Skeleton className="size-9 rounded-full" />
+				<Skeleton className="h-4 w-12" />
+			</div>
+		</div>
+	);
+}
+
 interface AnalysisProps {
-	replay: Replay;
-	timeline: Timeline;
+	replay: Replay | null;
+	timeline: Timeline | null;
 	steps: ReturnType<typeof getSteps>;
 	solverMoves?: SolverMove[] | null;
 	orientation?: string | null;
@@ -338,7 +369,7 @@ function ReplayAnalysis({
 	const stages = useMemo(() => steps.filter((s) => s.end > s.start), [steps]);
 	const stageIndex = stages.findLastIndex((s) => s.start <= player.elapsed);
 	const active = stages[stageIndex];
-	const stops = solverMoves?.length ? timeline.turnEnds : null;
+	const stops = solverMoves?.length && timeline ? timeline.turnEnds : null;
 	function move(direction: number) {
 		const {current, next, finished, step} = player;
 		if (direction === 1 && !finished) step(stops?.find((stop) => stop >= next) ?? next);
@@ -355,36 +386,54 @@ function ReplayAnalysis({
 					ref={monitor}
 					className="order-1 flex scroll-mt-4 flex-col justify-center bg-(--monitor) px-4 lg:px-0"
 				>
-					<ReplayCube
-						compact
-						replay={replay}
-						cursor={player.position.cursor}
-						solverMoves={solverMoves}
-						orientation={orientation}
-					/>
-					<MoveTicker player={player} active={active} timeline={timeline} />
+					{replay && timeline ? (
+						<>
+							<ReplayCube
+								compact
+								replay={replay}
+								cursor={player.position.cursor}
+								solverMoves={solverMoves}
+								orientation={orientation}
+							/>
+							<MoveTicker player={player} active={active} timeline={timeline} />
+						</>
+					) : (
+						<>
+							<Skeleton className="mx-auto aspect-square w-48 max-w-full rounded-2xl lg:w-[calc(246px-8*var(--trim))]" />
+							<div className="flex h-[calc(92px-2*var(--trim))] flex-col items-center justify-center gap-3">
+								<Skeleton className="h-4 w-4/5" />
+								<Skeleton className="h-3 w-1/3" />
+							</div>
+						</>
+					)}
 				</div>
 				{children}
 			</div>
 			<div className="contents lg:block lg:min-w-0 lg:px-6">
 				<div className="order-2 px-4 lg:px-0">
-					{timeline.duration > 0 && (
-						<SpeedGraph
-							timeline={timeline}
-							steps={stages}
-							active={active}
-							elapsed={player.elapsed}
-							onSeek={player.seek}
-							onStep={move}
-						/>
+					{replay && timeline ? (
+						<>
+							{timeline.duration > 0 && (
+								<SpeedGraph
+									timeline={timeline}
+									steps={stages}
+									active={active}
+									elapsed={player.elapsed}
+									onSeek={player.seek}
+									onStep={move}
+								/>
+							)}
+							<PlaybackControls
+								player={player}
+								replay={replay}
+								previousStage={stages[stageIndex - 1]}
+								nextStage={stages[stageIndex + 1]}
+								onStep={move}
+							/>
+						</>
+					) : (
+						<PlaybackSkeleton />
 					)}
-					<PlaybackControls
-						player={player}
-						replay={replay}
-						previousStage={stages[stageIndex - 1]}
-						nextStage={stages[stageIndex + 1]}
-						onStep={move}
-					/>
 				</div>
 				<div className="order-4 px-4 lg:px-0">
 					<StepComparison

@@ -20,6 +20,7 @@ import {getFullFormattedDate} from '@/util/dates';
 import {useOnline} from '@/util/hooks/useOnline';
 import {useSettings} from '@/util/hooks/useSettings';
 import {useSolveDb} from '@/util/hooks/useSolveDb';
+import {isSmartCubeEvent} from '@/util/smart-cube/puzzle';
 import {getTimeString} from '@/util/time';
 import {toastError, toastSuccess} from '@/util/toast';
 import {Bluetooth, Cube, LinkSimple} from 'phosphor-react';
@@ -88,11 +89,7 @@ export default function SolveInfo(props: Props) {
 		}
 	}
 
-	if (
-		(!localSolve || (localSolve.is_smart_cube && !localSolve.smart_turns)) &&
-		!details.data &&
-		details.isFetching
-	) {
+	if (!localSolve && details.isLoading) {
 		return (
 			<div className="relative pt-5">
 				<Loading />
@@ -141,12 +138,20 @@ export default function SolveInfo(props: Props) {
 		</Tooltip>
 	);
 
-	if (replay) {
+	const loadingReplay =
+		details.isLoading && isSmartCube && !solve.smart_turns && isSmartCubeEvent(eventType);
+	if (replay || loadingReplay) {
 		return (
 			<>
 				<SmartSolve
 					solve={normalized}
 					replay={replay}
+					loadingSteps={
+						details.isLoading &&
+						eventType === '333' &&
+						!solve.source_solve_id &&
+						!solve.solve_method_steps?.length
+					}
 					localOnly={props.localOnly}
 					onClose={onComplete}
 					shareLink={shareLink}

@@ -1,8 +1,8 @@
 import {useCallback, useEffect, useState} from 'react';
 import {positionAt, Replay, START} from './replay';
 
-export function usePlayback(replay: Replay) {
-	const {turns, duration} = replay;
+export function usePlayback(replay: Replay | null) {
+	const {turns, duration} = replay ?? {turns: [], duration: 0};
 	const [position, setPosition] = useState(START);
 	const [playingFrom, setPlayingFrom] = useState<number | null>(null);
 	const [speed, setSpeed] = useState(1);

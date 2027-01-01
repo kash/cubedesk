@@ -190,6 +190,11 @@ const procedures = {
 				cube_key: input.cubeKey,
 			};
 
+			if (input.state === 'no_data') {
+				await ctx.prisma.algorithmProgress.deleteMany({where});
+				return null;
+			}
+
 			const manual = {learning_state: input.state, is_manual: true};
 
 			return ctx.prisma.algorithmProgress.upsert({

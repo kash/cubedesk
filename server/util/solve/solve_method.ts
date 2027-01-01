@@ -144,42 +144,118 @@ function reconstructSolve(turns: RecordedSmartTurn[]) {
 	}
 
 	const {layout, cross, f2l} = findBase(states, faceTurns);
-	const oll = states.findIndex(
+	const ollEnd = states.findIndex(
 		(state, i) =>
 			i >= f2l && isSolved(state, layout.firstTwoLayers) && isSolved(state, layout.topFace),
 	);
+	const pllSkipped = faceTurns.slice(ollEnd).every(({face}) => face === layout.top);
 
-	return {states, faceTurns, layout, cross, f2l, oll};
+	return {
+		turns,
+		states,
+		faceTurns,
+		layout,
+		cross,
+		f2l,
+		oll: {
+			from: f2l,
+			to: ollEnd,
+			key: ollEnd > f2l ? getOllCaseKey(states[f2l], layout) : undefined,
+		},
+		pll: {
+			from: ollEnd,
+			to: turns.length,
+			key: pllSkipped ? undefined : getPllCaseKey(states[ollEnd], layout),
+			skipped: pllSkipped,
+		},
+	};
 }
 
-export function getAlgorithmCaseState(key: string, recording: string) {
-	const turns = decodeSmartTurns(recording);
-	const solve = reconstructSolve(turns);
-	if (!solve) return null;
+type ReconstructedSolve = NonNullable<ReturnType<typeof reconstructSolve>>;
 
-	const {states, faceTurns, layout, f2l, oll} = solve;
-	const orientation = key === getOllCaseKey(states[f2l], layout);
-	if (!orientation && key !== getPllCaseKey(states[oll], layout)) return null;
+function getExecutionFlow(solve: ReconstructedSolve, from: number, to: number) {
+	const {turns, faceTurns, states, layout} = solve;
+	const gap = (i: number) => turns[i].completedAt - turns[i - 1].completedAt;
 
-	let from = orientation ? f2l : oll;
-	let to = orientation ? oll : turns.length;
-	while (from < to && faceTurns[from].face === layout.top) from++;
-	while (to > from && faceTurns[to - 1].face === layout.top) to--;
-	if (from === to) return null;
-
+	const strides: number[] = [];
+	let moves = 0;
 	for (let i = from + 1; i < to; i++) {
-		const state = states[i];
-		if (!isSolved(state, layout.firstTwoLayers)) continue;
-		if (!orientation && !isSolved(state, layout.topFace)) continue;
-		const intermediate = orientation
-			? getOllCaseKey(state, layout)
-			: getPllCaseKey(state, layout);
-		if (!intermediate || intermediate === key) continue;
-
-		const moves = processSmartTurns(turns.slice(from, to));
-		return matchesLastLayerSolution(key, moves, layout) ? 'learned' : 'not_learned';
+		if (faceTurns[i].face % 3 === faceTurns[i - 1].face % 3) continue;
+		moves++;
+		if (gap(i) > 0) strides.push(gap(i));
 	}
-	return 'learned';
+	if (strides.length < 4 || strides.length * 2 < moves) return null;
+
+	strides.sort((a, b) => a - b);
+	const middle = Math.floor(strides.length / 2);
+	const pace = strides.length % 2 ? strides[middle] : (strides[middle - 1] + strides[middle]) / 2;
+
+	const hesitations: {at: number; resume: number; ms: number}[] = [];
+	let last = from;
+	for (let i = from + 1; i < to; i++) {
+		if (faceTurns[i].face === layout.top && isSolved(states[i], layout.firstTwoLayers)) {
+			continue;
+		}
+		let resume = i;
+		for (let j = last + 1; j < i; j++) {
+			if (gap(j) > gap(resume)) resume = j;
+		}
+		const excess = turns[i].completedAt - turns[last].completedAt - (i - last - 1) * pace;
+		hesitations.push({at: i, resume, ms: Math.max(gap(resume), excess)});
+		last = i;
+	}
+
+	const longest = Math.max(0, ...hesitations.map(({ms}) => ms));
+	return {
+		hesitations,
+		continuous: longest <= Math.max(SMART_PAUSE_MS / 2, 2 * pace),
+		recognitionGap: Math.max(SMART_PAUSE_MS, 3 * pace),
+	};
+}
+
+function getAlgorithmStepCases(solve: ReconstructedSolve, step: 'oll' | 'pll') {
+	const {states, faceTurns, layout, turns} = solve;
+	const {key, from, to} = solve[step];
+	if (!key) return [];
+
+	const initial = {key, from, to};
+	let start = from;
+	let end = to;
+	while (start < end && faceTurns[start].face === layout.top) start++;
+	while (end > start && faceTurns[end - 1].face === layout.top) end--;
+
+	const isKnownSolution = (caseKey: string, index: number) =>
+		matchesLastLayerSolution(
+			caseKey,
+			turns.slice(index, end).map(({turn}) => turn),
+			layout,
+		);
+	const flow = getExecutionFlow(solve, start, end);
+	if (flow?.continuous) return [{...initial, learned: true}];
+
+	const getCaseKey = step === 'oll' ? getOllCaseKey : getPllCaseKey;
+	const required = step === 'oll' ? layout.topEdges : layout.topFace;
+	const pauses = flow?.hesitations.filter(({ms}) => ms >= flow.recognitionGap).reverse() ?? [];
+	for (const {at, resume} of pauses) {
+		const state = states[at];
+		if (!isSolved(state, layout.firstTwoLayers) || !isSolved(state, required)) continue;
+		const next = getCaseKey(state, layout);
+		if (!next || next === key) continue;
+		if (!getExecutionFlow(solve, at, end)?.continuous && !isKnownSolution(next, at)) break;
+		return [
+			{...initial, learned: false},
+			{key: next, from: resume, to, learned: true},
+		];
+	}
+	return [{...initial, learned: isKnownSolution(key, start) ? true : null}];
+}
+
+export function getAlgorithmCaseStates(key: string, recording: string) {
+	const solve = reconstructSolve(decodeSmartTurns(recording));
+	if (!solve) return [];
+	if (solve.oll.key === key) return getAlgorithmStepCases(solve, 'oll');
+	if (solve.pll.key === key) return getAlgorithmStepCases(solve, 'pll');
+	return [];
 }
 
 export function analyzeSolveSteps(
@@ -189,7 +265,7 @@ export function analyzeSolveSteps(
 ): SolveStepAnalysis | null {
 	const solve = reconstructSolve(turns);
 	if (!solve) return null;
-	const {states, faceTurns, layout, cross, f2l, oll} = solve;
+	const {states, faceTurns, layout, cross, f2l, oll, pll} = solve;
 	const roux = findRouxSolve(
 		states,
 		faceTurns,
@@ -280,23 +356,20 @@ export function analyzeSolveSteps(
 
 	const start = method === 'zz' ? zz!.start : cross;
 	const slots = method === 'zz' ? zz!.slots : getSlotEnds(states, layout, cross, f2l);
-	const pllSkipped = faceTurns.slice(oll).every(({face}) => face === layout.top);
 	const slotStep = (i: number) =>
 		step(i, 'f2l', i ? slots[i - 1].end : start, slots[i].end, {slot: slots[i].name});
 	const lastLayer: Record<string, SolveStepData> =
-		method === 'zz' && pllSkipped && oll > f2l
+		method === 'zz' && pll.skipped && oll.to > f2l
 			? {
 					zbll: step(2, null, f2l, turns.length, {
 						caseKey: getZbllCaseKey(states[f2l], layout),
 					}),
 				}
 			: {
-					oll: step(2, null, f2l, oll, {
-						ollCaseKey: oll > f2l ? getOllCaseKey(states[f2l], layout) : undefined,
-					}),
-					pll: step(3, null, oll, turns.length, {
-						skipped: pllSkipped,
-						pllCaseKey: pllSkipped ? undefined : getPllCaseKey(states[oll], layout),
+					oll: step(2, null, oll.from, oll.to, {ollCaseKey: oll.key}),
+					pll: step(3, null, pll.from, pll.to, {
+						skipped: pll.skipped,
+						pllCaseKey: pll.key,
 					}),
 				};
 
@@ -518,18 +591,17 @@ export function prepareSmartSolve<
 }
 
 function getAlgorithmCases(turns: RecordedSmartTurn[]) {
-	const analysis = analyzeSolveSteps(turns);
-	if (!analysis) throw new Error('Smart cube turns do not form a solve');
+	const solve = reconstructSolve(turns);
+	if (!solve) throw new Error('Smart cube turns do not form a solve');
+	if (analyzeSolveSteps(turns)?.method === 'roux') return [];
 
-	return [analysis.steps.oll, analysis.steps.pll].flatMap((step) => {
-		const key = step?.ollCaseKey ?? step?.pllCaseKey;
-		if (!key || step.skipped) return [];
-
-		const moves = turns.slice(step.startTurnIndex, step.endTurnIndex + 1);
-		const completedAt = turns[step.endTurnIndex].completedAt;
-		const executionTime = step.executionTime;
+	const cases = [...getAlgorithmStepCases(solve, 'oll'), ...getAlgorithmStepCases(solve, 'pll')];
+	return cases.flatMap(({key, from, to}) => {
+		const completedAt = turns[to - 1].completedAt;
+		const executionTime = (completedAt - turns[from].completedAt) / 1000;
 		if (executionTime <= 0) return [];
 
+		const moves = turns.slice(from, to);
 		return [
 			{
 				endOffsetMs: turns.at(-1)!.completedAt - completedAt,
