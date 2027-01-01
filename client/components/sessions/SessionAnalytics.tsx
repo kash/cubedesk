@@ -17,7 +17,8 @@ import {scaleLinear} from '@visx/scale';
 import {LinePath} from '@visx/shape';
 import React, {useMemo, useState} from 'react';
 
-const AVERAGE_SIZE = 50;
+const AVERAGE_SIZES = [12, 50, 100];
+const DEFAULT_AVERAGE = 50;
 const PIXELS_PER_POINT = 7;
 
 function formatAverage(value: number) {
@@ -26,31 +27,38 @@ function formatAverage(value: number) {
 
 export default function SessionAnalytics({filterOptions}: {filterOptions: FilterSolvesOptions}) {
 	const revision = useSolveDb();
-	const [view, setView] = useState('average');
+	const [view, setView] = useState(String(DEFAULT_AVERAGE));
 	const [bucketCount, setBucketCount] = useState(6);
-	const {solves, progress, times, mean} = useMemo(() => {
+	const {solves, averages, times, mean} = useMemo(() => {
 		const solves = fetchSolves(filterOptions, {sortBy: 'started_at'});
 		const allTimes = solves.map((solve) => solve.time);
-		const progress = getRunningAverageData(allTimes, AVERAGE_SIZE);
+		const averages = AVERAGE_SIZES.map((size) => getRunningAverageData(allTimes, size)).filter(
+			({bestIndex}) => bestIndex >= 0,
+		);
 		const times = allTimes.filter((time) => time > 0);
 		const mean = times.length ? times.reduce((sum, time) => sum + time, 0) / times.length : 0;
-		return {solves, progress, times, mean};
+		return {solves, averages, times, mean};
 		// The mutable solve database's revision invalidates these queries.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [filterOptions, revision]);
 
-	const hasAverage = progress.bestIndex >= 0;
 	const hasDistribution = !!filterOptions.session_id && times.length > 1;
-	const chart =
-		(view === 'average' && !hasAverage) || (view === 'distribution' && !hasDistribution)
-			? 'dates'
-			: view;
-	const {values, bestIndex} = progress;
+	const progress =
+		view === 'dates' || view === 'distribution'
+			? undefined
+			: (averages.find(({size}) => size === Number(view)) ??
+				averages.find(({size}) => size === DEFAULT_AVERAGE) ??
+				averages[0]);
+	const chart = progress
+		? String(progress.size)
+		: view === 'distribution' && hasDistribution
+			? 'distribution'
+			: 'dates';
 
 	return (
 		<div>
 			<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-				{(hasAverage || hasDistribution) && (
+				{(averages.length > 0 || hasDistribution) && (
 					<ToggleGroup
 						type="single"
 						size="sm"
@@ -61,31 +69,33 @@ export default function SessionAnalytics({filterOptions}: {filterOptions: Filter
 						aria-label="Chart type"
 						className="bg-tmo-module/5 [&_button[data-state=off]]:text-text/60 flex-wrap rounded-lg p-1 [&_button]:text-xs"
 					>
-						{hasAverage && (
-							<ToggleGroupItem value="average">Running Ao50</ToggleGroupItem>
-						)}
+						{averages.map(({size}) => (
+							<ToggleGroupItem key={size} value={String(size)} className="gap-1">
+								<span className="@max-lg:sr-only">Running </span>Ao{size}
+							</ToggleGroupItem>
+						))}
 						<ToggleGroupItem value="dates">By date</ToggleGroupItem>
 						{hasDistribution && (
 							<ToggleGroupItem value="distribution">Distribution</ToggleGroupItem>
 						)}
 					</ToggleGroup>
 				)}
-				{chart === 'average' ? (
+				{progress ? (
 					<div className="text-text/60 flex flex-wrap gap-x-5 gap-y-1 text-xs tabular-nums">
 						<span className="flex items-center gap-1.5">
 							<span className="size-2 rounded-full bg-[#83cbb6]" />
 							Current{' '}
 							<strong className="text-text">
-								{formatAverage(values[values.length - 1])}
+								{formatAverage(progress.values[progress.values.length - 1])}
 							</strong>
 						</span>
 						<span className="flex items-center gap-1.5">
 							<span className="size-2 rounded-full bg-[#f6b75b]" />
 							Best{' '}
 							<strong className="text-text">
-								{formatAverage(values[bestIndex])}
+								{formatAverage(progress.values[progress.bestIndex])}
 							</strong>
-							· #{(bestIndex + AVERAGE_SIZE).toLocaleString()}
+							· #{(progress.bestIndex + progress.size).toLocaleString()}
 						</span>
 					</div>
 				) : chart === 'dates' ? (
@@ -130,8 +140,9 @@ export default function SessionAnalytics({filterOptions}: {filterOptions: Filter
 				<div className="stats-chart min-w-0 text-[#83cbb6] tabular-nums [&_svg]:block [&_svg]:overflow-visible [&_text]:text-[11px] [&_text:not(.fill-text)]:fill-(--stats-muted)">
 					<ParentSize>
 						{({width, height}) =>
-							chart === 'average' ? (
+							progress ? (
 								<Trend
+									key={progress.size}
 									data={progress}
 									solves={solves}
 									width={width}
@@ -165,7 +176,7 @@ interface TrendProps extends ChartSize {
 
 function Trend({data, solves, width, height}: TrendProps) {
 	const [hover, setHover] = useState<number | null>(null);
-	const {values, bestIndex, high} = data;
+	const {size, values, bestIndex, high} = data;
 	const low = values[bestIndex];
 	const padding = Math.max(0.05, (high - low) * 0.12);
 	const left = high >= 60 ? 60 : 42;
@@ -174,8 +185,8 @@ function Trend({data, solves, width, height}: TrendProps) {
 	const last = values.length - 1;
 	const total = solves.length;
 	const x = useMemo(
-		() => scaleLinear({domain: [AVERAGE_SIZE, total], range: [left, right]}),
-		[total, left, right],
+		() => scaleLinear({domain: [size, total], range: [left, right]}),
+		[size, total, left, right],
 	);
 	const y = useMemo(
 		() =>
@@ -195,7 +206,7 @@ function Trend({data, solves, width, height}: TrendProps) {
 			<LinePath
 				data={groupRunningAverages(data, groupSize)}
 				defined={(point) => point.value > 0}
-				x={(point) => x(point.index + AVERAGE_SIZE)}
+				x={(point) => x(point.index + size)}
 				y={(point) => y(point.value)}
 				stroke="currentColor"
 				strokeWidth={2}
@@ -203,20 +214,20 @@ function Trend({data, solves, width, height}: TrendProps) {
 				strokeLinecap="round"
 			/>
 		),
-		[data, groupSize, x, y],
+		[data, groupSize, size, x, y],
 	);
 
 	const ticks = x
 		.ticks(Math.min(last, Math.floor((right - left) / 90)))
 		.filter((n) => Number.isInteger(n) && x(n) > left + 65 && x(n) < right - 65);
-	ticks.unshift(AVERAGE_SIZE);
+	ticks.unshift(size);
 	if (last > 0) ticks.push(total);
 	const active = hover !== null && hover <= last ? hover : last;
-	const activeX = x(active + AVERAGE_SIZE);
+	const activeX = x(active + size);
 	const activeY = values[active] > 0 ? y(values[active]) : bottom;
 	const tooltipX = Math.min(right - 60, Math.max(left + 60, activeX));
 	const tooltipY = activeY < 58 ? activeY + 12 : activeY - 56;
-	const timestamp = solves[active + AVERAGE_SIZE - 1].started_at;
+	const timestamp = solves[active + size - 1].started_at;
 	if (right <= left || bottom <= 10) return null;
 
 	return (
@@ -224,14 +235,10 @@ function Trend({data, solves, width, height}: TrendProps) {
 			width={width}
 			height={height}
 			role="img"
-			aria-label={
-				groupSize > 1
-					? `Running average of 50 by solve number, grouped in sets of up to ${groupSize}`
-					: 'Running average of 50 by solve number'
-			}
+			aria-label={`Running average of ${size} by solve number${groupSize > 1 ? `, grouped in sets of up to ${groupSize}` : ''}`}
 			onPointerMove={(event) => {
 				const offset = event.clientX - event.currentTarget.getBoundingClientRect().left;
-				setHover(Math.min(last, Math.max(0, Math.round(x.invert(offset)) - AVERAGE_SIZE)));
+				setHover(Math.min(last, Math.max(0, Math.round(x.invert(offset)) - size)));
 			}}
 			onPointerLeave={() => setHover(null)}
 			onPointerCancel={() => setHover(null)}
@@ -258,20 +265,14 @@ function Trend({data, solves, width, height}: TrendProps) {
 					x={x(n)}
 					y={height - 4}
 					textAnchor={
-						!last
-							? 'middle'
-							: n === AVERAGE_SIZE
-								? 'start'
-								: n === total
-									? 'end'
-									: 'middle'
+						!last ? 'middle' : n === size ? 'start' : n === total ? 'end' : 'middle'
 					}
 				>
-					{n === AVERAGE_SIZE && 'Solve '}#{n.toLocaleString()}
+					{n === size && 'Solve '}#{n.toLocaleString()}
 				</text>
 			))}
 			<circle
-				cx={x(bestIndex + AVERAGE_SIZE)}
+				cx={x(bestIndex + size)}
 				cy={y(low)}
 				r="5"
 				fill="#f6b75b"
@@ -311,8 +312,7 @@ function Trend({data, solves, width, height}: TrendProps) {
 							className="fill-module stroke-text/20"
 						/>
 						<text y="17" textAnchor="middle" className="fill-text font-semibold">
-							#{(active + AVERAGE_SIZE).toLocaleString()} ·{' '}
-							{formatAverage(values[active])}
+							#{(active + size).toLocaleString()} · {formatAverage(values[active])}
 						</text>
 						<text y="33" textAnchor="middle">
 							{timestamp ? new Date(timestamp).toLocaleDateString() : null}
